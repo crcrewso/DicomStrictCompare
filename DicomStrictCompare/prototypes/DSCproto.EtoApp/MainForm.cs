@@ -1,0 +1,327 @@
+using System.Collections.ObjectModel;
+using DSClibrary.Matching;
+using DSCprototypes.Shared;
+using Eto.Drawing;
+using Eto.Forms;
+
+namespace DSCproto.EtoApp;
+
+/// <summary>
+/// The window, written the way Eto is meant to be written: controls are fields, layout is built in
+/// code with DynamicLayout, and the form itself handles its events. There is no separate view model;
+/// the state the window needs (the last session, the criteria) is held here and the shared runner does
+/// the work on a background thread.
+/// </summary>
+public sealed class MainForm : Form
+{
+    // A row of the editable criteria grid. Eto's GridView binds to plain properties.
+    private sealed class CriterionRow
+    {
+        public double TolerancePercent { get; set; } = 2.0;
+        public double DistanceMm { get; set; } = 2.0;
+        public double ThresholdPercent { get; set; } = 10.0;
+        public bool Global { get; set; } = true;
+        public DtaSpec ToSpec() => new(TolerancePercent, DistanceMm, ThresholdPercent, Global);
+        public static CriterionRow From(DtaSpec s) => new()
+        {
+            TolerancePercent = s.TolerancePercent, DistanceMm = s.DistanceMm,
+            ThresholdPercent = s.ThresholdPercent, Global = s.Global,
+        };
+    }
+
+    private readonly TextBox _sourceFolder = new() { PlaceholderText = "Folder of RT Dose and RT Plan files" };
+    private readonly TextBox _targetFolder = new() { PlaceholderText = "Folder of RT Dose and RT Plan files" };
+    private readonly TextBox _sourceAlias = new() { Text = "Reference", Width = 160 };
+    private readonly TextBox _targetAlias = new() { Text = "Target", Width = 160 };
+    private readonly RadioButtonList _strategy = new()
+    {
+        Orientation = Orientation.Horizontal,
+        Items = { "plan UID and beam number", "patient, plan label and beam name" },
+        SelectedIndex = 0,
+    };
+
+    private readonly ObservableCollection<CriterionRow> _criteria = new();
+    private readonly GridView _criteriaGrid = new() { Height = 200 };
+    private readonly ObservableCollection<ResultRow> _rows = new();
+    private readonly GridView _resultsGrid = new();
+    private readonly ListBox _unmatched = new();
+    private readonly TextArea _log = new() { ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
+    private readonly Label _status = new() { Text = "Choose two folders of RT Dose and RT Plan files." };
+    private readonly ProgressBar _progress = new() { Indeterminate = true, Visible = false, Width = 160 };
+
+    private readonly Button _run = new() { Text = "Run comparison" };
+    private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
+    private readonly Button _export = new() { Text = "Export spreadsheet (CSV)", Enabled = false };
+
+    private ComparisonSession? _session;
+    private CancellationTokenSource? _cancelSource;
+
+    public MainForm()
+    {
+        Title = "DicomStrictCompare - Eto.Forms prototype";
+        ClientSize = new Size(1280, 820);
+        MinimumSize = new Size(900, 600);
+
+        foreach (var d in DtaSpec.Defaults) _criteria.Add(CriterionRow.From(d));
+        BuildCriteriaGrid();
+        BuildResultsGrid();
+        WireEvents();
+
+        // DynamicLayout: rows and columns described in code, with scaling flags instead of a grid of
+        // sizes. BeginVertical/BeginHorizontal is Eto's own layout idiom.
+        var layout = new DynamicLayout { DefaultSpacing = new Size(8, 6), Padding = new Padding(12) };
+
+        // A DynamicLayout shares column widths across every row of one vertical section, so each
+        // part of the window with its own column structure gets its own BeginVertical/EndVertical:
+        // the folder rows, the splitter, and the action bar. (Measured 2026-11-08: without that, the
+        // splitter landed in the status line's first column and the tabs never reached the right edge.)
+        layout.BeginVertical();
+        void FolderRow(string caption, TextBox folder, string dialogTitle, TextBox alias)
+        {
+            layout.BeginHorizontal();
+            layout.Add(new Label { Text = caption, Width = 130, VerticalAlignment = VerticalAlignment.Center });
+            layout.Add(folder, xscale: true);
+            layout.Add(BrowseButton(folder, dialogTitle, ReferenceEquals(folder, _sourceFolder) ? _targetFolder : _sourceFolder));
+            layout.Add(new Label { Text = "Alias", VerticalAlignment = VerticalAlignment.Center });
+            layout.Add(alias);
+            layout.EndHorizontal();
+        }
+        FolderRow("Source (reference)", _sourceFolder, "Source (reference) folder", _sourceAlias);
+        FolderRow("Target", _targetFolder, "Target folder", _targetAlias);
+        layout.BeginHorizontal();
+        layout.Add(new Label { Text = "Match doses by", Width = 130, VerticalAlignment = VerticalAlignment.Center });
+        layout.Add(_strategy, xscale: true);
+        layout.EndHorizontal();
+        layout.EndVertical();
+
+        var criteriaPanel = new DynamicLayout { DefaultSpacing = new Size(8, 6) };
+        criteriaPanel.AddRow(new Label { Text = "Criteria", Font = SystemFonts.Bold() });
+        criteriaPanel.AddRow(_criteriaGrid);
+        var add = new Button { Text = "Add" };
+        var remove = new Button { Text = "Remove" };
+        add.Click += (_, _) => _criteria.Add(new CriterionRow());
+        remove.Click += (_, _) => { if (_criteriaGrid.SelectedItem is CriterionRow r) _criteria.Remove(r); };
+        criteriaPanel.AddRow(new TableLayout(add, remove, null));
+        criteriaPanel.Add(null, yscale: true);
+
+        var tabs = new TabControl();
+        tabs.Pages.Add(new TabPage(_resultsGrid) { Text = "Results" });
+        tabs.Pages.Add(new TabPage(_unmatched) { Text = "Unmatched" });
+        tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
+        tabs.Pages.Add(Placeholder("Profiles",
+            "Placeholder: PTW mcc profiles against extracted dose lines, filtered by energy, field size and depth, rendered live from retained Profile objects (backlog D3, D15, D17)."));
+        tabs.Pages.Add(Placeholder("Detector geometry",
+            "Placeholder: detector geometry correction for PTW scans. IDetectorCorrection exists in DSClibrary; no physical kernel is implemented yet (backlog D4), so there is nothing honest to switch on here."));
+        tabs.Pages.Add(Placeholder("Archive",
+            "Placeholder: PNG export of each comparison for the record (an archiving output, not a display mechanism - crcrewso, 2026-11-08). Rendered from the retained ComparisonOutcome, independent of this window."));
+
+        var splitter = new Splitter
+        {
+            Orientation = Orientation.Horizontal,
+            Position = 340,
+            FixedPanel = SplitterFixedPanel.Panel1,
+            Panel1 = criteriaPanel,
+            Panel2 = tabs,
+        };
+
+        // The section itself must scale vertically, or it takes its preferred height and pushes the
+        // action bar below the window (measured 2026-11-08).
+        layout.BeginVertical(yscale: true);
+        layout.Add(splitter, xscale: true, yscale: true);
+        layout.EndVertical();
+
+        layout.BeginVertical();
+        layout.BeginHorizontal();
+        _status.Wrap = WrapMode.None;
+        layout.Add(_status, xscale: true);
+        layout.Add(_progress);
+        layout.Add(_run);
+        layout.Add(_cancel);
+        layout.Add(_export);
+        layout.EndHorizontal();
+        layout.EndVertical();
+
+        Content = layout;
+
+        // Command-line pre-fill and scripted run, the same path a click takes.
+        var options = LaunchOptions.FromCommandLine();
+        if (options.SourceFolder is not null) _sourceFolder.Text = options.SourceFolder;
+        if (options.TargetFolder is not null) _targetFolder.Text = options.TargetFolder;
+        if (options.SourceAlias is not null) _sourceAlias.Text = options.SourceAlias;
+        if (options.TargetAlias is not null) _targetAlias.Text = options.TargetAlias;
+        if (options.CanAutoRun)
+        {
+            Shown += async (_, _) =>
+            {
+                await RunAsync();
+                if (options.ExportFolder is not null && _session is not null)
+                {
+                    var written = CsvReport.Write(_session, options.ExportFolder);
+                    _status.Text = _session.Summary + " - wrote " + string.Join(" and ", written.Select(Path.GetFileName));
+                }
+            };
+        }
+    }
+
+    private static TabPage Placeholder(string title, string text) =>
+        new(new Label { Text = text, Wrap = WrapMode.Word }) { Text = title, Padding = new Padding(12) };
+
+    private string? _lastPicked;
+    private string? _lastExportFolder;
+
+    /// <summary>
+    /// Where a Browse dialog opens: the parent of this field's previous choice (crcrewso, 2026-11-08),
+    /// else the parent of the other field's folder, else the last folder picked anywhere.
+    /// </summary>
+    private string? StartFor(string? own, string? other) =>
+        DSCprototypes.Shared.ViewModels.MainViewModel.ParentOf(own)
+        ?? DSCprototypes.Shared.ViewModels.MainViewModel.ParentOf(other)
+        ?? _lastPicked;
+
+    private string? PickFolder(string title, string? start)
+    {
+        // Eto's dialog is the platform's own folder dialog on every OS; Directory is its start folder.
+        var dialog = new SelectFolderDialog { Title = title };
+        if (start is not null) dialog.Directory = start;
+        if (dialog.ShowDialog(this) != DialogResult.Ok) return null;
+        _lastPicked = dialog.Directory;
+        return dialog.Directory;
+    }
+
+    private Button BrowseButton(TextBox target, string title, TextBox other)
+    {
+        var button = new Button { Text = "Browse" };
+        button.Click += (_, _) =>
+        {
+            var picked = PickFolder(title, StartFor(target.Text, other.Text));
+            if (picked is not null) target.Text = picked;
+        };
+        return button;
+    }
+
+    private void BuildCriteriaGrid()
+    {
+        _criteriaGrid.DataStore = _criteria;
+        _criteriaGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "Tol %", Editable = true, Width = 70,
+            DataCell = new TextBoxCell { Binding = Binding.Property<CriterionRow, double>(r => r.TolerancePercent).Convert(d => d.ToString("0.##"), s => double.TryParse(s, out var v) ? v : 0) },
+        });
+        _criteriaGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "DTA mm", Editable = true, Width = 70,
+            DataCell = new TextBoxCell { Binding = Binding.Property<CriterionRow, double>(r => r.DistanceMm).Convert(d => d.ToString("0.##"), s => double.TryParse(s, out var v) ? v : 0) },
+        });
+        _criteriaGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "Thr %", Editable = true, Width = 70,
+            DataCell = new TextBoxCell { Binding = Binding.Property<CriterionRow, double>(r => r.ThresholdPercent).Convert(d => d.ToString("0.##"), s => double.TryParse(s, out var v) ? v : 0) },
+        });
+        _criteriaGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "Global", Editable = true, Width = 60,
+            DataCell = new CheckBoxCell { Binding = Binding.Property<CriterionRow, bool?>(r => r.Global) },
+        });
+    }
+
+    private void BuildResultsGrid()
+    {
+        _resultsGrid.DataStore = _rows;
+        GridColumn Col(string header, Func<ResultRow, string> get, int width = 90) => new()
+        {
+            HeaderText = header, Width = width,
+            DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
+        };
+        _resultsGrid.Columns.Add(Col("Key", r => r.Key, 320));
+        _resultsGrid.Columns.Add(Col("Criterion", r => r.Criterion.Label, 180));
+        _resultsGrid.Columns.Add(Col("Compared", r => r.Compared.ToString("N0")));
+        _resultsGrid.Columns.Add(Col("Failed", r => r.Failed.ToString("N0")));
+        _resultsGrid.Columns.Add(Col("% failed", r => r.PercentFailed is { } p ? p.ToString("0.000") : ""));
+        _resultsGrid.Columns.Add(Col("Src MU", r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70));
+        _resultsGrid.Columns.Add(Col("Tgt MU", r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70));
+        _resultsGrid.Columns.Add(Col("s", r => r.ElapsedSeconds.ToString("0.0"), 50));
+        _resultsGrid.Columns.Add(Col("Failure", r => r.Failure ?? "", 240));
+    }
+
+    private void WireEvents()
+    {
+        _run.Click += async (_, _) => await RunAsync();
+        _cancel.Click += (_, _) => _cancelSource?.Cancel();
+        _export.Click += (_, _) => Export();
+    }
+
+    private async Task RunAsync()
+    {
+        if (!Directory.Exists(_sourceFolder.Text) || !Directory.Exists(_targetFolder.Text))
+        {
+            _status.Text = "Both folders must exist.";
+            return;
+        }
+        if (_criteria.Count == 0)
+        {
+            _status.Text = "Add at least one criterion.";
+            return;
+        }
+
+        SetRunning(true);
+        _rows.Clear();
+        _unmatched.Items.Clear();
+        _log.Text = "";
+        _session = null;
+        _cancelSource = new CancellationTokenSource();
+
+        var strategy = _strategy.SelectedIndex == 0 ? DoseMatchStrategy.PlanAndBeamUid : DoseMatchStrategy.Identifier;
+        var request = new ComparisonRequest(
+            _sourceFolder.Text, _targetFolder.Text, _sourceAlias.Text, _targetAlias.Text,
+            _criteria.Select(c => c.ToSpec()).ToList(), strategy);
+
+        // Application.Instance.Invoke is Eto's way back to the UI thread from the runner's worker.
+        var progress = new Progress<string>(line => Application.Instance.Invoke(() =>
+        {
+            _log.Append(line + Environment.NewLine, scrollToCursor: true);
+            _status.Text = line;
+        }));
+
+        try
+        {
+            var session = await ComparisonRunner.RunAsync(request, progress, _cancelSource.Token);
+            foreach (var row in session.Rows) _rows.Add(row);
+            foreach (var u in session.Unmatched) _unmatched.Items.Add(u.ToString());
+            foreach (var a in session.Match.AmbiguousKeys) _unmatched.Items.Add(a);
+            _session = session;
+            _status.Text = session.Summary;
+        }
+        catch (OperationCanceledException)
+        {
+            _status.Text = "Cancelled.";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Failed: {ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            SetRunning(false);
+            _cancelSource.Dispose();
+            _cancelSource = null;
+        }
+    }
+
+    private void Export()
+    {
+        if (_session is null) return;
+        var folder = PickFolder("Folder for the spreadsheet", StartFor(_lastExportFolder, _sourceFolder.Text));
+        if (folder is null) return;
+        _lastExportFolder = folder;
+        var written = CsvReport.Write(_session, folder);
+        _status.Text = "Wrote " + string.Join(" and ", written.Select(Path.GetFileName));
+    }
+
+    private void SetRunning(bool running)
+    {
+        _run.Enabled = !running;
+        _cancel.Enabled = running;
+        _export.Enabled = !running && _session is not null;
+        _progress.Visible = running;
+    }
+}
