@@ -138,12 +138,16 @@ namespace DSClibrary.Comparing
         public TimeSpan Elapsed { get; }
         public int DegreeOfParallelism { get; }
 
+        /// <summary>Readers the read queue ran with, after the memory cap; null without a queue.</summary>
+        public int? Readers { get; }
+
         internal BatchComparisonResult(
-            IReadOnlyList<ComparisonOutcome> outcomes, TimeSpan elapsed, int degreeOfParallelism)
+            IReadOnlyList<ComparisonOutcome> outcomes, TimeSpan elapsed, int degreeOfParallelism, int? readers = null)
         {
             Outcomes = outcomes;
             Elapsed = elapsed;
             DegreeOfParallelism = degreeOfParallelism;
+            Readers = readers;
         }
 
         public IEnumerable<ComparisonOutcome> Succeeded => Outcomes.Where(o => o.Succeeded);
@@ -170,6 +174,7 @@ namespace DSClibrary.Comparing
     /// parallelism is therefore conservative and the grids are loaded inside the task and released
     /// when it ends, rather than all being read up front.
     /// </para>
+    /// <para>Diagram: design/data-flow.md, section 2.</para>
     /// </summary>
     public sealed class BatchComparer
     {
@@ -237,21 +242,42 @@ namespace DSClibrary.Comparing
 
         /// <summary>
         /// How many pairs to run at once when none is set: as many as half the free memory holds, the largest pair's
-        /// two grids at 8 bytes a voxel (from the headers), up to the physical core count (SMT siblings are ignored). Comparers that already use the cores
+        /// two grids at 8 bytes a voxel (from the headers), up to the thread budget (by default the physical core count, SMT siblings ignored). Comparers that already use the cores
         /// within a pair (multi-thread, GPU) get at most 2, so one pair loads while another compares.
         /// <para>
         /// Measured 2026-11-14 to 15: a fixed 4 ran a 31 GB machine out of memory on 1 mm grids, and with the box a
         /// single pair needs little beyond its two grids.
         /// </para>
         /// </summary>
-        public static int PairsAtOnce(IReadOnlyCollection<MatchedDosePair> pairs, DoseComparer comparer, long? availableBytes = null)
+        public static int PairsAtOnce(IReadOnlyCollection<MatchedDosePair> pairs, DoseComparer comparer, long? availableBytes = null, int? threads = null)
         {
+            int cores = Math.Max(1, threads ?? CpuTopology.PhysicalCores);
             if (pairs.Count == 0) return 1;
+            int byMemory = PairsThatFit(pairs, availableBytes) ?? cores;
+            int cap = comparer is HandWrittenComparer or SingleThreadComparer ? cores : Math.Min(2, cores);
+            return Math.Max(1, Math.Min(Math.Min(byMemory, cap), pairs.Count));
+        }
+
+        /// <summary>
+        /// How many loaded pairs half the free memory holds, at the largest pair's two grids in doubles (from the
+        /// headers); null when the headers don't say.
+        /// </summary>
+        public static int? PairsThatFit(IReadOnlyCollection<MatchedDosePair> pairs, long? availableBytes = null)
+        {
+            if (pairs.Count == 0) return null;
             long largest = pairs.Max(p => (long)(p.Source.Dose.DeclaredVoxelCount ?? 0) + (p.Target.Dose.DeclaredVoxelCount ?? 0)) * sizeof(double);
             long budget = (availableBytes ?? GC.GetGCMemoryInfo().TotalAvailableMemoryBytes) / 2;
-            int byMemory = largest > 0 ? (int)Math.Clamp(budget / largest, 1, int.MaxValue) : CpuTopology.PhysicalCores;
-            int cap = comparer is HandWrittenComparer or SingleThreadComparer ? CpuTopology.PhysicalCores : 2;
-            return Math.Max(1, Math.Min(Math.Min(byMemory, cap), pairs.Count));
+            return largest > 0 ? (int)Math.Clamp(budget / largest, 1, int.MaxValue) : null;
+        }
+
+        /// <summary>
+        /// Readers for the read queue: as asked, but each reader can hold a loaded pair, so readers, held pairs and
+        /// workers together must fit <see cref="PairsThatFit"/>. Never fewer than 1.
+        /// </summary>
+        public static int ReadersThatFit(IReadOnlyCollection<MatchedDosePair> pairs, ReadQueue queue, int workers, long? availableBytes = null)
+        {
+            int asked = Math.Max(1, queue.Readers);
+            return PairsThatFit(pairs, availableBytes) is int fit ? Math.Clamp(fit - Math.Max(1, queue.PairsHeld) - workers, 1, asked) : asked;
         }
 
         /// <summary>One criterion over the batch; see <see cref="CompareMany"/>.</summary>
@@ -307,15 +333,17 @@ namespace DSClibrary.Comparing
 
             var work = pairs.ToArray();
             bool anyDta = criteria.Any(c => c.Gamma is null);
-            int parallelism = Math.Max(1, degreeOfParallelism ?? PairsAtOnce(work, anyDta ? _mathematics : new HandWrittenComparer()));
-            int perGamma = Math.Max(1, CpuTopology.PhysicalCores / parallelism);
+            int threadBudget = Math.Max(1, Threads ?? CpuTopology.PhysicalCores);
+            int parallelism = Math.Max(1, degreeOfParallelism ?? PairsAtOnce(work, anyDta ? _mathematics : new HandWrittenComparer(), threads: threadBudget));
+            int perGamma = Math.Max(1, threadBudget / parallelism);
             var outcomes = new ConcurrentBag<ComparisonOutcome>();
             var batch = Stopwatch.StartNew();
 
             // Dedicated threads rather than the pool, so a worker can be pinned. A comparer that runs on one thread
-            // gets one worker per core, each pinned, which keeps them off SMT siblings and low-power E-cores.
+            // gets one worker per core; pinned only if CpuTopology.PinByDefault says so (by default the OS places them).
             var cores = CpuTopology.Cores;
-            bool pin = _mathematics is HandWrittenComparer or SingleThreadComparer && parallelism > 1 && parallelism <= cores.Count;
+            bool pin = CpuTopology.PinByDefault && _mathematics is HandWrittenComparer or SingleThreadComparer
+                       && parallelism > 1 && parallelism <= cores.Count;
             var threads = new List<Thread>();
             Exception? error = null;
             // Cancelled by the caller, or by an unexpected error in any thread, so no reader waits on a queue nobody empties.
@@ -330,6 +358,7 @@ namespace DSClibrary.Comparing
             void Keep(IEnumerable<ComparisonOutcome> rows) { foreach (var o in rows) outcomes.Add(o); }
 
             int next = -1;
+            int? readers = null;
             if (Queue is null)
             {
                 // Each worker reads a pair, then compares it.
@@ -348,8 +377,9 @@ namespace DSClibrary.Comparing
             {
                 // Readers fill a bounded queue of loaded pairs; workers compare them (the read queue, 2026-11-15).
                 var queue = Channel.CreateBounded<Loaded>(new BoundedChannelOptions(Math.Max(1, Queue.PairsHeld)) { FullMode = BoundedChannelFullMode.Wait });
-                int readersLeft = Math.Max(1, Queue.Readers);
-                for (int r = 0; r < Math.Max(1, Queue.Readers); r++)
+                readers = ReadersThatFit(work, Queue, parallelism);
+                int readersLeft = readers.Value;
+                for (int r = 0; r < readers.Value; r++)
                     Start($"DSC reader {r}", () =>
                     {
                         try
@@ -382,7 +412,7 @@ namespace DSClibrary.Comparing
                 .OrderBy(o => o.Key.ToString(), StringComparer.Ordinal)
                 .ThenBy(o => o.CriterionIndex)
                 .ToArray();
-            return new BatchComparisonResult(ordered, batch.Elapsed, parallelism);
+            return new BatchComparisonResult(ordered, batch.Elapsed, parallelism, readers);
         }
 
         /// <summary>
@@ -393,6 +423,12 @@ namespace DSClibrary.Comparing
 
         /// <summary>Read ahead with a queue; null (the default) has each worker read its own pair, then compare it.</summary>
         public ReadQueue? Queue { get; init; }
+
+        /// <summary>
+        /// The CPU thread budget: the most pairs at once for the single-thread engines, and the threads each gamma
+        /// gets. Null for <see cref="CpuTopology.PhysicalCores"/>; front ends pass <see cref="ComparerSettings.Threads"/>.
+        /// </summary>
+        public int? Threads { get; init; }
 
         /// <summary>The <see cref="Dta"/> that describes a gamma comparison's parameters in the library's older terms.</summary>
         public static Dta DtaFor(GammaOptions options) => new(
