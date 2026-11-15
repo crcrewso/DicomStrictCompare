@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using DSClibrary.Gamma;
 using DSClibrary.Matching;
@@ -59,6 +60,9 @@ namespace DSClibrary.Comparing
 
         /// <summary>The two edge checks as one line: "agree", the disagreements, or why not checked.</summary>
         public string EdgeCheck => Succeeded ? Studies.JawEdgeCheck.Describe(SourceEdges, TargetEdges) : "";
+
+        /// <summary>The fraction of the target's voxels read from disk, with <see cref="BatchComparer.PartialTargetReads"/>; null for a full read.</summary>
+        public double? TargetFractionRead { get; init; }
 
         /// <summary>Which of <see cref="BatchComparer.CompareMany"/>'s criteria this row answers; 0 for a single-criterion batch.</summary>
         public int CriterionIndex { get; init; }
@@ -185,15 +189,55 @@ namespace DSClibrary.Comparing
         }
 
         /// <summary>
-        /// Four is the default rather than <see cref="Environment.ProcessorCount"/>, because the
+        /// Read only the target voxels the pair's criteria and the edge check use (<see cref="OpenTarget"/>), when
+        /// none of its criteria is gamma, which checks and flips the whole evaluation grid. Off by default; the counts
+        /// are the same either way.
+        /// </summary>
+        public bool PartialTargetReads { get; init; }
+
+        /// <summary>
+        /// Opens a target and reads the rows that matter, the lowest useful region (crcrewso, 2026-11-15): every
+        /// criterion's reads, from its threshold box and the source (<see cref="Gpu.GpuTables.Reads"/>), and the rows
+        /// <see cref="Studies.JawEdgeCheck"/> reads for the target's beam. A criterion that reads past a grid edge (the
+        /// engine's rounding quirk) has the target read whole.
+        /// </summary>
+        public static DSClibrary.Results.DICOM.DoseGridReader.PartialDoseGrid OpenTarget(string path, DoseMatrixOptimal source,
+            IEnumerable<ComparisonRun> runs, Results.DICOM.RTPlanBeam? targetBeam)
+        {
+            var partial = Results.DICOM.DoseGridReader.Open(path);
+            try
+            {
+                var g = partial.Grid;
+                int z0 = int.MaxValue, z1 = int.MinValue, y0 = int.MaxValue, y1 = int.MinValue;
+                bool whole = false;
+                foreach (var run in runs)
+                {
+                    var setup = ComparisonSetup.For(source, g, run.Dta, run.Global, true, run.ReferenceMaximum);
+                    if (Gpu.GpuTables.Reads(setup) is not { } r) continue;
+                    if (r.TLo.X < 0 || r.TLo.Y < 0 || r.TLo.Z < 0 || r.THi.X > g.DimensionX - 1 || r.THi.Y > g.DimensionY - 1 || r.THi.Z > g.DimensionZ - 1)
+                        whole = true;
+                    z0 = Math.Min(z0, r.TLo.Z); z1 = Math.Max(z1, r.THi.Z);
+                    y0 = Math.Min(y0, r.TLo.Y); y1 = Math.Max(y1, r.THi.Y);
+                }
+                if (whole) partial.ReadAll();
+                else if (z0 <= z1) partial.ReadRows(z0, z1, y0, y1);
+                if (Studies.JawEdgeCheck.DepthRows(g, targetBeam, partial.ReadPlane) is { } rows)
+                    partial.ReadRows(0, g.DimensionZ - 1, rows.Y0, rows.Y1);
+                return partial;
+            }
+            catch { partial.Dispose(); throw; }
+        }
+
+        /// <summary>
+        /// Four is the default rather than the core count, because the
         /// constraint here is memory and not cores: at 61 MB per grid and two grids per comparison,
         /// a sixteen-core machine would try to hold about two gigabytes of dose.
         /// </summary>
-        public static int DefaultDegreeOfParallelism => Math.Min(4, Environment.ProcessorCount);
+        public static int DefaultDegreeOfParallelism => Math.Min(4, CpuTopology.PhysicalCores);
 
         /// <summary>
         /// How many pairs to run at once when none is set: as many as half the free memory holds, the largest pair's
-        /// two grids at 8 bytes a voxel (from the headers), up to the core count. Comparers that already use the cores
+        /// two grids at 8 bytes a voxel (from the headers), up to the physical core count (SMT siblings are ignored). Comparers that already use the cores
         /// within a pair (multi-thread, GPU) get at most 2, so one pair loads while another compares.
         /// <para>
         /// Measured 2026-11-14 to 15: a fixed 4 ran a 31 GB machine out of memory on 1 mm grids, and with the box a
@@ -205,8 +249,8 @@ namespace DSClibrary.Comparing
             if (pairs.Count == 0) return 1;
             long largest = pairs.Max(p => (long)(p.Source.Dose.DeclaredVoxelCount ?? 0) + (p.Target.Dose.DeclaredVoxelCount ?? 0)) * sizeof(double);
             long budget = (availableBytes ?? GC.GetGCMemoryInfo().TotalAvailableMemoryBytes) / 2;
-            int byMemory = largest > 0 ? (int)Math.Clamp(budget / largest, 1, int.MaxValue) : Environment.ProcessorCount;
-            int cap = comparer is HandWrittenComparer or SingleThreadComparer ? Environment.ProcessorCount : 2;
+            int byMemory = largest > 0 ? (int)Math.Clamp(budget / largest, 1, int.MaxValue) : CpuTopology.PhysicalCores;
+            int cap = comparer is HandWrittenComparer or SingleThreadComparer ? CpuTopology.PhysicalCores : 2;
             return Math.Max(1, Math.Min(Math.Min(byMemory, cap), pairs.Count));
         }
 
@@ -264,14 +308,73 @@ namespace DSClibrary.Comparing
             var work = pairs.ToArray();
             bool anyDta = criteria.Any(c => c.Gamma is null);
             int parallelism = Math.Max(1, degreeOfParallelism ?? PairsAtOnce(work, anyDta ? _mathematics : new HandWrittenComparer()));
-            int perGamma = Math.Max(1, Environment.ProcessorCount / parallelism);
+            int perGamma = Math.Max(1, CpuTopology.PhysicalCores / parallelism);
             var outcomes = new ConcurrentBag<ComparisonOutcome>();
             var batch = Stopwatch.StartNew();
 
-            Parallel.ForEach(
-                work,
-                new ParallelOptions { MaxDegreeOfParallelism = parallelism, CancellationToken = cancellation },
-                pair => { foreach (var o in CompareOne(pair, criteria, perGamma, maximum, cancellation)) outcomes.Add(o); });
+            // Dedicated threads rather than the pool, so a worker can be pinned. A comparer that runs on one thread
+            // gets one worker per core, each pinned, which keeps them off SMT siblings and low-power E-cores.
+            var cores = CpuTopology.Cores;
+            bool pin = _mathematics is HandWrittenComparer or SingleThreadComparer && parallelism > 1 && parallelism <= cores.Count;
+            var threads = new List<Thread>();
+            Exception? error = null;
+            // Cancelled by the caller, or by an unexpected error in any thread, so no reader waits on a queue nobody empties.
+            using var abort = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            var token = abort.Token;
+            void Start(string name, Action body) => threads.Add(new Thread(() =>
+            {
+                try { body(); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+                catch (Exception ex) { Interlocked.CompareExchange(ref error, ex, null); abort.Cancel(); }
+            }) { IsBackground = true, Name = name });
+            void Keep(IEnumerable<ComparisonOutcome> rows) { foreach (var o in rows) outcomes.Add(o); }
+
+            int next = -1;
+            if (Queue is null)
+            {
+                // Each worker reads a pair, then compares it.
+                for (int w = 0; w < parallelism; w++)
+                {
+                    int worker = w;
+                    Start($"DSC pair {w}", () =>
+                    {
+                        if (pin) CpuTopology.PinCurrentThread(cores[worker]);
+                        for (int i; (i = Interlocked.Increment(ref next)) < work.Length && !token.IsCancellationRequested;)
+                            Keep(Evaluate(Load(work[i], criteria, maximum, token), criteria, perGamma, token));
+                    });
+                }
+            }
+            else
+            {
+                // Readers fill a bounded queue of loaded pairs; workers compare them (the read queue, 2026-11-15).
+                var queue = Channel.CreateBounded<Loaded>(new BoundedChannelOptions(Math.Max(1, Queue.PairsHeld)) { FullMode = BoundedChannelFullMode.Wait });
+                int readersLeft = Math.Max(1, Queue.Readers);
+                for (int r = 0; r < Math.Max(1, Queue.Readers); r++)
+                    Start($"DSC reader {r}", () =>
+                    {
+                        try
+                        {
+                            for (int i; (i = Interlocked.Increment(ref next)) < work.Length && !token.IsCancellationRequested;)
+                                queue.Writer.WriteAsync(Load(work[i], criteria, maximum, token), token).AsTask().GetAwaiter().GetResult();
+                        }
+                        finally { if (Interlocked.Decrement(ref readersLeft) == 0) queue.Writer.TryComplete(); }
+                    });
+                for (int w = 0; w < parallelism; w++)
+                {
+                    int worker = w;
+                    Start($"DSC pair {w}", () =>
+                    {
+                        if (pin) CpuTopology.PinCurrentThread(cores[worker]);
+                        while (queue.Reader.WaitToReadAsync(token).AsTask().GetAwaiter().GetResult())
+                            while (queue.Reader.TryRead(out var loaded))
+                                Keep(Evaluate(loaded, criteria, perGamma, token));
+                    });
+                }
+            }
+            foreach (var t in threads) t.Start();
+            foreach (var t in threads) t.Join();
+            cancellation.ThrowIfCancellationRequested();
+            if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
 
             batch.Stop();
             // A stable order, so two runs of the same batch produce the same report.
@@ -282,6 +385,15 @@ namespace DSClibrary.Comparing
             return new BatchComparisonResult(ordered, batch.Elapsed, parallelism);
         }
 
+        /// <summary>
+        /// Reading ahead: <see cref="Readers"/> threads read pairs into a queue that holds up to <see cref="PairsHeld"/>
+        /// loaded pairs, while the workers compare. Up to Readers + PairsHeld + workers pairs are in memory at once.
+        /// </summary>
+        public sealed record ReadQueue(int Readers, int PairsHeld);
+
+        /// <summary>Read ahead with a queue; null (the default) has each worker read its own pair, then compare it.</summary>
+        public ReadQueue? Queue { get; init; }
+
         /// <summary>The <see cref="Dta"/> that describes a gamma comparison's parameters in the library's older terms.</summary>
         public static Dta DtaFor(GammaOptions options) => new(
             useMM: true,
@@ -291,35 +403,69 @@ namespace DSClibrary.Comparing
             relative: !options.LocalGamma,
             gamma: true);
 
-        private IEnumerable<ComparisonOutcome> CompareOne(MatchedDosePair pair, IReadOnlyList<Criterion> criteria, int perGamma,
-            MaximumKind maximum, CancellationToken cancellation)
+        /// <summary>A pair read and ready to compare, or why it couldn't be read.</summary>
+        private sealed record Loaded(MatchedDosePair Pair, int[] Applicable, DoseMatrixOptimal? Source, DoseMatrixOptimal? Target,
+            ReferenceMaximum? Reference, ComparisonRun[] Runs, int[] Dta, double? FractionRead, TimeSpan Elapsed, string? Failure);
+
+        private Loaded Load(MatchedDosePair pair, IReadOnlyList<Criterion> criteria, MaximumKind maximum, CancellationToken cancellation)
         {
             int[] applicable = Enumerable.Range(0, criteria.Count).Where(n => criteria[n].AppliesToBeam(pair.Source.Beam)).ToArray();
-            if (applicable.Length == 0) return Array.Empty<ComparisonOutcome>();
-            string EngineOf(Criterion c) => c.Gamma is null ? _mathematics.Description : "GammaShell";
-
+            int[] dta = applicable.Where(n => criteria[n].Gamma is null).ToArray();
+            if (applicable.Length == 0) return new Loaded(pair, applicable, null, null, null, Array.Empty<ComparisonRun>(), dta, null, TimeSpan.Zero, null);
             var timer = Stopwatch.StartNew();
             try
             {
                 cancellation.ThrowIfCancellationRequested();
                 DoseMatrixOptimal source = _load(pair.Source.Dose.SourcePath);
-                cancellation.ThrowIfCancellationRequested();
-                DoseMatrixOptimal target = _load(pair.Target.Dose.SourcePath);
-
                 var reference = ReferenceMaximum.For(source, pair.Source.Beam, maximum);
+                var runs = dta.Select(n => new ComparisonRun(criteria[n].Dta, criteria[n].Global, reference.Dose)).ToArray();
+
+                cancellation.ThrowIfCancellationRequested();
+                DoseMatrixOptimal target;
+                double? fractionRead = null;
+                if (PartialTargetReads && dta.Length == applicable.Length)
+                {
+                    using var partial = OpenTarget(pair.Target.Dose.SourcePath, source, runs, pair.Target.Beam);
+                    target = partial.Grid;
+                    fractionRead = partial.FractionRead;
+                }
+                else target = _load(pair.Target.Dose.SourcePath);
+                return new Loaded(pair, applicable, source, target, reference, runs, dta, fractionRead, timer.Elapsed, null);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                return new Loaded(pair, applicable, null, null, null, Array.Empty<ComparisonRun>(), dta, null, timer.Elapsed, $"{ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        private IEnumerable<ComparisonOutcome> Evaluate(Loaded loaded, IReadOnlyList<Criterion> criteria, int perGamma, CancellationToken cancellation)
+        {
+            var (pair, applicable) = (loaded.Pair, loaded.Applicable);
+            if (applicable.Length == 0) return Array.Empty<ComparisonOutcome>();
+            string EngineOf(Criterion c) => c.Gamma is null ? _mathematics.Description : "GammaShell";
+            IEnumerable<ComparisonOutcome> Failed(string failure, TimeSpan elapsed) => applicable.Select(n => new ComparisonOutcome(
+                pair.Key, pair.Source.Dose.SourcePath, pair.Target.Dose.SourcePath,
+                criteria[n].Dta, criteria[n].Global, null, failure, elapsed,
+                pair.Source.MonitorUnits, pair.Target.MonitorUnits, comparer: EngineOf(criteria[n]))
+            { CriterionIndex = n }).ToArray();
+            if (loaded.Failure is not null) return Failed(loaded.Failure, loaded.Elapsed);
+
+            var timer = Stopwatch.StartNew();
+            try
+            {
+                var (source, target, reference) = (loaded.Source!, loaded.Target!, loaded.Reference!);
                 var sourceEdges = Studies.JawEdgeCheck.For(source, pair.Source.Beam);
                 var targetEdges = Studies.JawEdgeCheck.For(target, pair.Target.Beam);
 
                 // The DTA criteria together, so a GPU comparer uploads the pair once. The token goes into the engine,
                 // which checks it as it runs, so a cancel stops a comparison under way.
-                int[] dta = applicable.Where(n => criteria[n].Gamma is null).ToArray();
                 var counts = new Dictionary<int, SingleComparison>();
                 var gammas = new Dictionary<int, GammaResult>();
-                if (dta.Length > 0)
+                if (loaded.Dta.Length > 0)
                 {
-                    var runs = dta.Select(n => new ComparisonRun(criteria[n].Dta, criteria[n].Global, reference.Dose)).ToArray();
-                    var results = _mathematics.CompareAll(source, target, runs, cancellation);
-                    for (int r = 0; r < dta.Length; r++) counts[dta[r]] = results[r];
+                    var results = _mathematics.CompareAll(source, target, loaded.Runs, cancellation);
+                    for (int r = 0; r < loaded.Dta.Length; r++) counts[loaded.Dta[r]] = results[r];
                 }
 
                 // Global gamma divides by the global normalisation and local by each reference voxel; the lower dose
@@ -336,33 +482,30 @@ namespace DSClibrary.Comparing
                     counts[n] = new SingleComparison(criteria[n].Dta, source.DoseValues.Length, gamma.Analysed, gamma.Analysed - gamma.Passed);
                 }
 
-                timer.Stop();
+                // The pair's whole time: reading it and every criterion, shared by its rows.
+                var elapsed = loaded.Elapsed + timer.Elapsed;
                 return applicable.Select(n => new ComparisonOutcome(
                     pair.Key, pair.Source.Dose.SourcePath, pair.Target.Dose.SourcePath,
-                    criteria[n].Dta, criteria[n].Global, counts[n], null, timer.Elapsed,
+                    criteria[n].Dta, criteria[n].Global, counts[n], null, elapsed,
                     pair.Source.MonitorUnits, pair.Target.MonitorUnits, gammas.GetValueOrDefault(n), EngineOf(criteria[n]), reference)
                 {
                     CriterionIndex = n,
                     SourceEdges = sourceEdges,
                     TargetEdges = targetEdges,
+                    TargetFractionRead = loaded.FractionRead,
                 }).ToArray();
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
-                // A cancel is not a failed pair: let it out, so Parallel.ForEach ends the batch and the
-                // caller sees OperationCanceledException rather than a report full of "cancelled" rows.
+                // A cancel is not a failed pair: let it out, so the batch ends and the caller sees
+                // OperationCanceledException rather than a report full of "cancelled" rows.
                 throw;
             }
             catch (Exception ex)
             {
                 // One bad pair must not lose the rest of the batch; the failure is carried in each of its
                 // rows so it appears in the report rather than vanishing.
-                timer.Stop();
-                return applicable.Select(n => new ComparisonOutcome(
-                    pair.Key, pair.Source.Dose.SourcePath, pair.Target.Dose.SourcePath,
-                    criteria[n].Dta, criteria[n].Global, null, $"{ex.GetType().Name}: {ex.Message}", timer.Elapsed,
-                    pair.Source.MonitorUnits, pair.Target.MonitorUnits, comparer: EngineOf(criteria[n]))
-                { CriterionIndex = n }).ToArray();
+                return Failed($"{ex.GetType().Name}: {ex.Message}", loaded.Elapsed + timer.Elapsed);
             }
         }
     }

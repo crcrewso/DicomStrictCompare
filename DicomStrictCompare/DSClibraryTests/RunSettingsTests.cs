@@ -63,20 +63,23 @@ namespace DSClibraryTests
             var pairs = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs.ToArray();
             long pairBytes = pairs.Max(p => (long)(p.Source.Dose.DeclaredVoxelCount ?? 0) + (p.Target.Dose.DeclaredVoxelCount ?? 0)) * 8;
             // Half the budget per pair: exactly 3 pairs fit in 6 pairs' worth.
-            Assert.AreEqual(Math.Min(3, Environment.ProcessorCount), BatchComparer.PairsAtOnce(pairs, new HandWrittenComparer(), 6 * pairBytes));
+            Assert.AreEqual(Math.Min(3, CpuTopology.PhysicalCores), BatchComparer.PairsAtOnce(pairs, new HandWrittenComparer(), 6 * pairBytes));
             Assert.AreEqual(1, BatchComparer.PairsAtOnce(pairs, new HandWrittenComparer(), pairBytes));      // never fewer than 1
             Assert.AreEqual(Math.Min(2, pairs.Length), BatchComparer.PairsAtOnce(pairs, new MultiThreadComparer(), 1000 * pairBytes));
-            Assert.AreEqual(Math.Min(Environment.ProcessorCount, pairs.Length), BatchComparer.PairsAtOnce(pairs, new SingleThreadComparer(), 1000 * pairBytes));
+            Assert.AreEqual(Math.Min(CpuTopology.PhysicalCores, pairs.Length), BatchComparer.PairsAtOnce(pairs, new SingleThreadComparer(), 1000 * pairBytes));
         }
 
         [TestMethod]
         public void RunSettingsAreSavedWithTheStudy()
         {
             var run = new StudyRunSettings(MaximumKind.CaxMax,
-                new ComparerSettings(ComparerKind.OpenCl, Precision: GpuPrecision.Float, Device: "Arc"), PairsAtOnce: 3);
+                new ComparerSettings(ComparerKind.OpenCl, Precision: GpuPrecision.Float, Device: "Arc"), PairsAtOnce: 3,
+                PartialTargetReads: true, Readers: 2, PairsHeld: 4);
             var study = new Study(new[] { new DoseSet("A", "/a"), new DoseSet("B", "/b") }, new[] { new SetComparison("A", "B", PairingRules.Exact(DoseMatchStrategy.Identifier)) }, null, run);
             var back = Study.FromJson(study.ToJson());
             Assert.AreEqual(run, back.Run);
+            Assert.AreEqual(new BatchComparer.ReadQueue(2, 4), back.Run.Queue);
+            Assert.IsNull(StudyRunSettings.Default.Queue);
         }
 
         [TestMethod]
@@ -90,6 +93,7 @@ namespace DSClibraryTests
             var study = Study.FromJson(old);
             Assert.AreEqual(StudyRunSettings.Default, study.Run);
             Assert.AreEqual(ComparerKind.HandWritten, study.Run.ComparerOrDefault.Kind);
+            Assert.IsFalse(study.Run.PartialTargetReads);
         }
     }
 }
