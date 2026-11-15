@@ -64,8 +64,29 @@ without the view model: rules as `pattern -> replacement; …`, overrides as `so
   match, give it a text box and call `BeamLines.ProfilesAtAllDepths(lp, kind, depths)`, the overload that takes a
   depth list.
 
+## The Max setting and the comparers (2026-11-15)
+
+- **Max:** the Avalonia window has a "Max" `ComboBox` under the Criteria list, bound to `MainViewModel.Maximum`, with
+  choices from `MaximumChoices` (`MaximumKind.GlobalMax`, `CaxMax`). An Eto form would use a `DropDown` with
+  `DataStore = Enum.GetValues<MaximumKind>()`, and pass the value:
+  - in `ComparisonRequest.Maximum` for a comparison;
+  - as the `maximum` argument of `StudyRunner.RunAsync` for a study.
+- **Max used:** both results grids have a "Max used" column (`ResultRow.MaximumUsed`, `StudyRow.MaximumUsed`),
+  saying which maximum each row used and why it fell back. An Eto `GridView` needs the same column.
+- **Engine, GPU float, pairs at once:** Avalonia shows these beside Max.
+  - They're `MainViewModel.Engine`, `GpuFloat` and `PairsAtOnce`, and the runners build the engine with
+    `DoseComparers.Create(ComparerSettings)`.
+  - Eto needs a `DropDown`, a `CheckBox` (whose tooltip names the GPUs with slow double) and a `NumericStepper`.
+  - A study file saves all of these (`Study.Run`), and opening one restores them through `MainViewModel.Apply`.
+- **Edge check:** both results grids have an "Edge check" column (`ResultRow.EdgeCheck`, `StudyRow.EdgeCheck`).
+- **Applies to:** both criteria grids have it, Avalonia as a `ComboBox` and Eto as a `ComboBoxCell`, bound to
+  `DtaSpec.AppliesTo` (`BeamsCompared.Both`, `Photon`, `Electron`).
+
 ## Log
 
 - 2026-11-14: notes started. The Avalonia Study tab builds; it hasn't been tried on screen yet.
 - 2026-11-14: sets gained a plan filter (`DoseSet.PlanFilter`), a regular expression on the plan label, so two sets
   can share one export folder. The Eto sets grid needs that column. `StudyRunner` reads each folder once.
+- 2026-11-15: the Max dropdown and the "Max used" columns were added to the Avalonia window. Eto needs the same; see above.
+- 2026-11-15: "Applies to" added to both criteria grids. The runners now load each pair once for all criteria
+  (`BatchComparer.CompareMany`); rows still come out criterion by criterion.

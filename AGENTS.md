@@ -42,10 +42,10 @@ either.
 | | |
 |---|---|
 | **Language** | C#, with nullable reference types and implicit usings enabled |
-| **Runtime** | .NET 10 SDK, pinned in `DicomStrictCompare/global.json` (`rollForward: latestFeature`) |
+| **Runtime** | .NET 10 SDK, pinned in `DicomStrictCompare/global.json` (`rollForward: latestFeature`). **LTS releases only** (crcrewso, 2026-11-15) |
 | **DICOM** | An in-house reader and writer (`DSClibrary/Results/DICOM/`) for plans and dose headers, verified in the tests against [EvilDICOM](https://github.com/rexcardan/Evil-DICOM) 2.0.6.5. Dose grids load through `DoseGridReader` into `DoseMatrixOptimal`, checked voxel for voxel against EvilDICOM; EvilDICOM.CV is used in the GUI |
 | **Maths** | MathNet.Numerics |
-| **GUI** | `DSCcore`, Windows Forms, `net8.0-windows`, Windows only. It is being replaced by a cross-platform front end; candidates are in `prototypes/` (Avalonia, Eto, Uno) |
+| **GUI** | The cross-platform front ends in `prototypes/` (Avalonia first, then Eto and Uno), all in `prototypes/Prototypes.slnx`. `DSCcore`, the old Windows Forms GUI, is no longer built or maintained (crcrewso, 2026-11-15): it has not built since `8867bbc` moved the library to .NET 10 |
 | **Plots** | ScottPlot 4 (GUI) |
 | **Tests** | MSTest |
 | **API docs** | DocFX (`docfx.json` in `DSClibrary/` and `DSCcore/`), with the generated HTML in `docs/` |
@@ -64,7 +64,8 @@ DicomStrictCompare/
   global.json           .NET SDK pin
   .editorconfig         C# style (CRLF, 4 spaces)
   DSClibrary/           the comparison engine, net10.0, any OS
-    Comparing/          batch comparison over matched dose pairs
+    Comparing/          the comparers (HandWrittenComparer is the reference), their factory, and batch comparison
+      Gpu/              ILGPU and Silk.NET OpenCL comparers
     Gamma/              gamma index, ported from pymedphys
     Matching/           pairing source and target doses by patient, plan and field
     Profiles/           profile extraction and FauxPID-style metrics
@@ -72,8 +73,8 @@ DicomStrictCompare/
     Results/            result types; Results/DICOM/ holds the EvilDICOM readers
     Units/              dose and length units
   DSClibraryTests/      MSTest tests for the library
-  DSCcore/              Windows Forms GUI
-  DSCcoreTest/          MSTest tests for the GUI project
+  DSCcore/              the old Windows Forms GUI: kept for reference, not built
+  DSCcoreTest/          its MSTest tests: kept for reference, not built
   prototypes/           cross-platform front-end candidates (Prototypes.slnx)
   tools/DSCresample/    command-line resampler
   resources/            DICOM test data: RT Plan and RT Dose of test phantoms, PTW scans
@@ -88,8 +89,9 @@ docs/                   generated DocFX HTML; don't hand-edit it
 # Library tests, on any OS (from the repository root)
 dotnet test DicomStrictCompare/DSClibraryTests/DSClibraryTests.csproj
 
-# GUI, Windows only
-dotnet run --project DicomStrictCompare/DSCcore/DSCcore.csproj
+# The front ends and every project in use (the Uno app builds only from its own folder: its SDK pin is there)
+dotnet build DicomStrictCompare/prototypes/Prototypes.slnx
+dotnet run --project DicomStrictCompare/prototypes/DSCproto.AvaloniaApp
 ```
 
 **The library suite isn't fully green, and that's known.** On 2026-11-14 at `c81ba4c` it gave 275 tests,
@@ -103,8 +105,8 @@ So:
 - **A new failure is yours to explain.** One of these ten disappearing is good news; say so in the PR.
 - **Don't delete or skip a failing test to make the suite green.** Fix it, or leave it and say why.
 
-`DSCcore` and `DSCcoreTest` target `net8.0-windows`. They build only on Windows, or elsewhere with
-`EnableWindowsTargeting`. Agents on Linux or macOS should expect to test the library only, and should say so.
+`DSCcore` and `DSCcoreTest` are kept in the tree for reference only: they are out of both solutions and are
+not built.
 
 ---
 
@@ -188,6 +190,14 @@ Python idioms don't carry over automatically. Watch for:
 - **A change to comparison semantics needs three things:** a README update in the same PR, a test, and a line in
   the PR description saying a user's numbers will change. Comparison semantics are what passes, what fails, and
   what counts.
+- **Comparers:**
+  - **`HandWrittenComparer` is the reference.** Keep it as written: don't optimise it, and don't share code with
+    the faster comparers.
+  - **A new comparer** derives from `DoseComparer` and is built by `DoseComparers.Create`.
+  - **It must reproduce `HandWrittenComparer`'s counts exactly** in double, in `DoseComparerEquivalenceTests`.
+  - Front ends hold only a `DoseComparer`, chosen by `ComparerSettings`.
+  - **Batches go through `BatchComparer.CompareMany`,** which loads each pair once for every criterion. A comparer
+    that can share work across criteria (the GPU ones: one upload per pair) overrides `DoseComparer.CompareAll`.
 - **Commit messages:** start with the area, then an imperative summary (`Gamma: refuse unevenly spaced grids`).
   Put the reasoning in the body, not in code comments.
 - **Comments:** short; a line or two, plus a pointer to the paper or source file.
