@@ -75,12 +75,15 @@ public sealed record ComparisonRequest(
     string SourceAlias,
     string TargetAlias,
     IReadOnlyList<DtaSpec> Dtas,
-    DoseMatchStrategy Strategy = DoseMatchStrategy.PlanAndBeamUid,
+    DoseMatchStrategy Strategy = DoseMatchStrategy.PlanUidAndBeamName,
     int? DegreeOfParallelism = null,
     MaximumKind Maximum = MaximumKind.GlobalMax,
     ComparerSettings? Comparer = null,
     bool PartialTargetReads = false,
-    BatchComparer.ReadQueue? Queue = null);
+    BatchComparer.ReadQueue? Queue = null,
+    string? SourceAlgorithm = null,
+    string? TargetAlgorithm = null,
+    AlgorithmTokens? Algorithms = null);
 
 /// <summary>A result as a grid row: one matched pair under one criterion, flattened for display and CSV.</summary>
 public sealed record ResultRow(
@@ -99,9 +102,13 @@ public sealed record ResultRow(
     double? MaxGamma = null,
     string? MaximumUsed = null,
     double? MaximumDose = null,
-    string EdgeCheck = "")
+    string EdgeCheck = "",
+    int Candidates = 1)
 {
     public bool Succeeded => Failure is null;
+
+    /// <summary>"worst of N" when the key was ambiguous and this is the worst of its N pairings; empty otherwise.</summary>
+    public string WorstOf => Candidates > 1 ? $"worst of {Candidates}" : "";
 
     /// <summary>For a gamma row, the pass rate the way gamma users quote it; null for a DTA row.</summary>
     public double? GammaPassRate => Criterion.Gamma && Compared > 0 ? 100.0 * (Compared - Failed) / Compared : null;
@@ -122,7 +129,8 @@ public sealed record ResultRow(
         o.Gamma is { Analysed: > 0 } g ? g.MaxGammaFound : null,
         o.Maximum?.Note,
         o.Maximum?.Dose,
-        o.EdgeCheck);
+        o.EdgeCheck,
+        o.Candidates);
 }
 
 /// <summary>Everything a run produced, retained (backlog D15) rather than rendered and thrown away.</summary>
@@ -188,7 +196,9 @@ public static class ComparisonRunner
         progress?.Report(target.ToString());
         cancellation.ThrowIfCancellationRequested();
 
-        var match = DoseMatcher.Match(source.Doses, target.Doses, request.Strategy);
+        // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).
+        var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default };
+        var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.SourceAlgorithm, request.TargetAlgorithm);
         progress?.Report(match.ToString());
 
         // The engine from settings (HandWritten unless chosen); a GPU one is released when the run ends.

@@ -50,14 +50,15 @@ public sealed partial class SetComparisonViewModel : ObservableObject
 {
     [ObservableProperty] private string _sourceSet = "";
     [ObservableProperty] private string _targetSet = "";
-    [ObservableProperty] private bool _matchByUid;
+    /// <summary>How this comparison pairs (<see cref="MatchModes.Study"/>); patient, plan label and beam name by default.</summary>
+    [ObservableProperty] private MatchMode _match = MatchModes.Identifier;
     [ObservableProperty] private string _labelRules = "";
     [ObservableProperty] private string _fieldRules = "";
     [ObservableProperty] private string _overrides = "";
 
     public SetComparison ToComparison()
     {
-        var strategy = MatchByUid ? DoseMatchStrategy.PlanAndBeamUid : DoseMatchStrategy.Identifier;
+        var strategy = Match.Strategy;
         return new SetComparison(SourceSet, TargetSet, new PairingRules(strategy,
             ParseRules(LabelRules, "label"), ParseOverrides(Overrides), ParseRules(FieldRules, "field")));
     }
@@ -66,7 +67,7 @@ public sealed partial class SetComparisonViewModel : ObservableObject
     {
         SourceSet = c.SourceSet,
         TargetSet = c.TargetSet,
-        MatchByUid = c.Rules.Strategy == DoseMatchStrategy.PlanAndBeamUid,
+        Match = MatchModes.For(c.Rules.Strategy),
         LabelRules = string.Join("; ", c.Rules.LabelRules.Select(r => r.ToString())),
         FieldRules = string.Join("; ", c.Rules.FieldRules.Select(r => r.ToString())),
         Overrides = string.Join("; ", c.Rules.LabelOverrides.Select(o => $"{o.Key} = {o.Value}")),
@@ -76,7 +77,7 @@ public sealed partial class SetComparisonViewModel : ObservableObject
     [RelayCommand]
     private void UseAcrossAlgorithms()
     {
-        MatchByUid = false;
+        if (!MatchModes.HasPlanLabel(Match.Strategy)) Match = MatchModes.Identifier;
         LabelRules = "(AAA|AXB) -> {algorithm}";
     }
 
@@ -120,6 +121,7 @@ public sealed partial class StudyViewModel : ObservableObject
     private readonly Func<IReadOnlyList<DtaSpec>> _criteria;
     private readonly Func<string, DoseMatrixOptimal> _loader;
     private readonly Func<StudyRunSettings> _runSettings;
+    private readonly Func<AlgorithmTokens> _algorithms;
     private readonly Action<StudyRunSettings> _applyRunSettings;
     private CancellationTokenSource? _cancel;
     private IReadOnlyList<LoadedDose>? _loaded;
@@ -127,8 +129,9 @@ public sealed partial class StudyViewModel : ObservableObject
 
     public StudyViewModel(Func<string, string?, Task<string?>> pickFolder, Func<IReadOnlyList<DtaSpec>> criteria,
         Func<string, DoseMatrixOptimal>? loader = null, Func<StudyRunSettings>? runSettings = null,
-        Action<StudyRunSettings>? applyRunSettings = null)
+        Action<StudyRunSettings>? applyRunSettings = null, Func<AlgorithmTokens>? algorithms = null)
     {
+        _algorithms = algorithms ?? (() => AlgorithmTokens.Default);
         _pickFolder = pickFolder;
         _criteria = criteria;
         _runSettings = runSettings ?? (() => StudyRunSettings.Default);
@@ -292,8 +295,8 @@ public sealed partial class StudyViewModel : ObservableObject
         try
         {
             var session = compare
-                ? await StudyRunner.RunAsync(study, criteria, progress, _cancel.Token, _runSettings(), live.Progress)
-                : await StudyRunner.PreviewAsync(study, progress, _cancel.Token);
+                ? await StudyRunner.RunAsync(study, criteria, progress, _cancel.Token, _runSettings(), live.Progress, _algorithms())
+                : await StudyRunner.PreviewAsync(study, progress, _cancel.Token, _algorithms());
             live.Stop();
             Show(session);
             Status = session.Summary;
