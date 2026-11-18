@@ -158,6 +158,68 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 
 Click the introduction text in the app for the same definitions.
 
+### Water-tank scans against a calculated dose (prototype)
+
+`tools/DSCprofiles` compares PTW water-tank scans (`.mcc`) with RT Doses, so commissioning measurements can be
+checked against the planning system's beam model:
+
+```bash
+dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDir> <outputDir> --dose 2 --distance 2
+```
+
+- **Pairing.** Each scan is paired with every dose whose plan beam is the same field. They must agree on:
+  - modality, energy and FFF;
+  - the field's size and centre along the tank's two axes, within 0.5 mm. The plan's jaws are turned by its
+    collimator; for electrons, the applicator is used (A10X6 is 10 cm along X by 6 cm along Y);
+  - the wedge angle and IN/OUT;
+  - the SSD, where the plan states one.
+
+  Names aren't used, and a field calculated twice (two grid spacings, AAA and AXB) gives two rows, each labelled.
+- **Geometry.** Only head-first supine at gantry and couch 0. The beam axis is the isocentre's x and z, and the beam
+  runs along +y.
+  - The water surface is the plan's surface entry point, else its SSD, else the scan's SSD, placed from the source at
+    isocentre y minus SAD.
+  - The dose's own surface is always checked against it.
+  - Crossplane runs along +x and inplane along +z. The TrueBeamA asymmetric-jaw scans confirm both signs.
+- **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
+  side's central-axis value is under 80 % of its maximum (an off-axis field).
+- **Tests:**
+  - **Gamma** (`GammaShell`, the pymedphys port, in one dimension);
+  - **or the strict rule** of the dose comparison above, along the scan. A distance of 0 makes it a dose difference.
+  - The measurement is the reference by default (`--reference calculated` swaps them). The cutoff is a percentage of
+    the reference maximum.
+- **Also reported:**
+  - **constancy:** the mean relative difference over the central 80 % of the reference field;
+  - **FauxPID's profile metrics** (field size, CAX offset, flatness, symmetry) for both sides;
+  - **depth-dose metrics** (dmax, D100, D200, R50) for both sides;
+  - **an optional depth-dose shift search** (`--depth-shift 3,0.1`), off by default.
+- **Output:**
+  - `<stem>-results.csv`: one row per scan and dose;
+  - `<stem>-unpaired.csv`: each scan with no dose, with the reason;
+  - `<stem>-curves.csv`, with `--curves`;
+  - `<stem>-settings.txt`;
+  - with `--plots`, an image of every compared pair in `<stem>-plots/`, or with `--plots-failing` only pairs with a
+    failed point. Each is named after its results row (`0012 ...png`), which its `plot` column also gives.
+    `--plot-format svg` and `--plot-size 1600x1200` change the format and size (PNG, 1200 x 900 by default).
+- **Plots.** The figure (`DSCplots/ProfilePlot`) has two parts:
+  - **above,** the measured and calculated curves as compared, normalised, with the cutoff line and a box of both
+    sides' metrics;
+  - **below,** each tested point: gamma with its pass line at 1, or for the strict test the dose difference with the
+    tolerance band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
+- **In the windows.** Both windows (Avalonia and Eto) have two tabs at the top: **Doses vs doses**, the comparison
+  above, and **Doses vs scans**, which runs this same batch.
+  - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
+    doses folder is chosen there, it takes the Doses vs doses source folder.
+  - Its criterion is 1 %/1 mm gamma with the measurement as reference by default. The test, the reference, local
+    dose difference, the cutoff and the depth-dose shift search can be changed. A change shows only after *Run*.
+  - The table lists every pair by its results row, filtered by energy, field, curve, and all, failing or not
+    compared. *Unpaired* lists the scans no dose pairs with, and why. The chosen pair's figure is drawn beside the table.
+  - *Save plot* writes the figure shown as PNG or SVG. *Save plots of listed pairs* writes one for every pair the
+    filters list.
+  - *Export results (CSV)* writes the files `DSCprofiles` writes (stem `profiles`), with no plots, the failing pairs'
+    plots or all of them.
+  - `--scans DIR` (and `--doses DIR`, else `--source`) on a window's command line opens this tab and runs it.
+
 ## Assumptions and limitations
 
 - Dose files are calculated **head first supine** and as **absolute dose**. Relative dose distributions
@@ -229,6 +291,8 @@ DicomStrictCompare/
   DSClibrary/       Comparison maths: dose matrix, DTA criteria, comparison results, profile tools
   DSCcoreTest/      MSTest tests for the old app (with test DICOM data), no longer built
   DSClibraryTests/  MSTest tests for the library (with test DICOM data and a PTW water tank scan)
+  tools/            command-line tools: DSCresample (resampling), DSCprofiles (water-tank scans against doses)
+  DSCplots/         figures of the library's results (ScottPlot 5), shared by the windows and the tools
 design/             Design notes, and the data-flow diagrams (data-flow.md)
 docs/               Generated DocFX API documentation (HTML)
 ```

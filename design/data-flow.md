@@ -98,4 +98,39 @@ flowchart LR
 ```
 
 Float on the GPU engines is a user's choice and may differ from the reference on a few points in millions.
+
+## 5. Water-tank scans against doses (prototype)
+
+`ProfileBatch.Run` (DSClibrary/Profiles), driven by `tools/DSCprofiles`. Added 2026-11-17.
+
+```mermaid
+flowchart TD
+    scans["Scans folder: every *.mcc, recursive<br/>MCCParser, MCCMeasurementMapper: a Profile per scan"] --> pair
+    doses["Doses folder: RTFolderReader, headers only<br/>optional plan-label filter"] --> pair
+    pair["ScanDoseMatching.Match<br/>field on the tank axes (jaws turned by the collimator, or the applicator),<br/>energy, FFF, EDW angle and IN/OUT, SSD if the plan has one"] --> unpaired["Unpaired scans, with the closest miss"]
+    pair --> group["Pairs grouped by dose; doses at once:<br/>physical cores, capped by half the free memory"]
+    group --> load["DoseGridReader.Read, once per dose"]
+    load --> frame["PhantomFrame.For: axis = isocentre x, z;<br/>surface = entry point, else plan SSD, else scan SSD, else the dose;<br/>the dose's surface checked against it"]
+    frame --> sample["DoseLineSampler: the dose at the scan's positions<br/>(trilinear, as the engine); outside the grid dropped and counted"]
+    sample --> shift{"Depth dose and<br/>a shift search?"}
+    shift -- yes --> best["Read the dose at depth + s, best fit beyond dmax"] --> norm
+    shift -- no --> norm["Normalise both: depth dose to max;<br/>profile to CAX, or max when CAX &lt; 80 % of max"]
+    norm --> test{"Test"}
+    test -- gamma --> gamma["GammaShell in 1D: reference points;<br/>evaluated side on an even grid (dose nodes, or the scan interpolated)"]
+    test -- strict --> strict["HandWrittenComparer's rule along the line:<br/>dose difference, else the reference's range at +-distance"]
+    gamma --> extra
+    strict --> extra["Constancy over the central 80 % of the reference field;<br/>FauxPID metrics or depth-dose metrics, both sides"]
+    extra --> csv["ProfileBatchReport: results, unpaired, curves and settings files"]
+    extra --> figure["DSCplots.ProfilePlot: curves above, gamma or dose difference per point below"]
+    figure --> files["ProfilePlotExport (--plots / --plots-failing):<br/>one PNG or SVG per pair, named in the results' plot column"]
+    csv --> cli["DSCprofiles"]
+    files --> cli
+    csv --> tab["Doses vs scans tab (Avalonia, Eto): its own doses and scans folders;<br/>rows filtered, the chosen pair's figure on screen;<br/>Save plot, Save plots of listed pairs, Export results"]
+    files --> tab
+```
+
+The windows' Doses vs scans tab (`ScanRows`, `ScanComparisonViewModel`, Eto `ScanPage`) runs `ProfileBatch.Run` as
+`DSCprofiles` does. It writes the same files through the same `ProfileBatchReport` and `ProfilePlotExport`, so a row on
+screen, its plot file and its CSV line share a number. What the tab shows and what it saves are one figure, drawn by
+`ProfilePlot`. After a run, the tab hands the freed grids back to the system (`ScanRows.ReleaseGrids`).
 Core selection: [core-selection.md](core-selection.md).
