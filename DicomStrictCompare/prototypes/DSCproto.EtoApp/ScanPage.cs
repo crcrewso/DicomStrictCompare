@@ -37,10 +37,11 @@ public sealed class ScanPage : Panel
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
 
-    private readonly DropDown _energy = new() { Width = 130, Enabled = false };
-    private readonly DropDown _field = new() { Width = 220, Enabled = false };
+    private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false };
+    private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false };
     private readonly DropDown _curve = new() { Width = 130, Enabled = false };
     private readonly DropDown _show = new() { Width = 130, Enabled = false };
+    private readonly TextBox _find = new() { Width = 200, Enabled = false, PlaceholderText = "e.g. 10FFF 6x6", ToolTip = HelpText.ScanFind };
     private readonly Label _listed = new() { VerticalAlignment = VerticalAlignment.Center };
 
     private readonly GridView _grid = new() { AllowMultipleSelection = false };
@@ -51,6 +52,7 @@ public sealed class ScanPage : Panel
     private readonly Button _savePlot = new() { Text = "Save plot", Enabled = false };
     private readonly Button _saveListed = new() { Text = "Save plots of listed pairs", Enabled = false, ToolTip = "One image per pair the filters list, named by its row" };
     private readonly DropDown _exportPlots = new() { Width = 100 };
+    private readonly Button _fixHeader = new() { Text = "Fix scan header...", Enabled = false, ToolTip = HelpText.FixHeader };
     private readonly Button _export = new() { Text = "Export results (CSV)", Enabled = false,
         ToolTip = "The files DSCprofiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots in profiles-plots" };
 
@@ -87,9 +89,13 @@ public sealed class ScanPage : Panel
         browseScans.Click += (_, _) => Browse(_scans, "Scans: a folder of PTW mcc files", _doses);
         _run.Click += async (_, _) => await RunAsync();
         _cancel.Click += (_, _) => _cancelSource?.Cancel();
-        foreach (var d in new[] { _energy, _field, _curve, _show }) d.SelectedIndexChanged += (_, _) => Refilter();
+        foreach (var d in new[] { _curve, _show }) d.SelectedIndexChanged += (_, _) => Refilter();
+        _energy.List.Changed += (_, _) => { RefillFields(); Refilter(); };
+        _field.List.Changed += (_, _) => Refilter();
+        _find.TextChanged += (_, _) => Refilter();
         _grid.SelectionChanged += (_, _) => ShowSelected();
         _savePlot.Click += (_, _) => SavePlot();
+        _fixHeader.Click += (_, _) => { if (_grid.SelectedItem is ScanPairRow row) FixHeader(row); };
         _saveListed.Click += async (_, _) => await SaveListedAsync();
         _export.Click += async (_, _) => await ExportAsync();
         _dosePercent.ValueChanged += (_, _) => NoteCriterionChanged();
@@ -122,7 +128,7 @@ public sealed class ScanPage : Panel
             _local, Caption("Cutoff %"), _cutoff, _depthShift, _run, _cancel, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, _listed, null);
+        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
         layout.EndVertical();
 
         var tables = new TabControl();
@@ -140,7 +146,7 @@ public sealed class ScanPage : Panel
         layout.EndVertical();
 
         layout.BeginVertical();
-        layout.AddRow(Caption("Format"), _format, _savePlot, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
+        layout.AddRow(Caption("Format"), _format, _savePlot, _fixHeader, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
         layout.EndVertical();
         layout.BeginVertical();
         layout.Add(_status);
@@ -172,7 +178,13 @@ public sealed class ScanPage : Panel
             HeaderText = header, HeaderToolTip = tip, Width = width,
             DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
         };
-        GridCopy.Attach(_grid);
+        GridCopy.Attach(_grid, item =>
+        {
+            if (item is not ScanPairRow row) return Array.Empty<MenuItem>();
+            var fix = new ButtonMenuItem { Text = "Fix this scan's header..." };
+            fix.Click += (_, _) => FixHeader(row);
+            return new MenuItem[] { new SeparatorMenuItem(), fix };
+        });
         _grid.Columns.Add(Col("Row", r => r.Row.ToString(System.Globalization.CultureInfo.InvariantCulture), 50));
         _grid.Columns.Add(Col("Scan", r => r.Scan, 260));
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80));
@@ -184,6 +196,7 @@ public sealed class ScanPage : Panel
         _grid.Columns.Add(Col("Points", r => r.Points, 80, HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, HelpText.ScanMaxGamma));
         _grid.Columns.Add(Col("Outcome", r => r.OutcomeText, 160, HelpText.ScanOutcome));
+        _grid.Columns.Add(Col("Header", r => r.HeaderFlag, 70, HelpText.ScanHeader));
     }
 
     /// <summary>
@@ -218,6 +231,8 @@ public sealed class ScanPage : Panel
         string doses = _doses.Text.Trim(), scans = _scans.Text.Trim();
         string? plan = ScanRows.NullIfBlank(_planFilter.Text), exclude = ScanRows.NullIfBlank(_exclude.Text);
         if (ScanRows.Refusal(doses, scans, plan, exclude, options) is { } refusal) { _status.Text = refusal; return; }
+        var (fixes, fixesProblem) = ScanRows.LoadFixes(scans);
+        if (fixes is null) { _status.Text = fixesProblem!; return; }
 
         SetBusy(true);
         _cancelSource = new CancellationTokenSource();
@@ -228,7 +243,7 @@ public sealed class ScanPage : Panel
             void Say(string m) => Application.Instance.AsyncInvoke(() => _status.Text = m);
             var result = await Task.Run(() =>
             {
-                var r = ProfileBatch.Run(scans, doses, new ProfileBatchOptions(options, plan, exclude), Say, token);
+                var r = ProfileBatch.Run(scans, doses, new ProfileBatchOptions(options, plan, exclude, HeaderFixes: fixes), Say, token);
                 ScanRows.ReleaseGrids();
                 return r;
             }, token);
@@ -250,8 +265,20 @@ public sealed class ScanPage : Panel
         }
     }
 
+    /// <summary>The header-fix form for a row's scan; the answer is saved in the scans folder's fixes file.</summary>
+    private void FixHeader(ScanPairRow row)
+    {
+        if (_ran is not { } ran || _result is null || _cancelSource is not null) return;
+        var (fixes, problem) = ScanRows.LoadFixes(ran.Scans);
+        if (fixes is null) { _status.Text = problem!; return; }
+        var form = HeaderFixViewModel.For(row, ran.Scans, fixes, ScanRows.ScansInFile(_result, row.Pair.Scan.File));
+        var outcome = new HeaderFixDialog(form).ShowModal(this);
+        if (ScanRows.Answer(fixes, form, outcome) is { } said) _status.Text = said;
+    }
+
     private void SetBusy(bool busy)
     {
+        _fixHeader.Enabled = !busy && _result is not null;
         _run.Enabled = !busy;
         _cancel.Enabled = busy;
         _busy.Visible = busy;
@@ -267,13 +294,20 @@ public sealed class ScanPage : Panel
         foreach (var line in ScanRows.Unpaired(result, ran.Item2)) _unpaired.Items.Add(line);
 
         _refilling = true;
-        Refill(_energy, ScanRows.Energies(_all));
-        Refill(_field, ScanRows.Fields(_all));
+        _energy.List.SetChoices(ScanRows.Energies(_all).Skip(1));
         Refill(_curve, ScanRows.Curves(_all));
         _refilling = false;
-        _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = true;
+        RefillFields();
+        _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = true;
         Refilter();
         _status.Text = ScanRows.Summary(result, _all, ran.Item5);
+    }
+
+    /// <summary>The field sizes measured at the ticked energies only, as the Avalonia window offers them.</summary>
+    private void RefillFields()
+    {
+        var energies = _energy.List.Checked;
+        _field.List.SetChoices(ScanRows.Fields(energies is null ? _all : _all.Where(r => energies.Contains(r.Energy))).Skip(1));
     }
 
     private static void Refill(DropDown list, IReadOnlyList<string> items)
@@ -287,7 +321,7 @@ public sealed class ScanPage : Panel
     private void Refilter()
     {
         if (_refilling) return;
-        var keep = ScanRows.Filter(_all, _energy.SelectedValue as string, _field.SelectedValue as string, _curve.SelectedValue as string, _show.SelectedValue as string);
+        var keep = ScanRows.Filter(_all, _energy.List.Checked, _field.List.Checked, _curve.SelectedValue as string, _show.SelectedValue as string, _find.Text);
         var previous = _grid.SelectedItem as ScanPairRow;
         _grid.DataStore = keep;
         _listed.Text = _all.Count == 0 ? "" : $"{keep.Count} of {_all.Count} pair(s) listed";

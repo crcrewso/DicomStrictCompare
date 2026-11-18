@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using DSClibrary.Profiles;
 using DSClibrary.Results.PTW;
 using DSCplots;
+using DSCprototypes.Shared.ViewModels;
 
 namespace DSCprototypes.Shared.Graphs;
 
@@ -34,6 +35,8 @@ public sealed class ScanPairRow
     public required ScanOutcome Outcome { get; init; }
     /// <summary>"pass", "fail", or "not compared: " and why.</summary>
     public required string OutcomeText { get; init; }
+    /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), else blank.</summary>
+    public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
 
     // Sort keys for the filter lists.
     internal double EnergyValue { get; init; }
@@ -57,6 +60,7 @@ public static class ScanRows
     public const string AllPairs = "All pairs";
     public const string FailingPairs = "Failing";
     public const string NotComparedPairs = "Not compared";
+    public const string HeaderDisagrees = "Header disagrees";
     /// <summary>The export's file stem, the same default as <c>DSCprofiles</c>.</summary>
     public const string Stem = "profiles";
 
@@ -64,7 +68,7 @@ public static class ScanRows
     public static IReadOnlyList<ProfileReference> References { get; } = new[] { ProfileReference.Measured, ProfileReference.Calculated };
     public static IReadOnlyList<string> PlotFormats { get; } = new[] { "png", "svg" };
     public static IReadOnlyList<PlotSelection> PlotSelections { get; } = new[] { PlotSelection.Failing, PlotSelection.All, PlotSelection.None };
-    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs };
+    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees };
 
     public const string ConventionNote =
         "Prototype (2026-11-17): every scan pairs with every dose of the same field (ScanDoseMatching: energy, filter, field and its centre, "
@@ -91,6 +95,61 @@ public static class ScanRows
         try { options.Validate(); }
         catch (ArgumentOutOfRangeException ex) { return $"Invalid criterion: {ex.Message}"; }
         return null;
+    }
+
+    /// <summary>
+    /// The scans folder's header fixes (<see cref="ScanHeaderFixes.DefaultPath"/>; none when the file isn't there), or
+    /// null with a sentence saying why the file can't be used.
+    /// </summary>
+    public static (ScanHeaderFixes? Fixes, string? Problem) LoadFixes(string scansFolder)
+    {
+        string path = ScanHeaderFixes.DefaultPath(scansFolder);
+        try { return (ScanHeaderFixes.Load(path), null); }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        { return (null, $"The header fixes in {path} can't be read: {ex.Message}"); }
+    }
+
+    /// <summary>How many scans a run read from one file, paired or not: what "every scan in this file" covers.</summary>
+    public static int ScansInFile(ProfileBatchResult result, string file)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return Math.Max(1, result.Rows.Select(r => r.Scan).Concat(result.Unmatched.Select(u => u.Scan))
+            .Where(s => s.File == file).Select(s => s.ScanNumber).Distinct().Count());
+    }
+
+    /// <summary>
+    /// Carries out the header-fix form's answer: saves the fix (a whole-file fix replaces the scan's own) or removes the
+    /// scan's and its file's, in the form's fixes file. Returns the status line to show, or null for Cancel.
+    /// </summary>
+    public static string? Answer(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(fixes);
+        ArgumentNullException.ThrowIfNull(form);
+        string scanName = $"{form.File} scan {form.ScanNumber}";
+        try
+        {
+            switch (outcome)
+            {
+                case HeaderFixOutcome.Save when form.ToFix() is { } fix:
+                    if (fix.Scan is null) fixes.Remove(fix.File, form.ScanNumber);
+                    fixes.Set(fix);
+                    fixes.Save(form.FixesPath);
+                    return $"Header fix saved for {(fix.Scan is null ? $"every scan in {fix.File}" : scanName)}: {fix.Describe()}, in {form.FixesPath}. "
+                        + "Run again to apply it.";
+                case HeaderFixOutcome.Save:
+                    return $"The header fix wasn't saved: {form.Problem}";
+                case HeaderFixOutcome.Remove:
+                    bool removed = fixes.Remove(form.File, form.ScanNumber) | fixes.Remove(form.File, null);
+                    fixes.Save(form.FixesPath);
+                    return removed ? $"Header fix removed for {scanName} (and its file's). Run again to use the file's header." : $"{scanName} had no fix.";
+                default:
+                    return null;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"The header fixes couldn't be saved in {form.FixesPath}: {ex.Message}";
+        }
     }
 
     /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them.</summary>
@@ -152,7 +211,8 @@ public static class ScanRows
     {
         ArgumentNullException.ThrowIfNull(result);
         var lines = result.Unmatched
-            .Select(u => $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}")
+            .Select(u => $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
+                + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : ""))
             .ToList();
         lines.AddRange(result.UnreadableScans.Select(u => $"{u.Path}: unreadable scan: {u.Reason}"));
         lines.AddRange(result.UnreadableDoses.Select(u => $"{u.Path}: unreadable dose: {u.Reason}"));
@@ -170,17 +230,89 @@ public static class ScanRows
     public static IReadOnlyList<string> Curves(IEnumerable<ScanPairRow> rows) =>
         new[] { AnyCurve }.Concat(rows.Select(r => r.Curve).Distinct().OrderBy(c => c, StringComparer.Ordinal)).ToArray();
 
-    /// <summary>The rows the filters keep; null or an "any" choice keeps everything on that axis.</summary>
-    public static IReadOnlyList<ScanPairRow> Filter(IEnumerable<ScanPairRow> rows, string? energy, string? field, string? curve, string? show) =>
-        rows.Where(r => (energy is null or AnyEnergy || r.Energy == energy)
-                     && (field is null or AnyField || r.Field == field)
+    /// <summary>The rows the filters keep; null or an "any" choice keeps everything on that axis, and a blank search every row.</summary>
+    public static IReadOnlyList<ScanPairRow> Filter(IEnumerable<ScanPairRow> rows, string? energy, string? field, string? curve, string? show,
+        string? find = null) =>
+        Filter(rows, energy is null or AnyEnergy ? null : new HashSet<string> { energy }, field is null or AnyField ? null : new HashSet<string> { field },
+            curve, show, find);
+
+    /// <summary>The rows the filters keep, with several energies and field sizes allowed at once; a null set keeps every one.</summary>
+    public static IReadOnlyList<ScanPairRow> Filter(IEnumerable<ScanPairRow> rows, IReadOnlySet<string>? energies, IReadOnlySet<string>? fields,
+        string? curve, string? show, string? find)
+    {
+        var words = Words(find);
+        return rows.Where(r => (energies is null || energies.Contains(r.Energy))
+                     && (fields is null || fields.Contains(r.Field))
                      && (curve is null or AnyCurve || r.Curve == curve)
+                     && (words.Length == 0 || Matches(r, words))
                      && show switch
                      {
                          FailingPairs => r.Outcome == ScanOutcome.Failed,
                          NotComparedPairs => r.Outcome == ScanOutcome.NotCompared,
+                         HeaderDisagrees => !r.Pair.HeaderCheck.Agrees,
                          _ => true
                      }).ToArray();
+    }
+
+    /// <summary>
+    /// The search box's words, each lower-cased with its spaces gone, so "10FFF 6x6" is two words and "6 x 6" one.
+    /// A word in quotes keeps its spaces out too: "6 x 6" (quoted) is the word 6x6.
+    /// </summary>
+    public static string[] Words(string? find)
+    {
+        if (string.IsNullOrWhiteSpace(find)) return Array.Empty<string>();
+        var words = new List<string>();
+        foreach (Match m in Regex.Matches(find, "\"([^\"]*)\"|(\\S+)"))
+        {
+            string w = Squash(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
+            if (w.Length > 0) words.Add(w);
+        }
+        return words.ToArray();
+    }
+
+    /// <summary>
+    /// Whether a row contains every word somewhere in what it shows or names: the scan's file and folder, energy, field,
+    /// curve, depth, dose file, plan, beam and outcome, compared lower-case with spaces removed. So "10FFF 6x6" keeps
+    /// the 10FFF folder's 6X6 files, and "10mvfff 6x6cm" the same rows by their energy and field columns.
+    /// </summary>
+    public static bool Matches(ScanPairRow row, IReadOnlyList<string> words)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        string text = Squash(string.Join("|", row.Scan, row.Energy, row.Field, row.Curve, row.Depth + "mm", row.DoseFile, row.Plan, row.Beam,
+            row.OutcomeText, row.HeaderFlag));
+        return words.All(w => Contains(text, w));
+    }
+
+    /// <summary>Whether text holds the word where no digit runs on from it, so 6x6 isn't found in 16x16 nor 50 in 150.</summary>
+    private static bool Contains(string text, string word)
+    {
+        for (int at = text.IndexOf(word, StringComparison.Ordinal); at >= 0; at = text.IndexOf(word, at + 1, StringComparison.Ordinal))
+        {
+            int end = at + word.Length;
+            bool before = at == 0 || !char.IsDigit(word[0]) || !char.IsDigit(text[at - 1]);
+            bool after = end == text.Length || !char.IsDigit(word[^1]) || !char.IsDigit(text[end]);
+            if (before && after) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Lower-cased with spaces removed, except a space between two digits, which becomes a separator: "6 x 6 cm" is 6x6cm
+    /// but "260616 14'16'17" stays two numbers (260616|14'16'17), so whole-number matching still finds 14'16'17.
+    /// </summary>
+    private static string Squash(string s)
+    {
+        var sb = new System.Text.StringBuilder(s.Length);
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (!char.IsWhiteSpace(s[i])) { sb.Append(char.ToLowerInvariant(s[i])); continue; }
+            int next = i;
+            while (next < s.Length && char.IsWhiteSpace(s[next])) next++;
+            if (sb.Length > 0 && char.IsDigit(sb[^1]) && next < s.Length && char.IsDigit(s[next])) sb.Append('|');
+            i = next - 1;
+        }
+        return sb.ToString();
+    }
 
     /// <summary>The run in a line: pairs, how they came out, what didn't pair, how long it took.</summary>
     public static string Summary(ProfileBatchResult result, IReadOnlyList<ScanPairRow> rows, ProfileComparisonOptions options)
@@ -188,8 +320,10 @@ public static class ScanRows
         ArgumentNullException.ThrowIfNull(result);
         int passed = rows.Count(r => r.Outcome == ScanOutcome.Passed), failed = rows.Count(r => r.Outcome == ScanOutcome.Failed);
         int none = rows.Count - passed - failed;
+        int flagged = rows.Count(r => !r.Pair.HeaderCheck.Agrees);
         return $"{ProfilePlot.Criterion(options)}: {rows.Count} pair(s) of {result.Scans} scan(s) in {result.ScanFiles} file(s) with {result.Doses} dose(s); "
              + $"{passed} pass every point, {failed} fail somewhere, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
+             + (flagged > 0 ? $"{flagged} pair(s) whose scan disagrees with its header; " : "")
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s";
     }
 
@@ -199,6 +333,7 @@ public static class ScanRows
         ArgumentNullException.ThrowIfNull(row);
         var pair = row.Pair;
         var parts = new List<string> { $"Row {row.Row}: {row.Scan} against {row.DoseFile} ({row.Plan} / {row.Beam})" };
+        if (pair.HeaderCheck.Summary is { } check) parts.Add("CHECK THE SCAN'S HEADER: " + check);
         if (pair.Result is { } x) parts.Add(ProfilePlot.Verdict(x));
         if (pair.Frame is { } frame) parts.Add(frame.Describe());
         parts.AddRange(pair.PairingNotes);
