@@ -1,8 +1,8 @@
 # The difference viewer (prototype, 2026-11-18)
 
 crcrewso, 2026-11-18: NIfTI and NiiVue, *"since [they] are common components for other medical projects"*. This builds
-step 1 of SS8 (`study-store.md`), and much of step 2, with NiiVue in place of ScottPlot heatmaps. It's in the Eto app
-for now (a Viewer tab, and "View difference" on a result row); Avalonia can host the same page.
+step 1 of SS8 (`study-store.md`), and much of step 2, with NiiVue in place of ScottPlot heatmaps. Both windows have it: a Viewer tab,
+"View difference" on a result row, and `--viewer SOURCE TARGET`.
 
 ## The frame: the axis relative to the beam
 
@@ -36,12 +36,14 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
 - **NiiVue 0.69.0** (BSD-2), vendored as `Viewer/assets/niivue.umd.js`, with its licence and sha512 check noted in
   `NIIVUE-LICENSE.txt`. It works offline, and needs WebGL2.
 - **Threshold** (crcrewso): values whose size is below it are transparent. At 1, gamma under 1 is hidden, and so is
-  every difference between −1 % and +1 %. Positive differences are drawn warm and negative ones cool.
+  every difference between −1 % and +1 %. Positive differences are drawn warm and negative ones cool, gamma yellow to
+  red, all opaque from the threshold up (NiiVue's own warm and winter stop at half opacity, which left 3D mostly grey).
 - **Views:** slices and 3D, 3D alone, or slices alone. In 3D, "Dose only" draws the phantom as a lit surface, with
-  low dose half-clear so a ray looks past the under-dosed edge voxel. "Cut" opens the dose through the origin; an
-  overlay is always drawn whole.
+  low dose half-clear so a ray looks past the under-dosed edge voxel. "Cut" (crcrewso: "it should follow the viewer crosshair in that axis and completely remove one side") removes everything on one
+  side of a plane through the crosshair, across x, y or z, dose and overlay alike (`isClipAllVolumes`), and moves as the
+  crosshair moves.
 - **Clicking** reads out x, y and z in the frame, the distance off axis, the dose, gamma and the difference.
-- **Settings from the address**, for links and captures: `?show=percent&threshold=1&top=10&view=render&cut=x&azimuth=120&elevation=25`.
+- **Settings from the address**, for links and captures: `?show=percent&threshold=1&top=10&view=render&cut=x&side=low&at=20,0,0&azimuth=120&elevation=25` (`at` places the crosshair, in mm in the frame).
 
 ## Checks (2026-11-18)
 
@@ -56,14 +58,14 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
     target penetrates further: a depth-dose difference, not a scale factor.
   - The study's Energy column reads 6 MV for this "15x" field; the plan itself isn't checked.
 - **Hosts:**
+  - Avalonia's `NativeWebView` (Avalonia.Controls.WebView 12.1.1, MIT) runs it, also on WebKitGTK. GTK must use its X11
+    backend to embed, so the app sets `GDK_BACKEND=x11` on Linux at start; Avalonia itself runs on X11.
   - Eto's GTK WebView (WebKitGTK 2.52) runs it, including on Xvfb's software renderer.
   - Headless Chrome runs it with SwiftShader.
   - The Claude desktop app's browser pane has no WebGL2.
 
 ## Not done
 
-- Avalonia doesn't host the page yet (step 2 of SS8 was Avalonia-only).
 - Gamma for one pair at 2.5 mm against a finer target took about 3 minutes, and nothing is cached between opens.
 - The point context of SS4 (depth from the surface, distance from the 50 % edge) is not shown: those wait on the surface
   and field-edge conventions being unified.
-- Overlays can't be cut; NiiVue clips only the background volume.
