@@ -8,7 +8,7 @@ namespace DSClibrary.Profiles
     /// maximum, the dose at 100 and 200 mm in % of the maximum, their ratio (D20/D10), and the depths beyond the maximum
     /// where the dose falls to 80 % and 50 % (R80, R50). Null where the curve doesn't reach. Depths in mm.
     /// <para>
-    /// These are the standard definitions (design/comparison-studies.md, F8 lists them); nothing here fits a curve, so
+    /// These are the standard definitions (design/withdrawn/comparison-studies.md, F8 lists them); nothing here fits a curve, so
     /// dmax is the deepest-reaching sample at the maximum on the curve's own positions, and on a coarse scan it is only as
     /// fine as the scan.
     /// </para>

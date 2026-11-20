@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using DSClibrary.Results.DICOM;
 
-namespace DSClibrary.Studies
+namespace DSClibrary.Checks
 {
     /// <summary>
     /// What an RT Dose says it is (F4): units, dose type, summation, and the grid spacing on all three

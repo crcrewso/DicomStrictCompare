@@ -67,10 +67,10 @@ public static class HelpText
         + "millions; double matches it exactly.";
     /// <summary>The check box's text on the Settings tab, where GPU float has been since 2026-11-17.</summary>
     public const string GpuFloatLabel = "Float on the graphics card (unticked: double)";
-    /// <summary>The Settings tab's note above it: unlike the machine settings, it can change counts and goes with a study.</summary>
+    /// <summary>The Settings tab's note above it: unlike the machine settings, it can change counts.</summary>
     public const string GpuFloatSection =
         "For the graphics-card engines only. Float is much faster on many cards but may differ from the reference on a "
-        + "few points in millions, so it can change counts: it is kept with a study, like Max, not on this machine.";
+        + "few points in millions, so it can change counts: like Max, it belongs to the comparison, not to this machine.";
 
     // ---- dose versus dose results ----
     public const string Key = "The source and target doses this row compares, by the key they were matched on.";
@@ -93,11 +93,6 @@ public static class HelpText
     public const string TargetMu = "Monitor units of the target plan's beam. A difference from the source suggests the doses weren't planned alike.";
     public const string Seconds = "Seconds this pair took. Each pair is loaded once for all its criteria, so its rows share the time.";
     public const string Failure = "Why the pair couldn't be compared, when it couldn't.";
-    public const string PlanCheck =
-        "Whether the two plans describe the same field (machine, energy, jaws, angles, MU, wedges and so on): \"agrees\", "
-        + "\"not checked\" and why, or the differences.";
-    public const string Warnings =
-        "Things that don't stop the comparison but change what its number means, such as different grid spacing or dose reporting.";
 
     // ---- settings ----
     public const string Engine =

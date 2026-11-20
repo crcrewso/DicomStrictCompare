@@ -29,15 +29,14 @@ The tool then:
    - **plan label and beam name**: the same plan and field names under any patient;
    - **patient, plan label and beam name**.
 
-   Studies saved with the older *plan UID and beam number* still open and pair as before. Doses with no match
-   are listed rather than silently skipped.
+   Doses with no match are listed rather than silently skipped.
 
    **Every key also carries the dose's algorithm,** so AAA pairs only with AAA. Eclipse's exports don't record the
    algorithm, so it's read from the plan label and beam name: *Settings, Algorithm names*, by default
    `AAA = AAA; AXB = AXB, Acuros; eMC = eMC`, each token matched anywhere in a name, ignoring case. When the names
-   name none, the folder's *Algorithm* box (a study's dose-set *Algorithm*) is used. A dose with no algorithm, or
-   names that give two, pairs only with others that have none, as every dose did before 2026-11-16. Study rules
-   that rewrite to `{algorithm}` exist to pair across algorithms and leave it out of the key.
+   name none, the folder's *Algorithm* box is used. A dose with no algorithm, or
+   names that give two, pairs only with others that have none, as every dose did before 2026-11-16. The
+   library's pairing rules that rewrite to `{algorithm}` pair across algorithms and leave it out of the key.
 
    **When several doses share a key** on either side (two copies of a plan, or a recalculation kept beside the
    original), none is picked. Every source x target pairing of that key is compared, and for each criterion only
@@ -120,10 +119,10 @@ every logical processor, in steps of 1 to 4, then 2 to 12, then 4, and defaults 
   workers compare. Fewer readers run if the queued pairs wouldn't fit in half the free memory. 0 readers has each
   worker read its own pair.
 
-**Settings.** Engine, Threads, pairs at once and the reading options belong to the machine, not to a study: the
+**Settings.** Engine, Threads, pairs at once and the reading options belong to the machine: the
 apps' **Settings** tab (a top tab of its own) keeps them in `settings.json` under the user's application data folder
-(`%APPDATA%\DicomStrictCompare` on Windows, `~/.config/DicomStrictCompare` on Linux). A study keeps Max and GPU
-float, which can change results. Study files are a debug and validation tool for now; their format may change.
+(`%APPDATA%\DicomStrictCompare` on Windows, `~/.config/DicomStrictCompare` on Linux). Max and GPU float, which can
+change results, belong to the comparison and aren't kept there.
 
 **Pairs at once.** Several pairs can run side by side as well. Left at 0, the number is chosen from free memory:
 as many as half of it holds, up to the physical core count, or 2 for the multi-thread and GPU engines.
@@ -165,7 +164,7 @@ Click the introduction text in the app for the same definitions.
 
 **The windows start with** 0.1 %/0 mm global, 3 %/2 mm local, and 3 %/2 mm global gamma, all with a 10 % threshold,
 and **Max** set to CAX Max (crcrewso, 2026-11-18). CAX Max falls back to the global maximum where the jaws aren't on
-the axis. A study file that doesn't state its run settings still opens as Global Max.
+the axis.
 
 ### The difference viewer (prototype)
 
@@ -256,10 +255,9 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
   - **below,** each tested point: gamma with its pass line at 1, or for the strict test the dose difference with the
     tolerance band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
 - **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
-  results: **Doses vs doses**, the comparison above; **Study** (Avalonia only), several dose sets at once; and
-  **Doses vs scans**, which runs this same batch. Doses vs doses and Study show the same criteria list and Max beside
-  them, so a change in one tab is a change in both. A last top tab, **Settings**, holds this machine's engine, threads
-  and reading options, which serve every tab that compares doses, and GPU float, which is kept with a study.
+  results: **Doses vs doses**, the comparison above; **Doses vs scans**, which runs this same batch; and the
+  **Viewer**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
+  tab that compares doses, and GPU float, which belongs to the comparison.
   Every table has a right-click menu to copy a value or a row; in the Avalonia window, columns resize by dragging.
   - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
     doses folder is chosen there, it takes the Doses vs doses source folder.
@@ -337,11 +335,9 @@ The Avalonia and Eto windows have the same tabs:
 
 - **Doses vs doses:** choose the **Source** and **Target** folders, edit the criteria, and **Run**. Results,
   unmatched doses, a log and graphs appear in the tabs beside them. **Export** writes the results as CSV.
-- **Study:** several dose sets and the comparisons between them, saved as a study file; pairing preview, results,
-  index tables and curves.
 - **Doses vs scans:** calculated doses against water-tank scans (above).
 - **Viewer:** the difference viewer (above).
-- **Settings:** this machine's engine, threads and reading, kept per machine rather than in a study.
+- **Settings:** this machine's engine, threads and reading, kept per machine.
 
 ## Repository layout
 

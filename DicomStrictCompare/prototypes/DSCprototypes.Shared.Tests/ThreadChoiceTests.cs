@@ -1,5 +1,4 @@
 using DSClibrary.Comparing;
-using DSClibrary.Studies;
 using DSCprototypes.Shared.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -7,7 +6,7 @@ namespace DSCprototypes.Shared.Tests;
 
 /// <summary>
 /// The Threads list and the machine settings file (crcrewso, 2026-11-15): steps of 1 to 4, then 2 to 12, then 4,
-/// defaulting to the recommended count; machine settings kept in their own file, not in a study.
+/// defaulting to the recommended count; machine settings kept in their own file.
 /// </summary>
 [TestClass]
 public class ThreadChoiceTests
@@ -84,7 +83,7 @@ public class ThreadChoiceTests
     }
 
     [TestMethod]
-    public void SettingsAreKeptInTheirFileAndNotTakenFromAStudy()
+    public void SettingsAreKeptInTheirFileButMaxAndGpuFloatAreNot()
     {
         string path = Path.Combine(_dir, "settings.json");
         var vm = NewMain(path);
@@ -99,12 +98,14 @@ public class ThreadChoiceTests
         Assert.AreEqual(ComparerKind.MultiThread, again.Engine);
         Assert.AreEqual(2, again.Readers);
 
-        // A study decides Max and GPU precision only; this machine's engine and threads stay.
-        again.Apply(new StudyRunSettings(MaximumKind.GlobalMax, new ComparerSettings(ComparerKind.OpenCl, 8, GpuPrecision.Float)));
-        Assert.AreEqual(MaximumKind.GlobalMax, again.Maximum);
-        Assert.IsTrue(again.GpuFloat);
-        Assert.AreEqual(ComparerKind.MultiThread, again.Engine);
-        Assert.AreEqual(1, again.Threads.Count);
+        // Max and GPU float can change counts, so they belong to the comparison, not to this machine's file.
+        again.Maximum = MaximumKind.GlobalMax;
+        again.GpuFloat = true;
+        again.Readers = 3;
+        var third = NewMain(path);
+        Assert.AreEqual(MaximumKind.CaxMax, third.Maximum);
+        Assert.IsFalse(third.GpuFloat);
+        Assert.AreEqual(3, third.Readers);
     }
 
     [TestMethod]

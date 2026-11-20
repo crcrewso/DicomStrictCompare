@@ -1,6 +1,6 @@
 using System;
 using DSClibrary.Results.DICOM;
-using DSClibrary.Studies;
+using DSClibrary.Checks;
 using DSClibrary.Units;
 
 namespace DSClibrary.Profiles

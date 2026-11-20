@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using DSClibrary.Comparing;
 using DSClibrary.Matching;
-using DSClibrary.Studies;
 using DSCprototypes.Shared;
 using DSCprototypes.Shared.ViewModels;
 using Eto.Drawing;
@@ -14,8 +13,7 @@ namespace DSCproto.EtoApp;
 /// The window, written the way Eto is meant to be written: controls are fields, layout is built in
 /// code with DynamicLayout, and the form itself handles its events. There is no separate view model;
 /// the state the window needs (the last session, the criteria) is held here and the shared runner does
-/// the work on a background thread. The one exception is the Study tab, which binds to the shared
-/// <see cref="StudyViewModel"/> so that it behaves exactly as the Avalonia tab does (<see cref="StudyPage"/>).
+/// the work on a background thread.
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -80,8 +78,7 @@ public sealed class MainForm : Form
     };
 
     private readonly ObservableCollection<CriterionRow> _criteria = new();
-    // One criteria list, shown beside both Doses vs doses and Study: a grid and a Max dropdown in each, kept in step.
-    private readonly List<GridView> _criteriaGrids = new();
+    private readonly GridView _criteriaGrid = new() { Height = 200 };
     private readonly ObservableCollection<ResultRow> _rows = new();
     private readonly GridView _resultsGrid = new();
     private readonly ListBox _unmatched = new();
@@ -99,9 +96,6 @@ public sealed class MainForm : Form
     private readonly ScanPage _scans;
     private readonly ViewerPage _viewer = new();
     private TabPage? _viewerTab;
-    // The Study tab binds to the shared view model, so it behaves as Avalonia's does; criteria and settings come from here.
-    private readonly StudyViewModel _study;
-    private readonly StudyPage _studyPage;
     private TabPage? _scansTab;
     private readonly TabControl _tabs = new();
     // Two comparisons with nothing in common but the doses (crcrewso, 2026-11-17): each tab its own inputs, run and results.
@@ -109,7 +103,6 @@ public sealed class MainForm : Form
 
     // Kept with a comparison, because they can change results: Max and GPU float.
     private readonly DropDown _maximum = new() { ToolTip = HelpText.Maximum };
-    private readonly DropDown _studyMaximum = new() { ToolTip = HelpText.Maximum };
     private readonly CheckBox _gpuFloat = new() { Text = HelpText.GpuFloatLabel, ToolTip = HelpText.GpuFloat };
 
     // This machine's settings (MachineSettings, kept in its file and saved as they change). None changes a count.
@@ -128,10 +121,6 @@ public sealed class MainForm : Form
     {
         _graphs = new GraphPage(ComparisonRunner.LoadGrid, () => (_sourceAlias.Text, _targetAlias.Text));
         _scans = new ScanPage(PickFolder);
-        _study = new StudyViewModel((title, start) => Task.FromResult(PickFolder(title, start)),
-            () => _criteria.Select(c => c.ToSpec()).ToList(), runSettings: RunSettings, applyRunSettings: ApplyRunSettings,
-            algorithms: ParsedAlgorithmNames);
-        _studyPage = new StudyPage(_study);
         // The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.
         _sourceFolder.TextChanged += (_, _) => _scans.OfferDosesFolder(_sourceFolder.Text);
         Title = "DicomStrictCompare - Eto.Forms prototype";
@@ -178,7 +167,7 @@ public sealed class MainForm : Form
         layout.EndHorizontal();
         layout.EndVertical();
 
-        var criteriaPanel = CriteriaPanel("Criteria (the Study tab uses this list too)", _maximum, line => _status.Text = line);
+        var criteriaPanel = CriteriaPanel();
 
         var tabs = _tabs;
         tabs.Pages.Add(new TabPage(_resultsGrid) { Text = "Results" });
@@ -217,7 +206,6 @@ public sealed class MainForm : Form
         layout.EndVertical();
 
         _workflows.Pages.Add(new TabPage(layout) { Text = "Doses vs doses" });
-        _workflows.Pages.Add(StudyTab());
         _scansTab = new TabPage(_scans) { Text = "Doses vs scans" };
         _workflows.Pages.Add(_scansTab);
         _viewerTab = new TabPage(_viewer) { Text = "Viewer" };
@@ -322,53 +310,32 @@ public sealed class MainForm : Form
         _resultsGrid.ContextMenu = menu;
     }
 
-    /// <summary>The Study tab: the criteria list on the left, as on Doses vs doses, and the study's own tabs on the right.</summary>
-    private TabPage StudyTab()
+    /// <summary>The criteria list with Add, Remove and Max. A refused number is reported on the status line and the cell redrawn.</summary>
+    private Control CriteriaPanel()
     {
-        var splitter = new Splitter
-        {
-            Orientation = Orientation.Horizontal,
-            Position = 340,
-            FixedPanel = SplitterFixedPanel.Panel1,
-            Panel1 = CriteriaPanel("Criteria (the Doses vs doses tab uses this list too)", _studyMaximum, line => _study.Status = line),
-            Panel2 = _studyPage,
-        };
-        return new TabPage(splitter) { Text = "Study", Padding = new Padding(12) };
-    }
-
-    /// <summary>
-    /// The criteria list with Add, Remove and Max, for one tab. Both tabs' grids show the one list; an edit in either is
-    /// redrawn in the other, and the two Max dropdowns follow each other.
-    /// </summary>
-    private Control CriteriaPanel(string title, DropDown maximum, Action<string> say)
-    {
-        var grid = new GridView { Height = 200 };
+        var grid = _criteriaGrid;
         BuildCriteriaGrid(grid);
         GridCopy.Attach(grid);
-        _criteriaGrids.Add(grid);
         grid.CellEdited += (_, e) =>
         {
             if (e.Item is CriterionRow { Rejected: { } why } row)
             {
                 row.Rejected = null;
-                say(why);
+                _status.Text = why;
             }
             // Redrawn after the edit closes, so a refused number shows the value kept.
-            Application.Instance.AsyncInvoke(() =>
-            {
-                foreach (var g in _criteriaGrids) if (e.Row >= 0 && e.Row < _criteria.Count) g.ReloadData(e.Row);
-            });
+            Application.Instance.AsyncInvoke(() => { if (e.Row >= 0 && e.Row < _criteria.Count) grid.ReloadData(e.Row); });
         };
 
         var panel = new DynamicLayout { DefaultSpacing = new Size(8, 6) };
-        panel.AddRow(new Label { Text = title, Font = SystemFonts.Bold(), Wrap = WrapMode.Word });
+        panel.AddRow(new Label { Text = "Criteria", Font = SystemFonts.Bold() });
         panel.AddRow(grid);
         var add = new Button { Text = "Add" };
         var remove = new Button { Text = "Remove" };
         add.Click += (_, _) => _criteria.Add(new CriterionRow());
         remove.Click += (_, _) => { if (grid.SelectedItem is CriterionRow r) _criteria.Remove(r); };
         panel.AddRow(new TableLayout(add, remove, null));
-        panel.AddRow(new TableLayout(new TableRow(new Label { Text = "Max", VerticalAlignment = VerticalAlignment.Center, ToolTip = HelpText.Maximum }, maximum, null)));
+        panel.AddRow(new TableLayout(new TableRow(new Label { Text = "Max", VerticalAlignment = VerticalAlignment.Center, ToolTip = HelpText.Maximum }, _maximum, null)));
         panel.Add(null, yscale: true);
         return panel;
     }
@@ -446,11 +413,9 @@ public sealed class MainForm : Form
 
     private void BuildSettings()
     {
-        foreach (var m in Enum.GetValues<MaximumKind>()) { _maximum.Items.Add(m.ToString()); _studyMaximum.Items.Add(m.ToString()); }
+        foreach (var m in Enum.GetValues<MaximumKind>()) _maximum.Items.Add(m.ToString());
         // CAX Max by default (crcrewso, 2026-11-18), as MainViewModel.
-        _maximum.SelectedIndex = _studyMaximum.SelectedIndex = Array.IndexOf(Enum.GetValues<MaximumKind>(), MaximumKind.CaxMax);
-        _maximum.SelectedIndexChanged += (_, _) => { if (_studyMaximum.SelectedIndex != _maximum.SelectedIndex) _studyMaximum.SelectedIndex = _maximum.SelectedIndex; };
-        _studyMaximum.SelectedIndexChanged += (_, _) => { if (_maximum.SelectedIndex != _studyMaximum.SelectedIndex) _maximum.SelectedIndex = _studyMaximum.SelectedIndex; };
+        _maximum.SelectedIndex = Array.IndexOf(Enum.GetValues<MaximumKind>(), MaximumKind.CaxMax);
         foreach (var e in EngineChoice.All) _engine.Items.Add(e.Label);
         foreach (int n in _threadCounts) _threads.Items.Add(n == CpuTopology.PhysicalCores ? $"{n} (recommended)" : n.ToString());
 
@@ -502,16 +467,9 @@ public sealed class MainForm : Form
         };
     }
 
-    /// <summary>The machine settings with the comparison's Max and GPU precision; what both runs and a saved study use.</summary>
-    private StudyRunSettings RunSettings() => CurrentSettings().ToRun(Enum.GetValues<MaximumKind>()[Math.Max(0, _maximum.SelectedIndex)],
+    /// <summary>The machine settings with the comparison's Max and GPU precision.</summary>
+    private RunSettings RunSettings() => CurrentSettings().ToRun(Enum.GetValues<MaximumKind>()[Math.Max(0, _maximum.SelectedIndex)],
         _gpuFloat.Checked == true ? GpuPrecision.Float : GpuPrecision.Double);
-
-    /// <summary>What an opened study decides: Max and GPU precision. The machine settings stay this machine's.</summary>
-    private void ApplyRunSettings(StudyRunSettings run)
-    {
-        _maximum.SelectedIndex = Array.IndexOf(Enum.GetValues<MaximumKind>(), run.Maximum);
-        _gpuFloat.Checked = run.ComparerOrDefault.Precision == GpuPrecision.Float;
-    }
 
     private void SaveSettings()
     {
@@ -532,9 +490,9 @@ public sealed class MainForm : Form
         table.Rows.Add(new TableRow(L("Readers"), _readers, null));
         table.Rows.Add(new TableRow(L("Held"), _pairsHeld, null));
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };
-        layout.AddRow(new Label { Text = "Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine, not in a study.", Wrap = WrapMode.Word });
+        layout.AddRow(new Label { Text = "Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine.", Wrap = WrapMode.Word });
         layout.AddRow(table);
-        // GPU float moved here from beside Max (crcrewso, 2026-11-17); it stays a study setting, as the label says.
+        // GPU float moved here from beside Max (crcrewso, 2026-11-17); not a machine setting, as the label says.
         layout.AddRow(new Label { Text = "Graphics-card precision", Font = SystemFonts.Bold() });
         layout.AddRow(new Label { Text = HelpText.GpuFloatSection, Wrap = WrapMode.Word });
         layout.AddRow(new TableLayout(new TableRow(_gpuFloat, null)));

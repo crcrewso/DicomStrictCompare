@@ -10,7 +10,7 @@ namespace DSClibrary.Matching
     /// A rewrite of a plan label before it is used as a key: a regular expression and its replacement,
     /// applied with <see cref="Regex.Replace(string, string)"/>.
     /// <para>
-    /// The case it exists for (design/comparison-studies.md, F2): AAA and AXB copies of one plan differ
+    /// The case it exists for (design/withdrawn/comparison-studies.md, F2): AAA and AXB copies of one plan differ
     /// only in their label, <c>STBjawAAA</c> and <c>STBjawAXB</c>, so <c>(AAA|AXB)</c> to
     /// <c>{algorithm}</c> gives both the key <c>STBjaw{algorithm}</c>.
     /// </para>

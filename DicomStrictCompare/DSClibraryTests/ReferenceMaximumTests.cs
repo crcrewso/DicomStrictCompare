@@ -9,7 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DSClibraryTests
 {
-    /// <summary>The "Max" setting: Global Max, or CAX decided by the jaws alone (design/comparison-studies.md, F10).</summary>
+    /// <summary>The "Max" setting: Global Max, or CAX decided by the jaws alone (design/withdrawn/comparison-studies.md, F10).</summary>
     [TestClass]
     public class ReferenceMaximumTests
     {

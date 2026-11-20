@@ -1,7 +1,7 @@
 # The difference viewer (prototype, 2026-11-18)
 
 crcrewso, 2026-11-18: NIfTI and NiiVue, *"since [they] are common components for other medical projects"*. This builds
-step 1 of SS8 (`study-store.md`), and much of step 2, with NiiVue in place of ScottPlot heatmaps. Both windows have it: a Viewer tab,
+step 1 of SS8 in the withdrawn study-store note (`withdrawn/study-store.md`), and much of step 2, with NiiVue in place of ScottPlot heatmaps. Both windows have it: a Viewer tab,
 "View difference" on a result row, and `--viewer SOURCE TARGET`.
 
 ## The frame: the axis relative to the beam
@@ -53,10 +53,10 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
   around the phantom's curved surface. Surface dose is 18–33 % of the maximum over frame y −86 to +2 mm, against
   1–5 % outside that band.
 - **A poorly matching pair:** E15V15 Prod vs TrueBeamA (PRD-After), `AllMFields 15x`.
-  - Gamma 3 %/2 mm (10 % cutoff) passes 30.6 %; the study's 3 %/2 mm DTA gave 28.5 %.
+  - Gamma 3 %/2 mm (10 % cutoff) passes 30.6 %; the 2026-11-18 SS-Q6 run's 3 %/2 mm DTA gave 28.5 %.
   - On the central axis the difference runs from −17 % at the surface, through 0 near dmax, to +11 % at 15 cm. The
     target penetrates further: a depth-dose difference, not a scale factor.
-  - The study's Energy column reads 6 MV for this "15x" field; the plan itself isn't checked.
+  - That run's Energy column reads 6 MV for this "15x" field; the plan itself isn't checked.
 - **Hosts:**
   - Avalonia's `NativeWebView` (Avalonia.Controls.WebView 12.1.1, MIT) runs it, also on WebKitGTK. GTK must use its X11
     backend to embed, so the app sets `GDK_BACKEND=x11` on Linux at start; Avalonia itself runs on X11.

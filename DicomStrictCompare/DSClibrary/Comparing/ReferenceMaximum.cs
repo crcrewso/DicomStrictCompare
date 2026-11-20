@@ -18,7 +18,7 @@ namespace DSClibrary.Comparing
     }
 
     /// <summary>
-    /// The maximum a comparison used, what it was, and why, so every result can say. See design/comparison-studies.md, F10.
+    /// The maximum a comparison used, what it was, and why, so every result can say. See design/withdrawn/comparison-studies.md, F10.
     /// </summary>
     public sealed record ReferenceMaximum(double Dose, MaximumKind Used, string Note)
     {

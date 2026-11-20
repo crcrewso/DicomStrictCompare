@@ -7,7 +7,7 @@ using DSClibrary.Comparing;
 using DSClibrary.Gamma;
 using DSClibrary.Matching;
 using DSClibrary.Results.DICOM;
-using DSClibrary.Studies;
+using DSClibrary.Checks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DSClibraryTests
@@ -133,30 +133,13 @@ namespace DSClibraryTests
         }
 
         [TestMethod]
-        public void RunSettingsAreSavedWithTheStudy()
+        public void TheReadQueueComesFromTheRunSettings()
         {
-            var run = new StudyRunSettings(MaximumKind.CaxMax,
-                new ComparerSettings(ComparerKind.OpenCl, Precision: GpuPrecision.Float, Device: "Arc"), PairsAtOnce: 3,
-                PartialTargetReads: true, Readers: 2, PairsHeld: 4);
-            var study = new Study(new[] { new DoseSet("A", "/a"), new DoseSet("B", "/b") }, new[] { new SetComparison("A", "B", PairingRules.Exact(DoseMatchStrategy.Identifier)) }, null, run);
-            var back = Study.FromJson(study.ToJson());
-            Assert.AreEqual(run, back.Run);
-            Assert.AreEqual(new BatchComparer.ReadQueue(2, 4), back.Run.Queue);
-            Assert.IsNull(StudyRunSettings.Default.Queue);
-        }
-
-        [TestMethod]
-        public void AStudySavedBeforeRunSettingsOpensWithTheDefaults()
-        {
-            string old = """
-                { "Version": 1, "Sets": [ { "Name": "A", "Folder": "/a" }, { "Name": "B", "Folder": "/b" } ],
-                  "Comparisons": [ { "SourceSet": "A", "TargetSet": "B", "Strategy": "Identifier" } ],
-                  "Depths": { "IncludeDmax": true, "DepthsMm": [ 50, 100 ] } }
-                """;
-            var study = Study.FromJson(old);
-            Assert.AreEqual(StudyRunSettings.Default, study.Run);
-            Assert.AreEqual(ComparerKind.HandWritten, study.Run.ComparerOrDefault.Kind);
-            Assert.IsFalse(study.Run.PartialTargetReads);
+            var run = new RunSettings(MaximumKind.CaxMax, PartialTargetReads: true, Readers: 2, PairsHeld: 4);
+            Assert.AreEqual(new BatchComparer.ReadQueue(2, 4), run.Queue);
+            Assert.AreEqual(new BatchComparer.ReadQueue(2, 2), (run with { PairsHeld = null }).Queue);
+            Assert.IsNull(RunSettings.Default.Queue);
+            Assert.AreEqual(ComparerKind.HandWritten, RunSettings.Default.ComparerOrDefault.Kind);
         }
     }
 }

@@ -4,7 +4,8 @@ using System.IO;
 using System.Linq;
 using DSClibrary.Matching;
 using DSClibrary.Results.DICOM;
-using DSClibrary.Studies;
+using DSClibrary.Checks;
+using DSClibrary.Profiles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DSClibraryTests
@@ -12,7 +13,7 @@ namespace DSClibraryTests
     /// <summary>
     /// Pairing rules (F2) against the committed data. Its AAA and Acuros copies of P1 differ in the
     /// plan label (P1Ref, P1 Acuros) and in the field name (X-100A-10.0-1, X-100X-10.0-1), which is
-    /// the cross-algorithm case design/comparison-studies.md describes.
+    /// the cross-algorithm case design/withdrawn/comparison-studies.md describes.
     /// </summary>
     [TestClass]
     public class PairingRulesTests
@@ -221,55 +222,10 @@ namespace DSClibraryTests
         }
     }
 
-    /// <summary>Studies (F1) and depth settings (F7): validation, parsing and the saved file.</summary>
+    /// <summary>A dose set's plan filter, and the depths profiles are drawn at.</summary>
     [TestClass]
-    public class StudyFileTests
+    public class DoseSetAndDepthTests
     {
-        private static Study Sample() => new(
-            new[]
-            {
-                new DoseSet("AAA 15.6", "/exports/aaa156") { Algorithm = "AAA 15.6.06", Reporting = DoseReporting.DoseToWater },
-                new DoseSet("AXB 15.6", "/exports/axb156") { Algorithm = "AXB 15.6.06", Reporting = DoseReporting.DoseToMedium, Notes = "Dm" },
-            },
-            new[]
-            {
-                new SetComparison("AAA 15.6", "AXB 15.6", new PairingRules(DoseMatchStrategy.Identifier,
-                    new[] { new LabelRule("(AAA|AXB)", "{algorithm}") },
-                    new Dictionary<string, string> { ["SquareFieldsS"] = "SquFldsSAXB" },
-                    new[] { new LabelRule("-100[AX]-", "-100{algorithm}-") })),
-            },
-            DepthSettings.Parse("dmax, 15, 50, 100, 200, 300"));
-
-        [TestMethod]
-        public void AStudySurvivesSavingAndReopening()
-        {
-            var original = Sample();
-            var reopened = Study.FromJson(original.ToJson());
-
-            Assert.AreEqual(2, reopened.Sets.Count);
-            Assert.AreEqual(original.Sets[1], reopened.Sets[1]);
-            var c = reopened.Comparisons.Single();
-            Assert.AreEqual("AAA 15.6 vs AXB 15.6", c.Name);
-            Assert.AreEqual("STBjaw{algorithm}", c.Rules.SourceKeyLabel("STBjawAAA"));
-            Assert.AreEqual("SquFldsSAXB", c.Rules.SourceKeyLabel("SquareFieldsS"));
-            Assert.AreEqual("X-100{algorithm}-10.0-1", c.Rules.KeyFieldName("X-100X-10.0-1"));
-            Assert.IsTrue(reopened.Depths.IncludeDmax);
-            CollectionAssert.AreEqual(new double[] { 15, 50, 100, 200, 300 }, reopened.Depths.DepthsMm.ToArray());
-            Assert.AreEqual(0, reopened.Problems().Count);
-        }
-
-        [TestMethod]
-        public void ProblemsAreNamed()
-        {
-            var study = new Study(
-                new[] { new DoseSet("A", "/a"), new DoseSet("A", "/b") },
-                new[] { new SetComparison("A", "Missing"), new SetComparison("A", "A") });
-            var problems = study.Problems();
-            Assert.IsTrue(problems.Any(p => p.Contains("More than one dose set is named 'A'")), string.Join("; ", problems));
-            Assert.IsTrue(problems.Any(p => p.Contains("no dose set is named 'Missing'")));
-            Assert.IsTrue(problems.Any(p => p.Contains("compared with itself")));
-        }
-
         [TestMethod]
         public void APlanFilterKeepsOnlyTheNamedPlans()
         {
@@ -279,20 +235,6 @@ namespace DSClibraryTests
             Assert.AreEqual(2, doses.Count(acuros.Includes));
             Assert.AreEqual(24, doses.Count(rest.Includes));
             Assert.AreEqual(26, doses.Count(new DoseSet("All", "/x").Includes));
-        }
-
-        [TestMethod]
-        public void ABadPlanFilterIsAProblem()
-        {
-            var study = new Study(new[] { new DoseSet("A", "/a") { PlanFilter = "(AXB" }, new DoseSet("B", "/b") }, new[] { new SetComparison("A", "B") });
-            StringAssert.Contains(study.Problems().Single(), "not a valid regular expression");
-        }
-
-        [TestMethod]
-        public void APlanFilterSurvivesSavingAndReopening()
-        {
-            var study = new Study(new[] { new DoseSet("A", "/a") { PlanFilter = "AXB$" }, new DoseSet("B", "/b") }, new[] { new SetComparison("A", "B") });
-            Assert.AreEqual("AXB$", Study.FromJson(study.ToJson()).Sets[0].PlanFilter);
         }
 
         [TestMethod]

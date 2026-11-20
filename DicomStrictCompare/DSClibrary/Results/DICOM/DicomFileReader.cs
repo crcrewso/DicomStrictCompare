@@ -80,7 +80,7 @@ namespace DSClibrary.Results.DICOM
         /// <summary>
         /// Reads everything before the top-level PixelData (7FE0,0010) and keeps none of the voxels.
         /// <para>
-        /// For pairing thousands of doses (design/comparison-studies.md, F12): matching needs only the
+        /// For pairing thousands of doses (design/withdrawn/comparison-studies.md, F12): matching needs only the
         /// headers, and a full read keeps every dose's voxels alive - measured 2026-11-14, three
         /// 23 GB QAtpsPTW folders were killed by the kernel at 24 GB resident. The header is copied out
         /// of the file's buffer, because the parsed elements are slices of it and would otherwise keep

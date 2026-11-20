@@ -134,7 +134,7 @@ namespace DSClibrary.Results.DICOM
         public static readonly DicomTag BeamDose = new(0x300A, 0x0084);
         public static readonly DicomTag BeamDoseSpecificationPoint = new(0x300A, 0x0082);
 
-        // Wedges and blocks (electron cutouts), for the plan check (design/comparison-studies.md, F3)
+        // Wedges and blocks (electron cutouts), for the plan check (design/withdrawn/comparison-studies.md, F3)
         public static readonly DicomTag NumberOfWedges = new(0x300A, 0x00D0);
         public static readonly DicomTag WedgeSequence = new(0x300A, 0x00D1);
         public static readonly DicomTag WedgeID = new(0x300A, 0x00D4);

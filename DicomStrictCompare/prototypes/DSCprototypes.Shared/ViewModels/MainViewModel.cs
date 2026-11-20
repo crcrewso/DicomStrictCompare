@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DSClibrary.Matching;
 using DSClibrary.Comparing;
-using DSClibrary.Studies;
 
 namespace DSCprototypes.Shared.ViewModels;
 
@@ -60,12 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var d in DtaSpec.Defaults) Criteria.Add(new CriterionViewModel(d));
         Graph = new GraphViewModel(ComparisonRunner.LoadGrid);
         Scans = new ScanComparisonViewModel(pickFolder);
-        Study = new StudyViewModel(pickFolder, () => Criteria.Select(c => c.ToSpec()).ToList(),
-            runSettings: () => RunSettings, applyRunSettings: Apply, algorithms: () => ParsedAlgorithmTokens);
     }
-
-    /// <summary>The Study tab: several dose sets and the comparisons between them (design/comparison-studies.md).</summary>
-    public StudyViewModel Study { get; }
 
     /// <summary>The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.</summary>
     partial void OnSourceFolderChanged(string value) => Scans.OfferDosesFolder(value);
@@ -143,7 +137,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// The "Max" setting: Global Max, or CAX where the source plan's jaws are on axis (falling back to Global Max).
-    /// Used by both the Comparison and Study tabs, like the criteria.
     /// </summary>
     // CAX Max by default (crcrewso, 2026-11-18); it falls back to Global Max where the jaws aren't on the axis.
     [ObservableProperty] private MaximumKind _maximum = MaximumKind.CaxMax;
@@ -259,7 +252,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnReadersChanged(int value) => SaveSettings();
     partial void OnPairsHeldChanged(int value) => SaveSettings();
 
-    // ---- Study settings: kept with a study, because they can change results. ----
+    // ---- Comparison settings that can change results, unlike the machine settings. ----
 
     /// <summary>
     /// Float on the GPU engines, a user's choice (crcrewso, 2026-11-15): some GPUs run double far slower, for example
@@ -268,17 +261,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _gpuFloat;
 
     public ComparerSettings ComparerSettings => RunSettings.ComparerOrDefault;
-    public StudyRunSettings RunSettings => MachineSettings.ToRun(Maximum, GpuFloat ? GpuPrecision.Float : GpuPrecision.Double);
-
-    /// <summary>
-    /// Takes what a study file decides: Max and GPU precision. The machine settings stay this machine's; the study file
-    /// still records them, for a headless run and for the record.
-    /// </summary>
-    public void Apply(StudyRunSettings run)
-    {
-        Maximum = run.Maximum;
-        GpuFloat = run.ComparerOrDefault.Precision == GpuPrecision.Float;
-    }
+    public RunSettings RunSettings => MachineSettings.ToRun(Maximum, GpuFloat ? GpuPrecision.Float : GpuPrecision.Double);
     [ObservableProperty] private string _status = "Choose two folders of RT Dose and RT Plan files.";
     [ObservableProperty] private string _log = "";
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand))]

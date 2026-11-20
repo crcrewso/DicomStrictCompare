@@ -1,6 +1,6 @@
 using DSClibrary.Results.DICOM;
 
-namespace DSClibrary.Studies
+namespace DSClibrary.Checks
 {
     /// <summary>One field edge: where the plan's jaw puts it at the check depth, and where the dose's 50 % point is.</summary>
     public sealed record FieldEdge(string Jaw, double ExpectedMm, double MeasuredMm)
@@ -22,7 +22,7 @@ namespace DSClibrary.Studies
     /// <summary>
     /// Does the dose's field match its plan's jaws? crcrewso, 2026-11-15: the jaw position and the profile's 50 % point
     /// should agree within 2 mm, at 10 cm depth. A larger difference suggests the dose and plan don't belong
-    /// together, or the geometry was read wrongly (design/comparison-studies.md, F10).
+    /// together, or the geometry was read wrongly (design/withdrawn/comparison-studies.md, F10).
     /// <para>
     /// <b>How:</b> at 10 cm below the surface, a profile along each jaw pair's axis runs through the field centre.
     /// For a symmetric field that is the CAX. The 50 % level is half the dose at the field centre, and each edge is
@@ -66,7 +66,7 @@ namespace DSClibrary.Studies
             if (string.Equals(beam.RadiationType, "ELECTRON", StringComparison.OrdinalIgnoreCase)) return (null, "electron: the applicator defines the field");
             if (beam.WedgeIDs.Count > 0) return (null, "wedged field");
             // FFF field size is quoted as if the beam had been flattened, so neither the plain 50 % point nor the
-            // jaw is directly comparable. Left out for now (crcrewso, 2026-11-15); see comparison-studies.md, F10.
+            // jaw is directly comparable. Left out for now (crcrewso, 2026-11-15); see design/withdrawn/comparison-studies.md, F10.
             if (beam.IsFluenceModeFff == true) return (null, "FFF");
             if (beam.IsArc) return (null, "arc");
             if (!Zero(beam.GantryAngle) || !Zero(beam.PatientSupportAngle)) return (null, "gantry and couch must be 0");

@@ -1,14 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DSClibrary.Comparing;
-using DSClibrary.Studies;
 
 namespace DSCprototypes.Shared;
 
 /// <summary>
-/// Settings that belong to this machine, not to a study: how fast to run, never what a result is. None of them changes
-/// a count. Kept in <see cref="DefaultPath"/>, one file per user and machine (crcrewso, 2026-11-15: "Build the settings
-/// page and file"). A study keeps Max and GPU float, which can change results.
+/// Settings that belong to this machine: how fast to run, never what a result is. None of them changes a count. Kept in
+/// <see cref="DefaultPath"/>, one file per user and machine (crcrewso, 2026-11-15: "Build the settings page and file").
+/// Max and GPU float, which can change results, are the comparison's, not the machine's.
 /// </summary>
 public sealed record MachineSettings
 {
@@ -44,8 +43,8 @@ public sealed record MachineSettings
     public static string DefaultPath { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DicomStrictCompare", "settings.json");
 
-    /// <summary>The run settings for a comparison: these, plus the study's Max and GPU precision.</summary>
-    public StudyRunSettings ToRun(MaximumKind maximum, GpuPrecision precision) => new(
+    /// <summary>The run settings for a comparison: these, plus its Max and GPU precision.</summary>
+    public RunSettings ToRun(MaximumKind maximum, GpuPrecision precision) => new(
         maximum,
         new ComparerSettings(Engine, Threads, precision, Device: Device),
         PairsAtOnce,
@@ -95,7 +94,7 @@ public sealed record MachineSettings
     }
 }
 
-// Source-generated, as the study file's is, so a trimmed or file-based program can read it too.
+// Source-generated, so a trimmed or file-based program can read it too.
 [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true, DefaultIgnoreCondition = JsonIgnoreCondition.Never)]
 [JsonSerializable(typeof(MachineSettings))]
 internal sealed partial class MachineSettingsJson : JsonSerializerContext;

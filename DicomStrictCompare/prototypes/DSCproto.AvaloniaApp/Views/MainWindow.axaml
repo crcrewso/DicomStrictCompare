@@ -4,7 +4,6 @@
         xmlns:views="using:DSCproto.AvaloniaApp.Views"
         xmlns:shared="using:DSCprototypes.Shared"
         xmlns:graphs="using:DSCprototypes.Shared.Graphs"
-        xmlns:studies="using:DSCprototypes.Shared.Studies"
         xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
         x:Class="DSCproto.AvaloniaApp.Views.MainWindow"
         x:DataType="vm:MainViewModel"
@@ -36,7 +35,7 @@
   </Window.Styles>
 
   <!-- One tab per kind of comparison (crcrewso, 2026-11-17), each with its own inputs, run and results: dose against
-       dose, with two dose folders and the 3D criteria; a study, with its dose sets and the same criteria list; and
+       dose, with two dose folders and the 3D criteria; and
        doses against water-tank scans, with a doses folder, a scans folder and a 1D criterion. -->
   <!-- Last, Settings: this machine's engine, threads and reading, for every tab that compares doses. -->
   <TabControl x:Name="Workflows" Margin="6,6,6,0">
@@ -74,7 +73,7 @@
     <!-- Work area: criteria on the left, results in tabs on the right -->
     <Grid Grid.Row="1" ColumnDefinitions="340,8,*" Margin="0,12,0,0">
 
-      <views:CriteriaPanel Grid.Column="0" Title="Criteria (the Study tab uses this list too)"/>
+      <views:CriteriaPanel Grid.Column="0" Title="Criteria"/>
 
       <!-- The splitter between criteria and results (the sash style above). -->
       <GridSplitter Grid.Column="1" Classes="sash" ResizeDirection="Columns" Width="8" Margin="0,4" ToolTip.Tip="Drag to resize the criteria panel"/>
@@ -190,188 +189,6 @@
       <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>
-  </TabItem>
-
-  <!-- Study (design/comparison-studies.md, 2026-11-14): several dose sets and the comparisons
-       between them. F1 sets, F2 pairing rules and preview, F3/F4 checks on every row, F5 results
-       and index tables, F7 every set's curves at the study's depths. Uses the Criteria list. -->
-  <!-- Its own tab since 2026-11-17 (crcrewso: "move the Study tab out too"): a study has its own dose sets, so the
-       Doses vs doses folder boxes did nothing for it. It still compares at the shared criteria list, shown beside it. -->
-  <TabItem Header="Study">
-    <Grid ColumnDefinitions="340,8,*" Margin="6,12,6,12">
-      <views:CriteriaPanel Grid.Column="0" Title="Criteria (the Doses vs doses tab uses this list too)"/>
-      <GridSplitter Grid.Column="1" Classes="sash" ResizeDirection="Columns" Width="8" Margin="0,4" ToolTip.Tip="Drag to resize the criteria panel"/>
-      <Grid Grid.Column="2" DataContext="{Binding Study}" x:DataType="vm:StudyViewModel" RowDefinitions="*,Auto" Margin="0,6,0,0">
-        <TabControl Grid.Row="0">
-
-          <TabItem Header="Setup">
-            <Grid RowDefinitions="Auto,2*,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="6">
-              <TextBlock Grid.Row="0" Text="Dose sets: a folder of RT Dose and RT Plan files each, under a name you choose" FontWeight="SemiBold"/>
-              <DataGrid Grid.Row="1" ItemsSource="{Binding Sets}" SelectedItem="{Binding SelectedSet}"
-                        AutoGenerateColumns="False" CanUserReorderColumns="False" GridLinesVisibility="Horizontal">
-                <DataGrid.Columns>
-                  <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="140"/>
-                  <DataGridTextColumn Header="Folder" Binding="{Binding Folder}" Width="3*"/>
-                  <DataGridTextColumn Header="Algorithm" Binding="{Binding Algorithm}" Width="*"/>
-                  <DataGridTextColumn Header="TPS" Binding="{Binding TpsVersion}" Width="*"/>
-                  <DataGridTemplateColumn Header="Dose reported as" Width="170">
-                    <DataGridTemplateColumn.CellTemplate>
-                      <DataTemplate x:DataType="vm:DoseSetViewModel">
-                        <ComboBox ItemsSource="{x:Static vm:DoseSetViewModel.ReportingChoices}" SelectedItem="{Binding Reporting}" HorizontalAlignment="Stretch"/>
-                      </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                  </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Plan filter (regex)" Binding="{Binding PlanFilter}" Width="*"/>
-                  <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*"/>
-                </DataGrid.Columns>
-              </DataGrid>
-              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-                <Button Content="Add set" Command="{Binding AddSetCommand}"/>
-                <Button Content="Remove set" Command="{Binding RemoveSetCommand}"/>
-                <Button Content="Browse folder for the selected set" Command="{Binding BrowseSetFolderCommand}"/>
-              </StackPanel>
-
-              <TextBlock Grid.Row="3" Margin="0,8,0,0" FontWeight="SemiBold"
-                         Text="Comparisons. Rules: 'pattern -> replacement; ...' (regular expressions). Overrides: 'source label = target label; ...'"/>
-              <DataGrid Grid.Row="4" ItemsSource="{Binding Comparisons}" SelectedItem="{Binding SelectedComparison}"
-                        AutoGenerateColumns="False" CanUserReorderColumns="False" GridLinesVisibility="Horizontal">
-                <DataGrid.Columns>
-                  <DataGridTextColumn Header="Source set" Binding="{Binding SourceSet}" Width="140"/>
-                  <DataGridTextColumn Header="Target set" Binding="{Binding TargetSet}" Width="140"/>
-                  <DataGridTemplateColumn Header="Match by" Width="250">
-                    <DataGridTemplateColumn.CellTemplate>
-                      <DataTemplate x:DataType="vm:SetComparisonViewModel">
-                        <ComboBox ItemsSource="{x:Static vm:MatchModes.Study}" SelectedItem="{Binding Match}" HorizontalAlignment="Stretch"/>
-                      </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                  </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Plan label rules" Binding="{Binding LabelRules}" Width="2*"/>
-                  <DataGridTextColumn Header="Field name rules" Binding="{Binding FieldRules}" Width="2*"/>
-                  <DataGridTextColumn Header="Label overrides" Binding="{Binding Overrides}" Width="2*"/>
-                </DataGrid.Columns>
-              </DataGrid>
-              <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8">
-                <Button Content="Add comparison" Command="{Binding AddComparisonCommand}"/>
-                <Button Content="Remove comparison" Command="{Binding RemoveComparisonCommand}"/>
-                <Button Content="Use the AAA / AXB label rule" Command="{Binding SelectedComparison.UseAcrossAlgorithmsCommand}"
-                        ToolTip.Tip="Sets the selected comparison's plan label rule to (AAA|AXB) -> {algorithm}"/>
-              </StackPanel>
-
-              <StackPanel Grid.Row="6" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                <TextBlock Text="Profile depths" VerticalAlignment="Center"/>
-                <TextBox Text="{Binding DepthsText}" Width="260" ToolTip.Tip="For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted)"/>
-                <TextBlock Text="Study file" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                <TextBox Text="{Binding StudyFile}" Width="360" PlaceholderText="Path to a .json study file"/>
-                <Button Content="Open" Command="{Binding OpenStudyCommand}"/>
-                <Button Content="Save" Command="{Binding SaveStudyCommand}"/>
-              </StackPanel>
-
-              <StackPanel Grid.Row="7" Orientation="Horizontal" Spacing="8">
-                <Button Content="Preview pairing" Command="{Binding PreviewCommand}"/>
-                <Button Content="Run study" Command="{Binding RunCommand}" Classes="accent"/>
-                <Button Content="Cancel" Command="{Binding CancelCommand}"/>
-                <Button Content="Export study spreadsheets (CSV)" Command="{Binding ExportCommand}"/>
-                <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="140" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Grid>
-          </TabItem>
-
-          <TabItem Header="Pairing">
-            <ListBox ItemsSource="{Binding PairingLines}" FontFamily="Cascadia Mono,Consolas,monospace"/>
-          </TabItem>
-
-          <TabItem Header="Results">
-            <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Comparison" Binding="{Binding Comparison}" Width="*"/>
-                <DataGridTextColumn Header="Patient" Binding="{Binding Facts.Patient}" Width="Auto"/>
-                <DataGridTextColumn Header="Source plan" Binding="{Binding Facts.SourcePlan}" Width="Auto"/>
-                <DataGridTextColumn Header="Target plan" Binding="{Binding Facts.TargetPlan}" Width="Auto"/>
-                <DataGridTextColumn Header="Field" Binding="{Binding Facts.Field}" Width="Auto"/>
-                <DataGridTextColumn Header="Machine" Binding="{Binding Facts.Machine}" Width="Auto"/>
-                <DataGridTextColumn Header="Energy" Binding="{Binding Facts.Energy}" Width="Auto"/>
-                <DataGridTextColumn Header="Field size" Binding="{Binding Facts.FieldSize}" Width="Auto"/>
-                <DataGridTextColumn Binding="{Binding Criterion.Label}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Criterion" ToolTip.Tip="{x:Static shared:HelpText.Criterion}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding WorstOf}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Ambiguous" ToolTip.Tip="{x:Static shared:HelpText.Ambiguous}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Max used" ToolTip.Tip="{x:Static shared:HelpText.MaximumUsed}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Edge check" ToolTip.Tip="{x:Static shared:HelpText.EdgeCheck}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding PassRate, StringFormat=0.000}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Compared, StringFormat=N0}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Compared" ToolTip.Tip="{x:Static shared:HelpText.Compared}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding PlanCheck}" Width="*">
-                  <DataGridTextColumn.Header><TextBlock Text="Plan check" ToolTip.Tip="{x:Static shared:HelpText.PlanCheck}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Warnings}" Width="*">
-                  <DataGridTextColumn.Header><TextBlock Text="Warnings" ToolTip.Tip="{x:Static shared:HelpText.Warnings}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Failure}" Width="*">
-                  <DataGridTextColumn.Header><TextBlock Text="Failure" ToolTip.Tip="{x:Static shared:HelpText.Failure}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-              </DataGrid.Columns>
-            </DataGrid>
-          </TabItem>
-
-          <TabItem Header="Index tables">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
-              <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="Comparison" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding IndexComparisons}" SelectedItem="{Binding SelectedIndexComparison}" MinWidth="220"/>
-                <TextBlock Text="Criterion" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding IndexCriteria}" SelectedItem="{Binding SelectedIndexCriterion}" MinWidth="220"/>
-                <TextBlock Text="Rows" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding Axes}" SelectedItem="{Binding RowAxis}" MinWidth="120"/>
-                <TextBlock Text="Columns" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding Axes}" SelectedItem="{Binding ColumnAxis}" MinWidth="120"/>
-              </StackPanel>
-              <TextBlock Grid.Row="1" Text="{Binding Index.Title, FallbackValue='Run the study to see index tables.'}" TextWrapping="Wrap"/>
-              <DataGrid Grid.Row="2" x:Name="IndexGrid" ItemsSource="{Binding IndexRows}" IsReadOnly="True"
-                        AutoGenerateColumns="False" GridLinesVisibility="All"/>
-            </Grid>
-          </TabItem>
-
-          <TabItem Header="Curves">
-            <Grid RowDefinitions="Auto,2*,*,Auto" RowSpacing="6">
-              <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="Field" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding Fields}" SelectedItem="{Binding SelectedField}" MinWidth="420">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="studies:StudyField">
-                      <TextBlock Text="{Binding Label}"/>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBlock Text="Curve" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" MinWidth="130"/>
-                <TextBlock Text="Reference" VerticalAlignment="Center"/>
-                <ComboBox ItemsSource="{Binding ReferenceSets}" SelectedItem="{Binding ReferenceSet}" MinWidth="140"/>
-                <TextBlock Text="Depths" VerticalAlignment="Center"/>
-                <TextBox Text="{Binding DepthsText}" Width="200"/>
-                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoadingCurves}" Width="100" VerticalAlignment="Center"/>
-              </StackPanel>
-              <sp:AvaPlot Grid.Row="1" x:Name="StudyCurvePlot"/>
-              <sp:AvaPlot Grid.Row="2" x:Name="StudyDifferencePlot"/>
-              <TextBlock Grid.Row="3" Text="{Binding CurveStatus}" TextWrapping="Wrap"/>
-            </Grid>
-          </TabItem>
-
-          <TabItem Header="Log">
-            <TextBox Text="{Binding Log}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono,Consolas,monospace"/>
-          </TabItem>
-        </TabControl>
-        <TextBlock Grid.Row="1" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-      </Grid>
-    </Grid>
   </TabItem>
 
   <!-- Doses vs scans (crcrewso, 2026-11-17): its own doses and scans folders, a 1D criterion, and a run of the
@@ -535,7 +352,7 @@
   <!-- This machine's settings (MachineSettings, saved as they change). None changes a count. -->
   <TabItem Header="Settings">
     <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
-      <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine, not in a study."/>
+      <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
       <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
         <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center"/>
         <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SelectedEngine}" MinWidth="280"
@@ -564,7 +381,7 @@
         <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PairsHeld}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.Held}"/>
       </Grid>
-      <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Still a study setting: it can change counts. -->
+      <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Graphics-card precision"/>
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.GpuFloatSection}"/>
       <CheckBox Content="{x:Static shared:HelpText.GpuFloatLabel}" IsChecked="{Binding GpuFloat}" ToolTip.Tip="{x:Static shared:HelpText.GpuFloat}"/>

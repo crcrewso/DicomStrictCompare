@@ -57,7 +57,7 @@ namespace DSClibrary.Profiles
     /// <param name="DepthShift">The depth-dose shift search, or null for none.</param>
     /// <param name="CentralAxisFallbackFraction">A profile is normalised at its central axis unless either side's value
     /// there is below this fraction of its maximum (the field is off the axis), when both are normalised to their maximum.
-    /// 0.8 follows design/comparison-studies.md, F10.</param>
+    /// 0.8 follows design/withdrawn/comparison-studies.md, F10.</param>
     /// <param name="ConstancyRegionFraction">The central fraction of the reference field over which constancy is averaged.</param>
     public sealed record ProfileComparisonOptions(
         double DosePercent,

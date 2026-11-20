@@ -132,7 +132,7 @@ namespace DSClibrary.Profiles
         /// <summary>
         /// A jaw rectangle (X1, X2 along the collimator's X, Y1, Y2 along its Y, at the isocentre) as a field on the tank's
         /// axes. IEC 61217 at gantry 0, head-first supine: at collimator 0 the X jaws lie along +x (crossplane) and the Y jaws
-        /// along +z (inplane), as <see cref="Studies.JawEdgeCheck"/> takes them; a collimator angle, a multiple of 90, turns
+        /// along +z (inplane), as <see cref="Checks.JawEdgeCheck"/> takes them; a collimator angle, a multiple of 90, turns
         /// both. The extent on each axis is that of the rectangle's corners.
         /// </summary>
         internal static (double CrossplaneMm, double InplaneMm, double CentreCrossplaneMm, double CentreInplaneMm) TankField(

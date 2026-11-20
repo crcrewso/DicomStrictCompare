@@ -57,12 +57,12 @@ namespace DSClibrary.Comparing
         /// <summary>The maximum the threshold and global tolerance were fractions of, and why; null for failures.</summary>
         public ReferenceMaximum? Maximum { get; }
 
-        /// <summary>Each dose's field edges against its own plan's jaws (Studies.JawEdgeCheck); null for failures.</summary>
-        public Studies.JawEdgeResult? SourceEdges { get; init; }
-        public Studies.JawEdgeResult? TargetEdges { get; init; }
+        /// <summary>Each dose's field edges against its own plan's jaws (Checks.JawEdgeCheck); null for failures.</summary>
+        public Checks.JawEdgeResult? SourceEdges { get; init; }
+        public Checks.JawEdgeResult? TargetEdges { get; init; }
 
         /// <summary>The two edge checks as one line: "agree", the disagreements, or why not checked.</summary>
-        public string EdgeCheck => Succeeded ? Studies.JawEdgeCheck.Describe(SourceEdges, TargetEdges) : "";
+        public string EdgeCheck => Succeeded ? Checks.JawEdgeCheck.Describe(SourceEdges, TargetEdges) : "";
 
         /// <summary>The fraction of the target's voxels read from disk, with <see cref="BatchComparer.PartialTargetReads"/>; null for a full read.</summary>
         public double? TargetFractionRead { get; init; }
@@ -232,7 +232,7 @@ namespace DSClibrary.Comparing
         /// <summary>
         /// Opens a target and reads the rows that matter, the lowest useful region (crcrewso, 2026-11-15): every
         /// criterion's reads, from its threshold box and the source (<see cref="Gpu.GpuTables.Reads"/>), and the rows
-        /// <see cref="Studies.JawEdgeCheck"/> reads for the target's beam. A criterion that reads past a grid edge (the
+        /// <see cref="Checks.JawEdgeCheck"/> reads for the target's beam. A criterion that reads past a grid edge (the
         /// engine's rounding quirk) has the target read whole.
         /// </summary>
         public static DSClibrary.Results.DICOM.DoseGridReader.PartialDoseGrid OpenTarget(string path, DoseMatrixOptimal source,
@@ -255,7 +255,7 @@ namespace DSClibrary.Comparing
                 }
                 if (whole) partial.ReadAll();
                 else if (z0 <= z1) partial.ReadRows(z0, z1, y0, y1);
-                if (Studies.JawEdgeCheck.DepthRows(g, targetBeam, partial.ReadPlane) is { } rows)
+                if (Checks.JawEdgeCheck.DepthRows(g, targetBeam, partial.ReadPlane) is { } rows)
                     partial.ReadRows(0, g.DimensionZ - 1, rows.Y0, rows.Y1);
                 return partial;
             }
@@ -616,8 +616,8 @@ namespace DSClibrary.Comparing
             try
             {
                 var (source, target, reference) = (loaded.Source!, loaded.Target!, loaded.Reference!);
-                var sourceEdges = Studies.JawEdgeCheck.For(source, pair.Source.Beam);
-                var targetEdges = Studies.JawEdgeCheck.For(target, pair.Target.Beam);
+                var sourceEdges = Checks.JawEdgeCheck.For(source, pair.Source.Beam);
+                var targetEdges = Checks.JawEdgeCheck.For(target, pair.Target.Beam);
 
                 // The DTA criteria together, so a GPU comparer uploads the pair once. The token goes into the engine,
                 // which checks it as it runs, so a cancel stops a comparison under way.

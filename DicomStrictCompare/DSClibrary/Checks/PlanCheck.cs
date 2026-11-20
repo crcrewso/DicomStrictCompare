@@ -5,7 +5,7 @@ using System.Linq;
 using DSClibrary.Matching;
 using DSClibrary.Results.DICOM;
 
-namespace DSClibrary.Studies
+namespace DSClibrary.Checks
 {
     /// <summary>One setting the two plans disagree on, for a pair's row.</summary>
     public sealed record PlanDifference(string Setting, string Source, string Target)
@@ -31,7 +31,7 @@ namespace DSClibrary.Studies
 
     /// <summary>
     /// Compares the beam settings behind a matched pair, so a planning difference is not read as an
-    /// algorithm difference (design/comparison-studies.md, F3). The comparison of doses still runs
+    /// algorithm difference (design/withdrawn/comparison-studies.md, F3). The comparison of doses still runs
     /// whatever this finds; the result goes on the pair's row.
     /// <para>
     /// Tolerances are for values a TPS writes with rounding, not for physics: 0.1 mm for positions,

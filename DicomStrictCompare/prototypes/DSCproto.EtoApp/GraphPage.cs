@@ -1,5 +1,5 @@
 using DSClibrary;
-using DSClibrary.Studies;
+using DSClibrary.Profiles;
 using DSCprototypes.Shared;
 using DSCprototypes.Shared.Graphs;
 using DSCprototypes.Shared.ViewModels;

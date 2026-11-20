@@ -1,7 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DSClibrary;
-using DSClibrary.Studies;
+using DSClibrary.Profiles;
 using DSCprototypes.Shared.Graphs;
 
 namespace DSCprototypes.Shared.ViewModels;

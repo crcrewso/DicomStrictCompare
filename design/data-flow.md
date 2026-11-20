@@ -3,24 +3,21 @@
 How doses move through a comparison, from folders to CSV rows. The diagrams are [Mermaid](https://mermaid.js.org),
 which GitHub draws in place. **A change to any step shown here updates its diagram in the same commit** (AGENTS.md).
 
-## 1. A study, end to end
+## 1. Doses vs doses, end to end
 
-`StudyRunner.Run` (prototypes/DSCprototypes.Shared/Studies). Preview stops after the pairing.
+`ComparisonRunner.RunAsync` (prototypes/DSCprototypes.Shared), behind the Doses vs doses tab in both windows.
 
 ```mermaid
 flowchart TD
-    study["Study file: sets, comparisons, Run block"] --> read
-    read["RTFolderReader.Read, per folder once<br/>recursive, dose headers only, plans whole<br/>dose to plan by SOPInstanceUID"] --> filter
-    filter["DoseSet.PlanFilter<br/>keeps the doses whose plan label matches"] --> match
-    match["DoseMatcher.Match with PairingRules<br/>PlanUidAndBeamName: plan UID / beam name (the window's default)<br/>PlanLabelAndBeamName: plan label / beam name<br/>Identifier: patient / plan label / beam name<br/>PlanAndBeamUid: plan UID / beam number (older studies)<br/>+ the dose's algorithm: AlgorithmTokens on plan label and beam name,<br/>else the folder's or set's; not with {algorithm} rules"] --> pairs
+    folders["Source and target folders"] --> read
+    read["RTFolderReader.Read, each folder once<br/>recursive, dose headers only, plans whole<br/>dose to plan by SOPInstanceUID"] --> match
+    match["DoseMatcher.Match<br/>PlanUidAndBeamName: plan UID / beam name (the default)<br/>PlanLabelAndBeamName: plan label / beam name<br/>Identifier: patient / plan label / beam name<br/>+ the dose's algorithm: AlgorithmTokens on plan label and beam name,<br/>else the folder's Algorithm box"] --> pairs
     match --> unmatched["Unmatched doses reported, never guessed<br/>ambiguous keys: every source x target pairing becomes a pair"]
-    pairs["Matched pairs"] --> facts["Per pair: FieldFacts, PlanCheck, DoseWarnings"]
-    facts --> preview["ComparisonPreview<br/>(Preview ends here)"]
-    machine["MachineSettings file: engine, threads, reading<br/>plus the study's Max and GPU float"] --> engine
-    preview --> engine["DoseComparers.Create(ComparerSettings)"]
+    machine["MachineSettings file: engine, threads, reading<br/>plus the comparison's Max and GPU float (RunSettings)"] --> engine
+    pairs["Matched pairs"] --> engine["DoseComparers.Create(ComparerSettings)"]
     engine --> batch["BatchComparer.CompareMany<br/>(diagram 2)"]
-    batch --> rows["StudyRow per pair and criterion"]
-    rows --> csv["StudyCsv.Write<br/>results, pairing, index tables"]
+    batch --> rows["ResultRow per pair and criterion<br/>live as each pair finishes (PairDone)"]
+    rows --> csv["CsvReport.Write (Export)"]
 ```
 
 ## 2. Inside `BatchComparer.CompareMany`

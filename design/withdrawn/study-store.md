@@ -1,5 +1,10 @@
 # Design note: a study saved as a SQLite file, with poor results kept in 3D
 
+> **Withdrawn 2026-11-19.** crcrewso: *"I'm not comfortable with how the concept is progressing and I think that's
+> because I don't have a firm idea."* The Study tab, study files and the planned study store were removed from the code.
+> Kept as a record. The F-numbered items are still cited from code comments; the library kept `DoseSet`, `PlanCheck`,
+> `DoseWarnings` and `DepthSettings`.
+
 **Status:** proposal, 2026-11-18; SS-Q1 to SS-Q7 decided the same day (below). Nothing is built. Extends `comparison-studies.md`: it is F12's "cached" and starts
 F9 ("where it fails") and F13 (provenance).
 

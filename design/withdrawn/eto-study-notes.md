@@ -1,5 +1,10 @@
 # Notes for an Eto version of the Study screens
 
+> **Withdrawn 2026-11-19.** crcrewso: *"I'm not comfortable with how the concept is progressing and I think that's
+> because I don't have a firm idea."* The Study tab, study files and the planned study store were removed from the code.
+> Kept as a record. The F-numbered items are still cited from code comments; the library kept `DoseSet`, `PlanCheck`,
+> `DoseWarnings` and `DepthSettings`.
+
 **Status:** built 2026-11-18. The Eto window has a Study tab (`DSCproto.EtoApp/StudyPage.cs`) bound to
 `StudyViewModel` (approach 2 below), and the other gaps listed here are closed; see the log. The notes were kept while
 the Avalonia Study tab was built (crcrewso, 2026-11-14: "Avalonia is fine, carry on, but keep notes to aide a possible

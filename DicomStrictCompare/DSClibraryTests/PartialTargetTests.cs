@@ -8,7 +8,7 @@ using DSClibrary.Comparing;
 using DSClibrary.Gamma;
 using DSClibrary.Matching;
 using DSClibrary.Results.DICOM;
-using DSClibrary.Studies;
+using DSClibrary.Checks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DSClibraryTests
