@@ -120,6 +120,12 @@ namespace DSClibrary.Results.DICOM
         public string? DoseSummationType => _dataset.GetString(DicomTags.DoseSummationType);
 
         /// <summary>
+        /// TissueHeterogeneityCorrection (3004,0014): <c>IMAGE</c>, <c>ROI_OVERRIDE</c>, <c>WATER</c>, or several. Eclipse
+        /// writes <c>IMAGE\ROI_OVERRIDE</c> when a structure's density was assigned; empty when not stated.
+        /// </summary>
+        public IReadOnlyList<string> TissueHeterogeneityCorrection => _dataset.GetStrings(DicomTags.TissueHeterogeneityCorrection);
+
+        /// <summary>
         /// DoseGridScaling (3004,000E): the factor that turns a stored voxel into a dose in
         /// <see cref="DoseUnits"/>. <b>Not applied here.</b>
         /// </summary>

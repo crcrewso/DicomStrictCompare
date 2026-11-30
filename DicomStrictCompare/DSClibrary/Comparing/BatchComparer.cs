@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -66,6 +67,12 @@ namespace DSClibrary.Comparing
 
         /// <summary>The fraction of the target's voxels read from disk, with <see cref="BatchComparer.PartialTargetReads"/>; null for a full read.</summary>
         public double? TargetFractionRead { get; init; }
+
+        /// <summary>
+        /// The two grids were byte identical (same geometry, every dose the same bits), so no engine ran: every criterion
+        /// passes with every voxel counted as compared (crcrewso, 2026-11-29).
+        /// </summary>
+        public bool Identical { get; init; }
 
         /// <summary>Which of <see cref="BatchComparer.CompareMany"/>'s criteria this row answers; 0 for a single-criterion batch.</summary>
         public int CriterionIndex { get; init; }
@@ -228,6 +235,40 @@ namespace DSClibrary.Comparing
         /// are the same either way.
         /// </summary>
         public bool PartialTargetReads { get; init; }
+
+        /// <summary>
+        /// Compare each pair's two grids byte for byte as it is read, and skip the engines for an identical pair: its
+        /// criteria pass with every voxel compared and none failed. On by default; off runs every engine, as before
+        /// 2026-11-29. With <see cref="PartialTargetReads"/>, a target that matches wherever it was read is read whole
+        /// and checked again, so only pairs that look identical pay for the full read.
+        /// </summary>
+        public bool SkipIdenticalPairs { get; init; } = true;
+
+        /// <summary>Same geometry and the same doses, bit for bit: what <see cref="SkipIdenticalPairs"/> tests.</summary>
+        public static bool AreIdentical(DoseMatrixOptimal source, DoseMatrixOptimal target) =>
+            source.CompareDimensions(target)
+            && MemoryMarshal.AsBytes(source.DoseValues.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(target.DoseValues.AsSpan()));
+
+        /// <summary>
+        /// Whether a partly read target equals the source on every row read (rows are read whole along x, and an unread
+        /// voxel holds <see cref="Results.DICOM.DoseGridReader.PartialDoseGrid.Unread"/>). False when nothing was read.
+        /// </summary>
+        internal static bool ReadRowsMatch(DoseMatrixOptimal source, DoseMatrixOptimal target)
+        {
+            if (!source.CompareDimensions(target)) return false;
+            int nx = target.DimensionX, rows = target.DimensionY * target.DimensionZ;
+            var s = source.DoseValues.AsSpan();
+            var t = target.DoseValues.AsSpan();
+            bool any = false;
+            for (int r = 0; r < rows; r++)
+            {
+                int i = r * nx;
+                if (t[i] == Results.DICOM.DoseGridReader.PartialDoseGrid.Unread) continue;
+                if (!MemoryMarshal.AsBytes(s.Slice(i, nx)).SequenceEqual(MemoryMarshal.AsBytes(t.Slice(i, nx)))) return false;
+                any = true;
+            }
+            return any;
+        }
 
         /// <summary>
         /// Opens a target and reads the rows that matter, the lowest useful region (crcrewso, 2026-11-15): every
@@ -563,7 +604,8 @@ namespace DSClibrary.Comparing
 
         /// <summary>A pair read and ready to compare, or why it couldn't be read.</summary>
         private sealed record Loaded(MatchedDosePair Pair, int[] Applicable, DoseMatrixOptimal? Source, DoseMatrixOptimal? Target,
-            ReferenceMaximum? Reference, ComparisonRun[] Runs, int[] Dta, double? FractionRead, TimeSpan Elapsed, string? Failure);
+            ReferenceMaximum? Reference, ComparisonRun[] Runs, int[] Dta, double? FractionRead, TimeSpan Elapsed, string? Failure,
+            bool Identical = false);
 
         private Loaded Load(MatchedDosePair pair, IReadOnlyList<Criterion> criteria, MaximumKind maximum, GridPool? pool, CancellationToken cancellation)
         {
@@ -587,10 +629,14 @@ namespace DSClibrary.Comparing
                 {
                     using var partial = OpenTarget(pair.Target.Dose.SourcePath, source, runs, pair.Target.Beam, pool is null ? null : pool.Rent);
                     target = partial.Grid;
+                    // Identical wherever it was read: read the rest, so the whole volume can be compared below.
+                    if (SkipIdenticalPairs && ReadRowsMatch(source, target)) partial.ReadAll();
                     fractionRead = partial.FractionRead;
                 }
                 else target = load(pair.Target.Dose.SourcePath);
-                return new Loaded(pair, applicable, source, target, reference, runs, dta, fractionRead, timer.Elapsed, null);
+                // On the reader thread, before the pair is queued: a few ms against seconds of comparison.
+                bool identical = SkipIdenticalPairs && AreIdentical(source, target);
+                return new Loaded(pair, applicable, source, target, reference, runs, dta, fractionRead, timer.Elapsed, null, identical);
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
             catch (Exception ex)
@@ -623,7 +669,13 @@ namespace DSClibrary.Comparing
                 // which checks it as it runs, so a cancel stops a comparison under way.
                 var counts = new Dictionary<int, SingleComparison>();
                 var gammas = new Dictionary<int, GammaResult>();
-                if (loaded.Dta.Length > 0)
+                if (loaded.Identical)
+                {
+                    // Every voxel was compared, byte for byte, and none differs.
+                    foreach (int n in applicable)
+                        counts[n] = new SingleComparison(criteria[n].Dta, source.DoseValues.Length, source.DoseValues.Length, 0);
+                }
+                else if (loaded.Dta.Length > 0)
                 {
                     var results = _mathematics.CompareAll(source, target, loaded.Runs, cancellation);
                     for (int r = 0; r < loaded.Dta.Length; r++) counts[loaded.Dta[r]] = results[r];
@@ -632,7 +684,7 @@ namespace DSClibrary.Comparing
                 // Global gamma divides by the global normalisation and local by each reference voxel; the lower dose
                 // cutoff is a percentage of the normalisation in both. The Max setting supplies it, as it does the
                 // DTA threshold, unless a caller set one. Global Max leaves pymedphys' default, the reference maximum.
-                foreach (int n in applicable.Where(n => criteria[n].Gamma is not null))
+                foreach (int n in applicable.Where(n => criteria[n].Gamma is not null && !loaded.Identical))
                 {
                     var options = criteria[n].Gamma!;
                     var run = options with { DegreeOfParallelism = options.DegreeOfParallelism ?? perGamma };
@@ -654,6 +706,7 @@ namespace DSClibrary.Comparing
                     SourceEdges = sourceEdges,
                     TargetEdges = targetEdges,
                     TargetFractionRead = loaded.FractionRead,
+                    Identical = loaded.Identical,
                 }).ToArray();
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

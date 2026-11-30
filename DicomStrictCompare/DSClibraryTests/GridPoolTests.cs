@@ -78,9 +78,9 @@ namespace DSClibraryTests
             var criteria = new[] { new Criterion(new Dta(true, 0.10, 0.02, 2, relative: true), true), new Criterion(new Dta(true, 0.10, 0.001, 0.5, relative: false), false) };
             foreach (bool partial in new[] { false, true })
             {
-                var plain = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { PartialTargetReads = partial }
+                var plain = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false, PartialTargetReads = partial }
                     .CompareMany(pairs, criteria, degreeOfParallelism: 1).Outcomes;
-                var comparer = new BatchComparer(DoseGridReader.ReadRented, new MultiThreadComparer()) { PartialTargetReads = partial };
+                var comparer = new BatchComparer(DoseGridReader.ReadRented, new MultiThreadComparer()) { SkipIdenticalPairs = false, PartialTargetReads = partial };
                 var pooled = comparer.CompareMany(pairs, criteria, degreeOfParallelism: 1).Outcomes;
                 Assert.AreEqual(plain.Count, pooled.Count);
                 for (int i = 0; i < plain.Count; i++)

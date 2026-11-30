@@ -81,6 +81,9 @@ public sealed class MainForm : Form
     private readonly GridView _criteriaGrid = new() { Height = 200 };
     private readonly ObservableCollection<ResultRow> _rows = new();
     private readonly GridView _resultsGrid = new();
+    private readonly CheckBox _onlyFlagged = new() { Text = HelpText.OnlyFlaggedLabel, ToolTip = HelpText.OnlyFlagged };
+    // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
+    private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
     private readonly ListBox _unmatched = new();
     private readonly TextArea _log = new() { ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
     private readonly Label _status = new() { Text = "Choose two folders of RT Dose and RT Plan files." };
@@ -170,7 +173,10 @@ public sealed class MainForm : Form
         var criteriaPanel = CriteriaPanel();
 
         var tabs = _tabs;
-        tabs.Pages.Add(new TabPage(_resultsGrid) { Text = "Results" });
+        var results = new DynamicLayout { DefaultSpacing = new Size(6, 6) };
+        results.AddRow(_onlyFlagged, null);
+        results.Add(_resultsGrid, yscale: true);
+        tabs.Pages.Add(new TabPage(results) { Text = "Results" });
         tabs.Pages.Add(new TabPage(_unmatched) { Text = "Unmatched" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
         tabs.Pages.Add(new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });
@@ -196,7 +202,9 @@ public sealed class MainForm : Form
 
         layout.BeginVertical();
         layout.BeginHorizontal();
-        _status.Wrap = WrapMode.None;
+        // Wrapped, so a long summary takes a second line; unwrapped, GTK gave it its full width and it ran under the buttons.
+        _status.Wrap = WrapMode.Word;
+        _status.VerticalAlignment = VerticalAlignment.Center;
         layout.Add(_status, xscale: true);
         layout.Add(_progress);
         layout.Add(_run);
@@ -222,6 +230,8 @@ public sealed class MainForm : Form
         if (options.TargetAlias is not null) _targetAlias.Text = options.TargetAlias;
         if (options.AddGamma) _criteria.Add(CriterionRow.From(DtaSpec.DefaultGamma));
         if (options.GpuFloat) _gpuFloat.Checked = true;
+        if (options.Match is { } match && MatchModes.Window.ToList().FindIndex(m => m.Strategy == match) is var at and >= 0)
+            _strategy.SelectedIndex = at;
         if (options.CanAutoRun)
         {
             Shown += async (_, _) =>
@@ -382,6 +392,12 @@ public sealed class MainForm : Form
     private void BuildResultsGrid()
     {
         _resultsGrid.DataStore = _rows;
+        // Rows a header check flagged are tinted; the Checks cell's marker says the same without colour.
+        _resultsGrid.CellFormatting += (_, e) =>
+        {
+            if (e.Item is ResultRow { Flagged: true }) e.BackgroundColor = FlagColor;
+        };
+        _onlyFlagged.CheckedChanged += (_, _) => ShowRows();
         GridColumn Col(string header, string tip, Func<ResultRow, string> get, int width = 90) => new()
         {
             HeaderText = header, HeaderToolTip = tip, Width = width,
@@ -392,6 +408,7 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Ambiguous", HelpText.Ambiguous, r => r.WorstOf, 90));
         _resultsGrid.Columns.Add(Col("Max used", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
         _resultsGrid.Columns.Add(Col("Edge check", HelpText.EdgeCheck, r => r.EdgeCheck, 120));
+        _resultsGrid.Columns.Add(Col("Checks", HelpText.Checks, r => r.ChecksDisplay, 300));
         _resultsGrid.Columns.Add(Col("Compared", HelpText.Compared, r => r.Compared.ToString("N0")));
         _resultsGrid.Columns.Add(Col("Failed", HelpText.Failed, r => r.Failed.ToString("N0")));
         _resultsGrid.Columns.Add(Col("% failed", HelpText.PercentFailed, r => r.PercentFailed is { } p ? p.ToString("0.000") : ""));
@@ -504,6 +521,10 @@ public sealed class MainForm : Form
         return new TabPage(layout) { Text = "Settings" };
     }
 
+    /// <summary>All rows (live while a run adds them), or a copy of the flagged ones when the filter is ticked.</summary>
+    private void ShowRows() =>
+        _resultsGrid.DataStore = _onlyFlagged.Checked == true ? _rows.Where(r => r.Flagged).ToList() : _rows;
+
     private async Task RunAsync()
     {
         if (!Directory.Exists(_sourceFolder.Text) || !Directory.Exists(_targetFolder.Text))
@@ -519,6 +540,7 @@ public sealed class MainForm : Form
 
         SetRunning(true);
         _rows.Clear();
+        _onlyFlagged.Checked = false;
         _unmatched.Items.Clear();
         _log.Text = "";
         _session = null;
@@ -558,6 +580,7 @@ public sealed class MainForm : Form
             _session = session;
             _graphs.SetSession(session);
             _status.Text = session.Summary;
+            ShowRows();
         }
         catch (OperationCanceledException)
         {

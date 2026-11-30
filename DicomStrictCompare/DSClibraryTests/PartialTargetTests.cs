@@ -109,8 +109,8 @@ namespace DSClibraryTests
             var pairs = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs
                 .Where(p => files.Contains(Path.GetFileName(p.Source.Dose.SourcePath))).ToArray();
             var criteria = Criteria.Select(c => new Criterion(c.Dta, c.Global)).ToArray();
-            var full = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()).CompareMany(pairs, criteria, maximum: MaximumKind.CaxMax).Outcomes;
-            var part = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { PartialTargetReads = true }.CompareMany(pairs, criteria, maximum: MaximumKind.CaxMax).Outcomes;
+            var full = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false }.CompareMany(pairs, criteria, maximum: MaximumKind.CaxMax).Outcomes;
+            var part = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false, PartialTargetReads = true }.CompareMany(pairs, criteria, maximum: MaximumKind.CaxMax).Outcomes;
             Assert.AreEqual(full.Count, part.Count);
             for (int i = 0; i < full.Count; i++)
             {
@@ -125,7 +125,7 @@ namespace DSClibraryTests
 
             // A gamma criterion checks and flips the whole evaluation grid, so its pairs read the target whole.
             var withGamma = criteria.Append(Criterion.ForGamma(new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 200, RandomSeed: 1))).ToArray();
-            var gammaRun = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { PartialTargetReads = true }.CompareMany(pairs.Take(1), withGamma).Outcomes;
+            var gammaRun = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false, PartialTargetReads = true }.CompareMany(pairs.Take(1), withGamma).Outcomes;
             Assert.IsTrue(gammaRun.All(o => o.Succeeded && o.TargetFractionRead is null));
         }
     }

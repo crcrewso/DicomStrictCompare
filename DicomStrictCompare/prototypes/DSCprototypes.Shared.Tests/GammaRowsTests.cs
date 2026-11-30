@@ -51,7 +51,7 @@ public class GammaRowsTests
         string resources = Resources();
         var request = new ComparisonRequest(resources, resources, "Ref", "Tgt",
             new[] { new DtaSpec(3, 3, 95, true), new DtaSpec(3, 3, 95, true, Gamma: true) },
-            DoseMatchStrategy.PlanAndBeamUid);
+            DoseMatchStrategy.PlanAndBeamUid, SkipIdenticalPairs: false);   // gamma itself, not the identical-pair shortcut
 
         var session = ComparisonRunner.Run(request);
 

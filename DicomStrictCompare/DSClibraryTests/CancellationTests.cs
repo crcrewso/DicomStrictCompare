@@ -69,7 +69,7 @@ namespace DSClibraryTests
             // could outlast the batch (2026-11-15). Then measure from the cancel to the batch ending.
             var pairs = SelfPairs(4);
             var started = new SemaphoreSlim(0);
-            var comparer = new BatchComparer(LoadWithEvilDicom, new SignallingComparer(started));
+            var comparer = new BatchComparer(LoadWithEvilDicom, new SignallingComparer(started)) { SkipIdenticalPairs = false };
             using var cts = new CancellationTokenSource();
 
             var batch = Task.Run(() => comparer.Compare(pairs, new Dta(true, 0.10, 0.02, 2.0), true, 4, cts.Token));

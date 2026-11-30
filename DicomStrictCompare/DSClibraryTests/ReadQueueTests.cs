@@ -47,16 +47,16 @@ namespace DSClibraryTests
         {
             var pairs = Pairs();
             Assert.AreEqual(Files.Length, pairs.Length);
-            string expected = Rows(new BatchComparer(DoseGridReader.Read, new SingleThreadComparer()).CompareMany(pairs, Criteria, 1));
+            string expected = Rows(new BatchComparer(DoseGridReader.Read, new SingleThreadComparer()) { SkipIdenticalPairs = false }.CompareMany(pairs, Criteria, 1));
             foreach (var (readers, held, workers, partial) in new[] { (1, 1, 1, false), (2, 2, 3, false), (4, 1, 2, true), (1, 3, 1, true), (3, 3, 4, true) })
             {
                 var batch = new BatchComparer(DoseGridReader.Read, new SingleThreadComparer())
-                    { Queue = new BatchComparer.ReadQueue(readers, held), PartialTargetReads = partial };
+                    { SkipIdenticalPairs = false, Queue = new BatchComparer.ReadQueue(readers, held), PartialTargetReads = partial };
                 Assert.AreEqual(expected, Rows(batch.CompareMany(pairs, Criteria, workers)), $"{readers} readers, {held} held, {workers} workers, partial {partial}");
             }
             // And with a GPU comparer or the multi-thread one, which the queue feeds two pairs at a time.
             foreach (var engine in DoseComparerEquivalenceTests.GpuDoubles().Prepend(new MultiThreadComparer()))
-                Assert.AreEqual(expected, Rows(new BatchComparer(DoseGridReader.Read, engine) { Queue = new(2, 2) }.CompareMany(pairs, Criteria)), engine.Description);
+                Assert.AreEqual(expected, Rows(new BatchComparer(DoseGridReader.Read, engine) { SkipIdenticalPairs = false, Queue = new(2, 2) }.CompareMany(pairs, Criteria)), engine.Description);
         }
 
         [TestMethod]
@@ -64,7 +64,7 @@ namespace DSClibraryTests
         {
             var pairs = Pairs();
             DoseMatrixOptimal Load(string path) => path.Contains("5 mm") ? throw new IOException("unreadable") : DoseGridReader.Read(path);
-            var result = new BatchComparer(Load, new SingleThreadComparer()) { Queue = new(2, 1) }.CompareMany(pairs, Criteria, 2);
+            var result = new BatchComparer(Load, new SingleThreadComparer()) { SkipIdenticalPairs = false, Queue = new(2, 1) }.CompareMany(pairs, Criteria, 2);
             var bad = result.Outcomes.Where(o => o.SourcePath.Contains("5 mm")).ToArray();
             Assert.IsTrue(bad.Length > 0 && bad.All(o => o.Failure == "IOException: unreadable"));
             Assert.IsTrue(result.Outcomes.Where(o => !o.SourcePath.Contains("5 mm")).All(o => o.Succeeded));
@@ -75,7 +75,7 @@ namespace DSClibraryTests
         {
             var pairs = Pairs();
             var started = new SemaphoreSlim(0);
-            var batch = new BatchComparer(DoseGridReader.Read, new Signalling(started)) { Queue = new(2, 2) };
+            var batch = new BatchComparer(DoseGridReader.Read, new Signalling(started)) { SkipIdenticalPairs = false, Queue = new(2, 2) };
             using var cts = new CancellationTokenSource();
             var run = Task.Run(() => batch.CompareMany(pairs, new[] { new Criterion(new Dta(true, 0.10, 0.02, 2, relative: true), true) }, 2, cts.Token));
             Assert.IsTrue(started.Wait(TimeSpan.FromSeconds(60)), "no comparison started");

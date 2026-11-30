@@ -1,3 +1,5 @@
+using DSClibrary.Matching;
+
 namespace DSCprototypes.Shared;
 
 /// <summary>
@@ -14,6 +16,8 @@ namespace DSCprototypes.Shared;
 /// <c>--gamma</c> adds a 3 %/3 mm gamma criterion to the default three, so a scripted run exercises
 /// the gamma path too.
 /// <c>--viewer SOURCE TARGET</c> opens that pair in the difference viewer; <c>--gpu-float</c> ticks GPU float.
+/// <c>--match uid|label|patient</c> picks how doses pair (plan UID, plan label, or patient and plan label, each with
+/// the beam name); two systems give the same plans different UIDs, so their folders pair only by label.
 /// </summary>
 public sealed record LaunchOptions(
     string? SourceFolder,
@@ -31,7 +35,8 @@ public sealed record LaunchOptions(
     string? ExcludeFolders = null,
     string? ViewerSource = null,
     string? ViewerTarget = null,
-    bool GpuFloat = false)
+    bool GpuFloat = false,
+    DoseMatchStrategy? Match = null)
 {
     public static LaunchOptions None { get; } = new(null, null, null, null, null, false);
 
@@ -44,6 +49,7 @@ public sealed record LaunchOptions(
     {
         string? source = null, target = null, sourceAlias = null, targetAlias = null, export = null, scans = null, curve = null, depth = null, doses = null, exclude = null, viewerSource = null, viewerTarget = null;
         bool run = false, showGraphs = false, gamma = false, gpuFloat = false;
+        DoseMatchStrategy? match = null;
         var list = args.ToList();
         for (int i = 0; i < list.Count; i++)
         {
@@ -66,9 +72,18 @@ public sealed record LaunchOptions(
                 case "--gamma": gamma = true; break;
                 case "--viewer": viewerSource = Next(); viewerTarget = Next(); break;
                 case "--gpu-float": gpuFloat = true; break;
+                case "--match":
+                    match = Next()?.ToLowerInvariant() switch
+                    {
+                        "uid" => DoseMatchStrategy.PlanUidAndBeamName,
+                        "label" => DoseMatchStrategy.PlanLabelAndBeamName,
+                        "patient" => DoseMatchStrategy.Identifier,
+                        _ => null,
+                    };
+                    break;
             }
         }
         return new LaunchOptions(source, target, sourceAlias, targetAlias, export, run, showGraphs, scans, curve, depth, gamma, doses, exclude,
-            viewerSource, viewerTarget, gpuFloat);
+            viewerSource, viewerTarget, gpuFloat, match);
     }
 }

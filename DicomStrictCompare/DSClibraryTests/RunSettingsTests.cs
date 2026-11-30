@@ -46,7 +46,7 @@ namespace DSClibraryTests
             var folder = RTFolderReader.Read(TestData.ResourcesDirectory!, headersOnly: true);
             var pair = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs
                 .Single(p => Path.GetFileName(p.Source.Dose.SourcePath) == "RD.UnitTest.P1Ref.X-100A-10.0-1.dcm");
-            var batch = new BatchComparer(DoseGridReader.Read);
+            var batch = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false };
             var options = new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 2000, RandomSeed: 1);
             var cax = batch.CompareGamma(new[] { pair }, options, maximum: MaximumKind.CaxMax).Outcomes.Single();
             var global = batch.CompareGamma(new[] { pair }, options).Outcomes.Single();
@@ -64,8 +64,8 @@ namespace DSClibraryTests
             var pair = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs
                 .Single(p => Path.GetFileName(p.Source.Dose.SourcePath) == "RD.UnitTest.P1Ref.X-100A-10.0-1.dcm");
             var options = new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 2000, RandomSeed: 1);
-            var lean = new BatchComparer(DoseGridReader.Read).CompareGamma(new[] { pair }, options).Outcomes.Single().Gamma!;
-            var full = new BatchComparer(DoseGridReader.Read) { KeepGammaValues = true }.CompareGamma(new[] { pair }, options).Outcomes.Single().Gamma!;
+            var lean = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false }.CompareGamma(new[] { pair }, options).Outcomes.Single().Gamma!;
+            var full = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false, KeepGammaValues = true }.CompareGamma(new[] { pair }, options).Outcomes.Single().Gamma!;
             Assert.IsFalse(lean.HasValues);
             Assert.AreEqual(0, lean.Gamma.Length);
             Assert.IsTrue(full.HasValues);
@@ -103,7 +103,7 @@ namespace DSClibraryTests
             // A thread budget caps the pairs, and a budget of 1 is one pair at a time for every engine.
             Assert.AreEqual(Math.Min(3, pairs.Length), BatchComparer.PairsAtOnce(pairs, new SingleThreadComparer(), 1000 * pairBytes, threads: 3));
             Assert.AreEqual(1, BatchComparer.PairsAtOnce(pairs, new MultiThreadComparer(), 1000 * pairBytes, threads: 1));
-            var one = new BatchComparer(DoseGridReader.Read, new SingleThreadComparer()) { Threads = 1 }
+            var one = new BatchComparer(DoseGridReader.Read, new SingleThreadComparer()) { SkipIdenticalPairs = false, Threads = 1 }
                 .CompareMany(pairs.Take(3), new[] { new Criterion(new Dta(true, 0.10, 0.03, 3, relative: true), true) });
             Assert.AreEqual(1, one.DegreeOfParallelism);
 

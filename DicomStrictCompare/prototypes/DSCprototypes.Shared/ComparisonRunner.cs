@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using DSClibrary;
+using DSClibrary.Checks;
 using DSClibrary.Comparing;
 using DSClibrary.Gamma;
 using DSClibrary.Matching;
@@ -83,7 +85,8 @@ public sealed record ComparisonRequest(
     BatchComparer.ReadQueue? Queue = null,
     string? SourceAlgorithm = null,
     string? TargetAlgorithm = null,
-    AlgorithmTokens? Algorithms = null);
+    AlgorithmTokens? Algorithms = null,
+    bool SkipIdenticalPairs = true);
 
 /// <summary>A result as a grid row: one matched pair under one criterion, flattened for display and CSV.</summary>
 public sealed record ResultRow(
@@ -103,8 +106,35 @@ public sealed record ResultRow(
     string? MaximumUsed = null,
     double? MaximumDose = null,
     string EdgeCheck = "",
-    int Candidates = 1)
+    int Candidates = 1,
+    HeaderCheckResult? Checks = null,
+    bool Identical = false)
 {
+    /// <summary>What the Checks column says first for a pair whose grids were byte identical.</summary>
+    public const string IdenticalText = "identical, byte for byte";
+
+    /// <summary>The pair's grids compared (part of <see cref="Checks"/>); null when not known.</summary>
+    public GridMismatch? Grid => Checks?.Grid;
+
+    /// <summary>How the two grids differ, in words; empty when not known.</summary>
+    public string GridText => Grid?.Description ?? "";
+
+    /// <summary>A spacing ratio of <see cref="GridMismatch.SignificantRatio"/> or more.</summary>
+    public bool GridFlagged => Grid?.Significant == true;
+
+    /// <summary>
+    /// The header checks in words: "agree", or the findings, flags first; led by "identical, byte for byte" when the
+    /// grids were (<see cref="Identical"/>); empty when not known.
+    /// </summary>
+    public string ChecksText => !Identical ? Checks?.Summary ?? ""
+        : Checks is { Findings.Count: > 0 } c ? IdenticalText + "; " + c.Summary : IdenticalText;
+
+    /// <summary>A header check flagged this pair: the row is highlighted.</summary>
+    public bool Flagged => Checks?.Flagged == true;
+
+    /// <summary>The Checks column: the text, marked when flagged, so the flag does not rest on colour alone.</summary>
+    public string ChecksDisplay => Flagged ? "\u26A0 " + ChecksText : ChecksText;
+
     public bool Succeeded => Failure is null;
 
     /// <summary>"worst of N" when the key was ambiguous and this is the worst of its N pairings; empty otherwise.</summary>
@@ -113,7 +143,7 @@ public sealed record ResultRow(
     /// <summary>For a gamma row, the pass rate the way gamma users quote it; null for a DTA row.</summary>
     public double? GammaPassRate => Criterion.Gamma && Compared > 0 ? 100.0 * (Compared - Failed) / Compared : null;
 
-    internal static ResultRow From(ComparisonOutcome o, DtaSpec spec) => new(
+    internal static ResultRow From(ComparisonOutcome o, DtaSpec spec, HeaderCheckResult? checks = null) => new(
         o.Key.ToString(),
         Path.GetFileName(o.SourcePath),
         Path.GetFileName(o.TargetPath),
@@ -130,7 +160,9 @@ public sealed record ResultRow(
         o.Maximum?.Note,
         o.Maximum?.Dose,
         o.EdgeCheck,
-        o.Candidates);
+        o.Candidates,
+        checks,
+        o.Identical);
 }
 
 /// <summary>Everything a run produced, retained (backlog D15) rather than rendered and thrown away.</summary>
@@ -150,7 +182,22 @@ public sealed class ComparisonSession
     public string Summary =>
         $"{Match.Pairs.Count} pair(s) by {Match.Strategy}, {Request.Dtas.Count} criteria, "
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
-        + $"{Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched";
+        + $"{Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
+        + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
+        + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "");
+
+    /// <summary>Pairs whose grids were byte identical, so no engine ran.</summary>
+    public int IdenticalPairs => OnePerPair.Count(r => r.Identical);
+
+    private IEnumerable<ResultRow> OnePerPair => Rows.GroupBy(r => (r.SourceFile, r.TargetFile)).Select(g => g.First());
+
+    /// <summary>Pairs (not rows) that a header check flagged.</summary>
+    public int FlaggedPairs => OnePerPair.Count(r => r.Flagged);
+
+    /// <summary>Flagged pairs by check, most first: "grid 75, heterogeneity correction 50".</summary>
+    public string FlaggedBreakdown => string.Join(", ", OnePerPair.Where(r => r.Flagged)
+        .SelectMany(r => r.Checks!.FlaggedChecks).GroupBy(c => c).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+        .Select(g => $"{g.Key} {g.Count()}"));
 }
 
 /// <summary>
@@ -205,10 +252,18 @@ public static class ComparisonRunner
         var engine = DoseComparers.Create(request.Comparer ?? new ComparerSettings());
         using var release = engine as IDisposable;
         progress?.Report($"Engine: {engine.Description}");
+        // Each pair's header checks, from the headers and plans already read; once per pair, shared by its criteria.
+        var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
+        var checks = new ConcurrentDictionary<(string, string), HeaderCheckResult?>();
+        HeaderCheckResult? ChecksFor(ComparisonOutcome o) => checks.GetOrAdd((o.SourcePath, o.TargetPath), k =>
+            headers.TryGetValue(k.Item1, out var s) && headers.TryGetValue(k.Item2, out var t) ? HeaderChecks.For(s, t) : null);
+        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o));
+
         var comparer = new BatchComparer(DoseGridReader.ReadRented, engine)
         {
             PartialTargetReads = request.PartialTargetReads, Queue = request.Queue, Threads = request.Comparer?.Threads,
-            PairDone = rowsSoFar is null ? null : done => rowsSoFar.Report(done.Select(o => ResultRow.From(o, request.Dtas[o.CriterionIndex])).ToArray()),
+            SkipIdenticalPairs = request.SkipIdenticalPairs,
+            PairDone = rowsSoFar is null ? null : done => rowsSoFar.Report(done.Select(Row).ToArray()),
         };
         if (request.PartialTargetReads || request.Queue is not null)
             progress?.Report($"Reading: {(request.PartialTargetReads ? "targets only where used" : "whole targets")}"
@@ -221,7 +276,7 @@ public static class ComparisonRunner
             request.DegreeOfParallelism, cancellation, request.Maximum);
         // Rows criterion by criterion, as before, each in key order.
         var outcomes = batch.Outcomes.OrderBy(o => o.CriterionIndex).ToList();
-        var rows = outcomes.Select(o => ResultRow.From(o, request.Dtas[o.CriterionIndex])).ToList();
+        var rows = outcomes.Select(Row).ToList();
         progress?.Report(batch.ToString());
         if (outcomes.Where(o => o.TargetFractionRead is not null).Select(o => o.TargetFractionRead!.Value).DefaultIfEmpty(-1).Average() is var f and >= 0)
             progress?.Report($"Targets read: {f:P1} of their voxels on average");

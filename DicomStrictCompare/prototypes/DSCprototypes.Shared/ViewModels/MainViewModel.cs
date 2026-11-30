@@ -272,6 +272,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<CriterionViewModel> Criteria { get; } = new();
     public ObservableCollection<ResultRow> Rows { get; } = new();
+
+    /// <summary>The Results table shows only rows a header check flagged; a window applies it as a filter.</summary>
+    [ObservableProperty] private bool _onlyFlagged;
     public ObservableCollection<string> Unmatched { get; } = new();
 
     public DoseMatchStrategy Strategy => MatchStrategy;
@@ -285,6 +288,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (options.TargetAlias is not null) TargetAlias = options.TargetAlias;
         if (options.AddGamma) Criteria.Add(new CriterionViewModel(DtaSpec.DefaultGamma));
         if (options.GpuFloat) GpuFloat = true;
+        if (options.Match is { } match) MatchStrategy = match;
     }
 
     /// <summary>

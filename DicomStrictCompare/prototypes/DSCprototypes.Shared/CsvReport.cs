@@ -15,6 +15,7 @@ public static class CsvReport
     {
         "SourceAlias", "TargetAlias", "Key", "SourceFile", "TargetFile",
         "TolerancePercent", "DistanceMm", "ThresholdPercent", "Scope", "Algorithm", "AppliesTo", "MaximumUsed", "MaximumDose", "EdgeCheck",
+        "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Compared", "Failed", "PercentFailed", "MaxGamma",
         "SourceMU", "TargetMU", "ElapsedSeconds", "Failure", "Candidates",
     };
@@ -36,6 +37,12 @@ public static class CsvReport
                 r.MaximumUsed ?? "",
                 r.MaximumDose is { } m ? m.ToString("G9", CultureInfo.InvariantCulture) : "",
                 r.EdgeCheck,
+                r.ChecksText,
+                r.Checks is null ? "" : r.Flagged ? "yes" : "no",
+                r.Succeeded ? r.Identical ? "yes" : "no" : "",
+                r.GridText,
+                r.Grid is { } grid ? grid.SpacingRatio.ToString("0.###", CultureInfo.InvariantCulture) : "",
+                r.Grid is null ? "" : r.GridFlagged ? "yes" : "no",
                 r.TotalVoxels.ToString(CultureInfo.InvariantCulture),
                 r.Compared.ToString(CultureInfo.InvariantCulture),
                 r.Failed.ToString(CultureInfo.InvariantCulture),

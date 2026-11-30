@@ -68,6 +68,7 @@ namespace DSClibrary.Results.DICOM
         public static readonly DicomTag DoseUnits = new(0x3004, 0x0002);
         public static readonly DicomTag DoseType = new(0x3004, 0x0004);
         public static readonly DicomTag DoseSummationType = new(0x3004, 0x000A);
+        public static readonly DicomTag TissueHeterogeneityCorrection = new(0x3004, 0x0014);
         public static readonly DicomTag GridFrameOffsetVector = new(0x3004, 0x000C);
         public static readonly DicomTag DoseGridScaling = new(0x3004, 0x000E);
 

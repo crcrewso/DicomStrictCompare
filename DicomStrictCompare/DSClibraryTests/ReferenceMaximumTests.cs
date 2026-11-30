@@ -137,7 +137,7 @@ namespace DSClibraryTests
                 .Where(p => Path.GetFileName(p.Source.Dose.SourcePath).Contains("P1Ref.X-100A")).ToArray();
             Assert.AreEqual(1, pairs.Length);
             var dta = new Dta(true, 0.10, 0.02, 2, relative: true);
-            var batch = new BatchComparer(DoseGridReader.Read, new SingleThreadComparer());
+            var batch = new BatchComparer(DoseGridReader.Read, new SingleThreadComparer()) { SkipIdenticalPairs = false };
             var cax = batch.Compare(pairs, dta, maximum: MaximumKind.CaxMax).Outcomes.Single();
             var global = batch.Compare(pairs, dta).Outcomes.Single();
             Assert.AreEqual(MaximumKind.CaxMax, cax.Maximum!.Used, cax.Maximum.Note);

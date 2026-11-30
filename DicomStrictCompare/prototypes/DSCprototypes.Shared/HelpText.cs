@@ -82,7 +82,18 @@ public static class HelpText
     public const string EdgeCheck =
         "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50 % points should lie within 2 mm of "
         + "the jaws. Checked only for static open photon fields at gantry and couch 0, not FFF, wedged or MLC-shaped.";
-    public const string Compared = "Points compared: those at or above the threshold.";
+    public const string Checks =
+        "What the two sides' headers and plans disagree on, before any dose is compared, led by \"identical, byte for "
+        + "byte\" when the two grids are. Marked \u26A0 and highlighted: "
+        + "grid spacing 1.5x apart or more on any axis (the pair is compared on the coarser grid); heterogeneity "
+        + "correction (e.g. a structure density override on one side only); dose units, type or summation; any beam "
+        + "setting (MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD). Described only: grid extent, "
+        + "offset and smaller spacing changes, the machine's name, and a plan that could not be checked.";
+    public const string OnlyFlaggedLabel = "Only flagged rows";
+    public const string OnlyFlagged = "Show only the rows a header check flagged (\u26A0 in the Checks column).";
+    public const string Compared =
+        "Points compared: those at or above the threshold. For a pair whose grids are identical byte for byte, every "
+        + "voxel, since every voxel was compared (the Checks column says so) and no engine ran.";
     public const string Failed = "Compared points that failed.";
     public const string PercentFailed = "Failed points as a percentage of compared points.";
     public const string PassRate = "Passed points as a percentage of compared points.";

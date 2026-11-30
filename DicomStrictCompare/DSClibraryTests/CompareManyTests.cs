@@ -79,7 +79,7 @@ namespace DSClibraryTests
             var pairs = Pairs();
             Assert.AreEqual(Files.Length, pairs.Length);
             int loads = 0;
-            var batch = new BatchComparer(path => { Interlocked.Increment(ref loads); return DoseGridReader.Read(path); }, new MultiThreadComparer());
+            var batch = new BatchComparer(path => { Interlocked.Increment(ref loads); return DoseGridReader.Read(path); }, new MultiThreadComparer()) { SkipIdenticalPairs = false };
             var criteria = Criteria.Select(c => new Criterion(c.Dta, c.Global))
                 .Append(Criterion.ForGamma(new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 500, RandomSeed: 1)))
                 .ToArray();
@@ -93,7 +93,7 @@ namespace DSClibraryTests
         public void CompareManyGivesTheRowsOfOneCriterionAtATime()
         {
             var pairs = Pairs();
-            var batch = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer());
+            var batch = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false };
             var gamma = new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 500, RandomSeed: 1);
             var criteria = Criteria.Select(c => new Criterion(c.Dta, c.Global)).Append(Criterion.ForGamma(gamma)).ToArray();
             var many = batch.CompareMany(pairs, criteria, maximum: MaximumKind.CaxMax).Outcomes;
@@ -118,7 +118,7 @@ namespace DSClibraryTests
         public void CriteriaApplyToTheirBeamTypeOnly()
         {
             var pairs = Pairs();
-            var batch = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer());
+            var batch = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false };
             var dta = new Dta(true, 0.10, 0.02, 2, relative: true);
             var criteria = new[]
             {
@@ -151,7 +151,7 @@ namespace DSClibraryTests
             {
                 var reports = new List<IReadOnlyList<ComparisonOutcome>>();
                 var comparer = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer())
-                    { Queue = queue, PairDone = done => { lock (reports) reports.Add(done); } };
+                    { SkipIdenticalPairs = false, Queue = queue, PairDone = done => { lock (reports) reports.Add(done); } };
                 var result = comparer.CompareMany(pairs, criteria, degreeOfParallelism: 2);
 
                 Assert.AreEqual(pairs.Length, reports.Count, $"one report per pair, queue {queue}");
@@ -179,9 +179,9 @@ namespace DSClibraryTests
             var criteria = Criteria.Take(3).Select(c => new Criterion(c.Dta, c.Global)).ToArray();
 
             var reported = new List<IReadOnlyList<ComparisonOutcome>>();
-            var comparer = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { PairDone = d => { lock (reported) reported.Add(d); } };
+            var comparer = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false, PairDone = d => { lock (reported) reported.Add(d); } };
             var result = comparer.CompareMany(pairings, criteria, degreeOfParallelism: 2);
-            var plain = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer());
+            var plain = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false };
             var alone = pairings.Select(p => plain.CompareMany(new[] { p with { Candidates = 1 } }, criteria).Outcomes).ToArray();
 
             Assert.AreEqual(criteria.Length, result.Outcomes.Count, "one row per criterion for the key, not one per pairing");
@@ -207,7 +207,7 @@ namespace DSClibraryTests
             var pairings = new[] { new MatchedDosePair(key, source, source) { Candidates = 2 }, new MatchedDosePair(key, source, source) { Candidates = 2 } };
             int calls = 0;
             // The second load of the target throws, so one pairing fails outright.
-            var comparer = new BatchComparer(p => Interlocked.Increment(ref calls) == 4 ? throw new IOException("unreadable") : DoseGridReader.Read(p));
+            var comparer = new BatchComparer(p => Interlocked.Increment(ref calls) == 4 ? throw new IOException("unreadable") : DoseGridReader.Read(p)) { SkipIdenticalPairs = false };
             var result = comparer.CompareMany(pairings, new[] { new Criterion(Criteria[2].Dta, true) }, degreeOfParallelism: 1);
             Assert.AreEqual(1, result.Outcomes.Count);
             Assert.IsNotNull(result.Outcomes[0].Failure, "the failed pairing is kept, not hidden behind the one that worked");

@@ -19,6 +19,11 @@
     <Style Selector="DataGrid">
       <Setter Property="CanUserResizeColumns" Value="True"/>
     </Style>
+    <!-- Result rows a header check flagged: a pale amber that reads in light and dark themes. The Checks cell's
+         marker says the same without colour. Failing rows will take another colour (2026-11-20 §5). -->
+    <Style Selector="DataGridRow.flagged">
+      <Setter Property="Background" Value="#6EFFD678"/>
+    </Style>
     <!-- The splitters between panels. Avalonia's default template is transparent, so the grab area was an invisible
          8 px gap (crcrewso, 2026-11-09: "is there a way to make the part one can grab visible"). A light bar with a
          grip in the middle, the usual sash look. -->
@@ -80,22 +85,32 @@
 
       <TabControl Grid.Column="2" x:Name="Tabs">
         <TabItem Header="Results">
-          <DataGrid ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal">
+          <DockPanel>
+          <CheckBox DockPanel.Dock="Top" Margin="0,0,0,6" IsChecked="{Binding OnlyFlagged}"
+                    Content="{x:Static shared:HelpText.OnlyFlaggedLabel}" ToolTip.Tip="{x:Static shared:HelpText.OnlyFlagged}"/>
+          <!-- Rows come from code-behind: the view model's Rows through a filter (Only flagged rows). Text columns
+               have fixed widths, as in the Eto table, so the table scrolls sideways: star widths made the grid fit every
+               column into view, and an Auto Max used sized to its longest note left the others at zero. -->
+          <DataGrid x:Name="ResultsGrid" x:DataType="shared:ResultRow" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
+                    LoadingRow="OnResultRowLoading">
             <DataGrid.Columns>
-              <DataGridTextColumn Binding="{Binding Key}" Width="2*">
+              <DataGridTextColumn Binding="{Binding Key}" Width="320">
                 <DataGridTextColumn.Header><TextBlock Text="Key" ToolTip.Tip="{x:Static shared:HelpText.Key}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding Criterion.Label}" Width="*">
+              <DataGridTextColumn Binding="{Binding Criterion.Label}" Width="180">
                 <DataGridTextColumn.Header><TextBlock Text="Criterion" ToolTip.Tip="{x:Static shared:HelpText.Criterion}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding WorstOf}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="Ambiguous" ToolTip.Tip="{x:Static shared:HelpText.Ambiguous}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="Auto">
+              <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="180">
                 <DataGridTextColumn.Header><TextBlock Text="Max used" ToolTip.Tip="{x:Static shared:HelpText.MaximumUsed}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="Auto">
+              <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="160">
                 <DataGridTextColumn.Header><TextBlock Text="Edge check" ToolTip.Tip="{x:Static shared:HelpText.EdgeCheck}"/></DataGridTextColumn.Header>
+              </DataGridTextColumn>
+              <DataGridTextColumn Binding="{Binding ChecksDisplay}" Width="300">
+                <DataGridTextColumn.Header><TextBlock Text="Checks" ToolTip.Tip="{x:Static shared:HelpText.Checks}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding Compared, StringFormat=N0}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="Compared" ToolTip.Tip="{x:Static shared:HelpText.Compared}"/></DataGridTextColumn.Header>
@@ -118,11 +133,12 @@
               <DataGridTextColumn Binding="{Binding ElapsedSeconds, StringFormat=0.0}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="s" ToolTip.Tip="{x:Static shared:HelpText.Seconds}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding Failure}" Width="*">
+              <DataGridTextColumn Binding="{Binding Failure}" Width="240">
                 <DataGridTextColumn.Header><TextBlock Text="Failure" ToolTip.Tip="{x:Static shared:HelpText.Failure}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
             </DataGrid.Columns>
           </DataGrid>
+          </DockPanel>
         </TabItem>
         <TabItem Header="Unmatched">
           <ListBox ItemsSource="{Binding Unmatched}"/>

@@ -39,7 +39,7 @@ namespace DSClibraryTests
         public void ComparesEveryPairAndKeepsTheResults()
         {
             var pairs = SelfPairs(4);
-            var result = new BatchComparer(LoadWithEvilDicom).Compare(pairs, Quick());
+            var result = new BatchComparer(LoadWithEvilDicom) { SkipIdenticalPairs = false }.Compare(pairs, Quick());
 
             Assert.AreEqual(4, result.Outcomes.Count);
             Assert.AreEqual(4, result.Succeeded.Count());
@@ -64,7 +64,7 @@ namespace DSClibraryTests
         {
             // The strongest available correctness check on the batch path: identical inputs must
             // agree everywhere, whatever the tolerance.
-            var result = new BatchComparer(LoadWithEvilDicom).Compare(SelfPairs(3), Quick());
+            var result = new BatchComparer(LoadWithEvilDicom) { SkipIdenticalPairs = false }.Compare(SelfPairs(3), Quick());
 
             foreach (var outcome in result.Succeeded)
             {
@@ -82,7 +82,7 @@ namespace DSClibraryTests
                 .ToArray();
             var pairs = DoseMatcher.Match(varied, varied, DoseMatchStrategy.PlanAndBeamUid).Pairs;
 
-            var result = new BatchComparer(LoadWithEvilDicom).Compare(pairs, Quick());
+            var result = new BatchComparer(LoadWithEvilDicom) { SkipIdenticalPairs = false }.Compare(pairs, Quick());
 
             CollectionAssert.AreEquivalent(
                 new[] { 95.0, 99.0, 101.0 },
@@ -103,7 +103,7 @@ namespace DSClibraryTests
                 if (Interlocked.Increment(ref calls) == 2)
                     throw new InvalidOperationException("simulated read failure");
                 return LoadWithEvilDicom(path);
-            });
+            }) { SkipIdenticalPairs = false };
 
             var result = comparer.Compare(pairs, Quick(), degreeOfParallelism: 1);
 
@@ -117,7 +117,7 @@ namespace DSClibraryTests
         public void TheOrderIsStableSoTwoRunsReportAlike()
         {
             var pairs = SelfPairs(5);
-            var comparer = new BatchComparer(LoadWithEvilDicom);
+            var comparer = new BatchComparer(LoadWithEvilDicom) { SkipIdenticalPairs = false };
 
             var first = comparer.Compare(pairs, Quick(), degreeOfParallelism: 4);
             var second = comparer.Compare(pairs.Reverse().ToArray(), Quick(), degreeOfParallelism: 4);
@@ -134,7 +134,7 @@ namespace DSClibraryTests
             // Decision 7's sanctioned win, measured. A report rather than a gate: a timing assertion
             // would fail on a busy machine and tell nobody anything.
             var pairs = SelfPairs(4);
-            var comparer = new BatchComparer(LoadWithEvilDicom);
+            var comparer = new BatchComparer(LoadWithEvilDicom) { SkipIdenticalPairs = false };
             var dta = new Dta(true, 0.5, 0.02, 2.0);
 
             var serial = comparer.Compare(pairs, dta, degreeOfParallelism: 1);

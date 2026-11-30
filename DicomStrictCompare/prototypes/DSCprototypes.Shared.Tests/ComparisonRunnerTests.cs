@@ -81,7 +81,8 @@ public class ComparisonRunnerTests
         // What the Cancel button does: three default criteria over 26 self-pairs would take about
         // 50 s; cancel two seconds in, once comparisons are under way, and time the stop.
         string resources = Resources();
-        var request = new ComparisonRequest(resources, resources, "Ref", "Tgt", DtaSpec.Defaults);
+        // The engines must be running to be cancelled, and a folder against itself is byte identical throughout.
+        var request = new ComparisonRequest(resources, resources, "Ref", "Tgt", DtaSpec.Defaults, SkipIdenticalPairs: false);
         using var cts = new CancellationTokenSource();
         var log = new List<string>();
 

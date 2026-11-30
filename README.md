@@ -29,6 +29,9 @@ The tool then:
    - **plan label and beam name**: the same plan and field names under any patient;
    - **patient, plan label and beam name**.
 
+   Two TPS systems give the same plans different UIDs, so their folders pair only by label (`--match label` on the
+   command line).
+
    Doses with no match are listed rather than silently skipped.
 
    **Every key also carries the dose's algorithm,** so AAA pairs only with AAA. Eclipse's exports don't record the
@@ -74,6 +77,13 @@ to voxels, the dose difference alone decides pass or fail and the DTA distance i
 
 The result for each pair is the percentage of evaluated points that failed: 0 % means the distributions
 agree everywhere under your criteria, 100 % means no point agreed.
+
+**Byte-identical pairs skip the comparison.** As each pair is read, before it is queued for comparison, its two grids
+are compared byte for byte: the same geometry and every dose the same bits. An identical pair passes every
+criterion, gamma included, with *every voxel* counted as compared and none failed, and no engine runs; its Checks
+cell says "identical, byte for byte". With *Target box only*, a target that matches wherever it was read is then read
+whole and checked again, so only pairs that look identical pay for the full read. The CSV's `Identical` column says
+which rows these are.
 
 **Diagrams** of the whole flow, from folders to CSV rows and point by point:
 [design/data-flow.md](design/data-flow.md).
@@ -134,6 +144,20 @@ the same maximum; local gamma uses each reference voxel's dose. Each result says
 **Edge check.** For static flattened photon fields, each dose's 50 % edges at 10 cm depth are compared with its
 plan's jaws, and a difference over 2 mm is reported on the result. Wedged, MLC-shaped, FFF and electron fields are
 not checked yet.
+
+**Checks.** Before any dose is compared, each pair's two headers and plans are compared, and the *Checks* column says
+what differs. These are marked ⚠ and highlighted, because they change what the row's numbers mean:
+- grid spacing 1.5× or more apart on any axis (for example 1 mm against 2.5 mm), since the pair is compared on the
+  coarser grid;
+- the heterogeneity correction (`TissueHeterogeneityCorrection`), for example a structure density override on one
+  side only;
+- dose units, type or summation;
+- any beam setting the plans disagree on: MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD.
+
+Different grid extents, offset voxel centres, smaller spacing changes, the machine's name and a plan that could not be
+checked are described but not highlighted. *Only flagged rows* above the table shows just the highlighted rows, and
+the status line counts the flagged pairs by check. The CSV has `Checks`, `ChecksFlagged` and `Identical`, plus
+`Grid`, `GridSpacingRatio` and `GridFlagged`.
 
 **Points that cannot reach the threshold are skipped.** An interpolated dose is a weighted average of the voxels
 around it, so a point can only reach the threshold if one of those voxels does. The faster engines therefore look

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Interactivity;
@@ -18,7 +19,34 @@ public partial class MainWindow : Window
         InitializeComponent();
         GridCopy.Attach(this, ScanRowMenu);
         DataContextChanged += (_, _) => AttachGraph();
+        DataContextChanged += (_, _) => AttachResults();
     }
+
+    private MainViewModel? _resultsVm;
+
+    /// <summary>The Results table shows the view model's rows through a filter (Only flagged rows), refreshed when it changes.</summary>
+    private void AttachResults()
+    {
+        if (_resultsVm is not null) _resultsVm.PropertyChanged -= OnResultsVmChanged;
+        _resultsVm = DataContext as MainViewModel;
+        if (_resultsVm is null) { ResultsGrid.ItemsSource = null; return; }
+        var vm = _resultsVm;
+        ResultsGrid.ItemsSource = new DataGridCollectionView(vm.Rows)
+        {
+            Filter = o => !vm.OnlyFlagged || o is ResultRow { Flagged: true },
+        };
+        vm.PropertyChanged += OnResultsVmChanged;
+    }
+
+    private void OnResultsVmChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.OnlyFlagged) && ResultsGrid.ItemsSource is DataGridCollectionView view)
+            view.Refresh();
+    }
+
+    /// <summary>Rows are recycled, so the class is set (or cleared) every time a row is loaded.</summary>
+    private void OnResultRowLoading(object? sender, DataGridRowEventArgs e) =>
+        e.Row.Classes.Set("flagged", e.Row.DataContext is ResultRow { Flagged: true });
 
     /// <summary>
     /// A row's own right-click items: a result row's "View difference" (its pair in the Viewer tab), a scan's
