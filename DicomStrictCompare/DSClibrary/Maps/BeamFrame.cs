@@ -37,9 +37,12 @@ namespace DSClibrary.Maps
             if (beam is null)
                 return (AtGantry(0, PhantomCentre(grid, out string how), "no plan: assumed head first supine at gantry 0; origin " + how), null);
 
+            // A position the plan doesn't state (missing, or "UNKNOWN") is taken as HFS (crcrewso, 2026-11-30), and said so.
             var orientation = PatientOrientations.Parse(setup?.PatientPosition);
-            if (orientation != PatientOrientation.HeadFirstSupine)
-                return (null, $"patient position {(setup?.PatientPosition is { Length: > 0 } p ? p : "unknown")}: only HFS is supported");
+            string assumed = orientation == PatientOrientation.Unknown
+                ? $"patient position {(setup?.PatientPosition is { Length: > 0 } p ? p : "not stated")}, taken as head first supine; " : "";
+            if (orientation is not (PatientOrientation.HeadFirstSupine or PatientOrientation.Unknown))
+                return (null, $"patient position {setup?.PatientPosition}: only HFS is supported");
             if (beam.PatientSupportAngle is { } couch && Math.Min(Math.Abs(couch), Math.Abs(couch - 360)) > 0.1)
                 return (null, FormattableString.Invariant($"couch angle {couch}: only 0 is supported"));
 
@@ -47,10 +50,10 @@ namespace DSClibrary.Maps
             {
                 if (beam.IsocenterPosition.Count < 3) return (null, "an arc with no isocentre in the plan");
                 var iso = new Position3(beam.IsocenterPosition[0], beam.IsocenterPosition[1], beam.IsocenterPosition[2]);
-                return (AtGantry(0, iso, "arc: axes at gantry 0, origin the isocentre"), null);
+                return (AtGantry(0, iso, assumed + "arc: axes at gantry 0, origin the isocentre"), null);
             }
             if (beam.GantryAngle is not { } gantry) return (null, "the plan beam has no gantry angle");
-            return (AtGantry(gantry, PhantomCentre(grid, out string from), FormattableString.Invariant($"gantry {gantry:0.#}; origin {from}")), null);
+            return (AtGantry(gantry, PhantomCentre(grid, out string from), assumed + FormattableString.Invariant($"gantry {gantry:0.#}; origin {from}")), null);
         }
 
         /// <summary>

@@ -206,7 +206,8 @@ row's right-click menu, or `--viewer SOURCE TARGET` on the command line.
 - **Byte-identical pairs** count every voxel in the comparison and only those above the threshold in the viewer.
 - **The frame is the beam's:** x along the collimator-0 X jaws, y along the Y jaws, z along the beam axis toward
   the source. The origin is the isocentre for an arc and the phantom's centre for a static gantry. Head first
-  supine at couch 0 only; anything else is refused.
+  supine at couch 0 only; a patient position the plan doesn't state (missing, or UNKNOWN) is taken as head first
+  supine and the frame's note says so; anything else is refused. The Doses vs scans tab does the same.
 - **Shown by [NiiVue](https://github.com/niivue/niivue)** (BSD-2, bundled) in the window's web view: linked slices
   and a 3D render. Each slice fills its quarter of the pane, outlined at the edge of the dose grid, so the slices
   don't share one mm scale. **Threshold** hides values whose size is below it (at 1: gamma under 1, and differences between

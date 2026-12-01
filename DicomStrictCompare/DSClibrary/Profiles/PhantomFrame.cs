@@ -55,6 +55,9 @@ namespace DSClibrary.Profiles
         /// </summary>
         public double SurfaceToleranceMm => GridYResolutionMm + 0.5;
 
+        /// <summary>True when the plan didn't state the patient position and it was taken as head first supine.</summary>
+        public bool PositionAssumed { get; init; }
+
         /// <summary>True when the dose's surface agrees with the frame's, or there is none to check against.</summary>
         public bool SurfaceAgrees => SurfaceDisagreementMm is not { } d || Math.Abs(d) <= SurfaceToleranceMm;
 
@@ -68,7 +71,8 @@ namespace DSClibrary.Profiles
                 SurfaceSource.MeasuredSsd => "measurement's SSD (the plan states none)",
                 _ => "dose (no surface entry point or SSD)"
             };
-            string text = FormattableString.Invariant($"surface y {SurfaceYMm:0.0} mm from the {from}");
+            string text = (PositionAssumed ? "patient position not stated, taken as head first supine; " : "")
+                + FormattableString.Invariant($"surface y {SurfaceYMm:0.0} mm from the {from}");
             if (SurfaceDisagreementMm is { } d && !SurfaceAgrees)
                 text += FormattableString.Invariant($"; WARNING the dose's surface is {d:+0.0;-0.0} mm from it");
             return text;
@@ -88,7 +92,10 @@ namespace DSClibrary.Profiles
             if (grid is null) throw new ArgumentNullException(nameof(grid));
             if (beam is null) return (null, "no plan beam: the beam axis and the surface can't be placed");
 
-            var geometry = new ScanGeometry(PatientOrientations.Parse(setup?.PatientPosition), beam.GantryAngle ?? double.NaN);
+            // A position the plan doesn't state is taken as HFS (crcrewso, 2026-11-30); Describe says so.
+            var orientation = PatientOrientations.Parse(setup?.PatientPosition);
+            bool assumed = orientation == PatientOrientation.Unknown;
+            var geometry = new ScanGeometry(assumed ? PatientOrientation.HeadFirstSupine : orientation, beam.GantryAngle ?? double.NaN);
             if (!geometry.IsSupported) return (null, geometry.DescribeUnsupported());
             if (beam.PatientSupportAngle is { } couch && Math.Min(Math.Abs(couch), Math.Abs(couch - 360)) > 0.1)
                 return (null, FormattableString.Invariant($"couch angle {couch} is not supported; only 0 is"));
@@ -121,7 +128,7 @@ namespace DSClibrary.Profiles
             }
             else return (null, "no surface entry point, SSD or SAD, and the dose has no surface on the beam axis");
 
-            return (new PhantomFrame(iso.X, surface, iso.Z, geometry, from, doseSurface, grid.YRes), null);
+            return (new PhantomFrame(iso.X, surface, iso.Z, geometry, from, doseSurface, grid.YRes) { PositionAssumed = assumed }, null);
         }
     }
 }
