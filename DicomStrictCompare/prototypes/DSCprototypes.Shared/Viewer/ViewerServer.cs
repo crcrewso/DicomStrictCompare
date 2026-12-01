@@ -64,7 +64,7 @@ public sealed class ViewerServer : IDisposable
                 "" or "viewer.html" => Path.Combine(_assets, "viewer.html"),
                 "niivue.umd.js" => Path.Combine(_assets, "assets", "niivue.umd.js"),
                 _ when rest.StartsWith("maps/", StringComparison.Ordinal) && Path.GetFileName(rest) is var name
-                       && name is DifferenceViewer.DoseFile or DifferenceViewer.GammaFile or DifferenceViewer.PercentFile or DifferenceViewer.InfoFile
+                       && name is DifferenceViewer.DoseFile or DifferenceViewer.GammaFile or DifferenceViewer.DtaFile or DifferenceViewer.PercentFile or DifferenceViewer.InfoFile
                     => Path.Combine(_maps, name),
                 _ => null,
             };

@@ -11,6 +11,7 @@
   body { display: flex; flex-direction: column; }
   header { background: var(--panel); padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
   header h1 { font-size: 14px; margin: 0; font-weight: 600; }
+  #params { flex-basis: 100%; }
   header .muted, footer .muted { color: var(--muted); }
   label { display: inline-flex; gap: 6px; align-items: center; }
   select, input { appearance: none; background: #2b2e36; color: var(--text); border: 1px solid #3a3e48; border-radius: 4px; padding: 2px 4px; font: inherit; }
@@ -19,14 +20,19 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%239aa0aa'/%3E%3C/svg%3E"); }
   main { flex: 1; position: relative; min-height: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+  #outlines, #outlines div { position: absolute; pointer-events: none; }
+  #outlines { inset: 0; }
+  #outlines div { box-sizing: border-box; border: 1px solid #6a707c; }
   footer { background: var(--panel); padding: 5px 10px; font-variant-numeric: tabular-nums; min-height: 1.4em; }
   #status { color: var(--accent); }
+  body.message header label, body.message #axes { display: none; }
 </style>
 </head>
 <body>
 <header>
   <h1 id="title">Difference map</h1>
   <span class="muted" id="criterion"></span>
+  <span id="params"></span>
   <label>Show <select id="overlay">
     <option value="gamma">Gamma</option>
     <option value="percent">% difference</option>
@@ -52,7 +58,7 @@
   </select></label>
   <span class="muted" id="axes">x: X jaws (coll 0) · y: Y jaws, toward the gantry · z: beam axis, toward the source</span>
 </header>
-<main><canvas id="gl"></canvas></main>
+<main><canvas id="gl"></canvas><div id="outlines"></div></main>
 <footer><span id="status">Loading…</span> <span id="where"></span> <span class="muted" id="frame"></span></footer>
 <script src="niivue.umd.js"></script>
 <script>
@@ -62,29 +68,42 @@ const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : "–";
 let info, nv, raw = {}, shape;
 
 async function main() {
+  // ?message=: the window is computing a pair, or couldn't, so the page shows that instead of maps.
+  const message = new URLSearchParams(location.search).get("message");
+  if (message !== null) { document.body.classList.add("message"); $("title").textContent = message; $("status").textContent = ""; return; }
   info = await (await fetch("maps/info.json", { cache: "no-store" })).json();
   shape = info.GridShape;
   $("title").textContent = info.Title;
-  $("criterion").textContent = `${info.SourceFile} vs ${info.TargetFile} · ${info.Criterion} · `
-    + (info.GammaEvaluated ? `${(100 * (info.GammaEvaluated - info.GammaFailed) / info.GammaEvaluated).toFixed(1)} % pass` : "");
+  $("criterion").textContent = `${info.SourceFile} vs ${info.TargetFile}`;
+  // Every parameter of the comparison, as computed here (crcrewso, 2026-11-30), and its counts.
+  $("params").textContent = info.Criterion + (info.Evaluated
+    ? ` · ${(100 * (info.Evaluated - info.Failed) / info.Evaluated).toFixed(1)} % pass (${info.Failed.toLocaleString("en")} of ${info.Evaluated.toLocaleString("en")} fail)` : "");
+  if (info.Test === "dta") $("overlay").options[0].textContent = "Strict test failures";
   $("frame").textContent = "· origin: " + info.FrameNote;
 
   nv = new niivue.Niivue({
     backColor: [0.08, 0.08, 0.1, 1], clipPlaneColor: [0, 0, 0, 0], isClipAllVolumes: true, crosshairColor: [0.3, 1, 0.3, 1], show3Dcrosshair: true,
     isOrientationTextVisible: false, isOrientCube: false, isColorbar: true,
-    multiplanarShowRender: niivue.SHOW_RENDER.ALWAYS, multiplanarLayout: niivue.MULTIPLANAR_TYPE.GRID,
+    // Text, and the colour bar (three lines of it), at the page's 13 px instead of growing with the canvas.
+    fontMinPx: 13, fontSizeScaling: 0,
   });
   await nv.attachTo("gl");
+  const draw = nv.drawScene.bind(nv);
+  nv.drawScene = () => { const drawn = draw(); outline(); return drawn; };
+  // The tiles are placed in pixels, so they are placed again when the pane changes size.
+  new ResizeObserver(() => { if (nv.customLayout) nv.setCustomLayout(tiles($("view").value === "multi")); }).observe($("gl"));
   // The phantom as a lit surface: zero (outside it) is clear, low dose half-clear so a ray reads a few voxels in past the
   // partial-volume edge, higher dose brighter and opaque, so the entrance field (or an arc's ring) shows on the surface.
   // Overlays opaque from just above the threshold: NiiVue's warm and winter top out at half opacity and fade to clear
   // at the low end, so in 3D small differences were a faint tint over the grey dose (crcrewso, 2026-11-18).
+  nv.addColormap("dscFail", { R: [0, 255, 255], G: [0, 60, 60], B: [0, 40, 40], A: [0, 255, 255], I: [0, 1, 255] });
   nv.addColormap("dscGamma", { R: [0, 255, 255, 215], G: [0, 235, 130, 0], B: [0, 0, 0, 0], A: [0, 215, 235, 255], I: [0, 1, 128, 255] });
   nv.addColormap("dscHot", { R: [0, 255, 255, 255], G: [0, 140, 215, 255], B: [0, 0, 0, 190], A: [0, 215, 235, 255], I: [0, 1, 128, 255] });
   nv.addColormap("dscCold", { R: [0, 0, 0, 140], G: [0, 225, 120, 70], B: [0, 255, 255, 255], A: [0, 215, 235, 255], I: [0, 1, 128, 255] });
   nv.addColormap("phantom", { R: [0, 60, 150, 255], G: [0, 66, 150, 250], B: [0, 80, 160, 235], A: [0, 40, 200, 255], I: [0, 1, 100, 255] });
   const max = info.SourceMaximumGy;
   const list = [{ url: "maps/dose.nii", name: "dose.nii", colormap: "gray", cal_min: 0, cal_max: max, trustCalMinMax: true }];
+  if (info.Volumes.includes("dta.nii")) list.push({ url: "maps/dta.nii", name: "dta.nii", colormap: "dscFail", cal_min: 0.5, cal_max: 1, trustCalMinMax: true });
   if (info.Volumes.includes("gamma.nii")) list.push({ url: "maps/gamma.nii", name: "gamma.nii", colormap: "dscGamma", cal_min: 1, cal_max: 3, trustCalMinMax: true });
   list.push({ url: "maps/percent.nii", name: "percent.nii", colormap: "dscHot", colormapNegative: "dscCold", cal_min: 1, cal_max: 10, trustCalMinMax: true });
   await nv.loadVolumes(list);
@@ -106,13 +125,17 @@ async function main() {
   for (const id of ["overlay", "threshold", "top", "view", "cut", "side"]) $(id).addEventListener("change", apply);
   $("overlay").addEventListener("change", () => { $("top").value = $("overlay").value === "percent" ? 10 : 3; apply(); });
   apply();
-  $("status").textContent = `Source max ${fmt(max, 3)} Gy, cutoff ${info.CutoffPercent} %, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
+  $("status").textContent = `Reference ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), source max ${fmt(max, 3)} Gy, `
+    + `difference as a % of ${info.Local ? "each source point" : "the reference"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
 }
 
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }
 
 function apply() {
   const show = $("overlay").value, t = Math.max(0, +$("threshold").value || 0), top = Math.max(t + 0.01, +$("top").value || 1);
+  // "gamma" in the Show box is the criterion's own map: gamma, or the strict test's failures.
+  const dta = volume("dta");
+  if (dta) { dta.opacity = show === "gamma" ? 1 : 0; dta.colorbarVisible = false; }
   for (const name of ["gamma", "percent"]) {
     const v = volume(name);
     if (!v) continue;
@@ -132,9 +155,41 @@ function apply() {
   nv.setVolumeRenderIllumination(show === "none" ? 0.25 : 0.6);
   cutAtCrosshair();
   const view = $("view").value;
-  if (view === "render") nv.setSliceType(nv.sliceTypeRender);
-  else { nv.opts.multiplanarShowRender = view === "multi" ? niivue.SHOW_RENDER.ALWAYS : niivue.SHOW_RENDER.NEVER; nv.setSliceType(nv.sliceTypeMultiplanar); }
+  if (view === "render") { nv.clearCustomLayout(); nv.setSliceType(nv.sliceTypeRender); }
+  else { nv.setSliceType(nv.sliceTypeMultiplanar); nv.setCustomLayout(tiles(view === "multi")); }
   nv.updateGLVolume();
+}
+
+// Each tile takes a quarter of the space above the colour bar, so the slices fill it (crcrewso, 2026-11-30). NiiVue's
+// own grid keeps one mm scale for every tile, which left a thin grid's tiles small. Without 3D, axial takes the bottom row.
+function tiles(withRender) {
+  const T = niivue.SLICE_TYPE, W = $("gl").clientWidth, H = $("gl").clientHeight;
+  const margin = 14, bar = 3 * nv.opts.fontMinPx + 6;   // NiiVue's colour bar is three lines of text tall
+  const row = (H - bar) / 2;
+  const at = (col, top, halves) =>
+    [(col * W / 2 + margin) / W, (top * row + margin) / H, (halves * W / 2 - 2 * margin) / W, (row - 2 * margin) / H];
+  const list = [
+    { sliceType: T.CORONAL, position: at(0, 0, 1) },
+    { sliceType: T.SAGITTAL, position: at(1, 0, 1) },
+    { sliceType: T.AXIAL, position: at(0, 1, withRender ? 1 : 2) },
+  ];
+  if (withRender) list.push({ sliceType: T.RENDER, position: at(1, 1, 1) });
+  return list;
+}
+
+// An outline round each slice as drawn, which is the edge of the dose grid (crcrewso, 2026-11-30).
+let outlined = "";
+function outline() {
+  const dpr = nv.uiData.dpr || 1;
+  const rects = nv.screenSlices.filter(s => s.axCorSag !== niivue.SLICE_TYPE.RENDER).map(s => s.leftTopWidthHeight.map(v => v / dpr));
+  const key = JSON.stringify(rects);
+  if (key === outlined) return;
+  outlined = key;
+  $("outlines").replaceChildren(...rects.map(([left, top, width, height]) => {
+    const box = document.createElement("div");
+    Object.assign(box.style, { left: left + "px", top: top + "px", width: width + "px", height: height + "px" });
+    return box;
+  }));
 }
 
 // NiiVue keeps the side where dot(n, p - 0.5) + depth > 0, p the volume fraction on its (beam-frame) axes. With normal
@@ -155,11 +210,12 @@ function where(data) {
   const [i, j, k] = data.vox.map(Math.round), [x, y, z] = data.mm;
   const at = i + shape[0] * (j + shape[1] * k);
   const value = name => raw[name] ? raw[name][at] : NaN;
-  const dose = value("dose"), g = value("gamma"), p = value("percent");
+  const dose = value("dose"), g = value("gamma"), d = value("dta"), p = value("percent");
   $("where").textContent = `x ${fmt(x, 1)}  y ${fmt(y, 1)}  z ${fmt(z, 1)} mm · off axis ${fmt(Math.hypot(x, y), 1)} mm · `
     + `dose ${fmt(dose, 3)} Gy (${fmt(100 * dose / info.SourceMaximumGy, 1)} %) · `
     + (raw.gamma ? `gamma ${Number.isNaN(g) ? "not evaluated" : fmt(g)} · ` : "")
-    + `difference ${Number.isNaN(p) ? "not evaluated" : fmt(p) + " %"}`;
+    + (raw.dta ? `strict test ${Number.isNaN(d) ? "not evaluated" : d ? "failed" : "passed"} · ` : "")
+    + `difference ${Number.isNaN(p) ? "not evaluated" : fmt(p) + (info.Local ? " % (local)" : " %")}`;
 }
 
 main().catch(e => { $("status").textContent = "Couldn't open the maps: " + e; console.error(e); });

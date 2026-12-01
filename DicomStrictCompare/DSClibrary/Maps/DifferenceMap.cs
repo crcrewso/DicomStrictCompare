@@ -1,14 +1,17 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using DSClibrary.Comparing;
 using DSClibrary.Gamma;
 
 namespace DSClibrary.Maps
 {
     /// <summary>
-    /// Where two doses disagree, voxel by voxel on the source (reference) grid: the gamma index, capped at
-    /// <see cref="GammaCap"/>, and the signed dose difference as a percent of the source maximum. NaN marks points not
-    /// evaluated (below the cutoff, or outside the target grid). The source dose comes along as the underlay.
+    /// Where two doses disagree, voxel by voxel on the source (reference) grid, under one of the comparison's criteria
+    /// and normalised as the comparison was: gamma capped at <see cref="GammaCap"/>, or the strict DTA test's pass (0) or
+    /// fail (1), and the signed dose difference as a percent of the reference maximum (global) or of the source voxel
+    /// (local). NaN marks points not evaluated (below the threshold, or outside the target grid). The source dose comes
+    /// along as the underlay.
     /// </summary>
     public sealed class DifferenceMap
     {
@@ -18,36 +21,75 @@ namespace DSClibrary.Maps
         public DoseMatrixOptimal Grid { get; }
         public float[] SourceDose { get; }
         public float[]? Gamma { get; }
+
+        /// <summary>The strict DTA test at each voxel: 0 passed, 1 failed, NaN not evaluated; null for a gamma criterion.</summary>
+        public float[]? DtaFailures { get; }
         public float[] PercentDifference { get; }
+
+        /// <summary>The criterion the maps test; null when only the difference was asked for.</summary>
+        public Criterion? Criterion { get; }
+
+        /// <summary>The gamma options as run: the criterion's, uncapped to <see cref="GammaCap"/>.</summary>
         public GammaOptions? GammaOptions { get; }
+
+        /// <summary>The dose the threshold and a global tolerance are fractions of, as in the comparison.</summary>
+        public ReferenceMaximum Reference { get; }
         public double SourceMaximum { get; }
         public double CutoffPercent { get; }
 
-        /// <summary>Points evaluated, and of those with gamma above 1 (gamma) or |difference| above the dose criterion.</summary>
+        /// <summary>True when <see cref="PercentDifference"/> is a percent of each source voxel, for a local criterion.</summary>
+        public bool LocalPercent { get; }
+
+        /// <summary>Points the criterion evaluated, and of those how many failed; the comparison's counts for the same pair.</summary>
         public int Evaluated { get; }
-        public int GammaFailed { get; }
+        public int Failed { get; }
         public int PercentEvaluated { get; }
 
-        private DifferenceMap(DoseMatrixOptimal grid, float[] source, float[]? gamma, float[] percent, GammaOptions? options,
-            double maximum, double cutoff, int evaluated, int failed, int percentEvaluated)
+        private DifferenceMap(DoseMatrixOptimal grid, float[] source, float[]? gamma, float[]? dta, float[] percent,
+            Criterion? criterion, GammaOptions? options, ReferenceMaximum reference, double maximum, double cutoff,
+            bool localPercent, int evaluated, int failed, int percentEvaluated)
         {
-            Grid = grid; SourceDose = source; Gamma = gamma; PercentDifference = percent; GammaOptions = options;
-            SourceMaximum = maximum; CutoffPercent = cutoff; Evaluated = evaluated; GammaFailed = failed; PercentEvaluated = percentEvaluated;
+            Grid = grid; SourceDose = source; Gamma = gamma; DtaFailures = dta; PercentDifference = percent; Criterion = criterion;
+            GammaOptions = options; Reference = reference; SourceMaximum = maximum; CutoffPercent = cutoff; LocalPercent = localPercent;
+            Evaluated = evaluated; Failed = failed; PercentEvaluated = percentEvaluated;
         }
 
         /// <summary>
-        /// The maps for one pair. Gamma runs with <paramref name="gamma"/>'s criteria but always to the cap and without
-        /// stopping once a point passes, so each value is the point's gamma; null skips it.
+        /// Global gamma maps against the source's volume maximum, with the cutoff a percent of it. Gamma runs with
+        /// <paramref name="gamma"/>'s criteria but always to the cap and without stopping once a point passes, so each
+        /// value is the point's gamma; null skips it.
         /// </summary>
         public static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, GammaOptions? gamma,
             double cutoffPercent = 10, CancellationToken cancellation = default)
         {
             if (source is null) throw new ArgumentNullException(nameof(source));
+            var criterion = gamma is null ? null : Criterion.ForGamma(gamma with { LowerPercentDoseCutoff = cutoffPercent });
+            return Compute(source, target, criterion, ReferenceMaximum.Global(source), cutoffPercent, cancellation);
+        }
+
+        /// <summary>
+        /// The maps for one pair under <paramref name="criterion"/>, with <paramref name="reference"/> the maximum the
+        /// comparison used (crcrewso, 2026-11-30: the viewer computes with the row's parameters). <see cref="Evaluated"/>
+        /// and <see cref="Failed"/> are then the comparison's counts.
+        /// </summary>
+        public static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, Criterion criterion,
+            ReferenceMaximum reference, CancellationToken cancellation = default)
+        {
+            if (criterion is null) throw new ArgumentNullException(nameof(criterion));
+            return Compute(source, target, criterion, reference, criterion.Dta.Threshhold * 100, cancellation);
+        }
+
+        private static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, Criterion? criterion,
+            ReferenceMaximum reference, double cutoffPercent, CancellationToken cancellation)
+        {
+            if (source is null) throw new ArgumentNullException(nameof(source));
             if (target is null) throw new ArgumentNullException(nameof(target));
+            if (reference is null) throw new ArgumentNullException(nameof(reference));
             int n = source.DoseValues.Length;
             double max = 0;
             foreach (double v in source.DoseValues) if (v > max) max = v;
-            double cutoff = cutoffPercent / 100 * max;
+            double norm = reference.Dose, cutoff = cutoffPercent / 100 * norm;
+            bool local = criterion is { Global: false };
 
             var dose = new float[n];
             var percent = new float[n];
@@ -63,27 +105,82 @@ namespace DSClibrary.Maps
                     {
                         double s = source.DoseValues[at];
                         dose[at] = (float)s;
-                        double t = s >= cutoff && max > 0 ? Sample(target, source.X0 + i * source.XRes, y, z) : double.NaN;
-                        percent[at] = double.IsNaN(t) ? float.NaN : (float)(100 * (t - s) / max);
+                        double t = s >= cutoff && norm > 0 && (!local || s > 0) ? Sample(target, source.X0 + i * source.XRes, y, z) : double.NaN;
+                        percent[at] = double.IsNaN(t) ? float.NaN : (float)(100 * (t - s) / (local ? s : norm));
                         if (!double.IsNaN(t)) count++;
                     }
                 }
                 return count;
             }, count => Interlocked.Add(ref percentEvaluated, count));
 
-            float[]? map = null;
+            float[]? gammaMap = null, dtaMap = null;
             int evaluated = 0, failed = 0;
             GammaOptions? used = null;
-            if (gamma is not null)
+            if (criterion?.Gamma is { } gamma)
             {
-                used = gamma with { MaxGamma = GammaCap, SkipOncePassed = false, RandomSubset = null, LowerPercentDoseCutoff = cutoffPercent };
+                // As BatchComparer: the Max setting's dose normalises global gamma and the cutoff, unless one was set.
+                used = gamma with { MaxGamma = GammaCap, SkipOncePassed = false, RandomSubset = null };
+                if (reference.Used == MaximumKind.CaxMax && used.GlobalNormalisation is null) used = used with { GlobalNormalisation = norm };
                 var result = GammaShell.Compare(source, target, used, cancellation);
-                map = new float[n];
-                for (int i = 0; i < n; i++) map[i] = (float)result.Gamma[i];
+                gammaMap = new float[n];
+                for (int i = 0; i < n; i++) gammaMap[i] = (float)result.Gamma[i];
                 evaluated = result.Analysed;
                 failed = result.Analysed - result.Passed;
             }
-            return new DifferenceMap(source, dose, map, percent, used, max, cutoffPercent, evaluated, failed, percentEvaluated);
+            else if (criterion is not null) (dtaMap, evaluated, failed) = DtaMap(source, target, criterion, norm, cancellation);
+            return new DifferenceMap(source, dose, gammaMap, dtaMap, percent, criterion, used, reference, max, cutoffPercent, local,
+                evaluated, failed, percentEvaluated);
+        }
+
+        /// <summary>
+        /// The strict DTA test at every sample point the comparison uses (<see cref="ComparisonSetup"/>, the same rules as
+        /// the comparers), counted there; then each source voxel shows its nearest sample. The sample grid is the source's
+        /// when the two grids match.
+        /// </summary>
+        private static (float[] Map, int Compared, int Failed) DtaMap(DoseMatrixOptimal source, DoseMatrixOptimal target,
+            Criterion criterion, double reference, CancellationToken cancellation)
+        {
+            var s = ComparisonSetup.For(source, target, criterion.Dta, criterion.Global, thresholdBox: false, reference);
+            var n = s.Samples;
+            var result = new byte[n.Count];
+            double[] sv = source.DoseValues, tv = target.DoseValues;
+            int compared = 0, failed = 0;
+            Parallel.For(0, n.Z, new ParallelOptions { CancellationToken = cancellation }, () => (0, 0), (k, _, c) =>
+            {
+                for (int j = 0; j < n.Y; j++)
+                    for (int i = 0; i < n.X; i++)
+                    {
+                        int r = PointRules.Evaluate(s, sv, tv, new Index3(i, j, k));
+                        result[i + n.X * (j + (long)n.Y * k)] = (byte)r;
+                        if (r > 0) { c.Item1++; if (r == 2) c.Item2++; }
+                    }
+                return c;
+            }, c => { Interlocked.Add(ref compared, c.Item1); Interlocked.Add(ref failed, c.Item2); });
+
+            var map = new float[source.DoseValues.Length];
+            int nx = source.DimensionX, ny = source.DimensionY;
+            for (int k = 0, at = 0; k < source.DimensionZ; k++)
+            {
+                int c = Nearest(source.Z0 + k * source.ZRes, s.RegionMin.Z, s.Step.Z, n.Z);
+                for (int j = 0; j < ny; j++)
+                {
+                    int b = Nearest(source.Y0 + j * source.YRes, s.RegionMin.Y, s.Step.Y, n.Y);
+                    for (int i = 0; i < nx; i++, at++)
+                    {
+                        int a = Nearest(source.X0 + i * source.XRes, s.RegionMin.X, s.Step.X, n.X);
+                        byte r = a < 0 || b < 0 || c < 0 ? (byte)0 : result[a + n.X * (b + (long)n.Y * c)];
+                        map[at] = r == 0 ? float.NaN : r - 1;
+                    }
+                }
+            }
+            return (map, compared, failed);
+
+            static int Nearest(double v, double min, double step, int count)
+            {
+                if (count == 0 || step <= 0) return -1;
+                int a = (int)Math.Round((v - min) / step);
+                return a >= 0 && a < count ? a : -1;
+            }
         }
 
         /// <summary>Trilinear dose at a patient point, NaN outside the grid (no rounding past the far edge).</summary>

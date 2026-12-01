@@ -193,15 +193,23 @@ the axis.
 ### The difference viewer (prototype)
 
 Shows where two doses disagree, in 3D. It's in both windows: the **Viewer** tab, **View difference** on a result
-row's right-click menu (that pair at the row's criterion), or `--viewer SOURCE TARGET` on the command line.
+row's right-click menu, or `--viewer SOURCE TARGET` on the command line.
 
-- **The maps:** gamma (capped at 3) and the signed difference (target minus source, % of the source maximum), on
-  the source grid, with the source dose underneath. Written as NIfTI, a format most medical imaging tools read.
+- **The row's own comparison:** View difference fills in the row's tolerance, distance, threshold, gamma or strict
+  test, global or local, and Max, and computes with them, so the viewer's counts are the row's. It works while a
+  run is still going. The page's header lists every parameter. Both windows share the viewer's state and code
+  (`ViewerViewModel`).
+- **The maps:** gamma (capped at 3) or the strict test's failures, and the signed difference (target minus source,
+  as a % of the maximum used, or of each source point for a local criterion), on the source grid, with the source
+  dose underneath. The strict test runs on the comparison's own sample points, so each voxel shows its nearest one.
+  Written as NIfTI, a format most medical imaging tools read.
+- **Byte-identical pairs** count every voxel in the comparison and only those above the threshold in the viewer.
 - **The frame is the beam's:** x along the collimator-0 X jaws, y along the Y jaws, z along the beam axis toward
   the source. The origin is the isocentre for an arc and the phantom's centre for a static gantry. Head first
   supine at couch 0 only; anything else is refused.
 - **Shown by [NiiVue](https://github.com/niivue/niivue)** (BSD-2, bundled) in the window's web view: linked slices
-  and a 3D render. **Threshold** hides values whose size is below it (at 1: gamma under 1, and differences between
+  and a 3D render. Each slice fills its quarter of the pane, outlined at the edge of the dose grid, so the slices
+  don't share one mm scale. **Threshold** hides values whose size is below it (at 1: gamma under 1, and differences between
   −1 % and +1 %). **Cut** removes everything on one side of a plane through the crosshair. A click reads out the
   position, dose, gamma and difference. **Open in browser** shows the same page in the system browser.
 - The page is served from this computer only (127.0.0.1); nothing leaves it.

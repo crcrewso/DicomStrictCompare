@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using DSClibrary;
+using DSClibrary.Comparing;
 using DSClibrary.Gamma;
 using DSClibrary.Maps;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -110,17 +111,76 @@ namespace DSClibraryTests
             var source = Grid(15, 15, 10, peak);
             var same = DifferenceMap.Compute(source, Grid(15, 15, 10, peak), new GammaOptions(3, 2));
             Assert.IsTrue(same.PercentEvaluated > 0 && same.Evaluated > 0);
-            Assert.AreEqual(0, same.GammaFailed);
+            Assert.AreEqual(0, same.Failed);
             Assert.AreEqual(0, same.PercentDifference.Where(v => !float.IsNaN(v)).Max(v => Math.Abs(v)), 1e-5);
 
             // A 10 % hotter target fails gamma 3 %/2 mm near the peak, and the difference reads +10 % of the maximum there.
             var hot = DifferenceMap.Compute(source, Grid(15, 15, 10, (x, y, z) => 1.1 * peak(x, y, z)), new GammaOptions(3, 2));
-            Assert.IsTrue(hot.GammaFailed > 0);
+            Assert.IsTrue(hot.Failed > 0);
             int atPeak = source.DoseValues.Select((v, i) => (v, i)).MaxBy(p => p.v).i;
             Assert.AreEqual(10, hot.PercentDifference[atPeak], 0.01);
             float worst = hot.Gamma!.Where(v => !float.IsNaN(v)).Max();
             Assert.IsTrue(worst > 1 && worst <= DifferenceMap.GammaCap + 1e-6, $"max gamma {worst}");
             Assert.IsTrue(float.IsNaN(hot.PercentDifference[0]), "below the 10 % cutoff");
+        }
+
+        // The viewer computes with a result row's own criterion and maximum (crcrewso, 2026-11-30), so its counts must
+        // be the comparison's: the reference comparer for the strict test, and GammaShell called as BatchComparer calls it.
+        private static readonly Func<double, double, double, double> Peak =
+            (x, y, z) => 10 * Math.Exp(-((x - 4) * (x - 4) + (y + 6) * (y + 6) + (z - 15) * (z - 15)) / 200);
+
+        private static readonly Func<double, double, double, double> Shifted =
+            (x, y, z) => 1.03 * Peak(x + 0.7, y - 0.4, z + 1.1);
+
+        [DataTestMethod]
+        [DataRow(true, 2.0, DisplayName = "global, 2 mm")]
+        [DataRow(false, 2.0, DisplayName = "local, 2 mm")]
+        [DataRow(true, 0.0, DisplayName = "global, dose difference only")]
+        public void TheStrictTestCountsWhatTheComparisonCounts(bool global, double distance)
+        {
+            var source = Grid(15, 15, 10, Peak);
+            foreach (var target in new[] { Grid(15, 15, 10, Shifted), Grid(9, 9, 7, Shifted, x0: -9, y0: -19, z0: 6, res: 3) })
+            {
+                var dta = new Dta(useMM: true, threshhold: 0.1, tolerance: 0.02, distance: distance, relative: global);
+                var reference = new ReferenceMaximum(8.5, MaximumKind.CaxMax, "test");
+                var map = DifferenceMap.Compute(source, target, new Criterion(dta, global), reference);
+                var expected = global
+                    ? new HandWrittenComparer().CompareRelative(source, target, dta, reference.Dose, default)
+                    : new HandWrittenComparer().CompareAbsolute(source, target, dta, reference.Dose, default);
+                Assert.IsTrue(expected.TotalFailed > 0 && expected.TotalFailed < expected.TotalCompared, "a test that can tell");
+                Assert.AreEqual(expected.TotalCompared, map.Evaluated);
+                Assert.AreEqual(expected.TotalFailed, map.Failed);
+                Assert.IsNull(map.Gamma);
+                Assert.IsTrue(map.DtaFailures!.Count(v => v == 1) > 0 && map.DtaFailures!.Count(v => v == 0) > 0);
+            }
+        }
+
+        [TestMethod]
+        public void GammaCountsWhatTheComparisonCountsWithTheCaxMaximum()
+        {
+            var source = Grid(15, 15, 10, Peak);
+            var target = Grid(15, 15, 10, Shifted);
+            var options = new GammaOptions(2, 1, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true);
+            var reference = new ReferenceMaximum(8.5, MaximumKind.CaxMax, "test");
+            var expected = GammaShell.Compare(source, target, options with { GlobalNormalisation = reference.Dose });
+            var map = DifferenceMap.Compute(source, target, Criterion.ForGamma(options), reference);
+            Assert.IsTrue(expected.Passed < expected.Analysed, "a test that can tell");
+            Assert.AreEqual(expected.Analysed, map.Evaluated);
+            Assert.AreEqual(expected.Analysed - expected.Passed, map.Failed);
+            Assert.AreEqual(reference.Dose, map.GammaOptions!.GlobalNormalisation);
+        }
+
+        [TestMethod]
+        public void ALocalCriterionsDifferenceIsAPercentOfEachVoxel()
+        {
+            var source = Grid(15, 15, 10, Peak);
+            var hot = Grid(15, 15, 10, (x, y, z) => 1.1 * Peak(x, y, z));
+            var map = DifferenceMap.Compute(source, hot, new Criterion(new Dta(true, 0.1, 0.03, 2, relative: false), false),
+                ReferenceMaximum.Global(source));
+            Assert.IsTrue(map.LocalPercent);
+            var evaluated = map.PercentDifference.Where(v => !float.IsNaN(v)).ToArray();
+            Assert.IsTrue(evaluated.Length > 0);
+            Assert.IsTrue(evaluated.All(v => Math.Abs(v - 10) < 1e-3), "every point is 10 % hotter than itself");
         }
     }
 }

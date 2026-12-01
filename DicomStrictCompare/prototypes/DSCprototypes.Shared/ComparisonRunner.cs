@@ -108,7 +108,10 @@ public sealed record ResultRow(
     string EdgeCheck = "",
     int Candidates = 1,
     HeaderCheckResult? Checks = null,
-    bool Identical = false)
+    bool Identical = false,
+    string? SourcePath = null,
+    string? TargetPath = null,
+    ReferenceMaximum? Maximum = null)
 {
     /// <summary>What the Checks column says first for a pair whose grids were byte identical.</summary>
     public const string IdenticalText = "identical, byte for byte";
@@ -162,7 +165,10 @@ public sealed record ResultRow(
         o.EdgeCheck,
         o.Candidates,
         checks,
-        o.Identical);
+        o.Identical,
+        o.SourcePath,
+        o.TargetPath,
+        o.Maximum);
 }
 
 /// <summary>Everything a run produced, retained (backlog D15) rather than rendered and thrown away.</summary>

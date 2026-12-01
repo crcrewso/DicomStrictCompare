@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
         GridCopy.Attach(this, ScanRowMenu);
         DataContextChanged += (_, _) => AttachGraph();
         DataContextChanged += (_, _) => AttachResults();
+        DataContextChanged += (_, _) => AttachViewer();
     }
 
     private MainViewModel? _resultsVm;
@@ -96,6 +98,29 @@ public partial class MainWindow : Window
 
     /// <summary>Switches to the Doses vs scans tab; used when the command line names a scans folder.</summary>
     public void ShowScans() => Workflows.SelectedItem = ScansTab;
+
+    private ViewerViewModel? _viewerVm;
+
+    /// <summary>
+    /// The viewer goes to each new pair from here, not through a binding: on Windows a second pair left the first one
+    /// showing (crcrewso, 2026-11-30). A loaded page is told to replace itself, whatever the web view does with Source.
+    /// </summary>
+    private void AttachViewer()
+    {
+        if (_viewerVm is not null) _viewerVm.PropertyChanged -= OnViewerVmChanged;
+        _viewerVm = (DataContext as MainViewModel)?.Viewer;
+        if (_viewerVm is null) return;
+        _viewerVm.PropertyChanged += OnViewerVmChanged;
+        if (_viewerVm.Url is { } url) ViewerWeb.Source = url;
+    }
+
+    private async void OnViewerVmChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ViewerViewModel.Url) || _viewerVm?.Url is not { } url) return;
+        if (ViewerWeb.Source is null) { ViewerWeb.Source = url; return; }
+        try { await ViewerWeb.InvokeScript($"location.replace({JsonSerializer.Serialize(url.AbsoluteUri)})"); }
+        catch (Exception) { ViewerWeb.Source = url; }
+    }
 
     /// <summary>Switches to the Viewer tab.</summary>
     public void ShowViewer() => Workflows.SelectedItem = ViewerTab;

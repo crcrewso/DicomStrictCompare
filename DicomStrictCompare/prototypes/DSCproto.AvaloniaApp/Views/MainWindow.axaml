@@ -347,19 +347,26 @@
         <TextBox Grid.Column="1" Text="{Binding TargetPath}" Watermark="Target RT Dose"/>
         <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerTarget"/>
       </Grid>
+      <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
       <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-        <TextBlock Text="Gamma" VerticalAlignment="Center"/>
-        <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="Gamma dose criterion, % of the source maximum (global)"/>
+        <TextBlock Text="Tolerance" VerticalAlignment="Center"/>
+        <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="Dose tolerance, % of the maximum (global) or of each point (local)"/>
         <TextBlock Text="% /" VerticalAlignment="Center"/>
-        <TextBox Text="{Binding DistanceText}" Width="60" ToolTip.Tip="Gamma distance criterion, mm"/>
-        <TextBlock Text="mm, cutoff" VerticalAlignment="Center"/>
-        <TextBox Text="{Binding CutoffText}" Width="60" ToolTip.Tip="Points below this % of the source maximum are not evaluated"/>
+        <TextBox Text="{Binding DistanceText}" Width="60" ToolTip.Tip="Distance to agreement, mm; 0 with the strict test: dose difference only"/>
+        <TextBlock Text="mm, threshold" VerticalAlignment="Center"/>
+        <TextBox Text="{Binding CutoffText}" Width="60" ToolTip.Tip="Points below this % of the maximum are not evaluated"/>
         <TextBlock Text="%" VerticalAlignment="Center"/>
+        <CheckBox Content="Gamma" IsChecked="{Binding Gamma}" ToolTip.Tip="Gamma; unticked, the strict test (the Doses vs doses tab's default)"/>
+        <CheckBox Content="Global" IsChecked="{Binding Global}" ToolTip.Tip="The tolerance is a % of the maximum; unticked, of each point (local)"/>
+        <TextBlock Text="Max" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" MinWidth="110"
+                  ToolTip.Tip="The maximum the threshold and a global tolerance are fractions of, as on the Doses vs doses tab"/>
         <Button Content="Compute and view" Command="{Binding ComputeCommand}"/>
         <Button Content="Open in browser" Click="OnOpenViewerInBrowser" IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}"/>
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center"/>
       </StackPanel>
-      <NativeWebView Grid.Row="3" Source="{Binding Url}"/>
+      <!-- Navigated from code-behind (AttachViewer), not bound: see there. -->
+      <NativeWebView Grid.Row="3" x:Name="ViewerWeb"/>
       <TextBlock Grid.Row="4" Text="{Binding Status}" TextWrapping="Wrap"/>
     </Grid>
   </TabItem>

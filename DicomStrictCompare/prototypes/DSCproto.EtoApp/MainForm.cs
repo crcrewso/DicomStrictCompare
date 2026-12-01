@@ -302,18 +302,16 @@ public sealed class MainForm : Form
         return button;
     }
 
-    /// <summary>"View difference" on a result row opens its pair in the Viewer tab, at the row's criterion.</summary>
+    /// <summary>"View difference" on a result row opens its pair in the Viewer tab, with the row's criterion and maximum.</summary>
     private void AttachViewer()
     {
         var view = new ButtonMenuItem { Text = "View difference" };
         view.Click += (_, _) =>
         {
-            if (_resultsGrid.SelectedItem is not ResultRow row || _session is null) return;
-            var o = _session.Outcomes.FirstOrDefault(o => o.Key.ToString() == row.Key
-                && Path.GetFileName(o.SourcePath) == row.SourceFile && Path.GetFileName(o.TargetPath) == row.TargetFile);
-            if (o is null) return;
+            // The row carries its pair's paths and maximum, so this works while the run goes on (crcrewso, 2026-11-30).
+            if (_resultsGrid.SelectedItem is not ResultRow { SourcePath: not null, TargetPath: not null } row) return;
             _workflows.SelectedPage = _viewerTab;
-            _ = _viewer.ShowAsync(o.SourcePath, o.TargetPath, row.Criterion.TolerancePercent, row.Criterion.DistanceMm, row.Criterion.ThresholdPercent);
+            _ = _viewer.ShowAsync(row);
         };
         var menu = _resultsGrid.ContextMenu ?? new ContextMenu();
         menu.Items.Add(view);
@@ -398,26 +396,54 @@ public sealed class MainForm : Form
             if (e.Item is ResultRow { Flagged: true }) e.BackgroundColor = FlagColor;
         };
         _onlyFlagged.CheckedChanged += (_, _) => ShowRows();
-        GridColumn Col(string header, string tip, Func<ResultRow, string> get, int width = 90) => new()
+        // Each column sorts by its own key, numbers as numbers (crcrewso, 2026-11-30: "I can't sort the eto table").
+        GridColumn Col(string header, string tip, Func<ResultRow, string> get, int width = 90, Func<ResultRow, IComparable?>? key = null)
         {
-            HeaderText = header, HeaderToolTip = tip, Width = width,
-            DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
-        };
+            var column = new GridColumn
+            {
+                HeaderText = header, HeaderToolTip = tip, Width = width, Sortable = true,
+                DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
+            };
+            _sortKeys[column] = (header, key ?? get);
+            return column;
+        }
         _resultsGrid.Columns.Add(Col("Key", HelpText.Key, r => r.Key, 320));
         _resultsGrid.Columns.Add(Col("Criterion", HelpText.Criterion, r => r.Criterion.Label, 180));
-        _resultsGrid.Columns.Add(Col("Ambiguous", HelpText.Ambiguous, r => r.WorstOf, 90));
+        _resultsGrid.Columns.Add(Col("Ambiguous", HelpText.Ambiguous, r => r.WorstOf, 90, r => r.Candidates));
         _resultsGrid.Columns.Add(Col("Max used", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
         _resultsGrid.Columns.Add(Col("Edge check", HelpText.EdgeCheck, r => r.EdgeCheck, 120));
         _resultsGrid.Columns.Add(Col("Checks", HelpText.Checks, r => r.ChecksDisplay, 300));
-        _resultsGrid.Columns.Add(Col("Compared", HelpText.Compared, r => r.Compared.ToString("N0")));
-        _resultsGrid.Columns.Add(Col("Failed", HelpText.Failed, r => r.Failed.ToString("N0")));
-        _resultsGrid.Columns.Add(Col("% failed", HelpText.PercentFailed, r => r.PercentFailed is { } p ? p.ToString("0.000") : ""));
-        _resultsGrid.Columns.Add(Col("Max γ", HelpText.MaxGammaDoses, r => r.MaxGamma is { } g ? g.ToString("0.00") : "", 60));
-        _resultsGrid.Columns.Add(Col("Src MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70));
-        _resultsGrid.Columns.Add(Col("Tgt MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70));
-        _resultsGrid.Columns.Add(Col("s", HelpText.Seconds, r => r.ElapsedSeconds.ToString("0.0"), 50));
+        _resultsGrid.Columns.Add(Col("Compared", HelpText.Compared, r => r.Compared.ToString("N0"), key: r => r.Compared));
+        _resultsGrid.Columns.Add(Col("Failed", HelpText.Failed, r => r.Failed.ToString("N0"), key: r => r.Failed));
+        _resultsGrid.Columns.Add(Col("% failed", HelpText.PercentFailed, r => r.PercentFailed is { } p ? p.ToString("0.000") : "", key: r => r.PercentFailed));
+        _resultsGrid.Columns.Add(Col("Max γ", HelpText.MaxGammaDoses, r => r.MaxGamma is { } g ? g.ToString("0.00") : "", 60, r => r.MaxGamma));
+        _resultsGrid.Columns.Add(Col("Src MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.SourceMonitorUnits));
+        _resultsGrid.Columns.Add(Col("Tgt MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70, r => r.TargetMonitorUnits));
+        _resultsGrid.Columns.Add(Col("s", HelpText.Seconds, r => r.ElapsedSeconds.ToString("0.0"), 50, r => r.ElapsedSeconds));
         _resultsGrid.Columns.Add(Col("Failure", HelpText.Failure, r => r.Failure ?? "", 240));
+
+        // A header click sorts by that column; a second click on it reverses. Eto 2.13 has no sort arrow, so the
+        // header text carries one.
+        _resultsGrid.ColumnHeaderClick += (_, e) =>
+        {
+            _sortDescending = e.Column == _sortColumn && !_sortDescending;
+            _sortColumn = e.Column;
+            foreach (var (column, (header, _)) in _sortKeys)
+                column.HeaderText = column == _sortColumn ? header + (_sortDescending ? " ▼" : " ▲") : header;
+            ShowRows();
+        };
+        // A sorted or filtered view is a copy, so it is rebuilt as a run adds rows: once per batch, not per row.
+        _rows.CollectionChanged += (_, _) =>
+        {
+            if ((_sortColumn is null && _onlyFlagged.Checked != true) || _refreshQueued) return;
+            _refreshQueued = true;
+            Application.Instance.AsyncInvoke(() => { _refreshQueued = false; ShowRows(); });
+        };
     }
+
+    private readonly Dictionary<GridColumn, (string Header, Func<ResultRow, IComparable?> Key)> _sortKeys = new();
+    private GridColumn? _sortColumn;
+    private bool _sortDescending, _refreshQueued;
 
     private void WireEvents()
     {
@@ -521,9 +547,20 @@ public sealed class MainForm : Form
         return new TabPage(layout) { Text = "Settings" };
     }
 
-    /// <summary>All rows (live while a run adds them), or a copy of the flagged ones when the filter is ticked.</summary>
-    private void ShowRows() =>
-        _resultsGrid.DataStore = _onlyFlagged.Checked == true ? _rows.Where(r => r.Flagged).ToList() : _rows;
+    /// <summary>All rows (live while a run adds them), or a sorted copy, of all or of the flagged ones.</summary>
+    private void ShowRows()
+    {
+        IEnumerable<ResultRow> rows = _onlyFlagged.Checked == true ? _rows.Where(r => r.Flagged) : _rows;
+        if (_sortColumn is not null && _sortKeys.TryGetValue(_sortColumn, out var sort))
+        {
+            // Empty cells last either way; ties keep the run's order.
+            var withKey = rows.Select(r => (Row: r, Key: sort.Key(r))).ToList();
+            var keyed = withKey.Where(p => p.Key is not null);
+            rows = (_sortDescending ? keyed.OrderByDescending(p => p.Key) : keyed.OrderBy(p => p.Key))
+                .Concat(withKey.Where(p => p.Key is null)).Select(p => p.Row);
+        }
+        _resultsGrid.DataStore = _sortColumn is null && _onlyFlagged.Checked != true ? _rows : rows.ToList();
+    }
 
     private async Task RunAsync()
     {
