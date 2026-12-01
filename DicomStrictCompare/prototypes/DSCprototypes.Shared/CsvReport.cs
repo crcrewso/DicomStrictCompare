@@ -17,7 +17,7 @@ public static class CsvReport
         "TolerancePercent", "DistanceMm", "ThresholdPercent", "Scope", "Algorithm", "AppliesTo", "MaximumUsed", "MaximumDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Compared", "Failed", "PercentFailed", "MaxGamma",
-        "SourceMU", "TargetMU", "ElapsedSeconds", "Failure", "Candidates",
+        "SourceMU", "TargetMU", "ElapsedSeconds", "Failure", "Candidates", "SourcePlan", "TargetPlan",
     };
 
     public static readonly string[] UnmatchedColumns = { "Side", "File", "Reason" };
@@ -52,7 +52,9 @@ public static class CsvReport
                 r.TargetMonitorUnits is { } t ? F(t) : "",
                 r.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
                 r.Failure ?? "",
-                r.Candidates.ToString(CultureInfo.InvariantCulture)));
+                r.Candidates.ToString(CultureInfo.InvariantCulture),
+                r.SourcePlan ?? "",
+                r.TargetPlan ?? ""));
         }
         return sb.ToString();
     }

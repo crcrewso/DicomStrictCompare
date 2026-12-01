@@ -9,12 +9,15 @@ namespace DSCprototypes.Shared.ViewModels;
 /// <summary>One criterion row in the editable criteria list.</summary>
 public sealed partial class CriterionViewModel : ObservableObject
 {
-    [ObservableProperty] private double _tolerancePercent = 2.0;
-    [ObservableProperty] private double _distanceMm = 2.0;
-    [ObservableProperty] private double _thresholdPercent = 10.0;
-    [ObservableProperty] private bool _global = true;
-    [ObservableProperty] private bool _gamma;
-    [ObservableProperty] private BeamsCompared _appliesTo = BeamsCompared.Both;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _tolerancePercent = 2.0;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _distanceMm = 2.0;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _thresholdPercent = 10.0;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private bool _global = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private bool _gamma;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private BeamsCompared _appliesTo = BeamsCompared.Both;
+
+    /// <summary>The criterion in one line, as the criteria list shows it: "3% / 2 mm / 10% global gamma" (crcrewso, 2026-11-30).</summary>
+    public string Label => ToSpec().Label;
 
     /// <summary>The choices for the "Applies to" column.</summary>
     public static IReadOnlyList<BeamsCompared> AppliesToChoices { get; } = Enum.GetValues<BeamsCompared>();
@@ -203,6 +206,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Light, dark or the system's colours; each window applies it as it changes.</summary>
+    [ObservableProperty] private AppTheme _theme = AppTheme.System;
+    public IReadOnlyList<AppTheme> ThemeChoices { get; } = Enum.GetValues<AppTheme>();
+
     /// <summary>Where the machine settings are kept, or null for not kept (tests).</summary>
     public string? SettingsPath { get; }
     private bool _loadingSettings;
@@ -217,6 +224,8 @@ public sealed partial class MainViewModel : ObservableObject
         Readers = Math.Max(0, Readers),
         PairsHeld = Math.Max(1, PairsHeld),
         AlgorithmTokens = AlgorithmNames == DSClibrary.Matching.AlgorithmTokens.Default.ToString() ? null : AlgorithmNames,
+        Theme = Theme,
+        GpuFloat = GpuFloat,
     };
 
     private void LoadSettings(MachineSettings s)
@@ -231,8 +240,19 @@ public sealed partial class MainViewModel : ObservableObject
             Readers = s.Readers;
             PairsHeld = s.PairsHeld;
             AlgorithmNames = s.AlgorithmTokens ?? DSClibrary.Matching.AlgorithmTokens.Default.ToString();
+            Theme = s.Theme;
+            GpuFloat = s.GpuFloat;
         }
         finally { _loadingSettings = false; }
+    }
+
+    /// <summary>Every setting on the Settings tab back to its default, and saved (crcrewso, 2026-11-30).</summary>
+    [RelayCommand]
+    private void ResetSettings()
+    {
+        LoadSettings(MachineSettings.Defaults);
+        SaveSettings();
+        Status = "Settings reset to the defaults.";
     }
 
     private void SaveSettings()
@@ -254,6 +274,8 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnPartialTargetReadsChanged(bool value) => SaveSettings();
     partial void OnReadersChanged(int value) => SaveSettings();
     partial void OnPairsHeldChanged(int value) => SaveSettings();
+    partial void OnThemeChanged(AppTheme value) => SaveSettings();
+    partial void OnGpuFloatChanged(bool value) => SaveSettings();
 
     // ---- Comparison settings that can change results, unlike the machine settings. ----
 
@@ -279,6 +301,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The Results table shows only rows a header check flagged; a window applies it as a filter.</summary>
     [ObservableProperty] private bool _onlyFlagged;
     public ObservableCollection<string> Unmatched { get; } = new();
+
+    /// <summary>One line per plan pair with plan-level differences (grid, heterogeneity correction), from the last run (D46).</summary>
+    public ObservableCollection<string> PlanFindings { get; } = new();
 
     public DoseMatchStrategy Strategy => MatchStrategy;
 
@@ -325,7 +350,12 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddCriterion() => Criteria.Add(new CriterionViewModel());
+    private void AddCriterion()
+    {
+        var added = new CriterionViewModel();
+        Criteria.Add(added);
+        SelectedCriterion = added;   // so its settings open below the list
+    }
 
     [RelayCommand]
     private void RemoveCriterion()
@@ -393,6 +423,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsRunning = true;
         Rows.Clear();
         Unmatched.Clear();
+        PlanFindings.Clear();
         Log = "";
         Session = null;
         Graph.SetSession(null);
@@ -413,6 +444,7 @@ public sealed partial class MainViewModel : ObservableObject
             foreach (var row in session.Rows) Rows.Add(row);
             foreach (var u in session.Unmatched) Unmatched.Add(u.ToString());
             foreach (var a in session.Match.AmbiguousKeys) Unmatched.Add(a);
+            foreach (var line in session.PlanFindings) PlanFindings.Add(line);
             Session = session;
             Graph.SetSession(session);
             Status = session.Summary;

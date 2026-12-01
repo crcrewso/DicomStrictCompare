@@ -143,6 +143,10 @@
         <TabItem Header="Unmatched">
           <ListBox ItemsSource="{Binding Unmatched}"/>
         </TabItem>
+        <!-- Plan-level differences, once per plan pair; the rows only name them (D46). -->
+        <TabItem Header="Plans" ToolTip.Tip="Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them">
+          <ListBox ItemsSource="{Binding PlanFindings}"/>
+        </TabItem>
         <TabItem Header="Log">
           <TextBox Text="{Binding Log}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono,Consolas,monospace"/>
         </TabItem>
@@ -245,6 +249,8 @@
         <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="Dose difference as a percentage of the reference point, not of the reference maximum"/>
         <TextBlock Text="Cutoff %" VerticalAlignment="Center"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="Points below this percentage of the reference maximum aren't tested"/>
+        <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
+        <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax"/>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
@@ -274,7 +280,7 @@
       <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*">
         <TabControl Grid.Column="0">
           <TabItem Header="Pairs">
-            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
+            <DataGrid x:Name="ScanPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Single">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="Auto"/>
@@ -371,6 +377,8 @@
         <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="Dose difference as a percentage of the reference point, not of the reference maximum"/>
         <TextBlock Text="Cutoff %" VerticalAlignment="Center"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="Points below this percentage of the reference maximum aren't tested"/>
+        <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
+        <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax (detectors with different effective points)"/>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
@@ -398,7 +406,7 @@
       <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*">
         <TabControl Grid.Column="0">
           <TabItem Header="Pairs">
-            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
+            <DataGrid x:Name="ScanSetPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Single">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="Auto"/>
@@ -465,12 +473,12 @@
     <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" Margin="6,12,6,6">
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
         <TextBlock Text="Source" VerticalAlignment="Center" Width="50"/>
-        <TextBox Grid.Column="1" Text="{Binding SourcePath}" Watermark="Source (reference) RT Dose"/>
+        <TextBox Grid.Column="1" Text="{Binding SourcePath}" PlaceholderText="Source (reference) RT Dose"/>
         <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerSource"/>
       </Grid>
       <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
         <TextBlock Text="Target" VerticalAlignment="Center" Width="50"/>
-        <TextBox Grid.Column="1" Text="{Binding TargetPath}" Watermark="Target RT Dose"/>
+        <TextBox Grid.Column="1" Text="{Binding TargetPath}" PlaceholderText="Target RT Dose"/>
         <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerTarget"/>
       </Grid>
       <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
@@ -502,7 +510,7 @@
   <TabItem Header="Settings">
     <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
-      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
         <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center"/>
         <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SelectedEngine}" MinWidth="280"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Engine}">
@@ -529,6 +537,9 @@
         <TextBlock Grid.Row="6" Text="Held" VerticalAlignment="Center"/>
         <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PairsHeld}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.Held}"/>
+        <TextBlock Grid.Row="7" Text="Theme" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="160"
+                  HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
       </Grid>
       <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Graphics-card precision"/>
@@ -542,6 +553,7 @@
                  ToolTip.Tip="Algorithm = token, token; ... Tokens are matched anywhere in a name, ignoring case."/>
       </Grid>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
+      <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>
     </StackPanel>
   </TabItem>
   </TabControl>

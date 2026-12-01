@@ -79,8 +79,10 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private bool _local;
     [ObservableProperty] private double _cutoffPercent = 10;
     [ObservableProperty] private bool _depthShift;
+    /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95 %).</summary>
+    [ObservableProperty] private double _passRatePercent = 95;
 
-    public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test, Reference, Local, CutoffPercent, DepthShift);
+    public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test, Reference, Local, CutoffPercent, DepthShift, PassRatePercent);
 
     partial void OnDosePercentChanged(double value) => NoteCriterionChanged();
     partial void OnDistanceMmChanged(double value) => NoteCriterionChanged();
@@ -89,6 +91,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     partial void OnLocalChanged(bool value) => NoteCriterionChanged();
     partial void OnCutoffPercentChanged(double value) => NoteCriterionChanged();
     partial void OnDepthShiftChanged(bool value) => NoteCriterionChanged();
+    partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 
     // ---- run state ----
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderCommand))]

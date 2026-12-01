@@ -86,6 +86,32 @@ namespace DSClibraryTests
         }
 
         [TestMethod]
+        public void AProfileCanBeMarkedDiagonalButADepthDoseKeepsItsCurve()
+        {
+            // crcrewso, 2026-11-30: a scan that is "actually a diagonal scan", which its header calls inplane.
+            var scan = OpenTenByTen(WedgedTwenty);
+            Assert.IsFalse(ScanHeaderCheck.Check(scan).Agrees, "checked as an inplane profile, its width disagrees");
+            var fix = new ScanHeaderFix("a.mcc", Curve: CurveType.PositiveDiagonal);
+            var diagonal = ScanHeaderFixes.Apply(scan, fix);
+            Assert.AreEqual(CurveType.PositiveDiagonal, diagonal.Scan.CurveType);
+            Assert.AreEqual(100, diagonal.Scan.Depth!.Value.Millimetres, 1e-9, "the rest of the curve's address is the file's");
+            Assert.AreEqual("DIAGONAL_PROFILE", diagonal.Conditions.RawHeaders["SCAN_CURVETYPE"]);
+            Assert.IsTrue(ScanHeaderCheck.Check(diagonal).Agrees, "a diagonal's width isn't checked against the field");
+            Assert.AreEqual("diagonal profile", fix.Describe());
+
+            var pdd = new Profile(scan.Beam, new ScanKey(CurveType.Pdd), scan.Points);
+            Assert.AreEqual(CurveType.Pdd, ScanHeaderFixes.Apply(pdd, fix).Scan.CurveType, "a depth dose keeps its curve");
+            Assert.IsNotNull(new ScanHeaderFix("a.mcc", Curve: CurveType.Pdd).Refusal(), "only a profile's direction can be set");
+
+            var fixes = new ScanHeaderFixes();
+            fixes.Set(fix);
+            string path = ScanHeaderFixes.DefaultPath(_dir);
+            fixes.Save(path);
+            StringAssert.Contains(File.ReadAllText(path), "\"curve\": \"PositiveDiagonal\"", "saved by name, so the file reads plainly");
+            Assert.AreEqual(CurveType.PositiveDiagonal, ScanHeaderFixes.Load(path).For("a.mcc", 1)!.Curve);
+        }
+
+        [TestMethod]
         public void AFolderOfScansIsReadWithItsFixesAndSaysWhatTheFileSaid()
         {
             Assert.IsTrue(TestData.Found, "resources folder not found");

@@ -42,15 +42,41 @@ public class CheckRowsTests
         var flagged = Row(Graded(GridMismatch.Of(fine, coarse)));
         Assert.IsTrue(flagged.Flagged);
         Assert.IsTrue(flagged.GridFlagged);
-        StringAssert.StartsWith(flagged.ChecksDisplay, "⚠ grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm");
+        // The grid is plan-level (D46): the column names it, the plan list and the CSV's Checks say it in full.
+        Assert.AreEqual("plan: ⚠ grid", flagged.ChecksDisplay);
+        StringAssert.StartsWith(flagged.ChecksText, "grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm");
 
         var extent = Row(Graded(GridMismatch.Of(fine, shifted)));
         Assert.AreEqual(GridMismatchLevel.Extent, extent.Grid!.Level);
         Assert.IsFalse(extent.Flagged);
-        Assert.AreEqual(extent.ChecksText, extent.ChecksDisplay, "extent gets text only");
+        Assert.AreEqual("plan: grid", extent.ChecksDisplay, "extent gets no mark");
 
         Assert.IsFalse(Row(null).Flagged);
         Assert.AreEqual("", Row(null).ChecksDisplay);
+    }
+
+    [TestMethod]
+    public void PlanLevelFindingsAreSaidOncePerPlanPair()
+    {
+        // crcrewso, 2026-11-30 (D46): resolution and overrides are set per plan, so they're listed once per plan pair.
+        var grid = new HeaderFinding("grid", CheckLevel.Flag, "grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm");
+        var hetero = new HeaderFinding("heterogeneity correction", CheckLevel.Note, "heterogeneity correction IMAGE\\ROI_OVERRIDE vs IMAGE");
+        var mu = new HeaderFinding("MU", CheckLevel.Flag, "MU 100 vs 101");
+        var none = GridMismatch.Of(new GridGeometry(new double?[] { 1, 1, 1 }, new double[] { 0, 0, 0 }, new[] { 2, 2, 2 }, new double[] { 1, 0, 0, 0, 1, 0 }),
+            new GridGeometry(new double?[] { 1, 1, 1 }, new double[] { 0, 0, 0 }, new[] { 2, 2, 2 }, new double[] { 1, 0, 0, 0, 1, 0 }));
+        ResultRow R(string plan, bool identical, params HeaderFinding[] f) =>
+            Row(new HeaderCheckResult(f, none)) with { SourcePlan = plan, TargetPlan = plan, Identical = identical };
+        var rows = new[]
+        {
+            R("P1", false, grid, hetero), R("P1", false, grid, hetero, mu), R("P1", true, hetero),
+            R("P2", false, mu), R("P3", false),
+        };
+
+        var lines = ComparisonSession.PlanFindingsOf(rows);
+        Assert.AreEqual(1, lines.Count, string.Join(" | ", lines));
+        Assert.AreEqual("P1: ⚠ grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm (2 of 3 pairs); "
+            + "heterogeneity correction IMAGE\\ROI_OVERRIDE vs IMAGE (3 of 3 pairs, 1 identical)", lines[0]);
+        Assert.AreEqual("⚠ MU 100 vs 101; plan: ⚠ grid, heterogeneity correction", rows[1].ChecksDisplay, "per-field in full, plan-level by name");
     }
 
     [TestMethod]

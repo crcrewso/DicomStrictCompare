@@ -37,10 +37,14 @@ namespace DSClibrary.Profiles
         /// <summary>The header fix applied to <see cref="Profile"/>, if any; <see cref="OriginalBeam"/> is then the file's own.</summary>
         public ScanHeaderFix? HeaderFix { get; init; }
         public BeamKey? OriginalBeam { get; init; }
+        /// <summary>The file's own curve, when a fix changed it; null otherwise.</summary>
+        public ScanKey? OriginalScan { get; init; }
 
         /// <summary>"header fixed by hand: wedge 15 OUT (the file says open 10 x 10 cm); why", or null.</summary>
         public string? HeaderFixNote => HeaderFix is { } f
-            ? $"header fixed by hand: {f.Describe()} (the file says {OriginalBeam})" + (string.IsNullOrWhiteSpace(f.Note) ? "" : $"; {f.Note}")
+            ? $"header fixed by hand: {f.Describe()} (the file says {OriginalBeam}"
+              + (OriginalScan is { } o ? $", {ScanHeaderFix.CurveWords(o.CurveType)}" : "") + ")"
+              + (string.IsNullOrWhiteSpace(f.Note) ? "" : $"; {f.Note}")
             : null;
     }
 
@@ -117,7 +121,9 @@ namespace DSClibrary.Profiles
                 var check = checks[scan] = ScanHeaderCheck.Check(scan.Profile);
                 if (scan.Profile.Scan.CurveType is not (CurveType.Pdd or CurveType.Crossplane or CurveType.Inplane))
                 {
-                    unmatched.Add(new UnmatchedScan(scan, $"{scan.Profile.Scan.CurveType} scans aren't compared yet") { HeaderCheck = check });
+                    unmatched.Add(new UnmatchedScan(scan, scan.Profile.Scan.CurveType is CurveType.PositiveDiagonal or CurveType.NegativeDiagonal
+                        ? "diagonal scans aren't compared with doses yet"
+                        : $"{scan.Profile.Scan.CurveType} scans aren't compared yet") { HeaderCheck = check });
                     continue;
                 }
                 var (candidates, reason) = ScanDoseMatching.Match(scan.Profile, doses);
@@ -217,7 +223,7 @@ namespace DSClibrary.Profiles
                         var fix = fixes?.For(ScanHeaderFixes.KeyOf(folder, file), scan.ScanNumber);
                         scans.Add(fix is null
                             ? new ScanRef(file, relative, scan.ScanNumber, profile)
-                            : new ScanRef(file, relative, scan.ScanNumber, ScanHeaderFixes.Apply(profile, fix)) { HeaderFix = fix, OriginalBeam = profile.Beam });
+                            : ScanHeaderFixes.Fixed(file, relative, scan.ScanNumber, profile, fix));
                     }
                     catch (Exception ex) when (ex is FormatException or InvalidOperationException or ArgumentException)
                     { unreadable.Add(($"{file} scan {scan.ScanNumber}", ex.Message)); }

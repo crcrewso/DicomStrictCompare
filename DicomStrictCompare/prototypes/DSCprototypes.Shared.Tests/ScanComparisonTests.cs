@@ -51,7 +51,7 @@ public class ScanComparisonTests
         Assert.AreEqual(11, vm.Unpaired.Count, string.Join(Environment.NewLine, vm.Unpaired));
         Assert.IsTrue(vm.Unpaired.All(u => u.StartsWith("PTW_6MV_30x30.mcc scan ", StringComparison.Ordinal) || u.Contains(".mcc scan ")), vm.Unpaired[0]);
         Assert.IsTrue(vm.Unpaired.All(u => u.Contains("energy")), "each reason names the first difference: " + vm.Unpaired[0]);
-        Assert.IsTrue(vm.Status.StartsWith("Gamma 1%/1 mm, measured reference: 0 pair(s) of 11 scan(s) in 1 file(s)"), vm.Status);
+        Assert.IsTrue(vm.Status.StartsWith("Gamma 1%/1 mm, measured reference, pass rate 95%: 0 pair(s) of 11 scan(s) in 1 file(s)"), vm.Status);
         Assert.IsNull(vm.SelectedResult);
         Assert.IsFalse(vm.CanSavePlot);
     }
@@ -73,8 +73,18 @@ public class ScanComparisonTests
         vm.PlanFilter = "";
         vm.DistanceMm = 0;   // gamma needs a distance
         await vm.RunCommand.ExecuteAsync(null);
-        Assert.IsTrue(vm.Status.StartsWith("Invalid criterion: "), vm.Status);
+        Assert.AreEqual("Invalid criterion: Distance mm must be above 0 for gamma.", vm.Status);
         Assert.IsFalse(vm.HasResult);
+
+        // In the box's own words, not .NET's "(Parameter 'PassRatePercent')" (crcrewso, 2026-11-30).
+        vm.DistanceMm = 1;
+        vm.PassRatePercent = 150;
+        await vm.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual("Invalid criterion: Pass rate % must be above 0 and at most 100.", vm.Status);
+        vm.PassRatePercent = 95;
+        vm.CutoffPercent = 100;
+        await vm.RunCommand.ExecuteAsync(null);
+        Assert.AreEqual("Invalid criterion: Cutoff % must be 0 or more and below 100.", vm.Status);
     }
 
     /// <summary>The dose-versus-dose source folder fills the doses box until one is chosen there.</summary>
@@ -135,6 +145,14 @@ public class ScanComparisonTests
         var pddResult = ProfileComparison.Compare(pdd, grid, frame!, strict, dose.Dose.SourcePath);
         Assert.AreEqual(100.0, crossResult.PassRate, 1e-9);
         Assert.IsTrue(pddResult.PassRate is > 0 and < 100, ProfilePlot.Verdict(pddResult));
+        // A pair passes at a pass rate up to its own and fails above it; every point by default (crcrewso, 2026-11-30).
+        Assert.IsFalse(pddResult.Passes, "every point, by default");
+        double own = Math.Floor(pddResult.PassRate * 100) / 100, above = Math.Ceiling(pddResult.PassRate * 100) / 100 + 0.01;
+        var atOwn = ProfileComparison.Compare(pdd, grid, frame!, strict with { PassRatePercent = own }, dose.Dose.SourcePath);
+        var overOwn = ProfileComparison.Compare(pdd, grid, frame!, strict with { PassRatePercent = above }, dose.Dose.SourcePath);
+        Assert.IsTrue(atOwn.Passes && !ProfileBatchReport.IsFailing(atOwn), ProfilePlot.Verdict(atOwn));
+        Assert.IsFalse(overOwn.Passes, ProfilePlot.Verdict(overOwn));
+        StringAssert.Contains(ProfilePlot.Verdict(atOwn), FormattableString.Invariant($"pass rate {own:0.##}%"));
         var notes = Array.Empty<string>();
         var batch = new ProfileBatchResult
         {
@@ -254,11 +272,12 @@ public class ScanComparisonTests
             // Fix a scan's header: the form is filled from the header, and Save writes the scans folder's fixes file.
             Directory.CreateDirectory(scansDir);   // the pretend scan's folder, where its fixes file goes
             HeaderFixViewModel? shown = null;
-            string prefilledWedge = "", prefilledField = "";
+            string prefilledWedge = "", prefilledField = "", prefilledCurve = "";
             vm.EditHeaderFix = form =>
             {
                 shown = form;
-                (prefilledWedge, prefilledField) = (form.WedgeAngle, form.FieldInplaneMm);
+                (prefilledWedge, prefilledField, prefilledCurve) = (form.WedgeAngle, form.FieldInplaneMm, form.Curve);
+                form.Curve = "Diagonal";   // crcrewso, 2026-11-30: a scan that is "actually a diagonal scan"
                 form.FieldInplaneMm = "200";
                 form.WedgeAngle = "15";
                 form.WedgeDirection = "OUT";
@@ -271,14 +290,22 @@ public class ScanComparisonTests
                 (prefilledWedge, prefilledField), "filled from the header");
             Assert.IsFalse(shown.HasFix);
             Assert.IsTrue(shown.HasCheck, "the form says what the header check found");
+            Assert.IsTrue(shown.CanSetCurve, "a profile's direction can be set");
+            Assert.AreEqual(HeaderFixViewModel.CurveAsFile, prefilledCurve);
+            StringAssert.EndsWith(shown.FileSays, ", crossplane profile");
             StringAssert.StartsWith(vm.Status, "Header fix saved for sub/pretend.mcc scan 1: ");
             var saved = ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).For("sub/pretend.mcc", 1)!;
             Assert.AreEqual((200.0, 15.0, "OUT", "test"), (saved.FieldInplaneMm!.Value, saved.WedgeAngle!.Value, saved.WedgeDirection, saved.Note));
+            Assert.AreEqual(CurveType.PositiveDiagonal, saved.Curve);
             vm.EditHeaderFix = form => { shown = form; return Task.FromResult(HeaderFixOutcome.Remove); };
             await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[0]);
             Assert.IsTrue(shown.HasFix, "the second time, the form knows there is a fix");
             Assert.AreEqual("test", shown.Note, "and is filled from it");
+            Assert.AreEqual("Diagonal", shown.Curve);
             Assert.AreEqual(0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).Fixes.Count);
+            vm.EditHeaderFix = form => { shown = form; return Task.FromResult(HeaderFixOutcome.Cancel); };
+            await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[1]);
+            Assert.IsFalse(shown.CanSetCurve, "a depth dose's curve can't be set");
 
             vm.DosePercent = 2;
             Assert.IsTrue(vm.Status.StartsWith("The rows are at Gamma 1%/1 mm, measured reference; run again to compare at Gamma 2%/1 mm"), vm.Status);

@@ -11,6 +11,13 @@ public partial class App : Application
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    private void ApplyTheme(AppTheme theme) => RequestedThemeVariant = theme switch
+    {
+        AppTheme.Light => Avalonia.Styling.ThemeVariant.Light,
+        AppTheme.Dark => Avalonia.Styling.ThemeVariant.Dark,
+        _ => Avalonia.Styling.ThemeVariant.Default,
+    };
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -21,6 +28,9 @@ public partial class App : Application
             var viewModel = new MainViewModel(window.PickFolderAsync, MachineSettings.DefaultPath);
             var options = LaunchOptions.FromCommandLine();
             viewModel.Apply(options);
+            // The Settings tab's theme, now and as it changes (crcrewso, 2026-11-30).
+            ApplyTheme(viewModel.Theme);
+            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Theme)) ApplyTheme(viewModel.Theme); };
             window.DataContext = viewModel;
             window.Opened += async (_, _) =>
             {

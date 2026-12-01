@@ -18,6 +18,8 @@ namespace DSClibrary.Profiles
     /// <param name="Scan">The scan's number within the file, or null for every scan in it.</param>
     /// <param name="Note">Why: "wedged, measured with the 17 June EDWs' order". Shown with every row the fix touches.</param>
     /// <param name="Changed">When the fix was made or last changed, UTC.</param>
+    /// <param name="Curve">A profile's direction when the header has it wrong: inplane, crossplane or diagonal
+    /// (crcrewso, 2026-11-30). A depth dose keeps its own.</param>
     public sealed record ScanHeaderFix(
         string File,
         int? Scan = null,
@@ -28,7 +30,8 @@ namespace DSClibrary.Profiles
         double? WedgeAngle = null,
         string? WedgeDirection = null,
         string? Note = null,
-        DateTime? Changed = null)
+        DateTime? Changed = null,
+        CurveType? Curve = null)
     {
         /// <summary>What it sets, in a line: "energy 10, field 200 x 200 mm, wedge 15 OUT".</summary>
         public string Describe()
@@ -44,8 +47,19 @@ namespace DSClibrary.Profiles
                 if (FieldInplaneMm is { } i2) parts.Add($"field inplane {i2.ToString("0.#", ci)} mm");
             }
             if (WedgeAngle is { } w) parts.Add(w > 0 ? $"wedge {w.ToString("0.#", ci)} {WedgeDirection}".TrimEnd() : "open (no wedge)");
+            if (Curve is { } curve) parts.Add(CurveWords(curve));
             return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
         }
+
+        /// <summary>"inplane profile", "crossplane profile", "diagonal profile", "depth dose".</summary>
+        public static string CurveWords(CurveType curve) => curve switch
+        {
+            CurveType.Pdd => "depth dose",
+            CurveType.Inplane => "inplane profile",
+            CurveType.Crossplane => "crossplane profile",
+            CurveType.PositiveDiagonal or CurveType.NegativeDiagonal => "diagonal profile",
+            _ => "curve not stated",
+        };
 
         /// <summary>Why the fix can't be used, or null: a field or energy that isn't positive, a wedge direction other than IN or OUT.</summary>
         public string? Refusal()
@@ -57,6 +71,8 @@ namespace DSClibrary.Profiles
             if (FieldCrossplaneMm is { } c && !(c > 0)) return "the crossplane field must be above 0 mm";
             if (WedgeAngle is { } w && !(w >= 0 && w <= 90)) return "the wedge angle must be 0 (open) to 90 degrees";
             if (WedgeAngle is > 0 && WedgeDirection is not ("IN" or "OUT" or null)) return "the wedge direction must be IN or OUT";
+            if (Curve is not (null or CurveType.Inplane or CurveType.Crossplane or CurveType.PositiveDiagonal or CurveType.NegativeDiagonal))
+                return "a profile's curve can be set to inplane, crossplane or diagonal only";
             return null;
         }
     }
@@ -76,6 +92,7 @@ namespace DSClibrary.Profiles
             WriteIndented = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Converters = { new JsonStringEnumConverter() },
         };
 
         private readonly List<ScanHeaderFix> _fixes = new();
@@ -141,9 +158,10 @@ namespace DSClibrary.Profiles
         }
 
         /// <summary>
-        /// The scan as if its header had said the fix's values: the beam's energy, filter, field and wedge, and the raw
-        /// header keys they come from (ENERGY, FILTER, FIELD_INPLANE, FIELD_CROSSPLANE, WEDGE_ANGLE, WEDGE), so every
-        /// reader sees the same. Everything else, the curve itself included, is the file's.
+        /// The scan as if its header had said the fix's values: the beam's energy, filter, field and wedge, a profile's
+        /// direction, and the raw header keys they come from (ENERGY, FILTER, FIELD_INPLANE, FIELD_CROSSPLANE, WEDGE_ANGLE,
+        /// WEDGE, SCAN_CURVETYPE), so every reader sees the same. Everything else, the measured points included, is the
+        /// file's; a depth dose keeps its curve type.
         /// </summary>
         public static Profile Apply(Profile scan, ScanHeaderFix fix)
         {
@@ -168,8 +186,31 @@ namespace DSClibrary.Profiles
                 fix.FieldInplaneMm is { } fi ? Distance.FromMillimetres(fi) : b.FieldInplane,
                 fix.FieldCrossplaneMm is { } fc ? Distance.FromMillimetres(fc) : b.FieldCrossplane,
                 b.Ssd, b.GantryAngleDegrees, b.CollimatorAngleDegrees, wedge);
-            return new Profile(beam, scan.Scan, scan.Points, scan.Conditions with { RawHeaders = headers }, scan.Source,
+            var key = scan.Scan;
+            if (fix.Curve is { } curve && key.CurveType != CurveType.Pdd)
+            {
+                key = new ScanKey(curve, key.Depth, key.OffAxisInplane, key.OffAxisCrossplane, key.ScanAngleDegrees);
+                headers["SCAN_CURVETYPE"] = curve switch
+                {
+                    CurveType.Inplane => "INPLANE_PROFILE",
+                    CurveType.Crossplane => "CROSSPLANE_PROFILE",
+                    _ => "DIAGONAL_PROFILE",   // what a diagonal scan's own file says
+                };
+            }
+            return new Profile(beam, key, scan.Points, scan.Conditions with { RawHeaders = headers }, scan.Source,
                 scan.Normalization, scan.Correction, scan.CorrectionDescription, scan.ValueScale);
+        }
+
+        /// <summary>A scan with its fix applied, remembering the file's own beam, and its curve when the fix changed it.</summary>
+        public static ScanRef Fixed(string file, string relative, int scanNumber, Profile profile, ScanHeaderFix fix)
+        {
+            var applied = Apply(profile, fix);
+            return new ScanRef(file, relative, scanNumber, applied)
+            {
+                HeaderFix = fix,
+                OriginalBeam = profile.Beam,
+                OriginalScan = applied.Scan.CurveType != profile.Scan.CurveType ? profile.Scan : null,
+            };
         }
 
         private sealed record FixesFile(string? Comment, List<ScanHeaderFix>? Fixes);

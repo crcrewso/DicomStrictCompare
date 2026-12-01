@@ -30,6 +30,7 @@ public sealed class ScanSetPage : Panel
     private readonly DropDown _reference = new() { ToolTip = "The set whose points are tested, and whose maximum the cutoff and a global tolerance are fractions of" };
     private readonly CheckBox _local = new() { Text = "Local" };
     private readonly TextBox _cutoff = new() { Width = 50 };
+    private readonly TextBox _passRate = new() { Width = 50, ToolTip = DSCprototypes.Shared.HelpText.PassRateSetting };
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = "Depth doses only: read B at depth + s for s within 3 mm, the best fit beyond dmax" };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel" };
@@ -71,6 +72,7 @@ public sealed class ScanSetPage : Panel
         _dosePercent.TextChanged += (_, _) => { if (Number(_dosePercent) is { } v) _vm.DosePercent = v; };
         _distanceMm.TextChanged += (_, _) => { if (Number(_distanceMm) is { } v) _vm.DistanceMm = v; };
         _cutoff.TextChanged += (_, _) => { if (Number(_cutoff) is { } v) _vm.CutoffPercent = v; };
+        _passRate.TextChanged += (_, _) => { if (Number(_passRate) is { } v) _vm.PassRatePercent = v; };
         _test.SelectedIndexChanged += (_, _) => { if (_test.SelectedIndex >= 0) _vm.Test = _vm.Tests[_test.SelectedIndex]; };
         _reference.SelectedIndexChanged += (_, _) => { if (_reference.SelectedIndex >= 0) _vm.Reference = _vm.References[_reference.SelectedIndex]; };
         _local.CheckedChanged += (_, _) => _vm.Local = _local.Checked == true;
@@ -144,7 +146,7 @@ public sealed class ScanSetPage : Panel
         layout.BeginVertical();
         layout.AddRow(new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center },
             Caption("Dose %"), _dosePercent, Caption("Distance mm"), _distanceMm, Caption("Test"), _test, Caption("Reference set"), _reference,
-            _local, Caption("Cutoff %"), _cutoff, _depthShift, _run, _cancel, _busy, null);
+            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
         layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
@@ -203,7 +205,7 @@ public sealed class ScanSetPage : Panel
             {
                 Set(_folderA, _vm.FolderA); Set(_folderB, _vm.FolderB); Set(_aliasA, _vm.AliasA); Set(_aliasB, _vm.AliasB);
                 Set(_exclude, _vm.ExcludeFolders); Set(_find, _vm.Find);
-                Set(_dosePercent, Say(_vm.DosePercent)); Set(_distanceMm, Say(_vm.DistanceMm)); Set(_cutoff, Say(_vm.CutoffPercent));
+                Set(_dosePercent, Say(_vm.DosePercent)); Set(_distanceMm, Say(_vm.DistanceMm)); Set(_cutoff, Say(_vm.CutoffPercent)); Set(_passRate, Say(_vm.PassRatePercent));
                 _test.SelectedIndex = IndexOf(_vm.Tests, _vm.Test);
                 _reference.SelectedIndex = IndexOf(_vm.References, _vm.Reference);
                 _local.Checked = _vm.Local;

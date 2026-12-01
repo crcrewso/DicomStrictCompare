@@ -19,34 +19,32 @@
       <Button Content="Add" Command="{Binding AddCriterionCommand}"/>
       <Button Content="Remove" Command="{Binding RemoveCriterionCommand}"/>
     </StackPanel>
-    <DataGrid ItemsSource="{Binding Criteria}" SelectedItem="{Binding SelectedCriterion}"
-              AutoGenerateColumns="False" CanUserReorderColumns="False" GridLinesVisibility="Horizontal">
-      <DataGrid.Columns>
-        <DataGridTextColumn Binding="{Binding TolerancePercent}" Width="*" MinWidth="70">
-          <DataGridTextColumn.Header><TextBlock Text="Tol %" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/></DataGridTextColumn.Header>
-        </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding DistanceMm}" Width="*" MinWidth="90">
-          <DataGridTextColumn.Header><TextBlock Text="DTA mm" ToolTip.Tip="{x:Static shared:HelpText.Distance}"/></DataGridTextColumn.Header>
-        </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding ThresholdPercent}" Width="*" MinWidth="70">
-          <DataGridTextColumn.Header><TextBlock Text="Thr %" ToolTip.Tip="{x:Static shared:HelpText.Threshold}"/></DataGridTextColumn.Header>
-        </DataGridTextColumn>
-        <DataGridCheckBoxColumn Binding="{Binding Global}" Width="Auto">
-          <DataGridCheckBoxColumn.Header><TextBlock Text="Global" ToolTip.Tip="{x:Static shared:HelpText.Global}"/></DataGridCheckBoxColumn.Header>
-        </DataGridCheckBoxColumn>
-        <DataGridCheckBoxColumn Binding="{Binding Gamma}" Width="Auto">
-          <DataGridCheckBoxColumn.Header><TextBlock Text="Gamma" ToolTip.Tip="{x:Static shared:HelpText.Gamma}"/></DataGridCheckBoxColumn.Header>
-        </DataGridCheckBoxColumn>
-        <DataGridTemplateColumn Width="Auto">
-          <DataGridTemplateColumn.Header><TextBlock Text="Applies to" ToolTip.Tip="{x:Static shared:HelpText.AppliesTo}"/></DataGridTemplateColumn.Header>
-          <DataGridTemplateColumn.CellTemplate>
-            <DataTemplate x:DataType="vm:CriterionViewModel">
-              <ComboBox ItemsSource="{x:Static vm:CriterionViewModel.AppliesToChoices}" SelectedItem="{Binding AppliesTo}"
-                        HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static shared:HelpText.AppliesTo}"/>
-            </DataTemplate>
-          </DataGridTemplateColumn.CellTemplate>
-        </DataGridTemplateColumn>
-      </DataGrid.Columns>
-    </DataGrid>
+    <!-- The selected criterion's settings (crcrewso, 2026-11-30: the grid of columns was "a bit onerous"). -->
+    <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Padding="8" BorderThickness="1" CornerRadius="4"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            IsVisible="{Binding SelectedCriterion, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid DataContext="{Binding SelectedCriterion}" x:DataType="vm:CriterionViewModel"
+            ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="Tolerance %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding TolerancePercent}" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
+        <TextBlock Grid.Row="1" Text="DTA mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Distance}"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DistanceMm}" ToolTip.Tip="{x:Static shared:HelpText.Distance}"/>
+        <TextBlock Grid.Row="2" Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Threshold}"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ThresholdPercent}" ToolTip.Tip="{x:Static shared:HelpText.Threshold}"/>
+        <CheckBox Grid.Row="3" Grid.Column="1" Content="Global" IsChecked="{Binding Global}" ToolTip.Tip="{x:Static shared:HelpText.Global}"/>
+        <CheckBox Grid.Row="4" Grid.Column="1" Content="Gamma" IsChecked="{Binding Gamma}" ToolTip.Tip="{x:Static shared:HelpText.Gamma}"/>
+        <TextBlock Grid.Row="5" Text="Applies to" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.AppliesTo}"/>
+        <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{x:Static vm:CriterionViewModel.AppliesToChoices}" SelectedItem="{Binding AppliesTo}"
+                  HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static shared:HelpText.AppliesTo}"/>
+      </Grid>
+    </Border>
+    <!-- One line per criterion; choosing one opens its settings below. -->
+    <ListBox ItemsSource="{Binding Criteria}" SelectedItem="{Binding SelectedCriterion}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:CriterionViewModel">
+          <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
   </DockPanel>
 </UserControl>

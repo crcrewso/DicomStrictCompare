@@ -54,16 +54,33 @@ namespace DSClibraryTests
         }
 
         [TestMethod]
-        public void ADroppedRoiOverrideIsFlaggedInEitherOrder()
+        public void ADroppedRoiOverrideIsNotedNotFlagged()
         {
+            // A note since 2026-11-30: the tag records an HU override but not a material one (crcrewso's E15/E18 finding).
             var dose = File("P1Ref.X-100A");
             var withOverride = WithCorrection(dose, "IMAGE\\ROI_OVERRIDE");
             var imageOnly = WithCorrection(dose, "IMAGE");
             var r = HeaderChecks.For(withOverride, imageOnly);
-            Assert.IsTrue(r.Flagged, r.Summary);
+            Assert.IsFalse(r.Flagged, r.Summary);
+            Assert.AreEqual(CheckLevel.Note, r.Findings.Single().Level);
             Assert.AreEqual("heterogeneity correction IMAGE\\ROI_OVERRIDE vs IMAGE", r.Findings.Single().Text);
             Assert.AreEqual(0, HeaderChecks.For(withOverride, WithCorrection(dose, "ROI_OVERRIDE\\IMAGE")).Findings.Count,
                 "the order of the values does not matter");
+        }
+
+        [TestMethod]
+        public void AsNotesKeepsEveryFindingButFlagsNone()
+        {
+            var r = new HeaderCheckResult(new[]
+            {
+                new HeaderFinding("grid", CheckLevel.Flag, "grid a"),
+                new HeaderFinding("plan", CheckLevel.Note, "plan b"),
+            }, GridMismatch.Of(File("P1Ref.X-100A").Dose, File("P1Ref.X-100A").Dose));
+            Assert.IsTrue(r.Flagged);
+            var notes = r.AsNotes();
+            Assert.IsFalse(notes.Flagged);
+            Assert.AreEqual(r.Summary, notes.Summary, "the findings are still described");
+            Assert.AreEqual(0, notes.FlaggedChecks.Count());
         }
 
         [TestMethod]

@@ -15,6 +15,14 @@ namespace DSClibrary.Checks
     /// <summary>One thing the two sides of a pair disagree on, read from the RT Dose and RT Plan headers.</summary>
     public sealed record HeaderFinding(string Check, CheckLevel Level, string Text)
     {
+        /// <summary>
+        /// The checks a plan sets once for all its fields: the dose grid and the heterogeneity correction (crcrewso,
+        /// 2026-11-30, D46). A window shows them once per plan pair rather than on every row.
+        /// </summary>
+        public static readonly IReadOnlySet<string> PlanLevelChecks = new HashSet<string> { "grid", "heterogeneity correction" };
+
+        public bool IsPlanLevel => PlanLevelChecks.Contains(Check);
+
         public override string ToString() => Text;
     }
 
@@ -26,7 +34,13 @@ namespace DSClibrary.Checks
         /// <summary>"agree", or the findings joined by "; ", flags first.</summary>
         public string Summary => Findings.Count == 0 ? "agree" : string.Join("; ", Findings.Select(f => f.Text));
 
-        /// <summary>The checks that flagged, e.g. "grid", "heterogeneity correction", "MU".</summary>
+        /// <summary>
+        /// The same findings, every one a note: for a pair whose grids were byte identical, where no difference in the
+        /// headers changed the dose (crcrewso, 2026-11-30: flags "noisy and losing value").
+        /// </summary>
+        public HeaderCheckResult AsNotes() => this with { Findings = Findings.Select(f => f with { Level = CheckLevel.Note }).ToList() };
+
+        /// <summary>The checks that flagged, e.g. "grid", "MU".</summary>
         public IEnumerable<string> FlaggedChecks => Findings.Where(f => f.Level == CheckLevel.Flag).Select(f => f.Check).Distinct();
 
         public override string ToString() => Summary;
@@ -59,8 +73,10 @@ namespace DSClibrary.Checks
                 findings.Add(new HeaderFinding("grid", grid.Significant ? CheckLevel.Flag : CheckLevel.Note, "grid " + grid.Description));
 
             string sh = Correction(source.Dose), th = Correction(target.Dose);
+            // A note, not a flag (crcrewso, 2026-11-30): the tag records an HU override but not a material one, so it
+            // neither shows nor rules out a difference in the calculation.
             if (!string.Equals(sh, th, StringComparison.Ordinal))
-                findings.Add(new HeaderFinding("heterogeneity correction", CheckLevel.Flag, $"heterogeneity correction {sh} vs {th}"));
+                findings.Add(new HeaderFinding("heterogeneity correction", CheckLevel.Note, $"heterogeneity correction {sh} vs {th}"));
 
             var s = DoseDescription.Of(source.Dose);
             var t = DoseDescription.Of(target.Dose);

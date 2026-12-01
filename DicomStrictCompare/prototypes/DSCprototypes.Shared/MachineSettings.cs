@@ -4,8 +4,12 @@ using DSClibrary.Comparing;
 
 namespace DSCprototypes.Shared;
 
+/// <summary>The windows' colours: the system's, or light or dark whatever the system says (crcrewso, 2026-11-30).</summary>
+public enum AppTheme { System, Light, Dark }
+
 /// <summary>
-/// Settings that belong to this machine: how fast to run, never what a result is. None of them changes a count. Kept in
+/// Settings that belong to this machine: how fast to run and how the windows look, never what a result is, except GPU
+/// float, kept here so the Settings tab comes back as it was left (crcrewso, 2026-11-30). None of them changes a count. Kept in
 /// <see cref="DefaultPath"/>, one file per user and machine (crcrewso, 2026-11-15: "Build the settings page and file").
 /// Max and GPU float, which can change results, are the comparison's, not the machine's.
 /// </summary>
@@ -36,6 +40,12 @@ public sealed record MachineSettings
 
     /// <summary>How a dose's algorithm is read from its names (<see cref="AlgorithmTokens"/>); null for the default list.</summary>
     public string? AlgorithmTokens { get; init; }
+
+    /// <summary>Light, dark, or the system's choice (the default).</summary>
+    public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>Float on the graphics card, else double (the default). It can change counts; the tab says so.</summary>
+    public bool GpuFloat { get; init; }
 
     public static MachineSettings Defaults { get; } = new();
 

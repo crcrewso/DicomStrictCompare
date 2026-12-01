@@ -149,13 +149,15 @@ not checked yet.
 what differs. These are marked ⚠ and highlighted, because they change what the row's numbers mean:
 - grid spacing 1.5× or more apart on any axis (for example 1 mm against 2.5 mm), since the pair is compared on the
   coarser grid;
-- the heterogeneity correction (`TissueHeterogeneityCorrection`), for example a structure density override on one
-  side only;
 - dose units, type or summation;
 - any beam setting the plans disagree on: MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD.
 
-Different grid extents, offset voxel centres, smaller spacing changes, the machine's name and a plan that could not be
-checked are described but not highlighted. *Only flagged rows* above the table shows just the highlighted rows, and
+Different grid extents, offset voxel centres, smaller spacing changes, the machine's name, a plan that could not be
+checked, and the heterogeneity correction (`TissueHeterogeneityCorrection`) are described but not highlighted. The
+heterogeneity tag records an HU override but not a material one, so it neither shows nor rules out a difference. A
+byte-identical pair is never highlighted: its findings are described, since nothing in the headers changed the dose. The
+grid and the heterogeneity correction are set per plan, so the *Checks* column only names them (`plan: grid`), and the
+**Plans** tab says each once per plan pair, with how many of its field pairs show it and how many were identical. *Only flagged rows* above the table shows just the highlighted rows, and
 the status line counts the flagged pairs by check. The CSV has `Checks`, `ChecksFlagged` and `Identical`, plus
 `Grid`, `GridSpacingRatio` and `GridFlagged`.
 
@@ -235,7 +237,8 @@ measurement, or one detector or tank against another.
   - constancy in the central field, and each set's profile or depth-dose metrics.
 
   Set A is the reference unless *Reference set* says B. *Depth shift* fits B's depth dose deeper or shallower,
-  for detectors with different effective points.
+  for detectors with different effective points. A pair passes when at least *Pass rate %* of its points pass
+  (95 % by default).
 - **Results:** the table with energy, field, curve and *Find* filters, the figure (the sides named by the sets'
   names), saved plots, and **Export**:
   - `scans-results.csv`: each pair's counts, constancy, depth shift, and each metric for both sets with B − A;
@@ -266,8 +269,9 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
   - or the header says no wedge but a photon field slopes more than 3 % from side to side. Not checked for
     electrons, fields under 3 cm, or fields centred off the axis, none of which is level.
 
-- **Header fixes.** A wrong header can be corrected per scan, or for every scan in a file: energy, FFF, field size and
-  wedge. Fixes are kept in `dsc-header-fixes.json` in the scans folder (`ScanHeaderFixes`); the scan files are never
+- **Header fixes.** A wrong header can be corrected per scan, or for every scan in a file: energy, FFF, field size,
+  wedge, and a profile's direction (inplane, crossplane or diagonal; a diagonal scan isn't compared with doses yet).
+  Fixes are kept in `dsc-header-fixes.json` in the scans folder (`ScanHeaderFixes`); the scan files are never
   changed. Each scan is read as if its header had said the fixed values, so pairing and the header check use them (a
   right fix clears the check's flag), and every row it gives says what was fixed and what the file said (the results'
   `header_fix` column; the settings file names the fixes file). `DSCprofiles` uses the scans folder's file when there
@@ -295,6 +299,8 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
   - **or the strict rule** of the dose comparison above, along the scan. A distance of 0 makes it a dose difference.
   - The measurement is the reference by default (`--reference calculated` swaps them). The cutoff is a percentage of
     the reference maximum.
+  - **A pair passes** when every tested point passes. In the windows, it passes when at least *Pass rate %* of its
+    tested points pass: 95 % by default (crcrewso, 2026-11-30). A pair with no tested point fails either way.
 - **Also reported:**
   - **constancy:** the mean relative difference over the central 80 % of the reference field;
   - **FauxPID's profile metrics** (field size, CAX offset, flatness, symmetry) for both sides;
@@ -316,12 +322,15 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
 - **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
   results: **Doses vs doses**, the comparison above; **Doses vs scans**, which runs this same batch; and the
   **Viewer**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
-  tab that compares doses, and GPU float, which belongs to the comparison.
+  tab that compares doses, the theme (System, Light or Dark), and GPU float, which belongs to the comparison. Its
+  settings, GPU float included, are saved as they change and reloaded at the next start. *Reset all settings to
+  default* puts the whole tab back. Eto on Windows saves the theme but follows Windows' own.
   Every table has a right-click menu to copy a value or a row; in the Avalonia window, columns resize by dragging.
   - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
     doses folder is chosen there, it takes the Doses vs doses source folder.
   - Its criterion is 1 %/1 mm gamma with the measurement as reference by default. The test, the reference, local
-    dose difference, the cutoff and the depth-dose shift search can be changed. A change shows only after *Run*.
+    dose difference, the cutoff, the pass rate (95 %) and the depth-dose shift search can be changed. A change
+    shows only after *Run*.
   - The table lists every pair by its results row. Filters:
     - *Energy* and *Field*: dropdowns of check boxes with All and None, any number ticked. *Field* offers only the
       field sizes measured at the ticked energies.

@@ -87,9 +87,13 @@ public static class ScanRows
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
     public static ProfileComparisonOptions Options(double dosePercent, double distanceMm, ProfileTest test, ProfileReference reference,
-        bool local, double cutoffPercent, bool depthShift) =>
+        bool local, double cutoffPercent, bool depthShift, double passRatePercent = 100) =>
         new(dosePercent, distanceMm, test, reference, cutoffPercent, cutoffPercent, local,
-            DepthShift: depthShift ? new DepthShiftSearch() : null);
+            DepthShift: depthShift ? new DepthShiftSearch() : null, PassRatePercent: passRatePercent);
+
+    /// <summary>"3 pass every point, 1 fail somewhere", or at a pass rate below 100 "3 pass, 1 fail" (the criterion names the rate).</summary>
+    internal static string Outcomes(int passed, int failed, ProfileComparisonOptions options) =>
+        options.PassRatePercent < 100 ? $"{passed} pass, {failed} fail" : $"{passed} pass every point, {failed} fail somewhere";
 
     /// <summary>Why the inputs can't run, or null: missing folders, a pattern that isn't a regular expression, an invalid criterion.</summary>
     public static string? Refusal(string dosesFolder, string scansFolder, string? planFilter, string? excludeFolders, ProfileComparisonOptions options)
@@ -103,8 +107,27 @@ public static class ScanRows
             catch (ArgumentException ex) { return $"{name} isn't a regular expression: {ex.Message}"; }
         }
         try { options.Validate(); }
-        catch (ArgumentOutOfRangeException ex) { return $"Invalid criterion: {ex.Message}"; }
+        catch (ArgumentOutOfRangeException ex) { return $"Invalid criterion: {CriterionProblem(ex)}."; }
         return null;
+    }
+
+    /// <summary>
+    /// "Pass rate % must be above 0 and at most 100": the box's own name, not .NET's "(Parameter 'PassRatePercent')"
+    /// (crcrewso, 2026-11-30, on the VW20 note).
+    /// </summary>
+    internal static string CriterionProblem(ArgumentOutOfRangeException ex)
+    {
+        string box = ex.ParamName switch
+        {
+            nameof(ProfileComparisonOptions.DosePercent) => "Dose %",
+            nameof(ProfileComparisonOptions.DistanceMm) => "Distance mm",
+            nameof(ProfileComparisonOptions.ProfileCutoffPercent) or nameof(ProfileComparisonOptions.DepthDoseCutoffPercent) => "Cutoff %",
+            nameof(ProfileComparisonOptions.PassRatePercent) => "Pass rate %",
+            { } other => other,
+            null => "A value",
+        };
+        string message = ex.ParamName is { } p ? ex.Message.Replace($" (Parameter '{p}')", "").Trim() : ex.Message.Trim();
+        return message.Length == 0 || message == new ArgumentOutOfRangeException().Message ? $"{box} is out of range" : $"{box} {message}";
     }
 
     /// <summary>
@@ -213,6 +236,7 @@ public static class ScanRows
         CurveType.Pdd => "Depth dose",
         CurveType.Crossplane => "Crossplane",
         CurveType.Inplane => "Inplane",
+        CurveType.PositiveDiagonal or CurveType.NegativeDiagonal => "Diagonal",
         _ => type.ToString()
     };
 
@@ -344,7 +368,7 @@ public static class ScanRows
         int none = rows.Count - passed - failed;
         int flagged = rows.Count(r => !r.Pair.HeaderCheck.Agrees);
         return $"{ProfilePlot.Criterion(options)}: {rows.Count} pair(s) of {result.Scans} scan(s) in {result.ScanFiles} file(s) with {result.Doses} dose(s); "
-             + $"{passed} pass every point, {failed} fail somewhere, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
+             + $"{Outcomes(passed, failed, options)}, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) whose scan disagrees with its header; " : "")
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s";
     }

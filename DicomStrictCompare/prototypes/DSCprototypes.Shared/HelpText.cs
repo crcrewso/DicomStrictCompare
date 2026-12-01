@@ -70,7 +70,7 @@ public static class HelpText
     /// <summary>The Settings tab's note above it: unlike the machine settings, it can change counts.</summary>
     public const string GpuFloatSection =
         "For the graphics-card engines only. Float is much faster on many cards but may differ from the reference on a "
-        + "few points in millions, so it can change counts: like Max, it belongs to the comparison, not to this machine.";
+        + "few points in millions, so it can change counts. It is kept with this tab's other settings.";
 
     // ---- dose versus dose results ----
     public const string Key = "The source and target doses this row compares, by the key they were matched on.";
@@ -97,6 +97,9 @@ public static class HelpText
     public const string Failed = "Compared points that failed.";
     public const string PercentFailed = "Failed points as a percentage of compared points.";
     public const string PassRate = "Passed points as a percentage of compared points.";
+    public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
+    public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
+    public const string PassRateSetting = "A pair passes when at least this percentage of its tested points pass; 100 asks for every point.";
     public const string MaxGammaDoses =
         "The largest gamma index found (gamma criteria only). To save time the search stops at 1.1, so 1.1 means 1.1 or "
         + "more, and stops at a point once it passes, so a value of 1 or less is an upper bound.";

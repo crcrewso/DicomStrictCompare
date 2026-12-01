@@ -184,7 +184,8 @@ public static class ProfilePlot
         return $"{Criterion(r.Options, labels)}: {pass}{gamma}";
     }
 
-    /// <summary>The criterion in words: "Gamma 1%/1 mm, measured reference", "Dose difference 1% local, calculated reference".</summary>
+    /// <summary>The criterion in words: "Gamma 1%/1 mm, measured reference", "Dose difference 1% local, calculated reference",
+    /// with ", pass rate 95%" when a pair passes on less than every point.</summary>
     public static string Criterion(ProfileComparisonOptions o, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(o);
@@ -194,7 +195,8 @@ public static class ProfilePlot
             : F($"{o.DosePercent:0.###}%/{o.DistanceMm:0.###} mm");
         string local = o.Local ? " local" : "";
         string reference = o.Reference == ProfileReference.Measured ? labels?.MeasuredSide ?? "measured" : labels?.CalculatedSide ?? "calculated";
-        return $"{test} {criterion}{local}, {reference} reference";
+        string passRate = o.PassRatePercent < 100 ? F($", pass rate {o.PassRatePercent:0.##}%") : "";
+        return $"{test} {criterion}{local}, {reference} reference{passRate}";
     }
 
     /// <summary>The metrics box: normalisation, constancy and FauxPID metrics for a profile, depth-dose metrics for a PDD.</summary>
@@ -271,6 +273,7 @@ public static class ProfilePlot
             CurveType.Pdd => "depth dose",
             CurveType.Crossplane => "crossplane",
             CurveType.Inplane => "inplane",
+            CurveType.PositiveDiagonal or CurveType.NegativeDiagonal => "diagonal",
             _ => scan.CurveType.ToString().ToLowerInvariant()
         };
         if (scan.CurveType != CurveType.Pdd && scan.Depth is { } depth) what += F($" at {depth.Millimetres:0.#} mm");

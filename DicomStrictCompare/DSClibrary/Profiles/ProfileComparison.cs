@@ -59,6 +59,8 @@ namespace DSClibrary.Profiles
     /// there is below this fraction of its maximum (the field is off the axis), when both are normalised to their maximum.
     /// 0.8 follows design/withdrawn/comparison-studies.md, F10.</param>
     /// <param name="ConstancyRegionFraction">The central fraction of the reference field over which constancy is averaged.</param>
+    /// <param name="PassRatePercent">A comparison passes when at least this % of its tested points pass; 100, every point,
+    /// by default. The windows use 95 (crcrewso, 2026-11-30).</param>
     public sealed record ProfileComparisonOptions(
         double DosePercent,
         double DistanceMm,
@@ -71,18 +73,20 @@ namespace DSClibrary.Profiles
         double InterpFraction = 10,
         DepthShiftSearch? DepthShift = null,
         double CentralAxisFallbackFraction = 0.8,
-        double ConstancyRegionFraction = 0.8)
+        double ConstancyRegionFraction = 0.8,
+        double PassRatePercent = 100)
     {
         public void Validate()
         {
             if (!(DosePercent > 0) || !double.IsFinite(DosePercent)) throw new ArgumentOutOfRangeException(nameof(DosePercent), "must be positive");
             if (!(DistanceMm >= 0) || !double.IsFinite(DistanceMm)) throw new ArgumentOutOfRangeException(nameof(DistanceMm), "must be 0 or more");
-            if (Test == ProfileTest.Gamma && !(DistanceMm > 0)) throw new ArgumentOutOfRangeException(nameof(DistanceMm), "gamma needs a positive distance");
+            if (Test == ProfileTest.Gamma && !(DistanceMm > 0)) throw new ArgumentOutOfRangeException(nameof(DistanceMm), "must be above 0 for gamma");
             if (!(MaxGamma > 1)) throw new ArgumentOutOfRangeException(nameof(MaxGamma), "must be above 1");
-            if (!(ProfileCutoffPercent >= 0 && ProfileCutoffPercent < 100)) throw new ArgumentOutOfRangeException(nameof(ProfileCutoffPercent));
-            if (!(DepthDoseCutoffPercent >= 0 && DepthDoseCutoffPercent < 100)) throw new ArgumentOutOfRangeException(nameof(DepthDoseCutoffPercent));
+            if (!(ProfileCutoffPercent >= 0 && ProfileCutoffPercent < 100)) throw new ArgumentOutOfRangeException(nameof(ProfileCutoffPercent), "must be 0 or more and below 100");
+            if (!(DepthDoseCutoffPercent >= 0 && DepthDoseCutoffPercent < 100)) throw new ArgumentOutOfRangeException(nameof(DepthDoseCutoffPercent), "must be 0 or more and below 100");
             if (!(CentralAxisFallbackFraction >= 0 && CentralAxisFallbackFraction < 1)) throw new ArgumentOutOfRangeException(nameof(CentralAxisFallbackFraction));
             if (!(ConstancyRegionFraction > 0 && ConstancyRegionFraction <= 1)) throw new ArgumentOutOfRangeException(nameof(ConstancyRegionFraction));
+            if (!(PassRatePercent > 0 && PassRatePercent <= 100)) throw new ArgumentOutOfRangeException(nameof(PassRatePercent), "must be above 0 and at most 100");
             DepthShift?.Validate();
         }
 
@@ -90,7 +94,8 @@ namespace DSClibrary.Profiles
         public override string ToString() =>
             FormattableString.Invariant($"{DosePercent:0.###}%/{DistanceMm:0.###} mm {(Test == ProfileTest.Gamma ? "gamma" : "strict")}{(Local ? " local" : "")}, ")
             + FormattableString.Invariant($"{Reference.ToString().ToLowerInvariant()} reference, cutoff {ProfileCutoffPercent:0.#}% profile / {DepthDoseCutoffPercent:0.#}% depth dose")
-            + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search +-{s.RangeMm:0.##} mm by {s.StepMm:0.###}") : "");
+            + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search +-{s.RangeMm:0.##} mm by {s.StepMm:0.###}") : "")
+            + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
     }
 
     /// <summary>What one profile comparison found. Curves are normalised; positions are the scan's own.</summary>
@@ -119,6 +124,9 @@ namespace DSClibrary.Profiles
         public required int Analysed { get; init; }
         public required int Passed { get; init; }
         public double PassRate => Analysed == 0 ? double.NaN : 100.0 * Passed / Analysed;
+
+        /// <summary>At least <see cref="ProfileComparisonOptions.PassRatePercent"/> of the tested points pass; never with none tested.</summary>
+        public bool Passes => Analysed > 0 && Passed * 100.0 >= Options.PassRatePercent * Analysed;
 
         /// <summary>The gamma result, for <see cref="ProfileTest.Gamma"/>.</summary>
         public GammaResult? Gamma { get; init; }

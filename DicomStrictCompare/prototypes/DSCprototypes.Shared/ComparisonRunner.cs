@@ -111,7 +111,9 @@ public sealed record ResultRow(
     bool Identical = false,
     string? SourcePath = null,
     string? TargetPath = null,
-    ReferenceMaximum? Maximum = null)
+    ReferenceMaximum? Maximum = null,
+    string? SourcePlan = null,
+    string? TargetPlan = null)
 {
     /// <summary>What the Checks column says first for a pair whose grids were byte identical.</summary>
     public const string IdenticalText = "identical, byte for byte";
@@ -135,8 +137,27 @@ public sealed record ResultRow(
     /// <summary>A header check flagged this pair: the row is highlighted.</summary>
     public bool Flagged => Checks?.Flagged == true;
 
-    /// <summary>The Checks column: the text, marked when flagged, so the flag does not rest on colour alone.</summary>
-    public string ChecksDisplay => Flagged ? "\u26A0 " + ChecksText : ChecksText;
+    /// <summary>
+    /// The Checks column: the per-field findings, and the plan-level ones (grid, heterogeneity correction) only by name,
+    /// "plan: grid", since the session's plan list says them once per plan pair (crcrewso, 2026-11-30, D46). A flag is
+    /// marked with ⚠ where it is, so it doesn't rest on colour alone. <see cref="ChecksText"/> keeps everything, for the CSV.
+    /// </summary>
+    public string ChecksDisplay
+    {
+        get
+        {
+            if (Checks is null) return Identical ? IdenticalText : "";
+            var perField = Checks.Findings.Where(f => !f.IsPlanLevel).ToList();
+            var plan = Checks.Findings.Where(f => f.IsPlanLevel).ToList();
+            var parts = new List<string>();
+            if (Identical) parts.Add(IdenticalText);
+            parts.AddRange(perField.Select(f => f.Text));
+            if (plan.Count > 0)
+                parts.Add("plan: " + (plan.Any(f => f.Level == CheckLevel.Flag) ? "\u26A0 " : "") + string.Join(", ", plan.Select(f => f.Check).Distinct()));
+            string text = parts.Count == 0 ? "agree" : string.Join("; ", parts);
+            return perField.Any(f => f.Level == CheckLevel.Flag) ? "\u26A0 " + text : text;
+        }
+    }
 
     public bool Succeeded => Failure is null;
 
@@ -146,7 +167,8 @@ public sealed record ResultRow(
     /// <summary>For a gamma row, the pass rate the way gamma users quote it; null for a DTA row.</summary>
     public double? GammaPassRate => Criterion.Gamma && Compared > 0 ? 100.0 * (Compared - Failed) / Compared : null;
 
-    internal static ResultRow From(ComparisonOutcome o, DtaSpec spec, HeaderCheckResult? checks = null) => new(
+    internal static ResultRow From(ComparisonOutcome o, DtaSpec spec, HeaderCheckResult? checks = null,
+        string? sourcePlan = null, string? targetPlan = null) => new(
         o.Key.ToString(),
         Path.GetFileName(o.SourcePath),
         Path.GetFileName(o.TargetPath),
@@ -168,7 +190,9 @@ public sealed record ResultRow(
         o.Identical,
         o.SourcePath,
         o.TargetPath,
-        o.Maximum);
+        o.Maximum,
+        sourcePlan,
+        targetPlan);
 }
 
 /// <summary>What a run would do (<see cref="ComparisonRunner.Preview"/>): its pairs, and its rows per criterion.</summary>
@@ -183,7 +207,8 @@ public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Mat
         $"Matched, not compared: {Match.Pairs.Count} pair(s) by {Match.Strategy} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
         + (Request.Dtas.Count > 1 ? $" ({string.Join(", ", Request.Dtas.Select((d, i) => $"{d.Label}: {RowsPerCriterion[i]}"))})" : "")
         + $"; {Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
-        + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks" : "")
+        // Up to: a pair that turns out byte identical isn't flagged, and only a run reads the grids to know.
+        + (FlaggedPairs > 0 ? $"; up to {FlaggedPairs} pair(s) flagged by header checks" : "")
         + $"; {Elapsed.TotalSeconds:0.0} s";
 }
 
@@ -206,7 +231,34 @@ public sealed class ComparisonSession
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
         + $"{Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
-        + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "");
+        + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "")
+        + (PlanFindings.Count > 0 ? $"; {PlanFindings.Count} plan pair(s) differ at plan level (Plans tab)" : "");
+
+    /// <summary>
+    /// One line per plan pair whose plan-level checks found something (crcrewso, 2026-11-30, D46): each difference once,
+    /// with how many of the plan pair's field pairs show it and how many of those were byte identical. Flags first.
+    /// "ATBabfs06xAAA vs ATBabfs06xAAA: ⚠ grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm (18 of 18 pairs)".
+    /// </summary>
+    public IReadOnlyList<string> PlanFindings => PlanFindingsOf(OnePerPair);
+
+    /// <summary><see cref="PlanFindings"/> for any rows, one per field pair.</summary>
+    public static IReadOnlyList<string> PlanFindingsOf(IEnumerable<ResultRow> onePerPair) => onePerPair.Where(r => r.Checks is not null)
+        .GroupBy(r => (Source: r.SourcePlan ?? "plan unknown", Target: r.TargetPlan ?? "plan unknown"))
+        .Select(g =>
+        {
+            int pairs = g.Count();
+            var found = g.SelectMany(r => r.Checks!.Findings.Where(f => f.IsPlanLevel).Select(f => (Row: r, Finding: f)))
+                .GroupBy(x => x.Finding.Text)
+                .Select(fg => (Flag: fg.Any(x => x.Finding.Level == CheckLevel.Flag),
+                    Text: (fg.Any(x => x.Finding.Level == CheckLevel.Flag) ? "\u26A0 " : "") + fg.Key
+                        + $" ({fg.Count()} of {pairs} pairs" + (fg.Count(x => x.Row.Identical) is var same and > 0 ? $", {same} identical" : "") + ")"))
+                .OrderByDescending(x => x.Flag).ThenBy(x => x.Text, StringComparer.Ordinal).ToList();
+            string name = g.Key.Source == g.Key.Target ? g.Key.Source : $"{g.Key.Source} vs {g.Key.Target}";
+            return (Flag: found.Any(x => x.Flag), Line: found.Count == 0 ? null : $"{name}: {string.Join("; ", found.Select(x => x.Text))}");
+        })
+        .Where(x => x.Line is not null)
+        .OrderByDescending(x => x.Flag).ThenBy(x => x.Line, StringComparer.Ordinal)
+        .Select(x => x.Line!).ToList();
 
     /// <summary>Pairs whose grids were byte identical, so no engine ran.</summary>
     public int IdenticalPairs => OnePerPair.Count(r => r.Identical);
@@ -302,10 +354,17 @@ public static class ComparisonRunner
         progress?.Report($"Engine: {engine.Description}");
         // Each pair's header checks, from the headers and plans already read; once per pair, shared by its criteria.
         var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
-        var checks = new ConcurrentDictionary<(string, string), HeaderCheckResult?>();
-        HeaderCheckResult? ChecksFor(ComparisonOutcome o) => checks.GetOrAdd((o.SourcePath, o.TargetPath), k =>
-            headers.TryGetValue(k.Item1, out var s) && headers.TryGetValue(k.Item2, out var t) ? HeaderChecks.For(s, t) : null);
-        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o));
+        // A byte-identical pair's findings are all notes: nothing in its headers changed the dose (crcrewso, 2026-11-30).
+        // Once per pair, so every row of the pair shares the one result.
+        var checks = new ConcurrentDictionary<(string, string, bool), HeaderCheckResult?>();
+        HeaderCheckResult? ChecksFor(ComparisonOutcome o) => checks.GetOrAdd((o.SourcePath, o.TargetPath, o.Identical), k =>
+        {
+            if (!headers.TryGetValue(k.Item1, out var s) || !headers.TryGetValue(k.Item2, out var t)) return null;
+            var result = HeaderChecks.For(s, t);
+            return k.Item3 ? result.AsNotes() : result;
+        });
+        string? PlanOf(string path) => headers.TryGetValue(path, out var d) ? d.Plan?.RTPlanLabel : null;
+        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o), PlanOf(o.SourcePath), PlanOf(o.TargetPath));
 
         var comparer = new BatchComparer(DoseGridReader.ReadRented, engine)
         {

@@ -83,7 +83,7 @@ public class ThreadChoiceTests
     }
 
     [TestMethod]
-    public void SettingsAreKeptInTheirFileButMaxAndGpuFloatAreNot()
+    public void SettingsAreKeptInTheirFileButMaxIsNot()
     {
         string path = Path.Combine(_dir, "settings.json");
         var vm = NewMain(path);
@@ -98,14 +98,35 @@ public class ThreadChoiceTests
         Assert.AreEqual(ComparerKind.MultiThread, again.Engine);
         Assert.AreEqual(2, again.Readers);
 
-        // Max and GPU float can change counts, so they belong to the comparison, not to this machine's file.
+        // Max belongs to the comparison, not to this machine's file. GPU float, on the Settings tab, is kept with the
+        // rest of it (crcrewso, 2026-11-30: settings restore "might be missing the float v double").
         again.Maximum = MaximumKind.GlobalMax;
         again.GpuFloat = true;
         again.Readers = 3;
         var third = NewMain(path);
         Assert.AreEqual(MaximumKind.CaxMax, third.Maximum);
-        Assert.IsFalse(third.GpuFloat);
+        Assert.IsTrue(third.GpuFloat);
         Assert.AreEqual(3, third.Readers);
+    }
+
+    [TestMethod]
+    public void TheThemeIsKeptAndResetPutsEverySettingBack()
+    {
+        string path = Path.Combine(_dir, "settings.json");
+        var vm = NewMain(path);
+        Assert.AreEqual(AppTheme.System, vm.Theme);
+        vm.Theme = AppTheme.Light;
+        vm.Readers = 6;
+        vm.GpuFloat = true;
+        var again = NewMain(path);
+        Assert.AreEqual(AppTheme.Light, again.Theme);
+        Assert.AreEqual(6, again.Readers);
+        Assert.IsTrue(again.GpuFloat);
+
+        // Reset: the Settings tab's defaults, GPU float included, saved at once (crcrewso, 2026-11-30).
+        vm.ResetSettingsCommand.Execute(null);
+        Assert.AreEqual((AppTheme.System, MachineSettings.Defaults.Readers, false), (vm.Theme, vm.Readers, vm.GpuFloat));
+        Assert.AreEqual(MachineSettings.Defaults, MachineSettings.Load(path, out _));
     }
 
     [TestMethod]

@@ -18,6 +18,10 @@ public sealed partial class HeaderFixViewModel : ObservableObject
 {
     public static IReadOnlyList<string> WedgeAngles { get; } = new[] { "open", "10", "15", "20", "25", "30", "45", "60" };
     public static IReadOnlyList<string> Directions { get; } = new[] { "IN", "OUT" };
+    /// <summary>A profile's direction: as its file says, or set by hand (crcrewso, 2026-11-30: a scan that is "actually a
+    /// diagonal scan").</summary>
+    public const string CurveAsFile = "as the file says";
+    public static IReadOnlyList<string> Curves { get; } = new[] { CurveAsFile, "Inplane", "Crossplane", "Diagonal" };
 
     /// <summary>The scan file, relative to the scans folder, and the scan's number in it.</summary>
     public required string File { get; init; }
@@ -40,6 +44,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     [ObservableProperty] private string _fieldInplaneMm = "";
     [ObservableProperty] private string _wedgeAngle = "open";
     [ObservableProperty] private string _wedgeDirection = "IN";
+    [ObservableProperty] private string _curve = CurveAsFile;
     [ObservableProperty] private string _note = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProblem))] private string _problem = "";
 
@@ -48,6 +53,9 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     public bool CanFixWholeFile => ScansInFile > 1;
 
     public bool IsElectron { get; init; }
+
+    /// <summary>The scan is a profile, so its direction can be set; a depth dose's can't.</summary>
+    public bool CanSetCurve { get; init; }
 
     /// <summary>The form for a row's scan, filled from its fix if it has one, else from its header.</summary>
     public static HeaderFixViewModel For(ScanPairRow row, string scansFolder, ScanHeaderFixes fixes, int scansInFile)
@@ -64,13 +72,15 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         var (angle, direction) = ScanDoseMatching.ScanWedge(now.WedgeAngleDegrees, wedgeText);
         string? originalWedgeText = null;
         if (scan.OriginalBeam is null) originalWedgeText = wedgeText;
+        var originalCurve = (scan.OriginalScan ?? scan.Profile.Scan).CurveType;
         return new HeaderFixViewModel
         {
             File = key,
             ScanNumber = scan.ScanNumber,
             ScansInFile = scansInFile,
             FileSays = $"The file says: {original}"
-                + (original.WedgeAngleDegrees is > 0 || originalWedgeText is { Length: > 0 } ? $", wedge {originalWedgeText ?? original.WedgeAngleDegrees?.ToString("0.#", ci)}" : ", no wedge"),
+                + (original.WedgeAngleDegrees is > 0 || originalWedgeText is { Length: > 0 } ? $", wedge {originalWedgeText ?? original.WedgeAngleDegrees?.ToString("0.#", ci)}" : ", no wedge")
+                + $", {ScanHeaderFix.CurveWords(originalCurve)}",
             CheckSays = row.Pair.HeaderCheck.Summary is { } s ? "The header check says: " + s : "",
             HasFix = fix is not null,
             FixesPath = fixes.SourcePath ?? ScanHeaderFixes.DefaultPath(scansFolder),
@@ -82,6 +92,14 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             FieldInplaneMm = now.FieldInplane?.Millimetres.ToString("0.#", ci) ?? "",
             WedgeAngle = angle is > 0 ? angle.Value.ToString("0.#", ci) : "open",
             WedgeDirection = direction ?? "IN",
+            CanSetCurve = originalCurve != CurveType.Pdd,
+            Curve = fix?.Curve switch
+            {
+                CurveType.Inplane => "Inplane",
+                CurveType.Crossplane => "Crossplane",
+                CurveType.PositiveDiagonal or CurveType.NegativeDiagonal => "Diagonal",
+                _ => CurveAsFile,
+            },
             Note = fix?.Note ?? "",
         };
     }
@@ -101,8 +119,16 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         if (Number(FieldCrossplaneMm, "The crossplane field") is not { } cross) return null;
         if (Number(FieldInplaneMm, "The inplane field") is not { } inplane) return null;
         double wedge = WedgeAngle == "open" ? 0 : double.Parse(WedgeAngle, ci);
+        // A diagonal is saved as PositiveDiagonal, which is how a PTW file's own DIAGONAL_PROFILE reads.
+        CurveType? curve = !CanSetCurve ? null : Curve switch
+        {
+            "Inplane" => CurveType.Inplane,
+            "Crossplane" => CurveType.Crossplane,
+            "Diagonal" => CurveType.PositiveDiagonal,
+            _ => null,
+        };
         var fix = new ScanHeaderFix(File, WholeFile ? null : ScanNumber, energy, IsElectron ? null : Fff, inplane, cross, wedge,
-            wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow);
+            wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow, curve);
         if (fix.Refusal() is { } why) { Problem = why; return null; }
         return fix;
     }

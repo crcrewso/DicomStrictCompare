@@ -53,6 +53,10 @@ public sealed class MainForm : Form
         private static string Say(double d) => d.ToString("R", CultureInfo.InvariantCulture);
 
         public DtaSpec ToSpec() => new(TolerancePercent, DistanceMm, ThresholdPercent, Global, Gamma, AppliesTo);
+
+        /// <summary>The line the list shows. WPF's UI Automation names a list item by its ToString, so a screen reader
+        /// reads this, not the type name (VW18).</summary>
+        public override string ToString() => ToSpec().Label;
         public static CriterionRow From(DtaSpec s) => new()
         {
             TolerancePercent = s.TolerancePercent, DistanceMm = s.DistanceMm,
@@ -78,13 +82,14 @@ public sealed class MainForm : Form
     };
 
     private readonly ObservableCollection<CriterionRow> _criteria = new();
-    private readonly GridView _criteriaGrid = new() { Height = 200 };
+    private readonly ListBox _criteriaList = new() { Height = 120 };
     private readonly ObservableCollection<ResultRow> _rows = new();
     private readonly GridView _resultsGrid = new();
     private readonly CheckBox _onlyFlagged = new() { Text = HelpText.OnlyFlaggedLabel, ToolTip = HelpText.OnlyFlagged };
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
     private readonly ListBox _unmatched = new();
+    private readonly ListBox _planFindings = new() { ToolTip = "Grid and heterogeneity-correction differences, said once per plan pair (D46)" };
     private readonly TextArea _log = new() { ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
     private readonly Label _status = new() { Text = "Choose two folders of RT Dose and RT Plan files." };
     private readonly ProgressBar _progress = new() { Indeterminate = true, Visible = false, Width = 160 };
@@ -119,6 +124,8 @@ public sealed class MainForm : Form
     private readonly CheckBox _partialTargetReads = new() { ToolTip = HelpText.TargetBoxOnly };
     private readonly NumericStepper _readers = new() { MinValue = 0, MaxValue = 64, Width = 90, ToolTip = HelpText.Readers };
     private readonly NumericStepper _pairsHeld = new() { MinValue = 1, MaxValue = 64, Width = 90, ToolTip = HelpText.Held };
+    private readonly DropDown _theme = new() { ToolTip = HelpText.Theme, Width = 160 };
+    private readonly Button _resetSettings = new() { Text = "Reset all settings to default", ToolTip = HelpText.ResetSettings };
     private readonly int[] _threadCounts = MachineSettings.ThreadCounts(CpuTopology.MaxThreads, CpuTopology.PhysicalCores).ToArray();
     private bool _loadingSettings;
 
@@ -181,6 +188,7 @@ public sealed class MainForm : Form
         results.Add(_resultsGrid, yscale: true);
         tabs.Pages.Add(new TabPage(results) { Text = "Results" });
         tabs.Pages.Add(new TabPage(_unmatched) { Text = "Unmatched" });
+        tabs.Pages.Add(new TabPage(_planFindings) { Text = "Plans" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
         tabs.Pages.Add(new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });
         tabs.Pages.Add(Placeholder("Detector geometry",
@@ -323,73 +331,96 @@ public sealed class MainForm : Form
         _resultsGrid.ContextMenu = menu;
     }
 
-    /// <summary>The criteria list with Add, Remove and Max. A refused number is reported on the status line and the cell redrawn.</summary>
+    /// <summary>
+    /// The criteria list with Add, Remove and Max: one line per criterion, its settings below for the one selected
+    /// (crcrewso, 2026-11-30: the grid of columns was "a bit onerous"). A refused number is reported on the status line.
+    /// </summary>
     private Control CriteriaPanel()
     {
-        var grid = _criteriaGrid;
-        BuildCriteriaGrid(grid);
-        GridCopy.Attach(grid);
-        grid.CellEdited += (_, e) =>
+        // A ListBox, not a one-column GridView: GTK squashed the grid's rows into each other.
+        var list = _criteriaList;
+        list.ItemTextBinding = Binding.Delegate<object, string>(o => o.ToString() ?? "");
+        list.DataStore = _criteria;
+
+        var tolerance = new TextBox { ToolTip = HelpText.Tolerance };
+        var distance = new TextBox { ToolTip = HelpText.Distance };
+        var threshold = new TextBox { ToolTip = HelpText.Threshold };
+        var global = new CheckBox { Text = "Global", ToolTip = HelpText.Global };
+        var gamma = new CheckBox { Text = "Gamma", ToolTip = HelpText.Gamma };
+        var appliesTo = new DropDown { ToolTip = HelpText.AppliesTo };
+        foreach (var n in Enum.GetNames<BeamsCompared>()) appliesTo.Items.Add(n);
+        var editor = new TableLayout
         {
-            if (e.Item is CriterionRow { Rejected: { } why } row)
+            Spacing = new Size(8, 6),
+            Rows =
             {
-                row.Rejected = null;
-                _status.Text = why;
-            }
-            // Redrawn after the edit closes, so a refused number shows the value kept.
-            Application.Instance.AsyncInvoke(() => { if (e.Row >= 0 && e.Row < _criteria.Count) grid.ReloadData(e.Row); });
+                new TableRow(Caption("Tolerance %"), new TableCell(tolerance, true)),
+                new TableRow(Caption("DTA mm"), new TableCell(distance, true)),
+                new TableRow(Caption("Threshold %"), new TableCell(threshold, true)),
+                new TableRow(null, global),
+                new TableRow(null, gamma),
+                new TableRow(Caption("Applies to"), new TableCell(appliesTo, true)),
+            },
         };
+        bool showing = false;
+        CriterionRow? Selected() => list.SelectedValue as CriterionRow;
+        void Show()
+        {
+            var r = Selected();
+            editor.Visible = r is not null;
+            if (r is null) return;
+            showing = true;
+            tolerance.Text = r.ToleranceText; distance.Text = r.DistanceText; threshold.Text = r.ThresholdText;
+            global.Checked = r.Global; gamma.Checked = r.Gamma;
+            appliesTo.SelectedIndex = Array.IndexOf(Enum.GetValues<BeamsCompared>(), r.AppliesTo);
+            showing = false;
+        }
+        void Changed()
+        {
+            if (showing || Selected() is not { } r) return;
+            if (r.Rejected is { } why) { r.Rejected = null; _status.Text = why; }
+            // Reload the list so the edited line reads right, keeping the selection.
+            int at = list.SelectedIndex;
+            showing = true;
+            list.DataStore = null;
+            list.DataStore = _criteria;
+            list.SelectedIndex = at;
+            showing = false;
+            Show();
+        }
+        // Numbers are taken when the box is left or Enter is pressed, so a half-typed "2." isn't refused.
+        void Number(TextBox box, Action<CriterionRow, string> set)
+        {
+            void Take() { if (!showing && Selected() is { } r) { set(r, box.Text); Changed(); } }
+            box.LostFocus += (_, _) => Take();
+            box.KeyDown += (_, e) => { if (e.Key == Keys.Enter) Take(); };
+        }
+        Number(tolerance, (r, t) => r.ToleranceText = t);
+        Number(distance, (r, t) => r.DistanceText = t);
+        Number(threshold, (r, t) => r.ThresholdText = t);
+        global.CheckedChanged += (_, _) => { if (!showing && Selected() is { } r) { r.Global = global.Checked == true; Changed(); } };
+        gamma.CheckedChanged += (_, _) => { if (!showing && Selected() is { } r) { r.Gamma = gamma.Checked == true; Changed(); } };
+        appliesTo.SelectedIndexChanged += (_, _) =>
+        {
+            if (!showing && Selected() is { } r && appliesTo.SelectedIndex >= 0) { r.AppliesTo = Enum.GetValues<BeamsCompared>()[appliesTo.SelectedIndex]; Changed(); }
+        };
+        list.SelectedIndexChanged += (_, _) => { if (!showing) Show(); };
+        Show();
 
         var panel = new DynamicLayout { DefaultSpacing = new Size(8, 6) };
         panel.AddRow(new Label { Text = "Criteria", Font = SystemFonts.Bold() });
-        panel.AddRow(grid);
+        panel.AddRow(list);
+        panel.AddRow(editor);
         var add = new Button { Text = "Add" };
         var remove = new Button { Text = "Remove" };
-        add.Click += (_, _) => _criteria.Add(new CriterionRow());
-        remove.Click += (_, _) => { if (grid.SelectedItem is CriterionRow r) _criteria.Remove(r); };
+        add.Click += (_, _) => { _criteria.Add(new CriterionRow()); list.SelectedIndex = _criteria.Count - 1; };
+        remove.Click += (_, _) => { if (Selected() is { } r) _criteria.Remove(r); Show(); };
         panel.AddRow(new TableLayout(add, remove, null));
         panel.AddRow(new TableLayout(new TableRow(new Label { Text = "Max", VerticalAlignment = VerticalAlignment.Center, ToolTip = HelpText.Maximum }, _maximum, null)));
         panel.Add(null, yscale: true);
         return panel;
-    }
 
-    private void BuildCriteriaGrid(GridView grid)
-    {
-        grid.DataStore = _criteria;
-        grid.Columns.Add(new GridColumn
-        {
-            HeaderText = "Tol %", HeaderToolTip = HelpText.Tolerance, Editable = true, Width = 70,
-            DataCell = new TextBoxCell { Binding = Binding.Property<CriterionRow, string>(r => r.ToleranceText) },
-        });
-        grid.Columns.Add(new GridColumn
-        {
-            HeaderText = "DTA mm", HeaderToolTip = HelpText.Distance, Editable = true, Width = 70,
-            DataCell = new TextBoxCell { Binding = Binding.Property<CriterionRow, string>(r => r.DistanceText) },
-        });
-        grid.Columns.Add(new GridColumn
-        {
-            HeaderText = "Thr %", HeaderToolTip = HelpText.Threshold, Editable = true, Width = 70,
-            DataCell = new TextBoxCell { Binding = Binding.Property<CriterionRow, string>(r => r.ThresholdText) },
-        });
-        grid.Columns.Add(new GridColumn
-        {
-            HeaderText = "Global", HeaderToolTip = HelpText.Global, Editable = true, Width = 60,
-            DataCell = new CheckBoxCell { Binding = Binding.Property<CriterionRow, bool?>(r => r.Global) },
-        });
-        grid.Columns.Add(new GridColumn
-        {
-            HeaderText = "Gamma", HeaderToolTip = HelpText.Gamma, Editable = true, Width = 60,
-            DataCell = new CheckBoxCell { Binding = Binding.Property<CriterionRow, bool?>(r => r.Gamma) },
-        });
-        grid.Columns.Add(new GridColumn
-        {
-            HeaderText = "Applies to", HeaderToolTip = HelpText.AppliesTo, Editable = true, Width = 90,
-            DataCell = new ComboBoxCell
-            {
-                DataStore = Enum.GetNames<BeamsCompared>(),
-                Binding = Binding.Property<CriterionRow, object>(r => r.AppliesToText).Convert(o => o, o => o?.ToString() ?? nameof(BeamsCompared.Both)),
-            },
-        });
+        static Label Caption(string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };
     }
 
     private void BuildResultsGrid()
@@ -468,17 +499,9 @@ public sealed class MainForm : Form
         foreach (var e in EngineChoice.All) _engine.Items.Add(e.Label);
         foreach (int n in _threadCounts) _threads.Items.Add(n == CpuTopology.PhysicalCores ? $"{n} (recommended)" : n.ToString());
 
-        var settings = MachineSettings.Load(MachineSettings.DefaultPath, out var problem);
-        _loadingSettings = true;
-        _engine.SelectedIndex = EngineChoice.All.ToList().FindIndex(e => e.Kind == settings.Engine);
-        _engineDescription.Text = EngineChoice.For(settings.Engine).Description;
-        _threads.SelectedIndex = Array.IndexOf(_threadCounts, MachineSettings.ListedThreads(_threadCounts, settings.Threads));
-        _pairsAtOnce.Value = settings.PairsAtOnce ?? 0;
-        _partialTargetReads.Checked = settings.PartialTargetReads;
-        _readers.Value = settings.Readers;
-        _pairsHeld.Value = settings.PairsHeld;
-        _algorithmNames.Text = settings.AlgorithmTokens ?? AlgorithmTokens.Default.ToString();
-        _loadingSettings = false;
+        foreach (var t in Enum.GetValues<AppTheme>()) _theme.Items.Add(t.ToString());
+
+        ShowSettings(MachineSettings.Load(MachineSettings.DefaultPath, out var problem));
         if (problem is not null) _status.Text = problem;
 
         _engine.SelectedIndexChanged += (_, _) =>
@@ -492,6 +515,81 @@ public sealed class MainForm : Form
         _readers.ValueChanged += (_, _) => SaveSettings();
         _pairsHeld.ValueChanged += (_, _) => SaveSettings();
         _algorithmNames.TextChanged += (_, _) => SaveSettings();
+        _theme.SelectedIndexChanged += (_, _) => { ApplyTheme(SelectedTheme()); SaveSettings(); };
+        _gpuFloat.CheckedChanged += (_, _) => SaveSettings();
+        _resetSettings.Click += (_, _) =>
+        {
+            ShowSettings(MachineSettings.Defaults);
+            SaveSettings();
+            _status.Text = "Settings reset to the defaults.";
+        };
+    }
+
+    /// <summary>The Settings tab's controls set to <paramref name="settings"/>, without saving, and its theme applied.</summary>
+    private void ShowSettings(MachineSettings settings)
+    {
+        _loadingSettings = true;
+        try
+        {
+            _engine.SelectedIndex = EngineChoice.All.ToList().FindIndex(e => e.Kind == settings.Engine);
+            _engineDescription.Text = EngineChoice.For(settings.Engine).Description;
+            _threads.SelectedIndex = Array.IndexOf(_threadCounts, MachineSettings.ListedThreads(_threadCounts, settings.Threads));
+            _pairsAtOnce.Value = settings.PairsAtOnce ?? 0;
+            _partialTargetReads.Checked = settings.PartialTargetReads;
+            _readers.Value = settings.Readers;
+            _pairsHeld.Value = settings.PairsHeld;
+            _algorithmNames.Text = settings.AlgorithmTokens ?? AlgorithmTokens.Default.ToString();
+            _theme.SelectedIndex = Array.IndexOf(Enum.GetValues<AppTheme>(), settings.Theme);
+            _gpuFloat.Checked = settings.GpuFloat;
+        }
+        finally { _loadingSettings = false; }
+        ApplyTheme(settings.Theme);
+    }
+
+    private AppTheme SelectedTheme() => Enum.GetValues<AppTheme>()[Math.Max(0, _theme.SelectedIndex)];
+
+#if !WINDOWS
+    private static (string Name, bool PreferDark)? s_systemTheme;
+
+    /// <summary>A GTK 3 theme by that name is installed (or is GTK's built-in Adwaita).</summary>
+    private static bool ThemeInstalled(string name)
+    {
+        if (name == "Adwaita") return true;
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } h ? h : Path.Combine(home, ".local", "share");
+        string dataDirs = Environment.GetEnvironmentVariable("XDG_DATA_DIRS") is { Length: > 0 } d ? d : "/usr/local/share:/usr/share";
+        var roots = new[] { Path.Combine(dataHome, "themes"), Path.Combine(home, ".themes") }
+            .Concat(dataDirs.Split(':', StringSplitOptions.RemoveEmptyEntries).Select(x => Path.Combine(x, "themes")));
+        return roots.Any(r => Directory.Exists(Path.Combine(r, name, "gtk-3.0")));
+    }
+#endif
+
+    /// <summary>
+    /// The theme on GTK. Many themes are dark by name (adw-gtk3-dark, Breeze-Dark) and ignore GTK's dark preference, so
+    /// Dark and Light switch to the installed twin; with no twin, the built-in Adwaita and the preference do it. System
+    /// restores what GTK had at start. WPF has no supported switch in Eto, so on Windows the window keeps following
+    /// Windows (the Settings tab says so).
+    /// </summary>
+    private static void ApplyTheme(AppTheme theme)
+    {
+#if !WINDOWS
+        var gtk = Gtk.Settings.Default;
+        s_systemTheme ??= (gtk.ThemeName ?? "Adwaita", gtk.ApplicationPreferDarkTheme);
+        var (system, systemDark) = s_systemTheme.Value;
+        if (theme == AppTheme.System)
+        {
+            gtk.ThemeName = system;
+            gtk.ApplicationPreferDarkTheme = systemDark;
+            return;
+        }
+        bool dark = theme == AppTheme.Dark;
+        string light = system.EndsWith("-dark", StringComparison.OrdinalIgnoreCase) ? system[..^5] : system;
+        string? twin = dark
+            ? new[] { light + "-dark", light + "-Dark" }.FirstOrDefault(ThemeInstalled)
+            : ThemeInstalled(light) ? light : null;
+        gtk.ThemeName = twin ?? (dark ? "Adwaita" : ThemeInstalled(light) ? light : "Adwaita");
+        gtk.ApplicationPreferDarkTheme = dark;
+#endif
     }
 
     /// <summary>The Algorithm names setting, or the default list when it doesn't parse (the status line says why).</summary>
@@ -513,6 +611,8 @@ public sealed class MainForm : Form
             Readers = (int)_readers.Value,
             PairsHeld = Math.Max(1, (int)_pairsHeld.Value),
             AlgorithmTokens = _algorithmNames.Text == AlgorithmTokens.Default.ToString() ? null : _algorithmNames.Text,
+            Theme = SelectedTheme(),
+            GpuFloat = _gpuFloat.Checked == true,
         };
     }
 
@@ -538,6 +638,9 @@ public sealed class MainForm : Form
         table.Rows.Add(new TableRow(L("Target box only"), _partialTargetReads, null));
         table.Rows.Add(new TableRow(L("Readers"), _readers, null));
         table.Rows.Add(new TableRow(L("Held"), _pairsHeld, null));
+        table.Rows.Add(new TableRow(L("Theme"), _theme, null));
+        if (OperatingSystem.IsWindows())
+            table.Rows.Add(new TableRow(null, new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray }, null));
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };
         layout.AddRow(new Label { Text = "Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine.", Wrap = WrapMode.Word });
         layout.AddRow(table);
@@ -549,6 +652,7 @@ public sealed class MainForm : Form
         layout.AddRow(new Label { Text = "Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none.", Wrap = WrapMode.Word });
         layout.AddRow(new TableLayout(new TableRow(L("Algorithm names"), _algorithmNames, null)) { Spacing = new Size(12, 8) });
         layout.AddRow(new Label { Text = "Kept in " + MachineSettings.DefaultPath, Wrap = WrapMode.Word });
+        layout.AddRow(new TableLayout(new TableRow(_resetSettings, null)));
         layout.Add(null, yscale: true);
         return new TabPage(layout) { Text = "Settings" };
     }
@@ -631,6 +735,7 @@ public sealed class MainForm : Form
         _rows.Clear();
         _onlyFlagged.Checked = false;
         _unmatched.Items.Clear();
+        _planFindings.Items.Clear();
         _log.Text = "";
         _session = null;
         _graphs.SetSession(null);
@@ -657,6 +762,7 @@ public sealed class MainForm : Form
             foreach (var row in session.Rows) _rows.Add(row);
             foreach (var u in session.Unmatched) _unmatched.Items.Add(u.ToString());
             foreach (var a in session.Match.AmbiguousKeys) _unmatched.Items.Add(a);
+            foreach (var line in session.PlanFindings) _planFindings.Items.Add(line);
             _session = session;
             _graphs.SetSession(session);
             _status.Text = session.Summary;

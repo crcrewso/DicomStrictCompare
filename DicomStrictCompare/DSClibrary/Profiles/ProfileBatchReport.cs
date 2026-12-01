@@ -57,11 +57,14 @@ namespace DSClibrary.Profiles
             return written;
         }
 
-        /// <summary>Whether a compared pair has a point that failed, or none that could be analysed: the pairs <c>--plots-failing</c> draws.</summary>
+        /// <summary>
+        /// Whether a compared pair fails: fewer of its points pass than the options' pass rate (every point by default), or
+        /// none could be analysed. The pairs <c>--plots-failing</c> draws.
+        /// </summary>
         public static bool IsFailing(ProfileComparisonResult result)
         {
             ArgumentNullException.ThrowIfNull(result);
-            return result.Passed < result.Analysed || result.Analysed == 0;
+            return !result.Passes;
         }
 
         /// <summary>"3 scans fixed, from ...\dsc-header-fixes.json", or "none".</summary>

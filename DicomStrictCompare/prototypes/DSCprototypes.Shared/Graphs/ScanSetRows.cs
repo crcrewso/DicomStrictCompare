@@ -170,7 +170,7 @@ public static class ScanSetRows
         int passed = rows.Count(r => r.Outcome == ScanOutcome.Passed), failed = rows.Count(r => r.Outcome == ScanOutcome.Failed);
         int none = rows.Count - passed - failed, flagged = rows.Count(r => r.HeaderFlag.Length > 0);
         return $"{ProfilePlot.Criterion(options, sides)}: {rows.Count} pair(s) of {result.ScansA} {sides.MeasuredSide} and {result.ScansB} "
-             + $"{sides.CalculatedSide} scan(s); {passed} pass every point, {failed} fail somewhere, {none} not compared; "
+             + $"{sides.CalculatedSide} scan(s); {ScanRows.Outcomes(passed, failed, options)}, {none} not compared; "
              + $"{result.UnmatchedA.Count} {sides.MeasuredSide} and {result.UnmatchedB.Count} {sides.CalculatedSide} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) with a scan that disagrees with its header; " : "")
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s";

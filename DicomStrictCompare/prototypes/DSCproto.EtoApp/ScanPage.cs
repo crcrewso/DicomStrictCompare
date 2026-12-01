@@ -33,6 +33,8 @@ public sealed class ScanPage : Panel
     private readonly CheckBox _local = new() { Text = "Local", ToolTip = "Dose difference as a percentage of the reference point, not of the reference maximum" };
     private readonly NumericStepper _cutoff = new() { Value = 10, MinValue = 0, MaxValue = 100, DecimalPlaces = 0, MaximumDecimalPlaces = 2, Width = 70, ToolTip = "Points below this percentage of the reference maximum aren't tested" };
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax" };
+    // A text box, not a stepper: one more GTK stepper pushed the criterion row past the window.
+    private readonly TextBox _passRate = new() { Text = "95", Width = 50, ToolTip = HelpText.PassRateSetting };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
@@ -105,6 +107,7 @@ public sealed class ScanPage : Panel
         _local.CheckedChanged += (_, _) => NoteCriterionChanged();
         _cutoff.ValueChanged += (_, _) => NoteCriterionChanged();
         _depthShift.CheckedChanged += (_, _) => NoteCriterionChanged();
+        _passRate.TextChanged += (_, _) => NoteCriterionChanged();
 
         // One vertical section per part with its own columns: a DynamicLayout shares column widths within a section.
         var layout = new DynamicLayout { DefaultSpacing = new Size(8, 6), Padding = new Padding(6, 12, 6, 12) };
@@ -125,7 +128,7 @@ public sealed class ScanPage : Panel
         layout.BeginVertical();
         layout.AddRow(new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center },
             Caption("Dose %"), _dosePercent, Caption("Distance mm"), _distanceMm, Caption("Test"), _test, Caption("Reference"), _reference,
-            _local, Caption("Cutoff %"), _cutoff, _depthShift, _run, _cancel, _busy, null);
+            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
         layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
@@ -223,7 +226,8 @@ public sealed class ScanPage : Panel
         (double)_dosePercent.Value, (double)_distanceMm.Value,
         _test.SelectedValue is ProfileTest t ? t : ProfileTest.Gamma,
         _reference.SelectedValue is ProfileReference r ? r : ProfileReference.Measured,
-        _local.Checked == true, (double)_cutoff.Value, _depthShift.Checked == true);
+        _local.Checked == true, (double)_cutoff.Value, _depthShift.Checked == true,
+        double.TryParse(_passRate.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double passRate) ? passRate : double.NaN);
 
     private async Task RunAsync()
     {

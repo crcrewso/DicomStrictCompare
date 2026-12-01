@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         GridCopy.Attach(this, ScanRowMenu);
+        foreach (var grid in new[] { ResultsGrid, ScanPairsGrid, ScanSetPairsGrid }) BlanksLast.Attach(grid);
         DataContextChanged += (_, _) => AttachGraph();
         DataContextChanged += (_, _) => AttachResults();
         DataContextChanged += (_, _) => AttachViewer();
