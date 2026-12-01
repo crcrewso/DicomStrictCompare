@@ -288,13 +288,133 @@ namespace DSClibrary.Profiles
         }
 
         /// <summary>
+        /// Compares two scans of the same curve (crcrewso, 2026-11-30: Scans vs scans). <paramref name="a"/> takes the
+        /// result's <see cref="ProfileComparisonResult.Measured"/> place and <paramref name="b"/> its
+        /// <see cref="ProfileComparisonResult.Calculated"/> place, so the figure, the metrics and the report read as for a
+        /// dose with the sides renamed; <see cref="ProfileReference.Measured"/> makes A the reference.
+        /// <para>
+        /// The steps are the dose comparison's, with B read by linear interpolation instead of from a grid: a depth dose may
+        /// be shifted first (B read deeper or shallower); only where the two curves overlap is compared; both are normalised
+        /// by the same rule; gamma's evaluated side is put on an even grid at its own finest step.
+        /// </para>
+        /// </summary>
+        public static ProfileComparisonResult Compare(Profile a, Profile b, ProfileComparisonOptions options)
+        {
+            if (a is null) throw new ArgumentNullException(nameof(a));
+            if (b is null) throw new ArgumentNullException(nameof(b));
+            if (options is null) throw new ArgumentNullException(nameof(options));
+            options.Validate();
+            if (a.Normalization != NormalizationType.AsMeasured || b.Normalization != NormalizationType.AsMeasured)
+                throw new ArgumentException("Pass both scans as measured; the comparison normalises them.");
+            if (a.Scan.CurveType != b.Scan.CurveType)
+                throw new ArgumentException($"A {a.Scan.CurveType} scan can't be compared with a {b.Scan.CurveType} scan.");
+            if (a.Points.Count < 3 || b.Points.Count < 3) throw new InvalidOperationException("Each scan needs at least 3 points.");
+
+            var notes = new List<string>();
+            bool pdd = a.Scan.CurveType == CurveType.Pdd;
+
+            // 1. A depth-dose shift: B read at depth + s fits A best.
+            double shift = 0;
+            if (pdd && options.DepthShift is { } search)
+                shift = FindDepthShift(a, d => InRange(b, d) ? ValueIn(b, d) : null, search, options.DepthDoseCutoffPercent, notes);
+            var bShifted = shift == 0 ? b : With(b, b.Points.Select(p => p with { Position = Distance.FromMillimetres(p.Position.Millimetres - shift) }));
+
+            // 2. Only where both curves have points.
+            var aIn = With(a, a.Points.Where(p => InRange(bShifted, p.Position.Millimetres)));
+            var bIn = With(bShifted, bShifted.Points.Where(p => InRange(a, p.Position.Millimetres)));
+            if (aIn.Points.Count < 3 || bIn.Points.Count < 3)
+                throw new InvalidOperationException($"The scans overlap at only {Math.Min(aIn.Points.Count, bIn.Points.Count)} point(s).");
+
+            // 3. Normalisation, the same rule on both sides.
+            var (normalization, normNote) = ChooseNormalization(aIn, bIn, pdd, options.CentralAxisFallbackFraction, "A", "B");
+            if (normNote is not null) notes.Add(normNote);
+            var m = aIn.Normalize(normalization);
+            var c = bIn.Normalize(normalization);
+
+            // 4. The point test.
+            bool refIsA = options.Reference == ProfileReference.Measured;
+            var reference = refIsA ? m : c;
+            var evaluated = refIsA ? c : m;
+            int outside = refIsA ? a.Points.Count - aIn.Points.Count : b.Points.Count - bIn.Points.Count;
+            double cutoff = pdd ? options.DepthDoseCutoffPercent : options.ProfileCutoffPercent;
+            double[] refPos = reference.Points.Select(p => p.Position.Millimetres).ToArray();
+            double[] refVal = reference.Points.Select(p => p.Value).ToArray();
+            Func<double, double?> evalAt = x => InRange(evaluated, x) ? ValueIn(evaluated, x) : null;
+            Func<double, double?> refAt = x => InRange(reference, x) ? ValueIn(reference, x) : null;
+
+            double[] pointValues;
+            int analysed, passed;
+            GammaResult? gamma = null;
+            double? meanGamma = null, maxGamma = null;
+            if (options.Test == ProfileTest.Gamma)
+            {
+                var (evalPos, evalVal) = Even(evaluated);
+                var gammaOptions = new GammaOptions(options.DosePercent, options.DistanceMm, cutoff, options.InterpFraction,
+                    options.MaxGamma, options.Local, DegreeOfParallelism: 1);
+                gamma = GammaShell.Compute(new GammaGrid(new[] { refPos }, refVal), new GammaGrid(new[] { evalPos }, evalVal), gammaOptions);
+                pointValues = gamma.Gamma;
+                analysed = gamma.Analysed;
+                passed = gamma.Passed;
+                var finite = pointValues.Where(double.IsFinite).ToArray();
+                meanGamma = finite.Length > 0 ? finite.Average() : null;
+                maxGamma = finite.Length > 0 ? finite.Max() : null;
+                if (gamma.NotReached > 0) notes.Add($"{gamma.NotReached} reference point(s) out of the other scan's reach, not analysed");
+            }
+            else
+            {
+                (pointValues, analysed, passed) = Strict(refPos, refVal, evalAt, refAt, options, cutoff);
+            }
+
+            // 5. Constancy and metrics.
+            double? constancy = null;
+            ProfileMetricsReport? ma = null, mb = null;
+            DepthDoseMetrics? da = null, db = null;
+            if (pdd)
+            {
+                da = Try(() => DepthDoseMetrics.Of(m), "A depth-dose metrics", notes);
+                db = Try(() => DepthDoseMetrics.Of(c), "B depth-dose metrics", notes);
+            }
+            else
+            {
+                constancy = Constancy(reference, evaluated, options.ConstancyRegionFraction, notes);
+                ma = Metrics(m, "A", notes);
+                mb = Metrics(c, "B", notes);
+            }
+
+            return new ProfileComparisonResult
+            {
+                Options = options,
+                Measured = m,
+                Calculated = c,
+                Normalization = normalization,
+                NormalizationNote = normNote,
+                PointsOutsideGrid = outside,
+                PointPositionsMm = refPos,
+                PointValues = pointValues,
+                Analysed = analysed,
+                Passed = passed,
+                Gamma = gamma,
+                MeanGamma = meanGamma,
+                MaxGammaFound = maxGamma,
+                DepthShiftMm = pdd && options.DepthShift is not null ? -shift : null,
+                ConstancyPercent = constancy,
+                MeasuredMetrics = ma,
+                CalculatedMetrics = mb,
+                MeasuredDepthDose = da,
+                CalculatedDepthDose = db,
+                Notes = notes
+            };
+        }
+
+        /// <summary>
         /// Central axis for a transverse profile, unless either side's central-axis value is missing or below
         /// <paramref name="fallback"/> of its maximum, when both go to their maximum; a depth dose always to its maximum.
         /// </summary>
-        internal static (NormalizationType Type, string? Note) ChooseNormalization(Profile measured, Profile calculated, bool pdd, double fallback)
+        internal static (NormalizationType Type, string? Note) ChooseNormalization(Profile measured, Profile calculated, bool pdd, double fallback,
+            string measuredName = "measured", string calculatedName = "calculated")
         {
             if (pdd) return (NormalizationType.Maximum, null);
-            foreach (var (side, p) in new[] { ("measured", measured), ("calculated", calculated) })
+            foreach (var (side, p) in new[] { (measuredName, measured), (calculatedName, calculated) })
             {
                 if (!InRange(p, 0)) return (NormalizationType.Maximum, $"normalised to the maximum: the {side} curve doesn't reach the central axis");
                 double cax = p.ValueAt(Distance.Zero);
@@ -349,6 +469,11 @@ namespace DSClibrary.Profiles
         /// Ties go to the smaller |s|. Returns s.
         /// </summary>
         internal static double FindDepthShift(Profile measured, DoseMatrixOptimal grid, PhantomFrame frame, DepthShiftSearch search,
+            double cutoffPercent, List<string> notes) =>
+            FindDepthShift(measured, d => DoseLineSampler.ValueAt(grid, frame, measured.Scan, d), search, cutoffPercent, notes);
+
+        /// <summary>As above, with the other curve read by <paramref name="other"/> at a depth: a dose, or a second scan.</summary>
+        internal static double FindDepthShift(Profile measured, Func<double, double?> other, DepthShiftSearch search,
             double cutoffPercent, List<string> notes)
         {
             double[] depth = measured.Points.Select(p => p.Position.Millimetres).ToArray();
@@ -359,7 +484,7 @@ namespace DSClibrary.Profiles
             for (int k = -steps; k <= steps; k++)
             {
                 double s = k * search.StepMm;
-                var c = depth.Select(d => DoseLineSampler.ValueAt(grid, frame, measured.Scan, d + s)).ToArray();
+                var c = depth.Select(d => other(d + s)).ToArray();
                 double cMax = c.Where(v => v.HasValue).Select(v => v!.Value).DefaultIfEmpty(0).Max();
                 if (!(cMax > 0)) continue;
                 double dmaxM = depth[Array.IndexOf(mv, mMax)];
@@ -413,11 +538,17 @@ namespace DSClibrary.Profiles
                 var (pos, val) = DoseLineSampler.AtNodes(grid, frame, scan, fromMm + shift, toMm + shift);
                 return (pos.Select(p => p - shift).ToArray(), val.Select(v => v * unit / calcDivisor).ToArray());
             }
-            double[] mp = measuredNormalised.Points.Select(p => p.Position.Millimetres).ToArray();
+            return Even(measuredNormalised);
+        }
+
+        /// <summary>A curve on an even grid at its finest step, by linear interpolation: what gamma needs of its evaluated side.</summary>
+        private static (double[] Positions, double[] Values) Even(Profile curve)
+        {
+            double[] mp = curve.Points.Select(p => p.Position.Millimetres).ToArray();
             double step = Enumerable.Range(1, mp.Length - 1).Select(i => mp[i] - mp[i - 1]).Where(d => d > 1e-9).Min();
             int n = (int)Math.Floor((mp[^1] - mp[0]) / step + 1e-9) + 1;
             var positions = Enumerable.Range(0, n).Select(i => mp[0] + i * step).ToArray();
-            return (positions, positions.Select(p => measuredNormalised.ValueAt(Distance.FromMillimetres(Math.Min(p, mp[^1])))).ToArray());
+            return (positions, positions.Select(p => curve.ValueAt(Distance.FromMillimetres(Math.Min(p, mp[^1])))).ToArray());
         }
 
         /// <summary>Mean |evaluated - reference| / reference in %, at the reference points within the central

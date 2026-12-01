@@ -22,6 +22,30 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) => AttachGraph();
         DataContextChanged += (_, _) => AttachResults();
         DataContextChanged += (_, _) => AttachViewer();
+        ScalingChanged += (_, _) => ReattachViewer();
+        // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
+        // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
+        ScanSetPlot.UserInputProcessor.Disable();
+        // On the way down (tunnel), before the plot control's own handling marks the events handled.
+        ScanSetPlot.AddHandler(PointerWheelChangedEvent, OnScanSetWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        ScanSetPlot.AddHandler(DoubleTappedEvent, (_, e) =>
+        {
+            if (_scanSets?.SelectedResult is not { } result) return;
+            DSCplots.ProfilePlot.ResetZoom(ScanSetPlot.Multiplot, result);
+            ScanSetPlot.Refresh();
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void OnScanSetWheel(object? sender, Avalonia.Input.PointerWheelEventArgs e)
+    {
+        if (_scanSets?.SelectedResult is not { } result) return;
+        var at = e.GetPosition(ScanSetPlot);
+        var pixel = new ScottPlot.Pixel((float)(at.X * ScanSetPlot.DisplayScale), (float)(at.Y * ScanSetPlot.DisplayScale));
+        var plot = ScanSetPlot.Multiplot.GetPlotAtPixel(pixel) ?? ScanSetPlot.Multiplot.GetPlot(0);
+        DSCplots.ProfilePlot.ZoomX(ScanSetPlot.Multiplot, result, plot.GetCoordinates(pixel).X, e.Delta.Y > 0 ? 0.8 : 1.25);
+        ScanSetPlot.Refresh();
+        e.Handled = true;
     }
 
     private MainViewModel? _resultsVm;
@@ -114,6 +138,22 @@ public partial class MainWindow : Window
         if (_viewerVm.Url is { } url) ViewerWeb.Source = url;
     }
 
+    /// <summary>
+    /// Moved to a monitor of other scaling, WebView2 kept drawing the page at the first monitor's scale until the
+    /// Viewer tab was left and re-entered (2026-11-30, 150 % to 100 %). That re-creates the web view, so this
+    /// does the same: out of the layout and back on a later pass, at the current pair's address.
+    /// </summary>
+    private void ReattachViewer()
+    {
+        if (ViewerWeb.Parent is not Panel panel) return;
+        int at = panel.Children.IndexOf(ViewerWeb);
+        panel.Children.RemoveAt(at);
+        if (_viewerVm?.Url is { } url) ViewerWeb.Source = url;
+        // On a later pass: put back in the same pass, the web view kept the old scale on Windows (2026-11-30).
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => panel.Children.Insert(at, ViewerWeb),
+            Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     private async void OnViewerVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(ViewerViewModel.Url) || _viewerVm?.Url is not { } url) return;
@@ -167,9 +207,30 @@ public partial class MainWindow : Window
             _scans.EditHeaderFix = ShowHeaderFixAsync;
         }
         DrawScan();
+
+        if (_scanSets is not null) _scanSets.PropertyChanged -= OnScanSetsChanged;
+        _scanSets = (DataContext as MainViewModel)?.ScanSets;
+        if (_scanSets is not null) _scanSets.PropertyChanged += OnScanSetsChanged;
+        DrawScanSet();
     }
 
     private ScanComparisonViewModel? _scans;
+    private ScanSetViewModel? _scanSets;
+
+    private void OnScanSetsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ScanSetViewModel.SelectedResult) or nameof(ScanSetViewModel.HasResult)) DrawScanSet();
+    }
+
+    /// <summary>Scans vs scans: the chosen pair's figure, set A as the measured side and B as the calculated one.</summary>
+    private void DrawScanSet()
+    {
+        if (_scanSets?.SelectedResult is { } result && _scanSets.SelectedLabels is { } labels)
+            DSCplots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels);
+        else
+            DSCplots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair");
+        ScanSetPlot.Refresh();
+    }
 
     private void OnGraphChanged(object? sender, PropertyChangedEventArgs e)
     {

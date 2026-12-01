@@ -89,6 +89,7 @@ public sealed class MainForm : Form
     private readonly Label _status = new() { Text = "Choose two folders of RT Dose and RT Plan files." };
     private readonly ProgressBar _progress = new() { Indeterminate = true, Visible = false, Width = 160 };
 
+    private readonly Button _match = new() { Text = "Match", ToolTip = "Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in the Unmatched tab" };
     private readonly Button _run = new() { Text = "Run comparison" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
     private readonly Button _export = new() { Text = "Export spreadsheet (CSV)", Enabled = false };
@@ -97,6 +98,7 @@ public sealed class MainForm : Form
     private CancellationTokenSource? _cancelSource;
     private readonly GraphPage _graphs;
     private readonly ScanPage _scans;
+    private readonly ScanSetPage _scanSets;
     private readonly ViewerPage _viewer = new();
     private TabPage? _viewerTab;
     private TabPage? _scansTab;
@@ -124,6 +126,7 @@ public sealed class MainForm : Form
     {
         _graphs = new GraphPage(ComparisonRunner.LoadGrid, () => (_sourceAlias.Text, _targetAlias.Text));
         _scans = new ScanPage(PickFolder);
+        _scanSets = new ScanSetPage(PickFolder);
         // The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.
         _sourceFolder.TextChanged += (_, _) => _scans.OfferDosesFolder(_sourceFolder.Text);
         Title = "DicomStrictCompare - Eto.Forms prototype";
@@ -207,6 +210,7 @@ public sealed class MainForm : Form
         _status.VerticalAlignment = VerticalAlignment.Center;
         layout.Add(_status, xscale: true);
         layout.Add(_progress);
+        layout.Add(_match);
         layout.Add(_run);
         layout.Add(_cancel);
         layout.Add(_export);
@@ -216,6 +220,7 @@ public sealed class MainForm : Form
         _workflows.Pages.Add(new TabPage(layout) { Text = "Doses vs doses" });
         _scansTab = new TabPage(_scans) { Text = "Doses vs scans" };
         _workflows.Pages.Add(_scansTab);
+        _workflows.Pages.Add(new TabPage(_scanSets) { Text = "Scans vs scans" });
         _viewerTab = new TabPage(_viewer) { Text = "Viewer" };
         _workflows.Pages.Add(_viewerTab);
         // This machine's settings serve every tab that compares doses, so they have a top tab of their own (2026-11-17).
@@ -448,6 +453,7 @@ public sealed class MainForm : Form
     private void WireEvents()
     {
         _run.Click += async (_, _) => await RunAsync();
+        _match.Click += async (_, _) => await MatchAsync();
         _cancel.Click += (_, _) => _cancelSource?.Cancel();
         _export.Click += (_, _) => Export();
     }
@@ -562,6 +568,52 @@ public sealed class MainForm : Form
         _resultsGrid.DataStore = _sortColumn is null && _onlyFlagged.Checked != true ? _rows : rows.ToList();
     }
 
+    /// <summary>The run as the controls describe it, for a run or a preview.</summary>
+    private ComparisonRequest BuildRequest()
+    {
+        var strategy = MatchModes.Window[Math.Max(0, _strategy.SelectedIndex)].Strategy;
+        var run = RunSettings();
+        return new ComparisonRequest(
+            _sourceFolder.Text, _targetFolder.Text, _sourceAlias.Text, _targetAlias.Text,
+            _criteria.Select(c => c.ToSpec()).ToList(), strategy,
+            DegreeOfParallelism: run.PairsAtOnce, Maximum: run.Maximum, Comparer: run.ComparerOrDefault,
+            PartialTargetReads: run.PartialTargetReads, Queue: run.Queue,
+            SourceAlgorithm: string.IsNullOrWhiteSpace(_sourceAlgorithm.Text) ? null : _sourceAlgorithm.Text,
+            TargetAlgorithm: string.IsNullOrWhiteSpace(_targetAlgorithm.Text) ? null : _targetAlgorithm.Text,
+            Algorithms: ParsedAlgorithmNames());
+    }
+
+    /// <summary>
+    /// Match without comparing (crcrewso, 2026-11-30): the pairs and the rows a run would give, and what doesn't pair,
+    /// in the Unmatched tab. The last run's rows are left as they were.
+    /// </summary>
+    private async Task MatchAsync()
+    {
+        if (!Directory.Exists(_sourceFolder.Text) || !Directory.Exists(_targetFolder.Text)) { _status.Text = "Both folders must exist."; return; }
+        if (_criteria.Count == 0) { _status.Text = "Add at least one criterion."; return; }
+        SetRunning(true);
+        _cancelSource = new CancellationTokenSource();
+        var token = _cancelSource.Token;
+        try
+        {
+            var request = BuildRequest();
+            var progress = new Progress<string>(line => Application.Instance.AsyncInvoke(() => _status.Text = line));
+            var preview = await Task.Run(() => ComparisonRunner.Preview(request, progress, token), token);
+            _unmatched.Items.Clear();
+            foreach (var u in preview.Unmatched) _unmatched.Items.Add(u.ToString());
+            foreach (var a in preview.Match.AmbiguousKeys) _unmatched.Items.Add(a);
+            _status.Text = preview.Summary;
+        }
+        catch (OperationCanceledException) { _status.Text = "Cancelled."; }
+        catch (Exception ex) { _status.Text = $"Failed: {ex.GetType().Name}: {ex.Message}"; }
+        finally
+        {
+            _cancelSource.Dispose();
+            _cancelSource = null;
+            SetRunning(false);
+        }
+    }
+
     private async Task RunAsync()
     {
         if (!Directory.Exists(_sourceFolder.Text) || !Directory.Exists(_targetFolder.Text))
@@ -584,16 +636,7 @@ public sealed class MainForm : Form
         _graphs.SetSession(null);
         _cancelSource = new CancellationTokenSource();
 
-        var strategy = MatchModes.Window[Math.Max(0, _strategy.SelectedIndex)].Strategy;
-        var run = RunSettings();
-        var request = new ComparisonRequest(
-            _sourceFolder.Text, _targetFolder.Text, _sourceAlias.Text, _targetAlias.Text,
-            _criteria.Select(c => c.ToSpec()).ToList(), strategy,
-            DegreeOfParallelism: run.PairsAtOnce, Maximum: run.Maximum, Comparer: run.ComparerOrDefault,
-            PartialTargetReads: run.PartialTargetReads, Queue: run.Queue,
-            SourceAlgorithm: string.IsNullOrWhiteSpace(_sourceAlgorithm.Text) ? null : _sourceAlgorithm.Text,
-            TargetAlgorithm: string.IsNullOrWhiteSpace(_targetAlgorithm.Text) ? null : _targetAlgorithm.Text,
-            Algorithms: ParsedAlgorithmNames());
+        var request = BuildRequest();
 
         // Application.Instance.Invoke is Eto's way back to the UI thread from the runner's worker.
         var progress = new Progress<string>(line => Application.Instance.Invoke(() =>
@@ -650,6 +693,7 @@ public sealed class MainForm : Form
     private void SetRunning(bool running)
     {
         _run.Enabled = !running;
+        _match.Enabled = !running;
         _cancel.Enabled = running;
         _export.Enabled = !running && _session is not null;
         _progress.Visible = running;

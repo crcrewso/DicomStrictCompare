@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using DSClibrary.Units;
+
+namespace DSClibrary.Profiles
+{
+    /// <summary>The settings of a batch of scan-to-scan comparisons.</summary>
+    /// <param name="Comparison">The criterion every pair is compared at; <see cref="ProfileReference.Measured"/> makes A the reference.</param>
+    /// <param name="ExcludeFolderPattern">As <see cref="ProfileBatchOptions.ExcludeFolderPattern"/>, applied in both folders.</param>
+    /// <param name="FixesA">Header fixes for set A's scans (<see cref="ScanHeaderFixes"/>); null for none.</param>
+    /// <param name="FixesB">The same for set B.</param>
+    public sealed record ScanSetOptions(
+        ProfileComparisonOptions Comparison,
+        string? ExcludeFolderPattern = null,
+        ScanHeaderFixes? FixesA = null,
+        ScanHeaderFixes? FixesB = null);
+
+    /// <summary>
+    /// One scan of set A compared with one of set B. <see cref="Candidates"/> is how many B scans share A's beam and curve:
+    /// more than one means the pairing is ambiguous, and each is its own row. <see cref="Failure"/> says why there's no
+    /// <see cref="Result"/>.
+    /// </summary>
+    public sealed record ScanSetPairRow(ScanRef A, ScanRef B, int Candidates, ProfileComparisonResult? Result, string? Failure)
+    {
+        public ScanHeaderCheckResult HeaderCheckA { get; init; } = ScanHeaderCheckResult.NotChecked;
+        public ScanHeaderCheckResult HeaderCheckB { get; init; } = ScanHeaderCheckResult.NotChecked;
+    }
+
+    /// <summary>What a scan-to-scan batch found.</summary>
+    public sealed class ScanSetResult
+    {
+        public required IReadOnlyList<ScanSetPairRow> Rows { get; init; }
+        /// <summary>A scans no B scan pairs with, and B scans no A scan pairs with.</summary>
+        public required IReadOnlyList<UnmatchedScan> UnmatchedA { get; init; }
+        public required IReadOnlyList<UnmatchedScan> UnmatchedB { get; init; }
+        public required IReadOnlyList<(string Path, string Reason)> UnreadableA { get; init; }
+        public required IReadOnlyList<(string Path, string Reason)> UnreadableB { get; init; }
+        public required int ScansA { get; init; }
+        public required int ScansB { get; init; }
+        public required int FilesA { get; init; }
+        public required int FilesB { get; init; }
+        public required TimeSpan Elapsed { get; init; }
+    }
+
+    /// <summary>
+    /// Compares the water-tank scans of one folder (A) with those of another (B), crcrewso 2026-11-30: a baseline against a
+    /// later measurement, or one detector or tank against another. A scan pairs with every scan of the other set whose
+    /// beam (<see cref="BeamKey"/>: modality, energy, filter, field, SSD, wedge) and curve (<see cref="ScanKey"/>: type,
+    /// depth, off-axis position, angle) are equal; both keys are quantised, so files that spell a number differently
+    /// still pair. Each pair is compared by <see cref="ProfileComparison.Compare(Profile, Profile, ProfileComparisonOptions)"/>.
+    /// Rows come back sorted by A's file and scan number, then B's, so a run's output is stable.
+    /// </summary>
+    public static class ScanSetBatch
+    {
+        public static ScanSetResult Run(string folderA, string folderB, ScanSetOptions options,
+            Action<string>? progress = null, CancellationToken cancellationToken = default)
+        {
+            if (options is null) throw new ArgumentNullException(nameof(options));
+            if (!Directory.Exists(folderA)) throw new DirectoryNotFoundException(folderA);
+            if (!Directory.Exists(folderB)) throw new DirectoryNotFoundException(folderB);
+            options.Comparison.Validate();
+            var clock = Stopwatch.StartNew();
+
+            var (a, filesA, unreadableA) = ProfileBatch.ReadScans(folderA, options.ExcludeFolderPattern, progress, options.FixesA);
+            cancellationToken.ThrowIfCancellationRequested();
+            var (b, filesB, unreadableB) = ProfileBatch.ReadScans(folderB, options.ExcludeFolderPattern, progress, options.FixesB);
+            progress?.Invoke($"A: {a.Count} scans in {filesA} files; B: {b.Count} scans in {filesB} files; pairing");
+
+            var (pairs, unmatchedA, unmatchedB) = Pair(a, b);
+            progress?.Invoke($"{pairs.Count} pairs; {unmatchedA.Count} A and {unmatchedB.Count} B scans unpaired");
+
+            var checks = new ConcurrentDictionary<ScanRef, ScanHeaderCheckResult>(ReferenceEqualityComparer.Instance);
+            ScanHeaderCheckResult Check(ScanRef s) => checks.GetOrAdd(s, x => ScanHeaderCheck.Check(x.Profile));
+            var rows = new ConcurrentBag<ScanSetPairRow>();
+            int done = 0;
+            Parallel.ForEach(pairs, new ParallelOptions { CancellationToken = cancellationToken }, pair =>
+            {
+                ProfileComparisonResult? result = null;
+                string? failure = null;
+                try { result = ProfileComparison.Compare(pair.A.Profile, pair.B.Profile, options.Comparison); }
+                catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException) { failure = ex.Message; }
+                rows.Add(new ScanSetPairRow(pair.A, pair.B, pair.Candidates, result, failure) { HeaderCheckA = Check(pair.A), HeaderCheckB = Check(pair.B) });
+                int n = Interlocked.Increment(ref done);
+                if (n % 50 == 0 || n == pairs.Count) progress?.Invoke($"{n} of {pairs.Count} pairs compared");
+            });
+
+            return new ScanSetResult
+            {
+                Rows = rows.OrderBy(r => r.A.File, StringComparer.Ordinal).ThenBy(r => r.A.ScanNumber)
+                    .ThenBy(r => r.B.File, StringComparer.Ordinal).ThenBy(r => r.B.ScanNumber).ToArray(),
+                UnmatchedA = unmatchedA.Select(u => u with { HeaderCheck = Check(u.Scan) }).ToArray(),
+                UnmatchedB = unmatchedB.Select(u => u with { HeaderCheck = Check(u.Scan) }).ToArray(),
+                UnreadableA = unreadableA,
+                UnreadableB = unreadableB,
+                ScansA = a.Count,
+                ScansB = b.Count,
+                FilesA = filesA,
+                FilesB = filesB,
+                Elapsed = clock.Elapsed,
+            };
+        }
+
+        /// <summary>
+        /// Every A scan with every B scan of the same beam and curve, how many B scans each A scan had, and the scans of
+        /// either set that nothing pairs with, each with the reason.
+        /// </summary>
+        public static (IReadOnlyList<(ScanRef A, ScanRef B, int Candidates)> Pairs, IReadOnlyList<UnmatchedScan> UnmatchedA,
+            IReadOnlyList<UnmatchedScan> UnmatchedB) Pair(IReadOnlyList<ScanRef> a, IReadOnlyList<ScanRef> b)
+        {
+            if (a is null) throw new ArgumentNullException(nameof(a));
+            if (b is null) throw new ArgumentNullException(nameof(b));
+            var byKey = b.ToLookup(s => (s.Profile.Beam, s.Profile.Scan));
+            var beamsB = new HashSet<BeamKey>(b.Select(s => s.Profile.Beam));
+            var beamsA = new HashSet<BeamKey>(a.Select(s => s.Profile.Beam));
+            var keysA = new HashSet<(BeamKey, ScanKey)>(a.Select(s => (s.Profile.Beam, s.Profile.Scan)));
+            var pairs = new List<(ScanRef, ScanRef, int)>();
+            var unmatchedA = new List<UnmatchedScan>();
+            foreach (var s in a)
+            {
+                var candidates = byKey[(s.Profile.Beam, s.Profile.Scan)].ToArray();
+                if (candidates.Length == 0)
+                    unmatchedA.Add(new UnmatchedScan(s, Why(s, beamsB, "B")));
+                foreach (var c in candidates) pairs.Add((s, c, candidates.Length));
+            }
+            var unmatchedB = b.Where(s => !keysA.Contains((s.Profile.Beam, s.Profile.Scan)))
+                .Select(s => new UnmatchedScan(s, Why(s, beamsA, "A"))).ToArray();
+            return (pairs, unmatchedA, unmatchedB);
+
+            static string Why(ScanRef s, HashSet<BeamKey> otherBeams, string other) =>
+                (otherBeams.Contains(s.Profile.Beam)
+                    ? $"set {other} measured this beam but not this curve ({s.Profile.Scan})"
+                    : $"set {other} has no scan of this beam ({s.Profile.Beam})" + Nearest(s.Profile.Beam, otherBeams, other))
+                + (s.HeaderFixNote is { } note ? "; " + note : "");
+        }
+
+        /// <summary>
+        /// What sets this beam apart from the other set's nearest one, for a reason that says why nothing paired: "; set A
+        /// has it at SSD 1000 mm, not 950 mm". Nearest is the fewest differences, of the beams with the same modality,
+        /// energy and filter; blank when there's none.
+        /// </summary>
+        private static string Nearest(BeamKey beam, IEnumerable<BeamKey> others, string other)
+        {
+            var best = others.Where(o => o.Modality == beam.Modality && o.Energy == beam.Energy && o.IsFff == beam.IsFff)
+                .Select(o => Differences(beam, o)).Where(d => d.Count > 0).OrderBy(d => d.Count).FirstOrDefault();
+            return best is null ? "" : $"; set {other} has it {string.Join(" and ", best)}";
+        }
+
+        private static List<string> Differences(BeamKey mine, BeamKey theirs)
+        {
+            var d = new List<string>();
+            void Add<T>(string name, T? a, T? b, Func<T, string> say) where T : struct
+            {
+                if (!Nullable.Equals(a, b)) d.Add($"{(b is { } t ? say(t) : "no " + name)}, not {(a is { } m ? say(m) : "none")}");
+            }
+            string Mm(Distance x) => FormattableString.Invariant($"{x.Millimetres:0.#} mm");
+            string Deg(double x) => FormattableString.Invariant($"{x:0.#}°");
+            Add("field crossplane", mine.FieldCrossplane, theirs.FieldCrossplane, x => "crossplane field " + Mm(x));
+            Add("field inplane", mine.FieldInplane, theirs.FieldInplane, x => "inplane field " + Mm(x));
+            Add("SSD", mine.Ssd, theirs.Ssd, x => "at SSD " + Mm(x));
+            Add("gantry angle", mine.GantryAngleDegrees, theirs.GantryAngleDegrees, x => "at gantry " + Deg(x));
+            Add("collimator angle", mine.CollimatorAngleDegrees, theirs.CollimatorAngleDegrees, x => "at collimator " + Deg(x));
+            Add("wedge", mine.WedgeAngleDegrees, theirs.WedgeAngleDegrees, x => "with wedge " + Deg(x));
+            return d;
+        }
+    }
+}

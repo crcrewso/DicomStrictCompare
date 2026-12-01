@@ -197,6 +197,7 @@
     <!-- Actions and status -->
     <DockPanel Grid.Row="2" Margin="0,12,0,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button Content="Match" Command="{Binding MatchCommand}" ToolTip.Tip="Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in the Unmatched tab"/>
         <Button Content="Run comparison" Command="{Binding RunCommand}" Classes="accent"/>
         <Button Content="Cancel" Command="{Binding CancelCommand}"/>
         <Button Content="Export spreadsheet (CSV)" Command="{Binding ExportCommand}"/>
@@ -279,17 +280,17 @@
                 <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="Auto"/>
                 <DataGridTextColumn Header="Scan" Binding="{Binding Scan}" Width="300"/>
                 <DataGridTextColumn Header="Curve" Binding="{Binding Curve}" Width="Auto"/>
-                <DataGridTextColumn Header="Depth mm" Binding="{Binding Depth}" Width="Auto"/>
-                <DataGridTextColumn Header="Energy" Binding="{Binding Energy}" Width="Auto"/>
-                <DataGridTextColumn Header="Field" Binding="{Binding Field}" Width="Auto"/>
+                <DataGridTextColumn Header="Depth mm" Binding="{Binding Depth}" SortMemberPath="DepthValue" Width="Auto"/>
+                <DataGridTextColumn Header="Energy" Binding="{Binding Energy}" SortMemberPath="EnergyOrder" Width="Auto"/>
+                <DataGridTextColumn Header="Field" Binding="{Binding Field}" SortMemberPath="FieldOrder" Width="Auto"/>
                 <DataGridTextColumn Header="Dose" Binding="{Binding DoseFile}" Width="260"/>
-                <DataGridTextColumn Binding="{Binding PassRate}" Width="Auto">
+                <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Points}" Width="Auto">
+                <DataGridTextColumn Binding="{Binding Points}" SortMemberPath="AnalysedValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Points" ToolTip.Tip="{x:Static shared:HelpText.ScanPoints}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding MaxGamma}" Width="Auto">
+                <DataGridTextColumn Binding="{Binding MaxGamma}" SortMemberPath="MaxGammaValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Max γ" ToolTip.Tip="{x:Static shared:HelpText.ScanMaxGamma}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding OutcomeText}" Width="Auto">
@@ -322,6 +323,131 @@
         <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" MinWidth="100"/>
         <Button Content="Export results (CSV)" Command="{Binding ExportCommand}"
                 ToolTip.Tip="The files DSCprofiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots in profiles-plots"/>
+      </WrapPanel>
+
+      <TextBlock Grid.Row="5" Text="{Binding Status}" TextWrapping="Wrap"/>
+      <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
+        <Run Text="{Binding Details}"/>
+        <LineBreak/>
+        <Run Text="{Binding ConventionNote}"/>
+      </TextBlock>
+    </Grid>
+  </TabItem>
+
+  <!-- Scans vs scans (crcrewso, 2026-11-30): two folders of scans, each A scan against B's of the same beam and curve. -->
+  <TabItem Header="Scans vs scans" x:Name="ScanSetsTab">
+    <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel"
+          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="6" Margin="6,12,6,12">
+
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Set A" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" PlaceholderText="Folder of PTW mcc files, the reference by default (searched with its subfolders)"/>
+        <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseACommand}"/>
+        <TextBlock Grid.Row="0" Grid.Column="3" Text="Name" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding AliasA}" ToolTip.Tip="What set A is called in the table, figure and export: Commissioning, say"/>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Set B" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FolderB}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
+        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseBCommand}"/>
+        <TextBlock Grid.Row="1" Grid.Column="3" Text="Name" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding AliasB}" ToolTip.Tip="What set B is called: Annual 2025, say"/>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Skip folders" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
+                 ToolTip.Tip="Scan files under a folder whose name matches this regular expression are left out, in both sets"/>
+      </Grid>
+
+      <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+        <TextBlock Text="Criterion" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <TextBlock Text="Dose %" VerticalAlignment="Center"/>
+        <TextBox Text="{Binding DosePercent}" Width="60"/>
+        <TextBlock Text="Distance mm" VerticalAlignment="Center"/>
+        <TextBox Text="{Binding DistanceMm}" Width="60" ToolTip.Tip="0 with the strict test: dose difference only"/>
+        <TextBlock Text="Test" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
+        <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding Test}" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
+        <TextBlock Text="Reference set" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MinWidth="60"
+                  ToolTip.Tip="The set whose points are tested, and whose maximum the cutoff and a global tolerance are fractions of"/>
+        <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="Dose difference as a percentage of the reference point, not of the reference maximum"/>
+        <TextBlock Text="Cutoff %" VerticalAlignment="Center"/>
+        <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="Points below this percentage of the reference maximum aren't tested"/>
+        <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
+                  ToolTip.Tip="Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax (detectors with different effective points)"/>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+          <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
+          <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+          <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" VerticalAlignment="Center"/>
+        </StackPanel>
+      </WrapPanel>
+
+      <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+        <TextBlock Text="Energy" VerticalAlignment="Center"/>
+        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding EnergyFilter}"/></Panel>
+        <TextBlock Text="Field" VerticalAlignment="Center"/>
+        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding FieldFilter}"/></Panel>
+        <TextBlock Text="Curve" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
+        <TextBlock Text="Show" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
+        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasResult}"
+                 ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
+        <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      </WrapPanel>
+
+      <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*">
+        <TabControl Grid.Column="0">
+          <TabItem Header="Pairs">
+            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
+                      AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Single">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Row" Binding="{Binding Row}" Width="Auto"/>
+                <DataGridTextColumn Header="Energy" Binding="{Binding Energy}" SortMemberPath="EnergyOrder" Width="Auto"/>
+                <DataGridTextColumn Header="Field" Binding="{Binding Field}" SortMemberPath="FieldOrder" Width="Auto"/>
+                <DataGridTextColumn Header="Curve" Binding="{Binding Curve}" Width="Auto"/>
+                <DataGridTextColumn Header="Depth mm" Binding="{Binding Depth}" SortMemberPath="DepthValue" Width="Auto"/>
+                <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Points}" SortMemberPath="AnalysedValue" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Points" ToolTip.Tip="{x:Static shared:HelpText.ScanPoints}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding MaxGamma}" SortMemberPath="MaxGammaValue" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Max γ" ToolTip.Tip="{x:Static shared:HelpText.ScanMaxGamma}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Constancy}" SortMemberPath="ConstancyValue" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Constancy %" ToolTip.Tip="Mean |B - A| / A in the central 80 % of the reference field"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding OutcomeText}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Outcome" ToolTip.Tip="{x:Static shared:HelpText.ScanOutcome}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Ambiguous" Binding="{Binding Ambiguous}" Width="Auto"/>
+                <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Scan A" Binding="{Binding ScanA}" Width="300"/>
+                <DataGridTextColumn Header="Scan B" Binding="{Binding ScanB}" Width="300"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </TabItem>
+          <TabItem Header="Unpaired">
+            <ListBox ItemsSource="{Binding Unpaired}"/>
+          </TabItem>
+        </TabControl>
+        <GridSplitter Grid.Column="1" Classes="sash" ResizeDirection="Columns" Width="8" Margin="0,4" ToolTip.Tip="Drag to resize the table and the figure"/>
+        <sp:AvaPlot Grid.Column="2" x:Name="ScanSetPlot"/>
+      </Grid>
+
+      <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+        <TextBlock Text="Format" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding PlotFormats}" SelectedItem="{Binding PlotFormat}" MinWidth="80"/>
+        <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
+        <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
+                ToolTip.Tip="One image per pair the filters list, named by its row"/>
+        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0"/>
+        <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" MinWidth="100"/>
+        <Button Content="Export results (CSV)" Command="{Binding ExportCommand}"
+                ToolTip.Tip="scans-results.csv (each pair's counts, constancy and both sets' metrics with B - A), scans-unpaired.csv, and the plots in scans-plots"/>
       </WrapPanel>
 
       <TextBlock Grid.Row="5" Text="{Binding Status}" TextWrapping="Wrap"/>

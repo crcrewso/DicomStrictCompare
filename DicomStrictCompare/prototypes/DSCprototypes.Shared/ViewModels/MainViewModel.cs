@@ -59,6 +59,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var d in DtaSpec.Defaults) Criteria.Add(new CriterionViewModel(d));
         Graph = new GraphViewModel(ComparisonRunner.LoadGrid);
         Scans = new ScanComparisonViewModel(pickFolder);
+        ScanSets = new ScanSetViewModel(pickFolder);
     }
 
     /// <summary>The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.</summary>
@@ -69,6 +70,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The Doses vs scans tab: its own folders, criterion and results (crcrewso, 2026-11-17).</summary>
     public ScanComparisonViewModel Scans { get; }
+
+    /// <summary>The Scans vs scans tab (2026-11-30): two folders of scans compared with each other.</summary>
+    public ScanSetViewModel ScanSets { get; }
 
     /// <summary>The difference viewer (2026-11-18): a result row's pair as gamma and % difference maps in NiiVue.</summary>
     public ViewerViewModel Viewer { get; } = new();
@@ -263,7 +267,7 @@ public sealed partial class MainViewModel : ObservableObject
     public RunSettings RunSettings => MachineSettings.ToRun(Maximum, GpuFloat ? GpuPrecision.Float : GpuPrecision.Double);
     [ObservableProperty] private string _status = "Choose two folders of RT Dose and RT Plan files.";
     [ObservableProperty] private string _log = "";
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(MatchCommand), nameof(CancelCommand), nameof(ExportCommand))]
     private bool _isRunning;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     private ComparisonSession? _session;
@@ -331,6 +335,47 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool CanRun() => !IsRunning;
 
+    /// <summary>The run as the controls describe it, for a run or a preview.</summary>
+    private ComparisonRequest BuildRequest() => new(
+        SourceFolder, TargetFolder, SourceAlias, TargetAlias,
+        Criteria.Select(c => c.ToSpec()).ToList(), Strategy,
+        DegreeOfParallelism: PairsAtOnce > 0 ? PairsAtOnce : null, Maximum: Maximum, Comparer: ComparerSettings,
+        PartialTargetReads: PartialTargetReads, Queue: RunSettings.Queue,
+        SourceAlgorithm: string.IsNullOrWhiteSpace(SourceAlgorithm) ? null : SourceAlgorithm,
+        TargetAlgorithm: string.IsNullOrWhiteSpace(TargetAlgorithm) ? null : TargetAlgorithm,
+        Algorithms: ParsedAlgorithmTokens);
+
+    /// <summary>
+    /// Match without comparing (crcrewso, 2026-11-30): the pairs and the rows a run would give, and what doesn't pair,
+    /// in the Unmatched tab. The last run's rows are left as they were.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task MatchAsync()
+    {
+        if (!Directory.Exists(SourceFolder) || !Directory.Exists(TargetFolder)) { Status = "Both folders must exist."; return; }
+        if (Criteria.Count == 0) { Status = "Add at least one criterion."; return; }
+        IsRunning = true;
+        _cancel = new CancellationTokenSource();
+        try
+        {
+            var request = BuildRequest();
+            var progress = new Progress<string>(line => Status = line);
+            var preview = await Task.Run(() => ComparisonRunner.Preview(request, progress, _cancel.Token), _cancel.Token);
+            Unmatched.Clear();
+            foreach (var u in preview.Unmatched) Unmatched.Add(u.ToString());
+            foreach (var a in preview.Match.AmbiguousKeys) Unmatched.Add(a);
+            Status = preview.Summary;
+        }
+        catch (OperationCanceledException) { Status = "Cancelled."; }
+        catch (Exception ex) { Status = $"Failed: {ex.GetType().Name}: {ex.Message}"; }
+        finally
+        {
+            IsRunning = false;
+            _cancel.Dispose();
+            _cancel = null;
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
@@ -353,14 +398,7 @@ public sealed partial class MainViewModel : ObservableObject
         Graph.SetSession(null);
         _cancel = new CancellationTokenSource();
 
-        var request = new ComparisonRequest(
-            SourceFolder, TargetFolder, SourceAlias, TargetAlias,
-            Criteria.Select(c => c.ToSpec()).ToList(), Strategy,
-            DegreeOfParallelism: PairsAtOnce > 0 ? PairsAtOnce : null, Maximum: Maximum, Comparer: ComparerSettings,
-            PartialTargetReads: PartialTargetReads, Queue: RunSettings.Queue,
-            SourceAlgorithm: string.IsNullOrWhiteSpace(SourceAlgorithm) ? null : SourceAlgorithm,
-            TargetAlgorithm: string.IsNullOrWhiteSpace(TargetAlgorithm) ? null : TargetAlgorithm,
-            Algorithms: ParsedAlgorithmTokens);
+        var request = BuildRequest();
 
         // IProgress<T> marshals back to the thread that created it, so the runner can report from its worker.
         var progress = new Progress<string>(line => { Log += line + Environment.NewLine; Status = line; });

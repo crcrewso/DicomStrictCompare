@@ -9,7 +9,11 @@ namespace DSCplots;
 /// <param name="Title">The figure's title: the beam and the curve, for example "6 MV 10 x 10 cm: crossplane at 100 mm".</param>
 /// <param name="MeasuredName">The scan, for example "X06 OPEN 10X10.mcc scan 3".</param>
 /// <param name="CalculatedName">The dose, for example "RD.QAtpsPTW.6x 10x10.dcm".</param>
-public sealed record ProfilePlotLabels(string Title, string MeasuredName, string CalculatedName);
+/// <param name="MeasuredSide">What the measured side is called in the legend and text: "measured", or "A" for scans vs scans.</param>
+/// <param name="CalculatedSide">The same for the calculated side: "calculated", or "B".</param>
+/// <param name="Outside">What the left-out points are, after their count: "scan point(s) outside the dose grid".</param>
+public sealed record ProfilePlotLabels(string Title, string MeasuredName, string CalculatedName,
+    string MeasuredSide = "measured", string CalculatedSide = "calculated", string Outside = "scan point(s) outside the dose grid");
 
 /// <summary>
 /// The figure of one <see cref="ProfileComparisonResult"/>, two plots sharing the scan axis.
@@ -51,12 +55,80 @@ public static class ProfilePlot
 
         double[] xs = Positions(result.Measured);
         DrawCurves(curves, result, labels);
-        DrawPoints(points, result);
+        DrawPoints(points, result, labels);
 
         // The same span on both, so a point lines up with the curve above it.
+        var (left, right) = FullX(result);
+        curves.Axes.SetLimitsX(left, right);
+        points.Axes.SetLimitsX(left, right);
+    }
+
+    /// <summary>The whole scan along the position axis, with a little room at each end.</summary>
+    private static (double Left, double Right) FullX(ProfileComparisonResult r)
+    {
+        double[] xs = Positions(r.Measured);
         double pad = Math.Max(1, 0.02 * (xs[^1] - xs[0]));
-        curves.Axes.SetLimitsX(xs[0] - pad, xs[^1] + pad);
-        points.Axes.SetLimitsX(xs[0] - pad, xs[^1] + pad);
+        return (xs[0] - pad, xs[^1] + pad);
+    }
+
+    /// <summary>
+    /// Zooms the position axis of both plots about <paramref name="x"/> (mm) by <paramref name="factor"/>, below 1 to
+    /// zoom in, never wider than the whole scan; then fits each plot's other axis to the data in view (crcrewso,
+    /// 2026-11-30: the wheel's zoom on both axes "is useless"). For a window's mouse wheel, after <see cref="Fill"/>.
+    /// </summary>
+    public static void ZoomX(IMultiplot multiplot, ProfileComparisonResult result, double x, double factor)
+    {
+        ArgumentNullException.ThrowIfNull(multiplot);
+        ArgumentNullException.ThrowIfNull(result);
+        if (multiplot.Count() < 2 || !(factor > 0)) return;
+        var limits = multiplot.GetPlot(0).Axes.GetLimits();
+        var (fullLeft, fullRight) = FullX(result);
+        double left = x - (x - limits.Left) * factor, right = x + (limits.Right - x) * factor;
+        if (right - left >= fullRight - fullLeft) (left, right) = (fullLeft, fullRight);
+        else if (left < fullLeft) (left, right) = (fullLeft, fullLeft + (right - left));
+        else if (right > fullRight) (left, right) = (fullRight - (right - left), fullRight);
+        SetView(multiplot, result, left, right);
+    }
+
+    /// <summary>Back to the whole scan, as <see cref="Fill"/> drew it.</summary>
+    public static void ResetZoom(IMultiplot multiplot, ProfileComparisonResult result)
+    {
+        ArgumentNullException.ThrowIfNull(multiplot);
+        ArgumentNullException.ThrowIfNull(result);
+        if (multiplot.Count() < 2) return;
+        var (left, right) = FullX(result);
+        SetView(multiplot, result, left, right);
+    }
+
+    /// <summary>Both plots from <paramref name="left"/> to <paramref name="right"/>, each one's height fitted to what's in view.</summary>
+    private static void SetView(IMultiplot multiplot, ProfileComparisonResult r, double left, double right)
+    {
+        var (curves, points) = (multiplot.GetPlot(0), multiplot.GetPlot(1));
+        curves.Axes.SetLimitsX(left, right);
+        points.Axes.SetLimitsX(left, right);
+        bool In(double x) => x >= left && x <= right;
+
+        var shown = r.Measured.Points.Concat(r.Calculated.Points).Where(p => In(p.Position.Millimetres)).Select(p => 100 * p.Value).ToArray();
+        if (shown.Length > 0) curves.Axes.SetLimitsY(Padded(shown.Min(), shown.Max()).Low, Padded(shown.Min(), shown.Max()).High);
+
+        bool gamma = r.Options.Test == ProfileTest.Gamma;
+        double[] y = gamma ? r.PointValues : Differences(r);
+        var tested = Enumerable.Range(0, r.PointPositionsMm.Length)
+            .Where(i => In(r.PointPositionsMm[i]) && double.IsFinite(y[i])).Select(i => y[i]).ToArray();
+        if (gamma) points.Axes.SetLimitsY(0, Math.Max(1.5, tested.DefaultIfEmpty(0).Max() * 1.1));
+        else
+        {
+            // The tolerance band stays in view, so a point's place against it can be read.
+            double t = r.Options.DosePercent;
+            var (low, high) = Padded(Math.Min(-t, tested.DefaultIfEmpty(0).Min()), Math.Max(t, tested.DefaultIfEmpty(0).Max()));
+            points.Axes.SetLimitsY(low, high);
+        }
+
+        static (double Low, double High) Padded(double min, double max)
+        {
+            double pad = Math.Max(0.5, 0.05 * (max - min));
+            return (min - pad, max + pad);
+        }
     }
 
     /// <summary>Clears a multiplot to the same two plots with a message instead of curves.</summary>
@@ -104,16 +176,16 @@ public static class ProfilePlot
     }
 
     /// <summary>The verdict in one line: "Gamma 1%/1 mm, measured reference: 97.31% of 412 points pass (mean 0.34, max 1.83)".</summary>
-    public static string Verdict(ProfileComparisonResult r)
+    public static string Verdict(ProfileComparisonResult r, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(r);
         string pass = r.Analysed == 0 ? "no points tested" : F($"{r.PassRate:0.00}% of {r.Analysed} points pass");
         string gamma = r.MeanGamma is { } mean && r.MaxGammaFound is { } max ? F($" (mean {mean:0.00}, max {max:0.00})") : "";
-        return $"{Criterion(r.Options)}: {pass}{gamma}";
+        return $"{Criterion(r.Options, labels)}: {pass}{gamma}";
     }
 
     /// <summary>The criterion in words: "Gamma 1%/1 mm, measured reference", "Dose difference 1% local, calculated reference".</summary>
-    public static string Criterion(ProfileComparisonOptions o)
+    public static string Criterion(ProfileComparisonOptions o, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(o);
         string test = o.Test == ProfileTest.Gamma ? "Gamma" : o.DistanceMm > 0 ? "Strict (dose, then distance)" : "Dose difference";
@@ -121,13 +193,15 @@ public static class ProfilePlot
             ? F($"{o.DosePercent:0.###}%")
             : F($"{o.DosePercent:0.###}%/{o.DistanceMm:0.###} mm");
         string local = o.Local ? " local" : "";
-        return $"{test} {criterion}{local}, {o.Reference.ToString().ToLowerInvariant()} reference";
+        string reference = o.Reference == ProfileReference.Measured ? labels?.MeasuredSide ?? "measured" : labels?.CalculatedSide ?? "calculated";
+        return $"{test} {criterion}{local}, {reference} reference";
     }
 
     /// <summary>The metrics box: normalisation, constancy and FauxPID metrics for a profile, depth-dose metrics for a PDD.</summary>
-    public static IReadOnlyList<string> Summary(ProfileComparisonResult r)
+    public static IReadOnlyList<string> Summary(ProfileComparisonResult r, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(r);
+        string ms = labels?.MeasuredSide ?? "measured", cs = labels?.CalculatedSide ?? "calculated";
         var lines = new List<string>
         {
             r.NormalizationNote ?? (r.Normalization == NormalizationType.CentralAxis ? "normalised at the central axis" : "normalised to the maximum")
@@ -136,7 +210,7 @@ public static class ProfilePlot
         {
             var m = r.MeasuredDepthDose;
             var c = r.CalculatedDepthDose;
-            lines.Add("measured / calculated:");
+            lines.Add($"{ms} / {cs}:");
             lines.Add($"  dmax {Pair(m?.DmaxMm, c?.DmaxMm, "0.0")} mm");
             lines.Add($"  D100 {Pair(m?.D100Percent, c?.D100Percent, "0.00")} %");
             lines.Add($"  D200 {Pair(m?.D200Percent, c?.D200Percent, "0.00")} %");
@@ -146,15 +220,15 @@ public static class ProfilePlot
         {
             var m = r.MeasuredMetrics;
             var c = r.CalculatedMetrics;
-            lines.Add("measured / calculated:");
+            lines.Add($"{ms} / {cs}:");
             lines.Add($"  field size {Pair(m?.FieldSizeMm, c?.FieldSizeMm, "0.0")} mm");
             lines.Add($"  CAX offset {Pair(m?.CaxOffsetMm, c?.CaxOffsetMm, "0.00")} mm");
             lines.Add($"  flatness (variance) {Pair(m?.FlatnessByVariancePercent, c?.FlatnessByVariancePercent, "0.00")} %");
             lines.Add($"  symmetry (CAX point) {Pair(m?.SymmetryByCaxPointDifferencePercent, c?.SymmetryByCaxPointDifferencePercent, "0.00")} %");
         }
         if (r.ConstancyPercent is { } constancy) lines.Add(F($"constancy {constancy:0.000} %"));
-        if (r.DepthShiftMm is { } shift) lines.Add(F($"depth shift: measured {shift:+0.0;-0.0;0.0} mm deeper"));
-        if (r.PointsOutsideGrid > 0) lines.Add($"{r.PointsOutsideGrid} scan point(s) outside the dose grid, left out");
+        if (r.DepthShiftMm is { } shift) lines.Add(F($"depth shift: {ms} {shift:+0.0;-0.0;0.0} mm deeper"));
+        if (r.PointsOutsideGrid > 0) lines.Add($"{r.PointsOutsideGrid} {labels?.Outside ?? "scan point(s) outside the dose grid"}, left out");
         return lines;
     }
 
@@ -221,13 +295,13 @@ public static class ProfilePlot
         double[] cx = Positions(r.Calculated), cy = Percent(r.Calculated);
 
         var measured = plot.Add.Scatter(mx, my);
-        measured.LegendText = "measured: " + labels.MeasuredName;
+        measured.LegendText = labels.MeasuredSide + ": " + labels.MeasuredName;
         measured.Color = MeasuredColour;
         measured.LineWidth = 1;
         measured.MarkerSize = 3;
 
         var calculated = plot.Add.ScatterLine(cx, cy);
-        calculated.LegendText = "calculated: " + labels.CalculatedName + (r.DepthShiftMm is { } s && s != 0 ? F($" (read {-s:+0.0;-0.0} mm deeper)") : "");
+        calculated.LegendText = labels.CalculatedSide + ": " + labels.CalculatedName + (r.DepthShiftMm is { } s && s != 0 ? F($" (read {-s:+0.0;-0.0} mm deeper)") : "");
         calculated.Color = CalculatedColour;
         calculated.LineWidth = 2;
 
@@ -240,7 +314,7 @@ public static class ProfilePlot
             line.LegendText = F($"cutoff, {cutoff:0.#}% of the reference maximum");
         }
 
-        var box = plot.Add.Annotation(string.Join("\n", Summary(r)), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
+        var box = plot.Add.Annotation(string.Join("\n", Summary(r, labels)), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
         box.LabelFontSize = 11;
         box.LabelBackgroundColor = Colors.White.WithAlpha(0.85);
         box.LabelBorderColor = Colors.Gray;
@@ -255,7 +329,7 @@ public static class ProfilePlot
         plot.Axes.AutoScaleY();
     }
 
-    private static void DrawPoints(Plot plot, ProfileComparisonResult r)
+    private static void DrawPoints(Plot plot, ProfileComparisonResult r, ProfilePlotLabels labels)
     {
         bool gamma = r.Options.Test == ProfileTest.Gamma;
         var passX = new List<double>();
@@ -294,7 +368,7 @@ public static class ProfilePlot
             s.MarkerSize = 5;
         }
 
-        plot.Title(Verdict(r));
+        plot.Title(Verdict(r, labels));
         plot.XLabel(AxisLabel(r.Measured.Scan));
         plot.YLabel(gamma ? "Gamma" : r.Options.Local ? "Eval. - ref. (% of point)" : "Eval. - ref. (% of max)");
         plot.Legend.IsVisible = true;

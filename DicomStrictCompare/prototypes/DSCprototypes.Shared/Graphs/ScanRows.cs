@@ -38,6 +38,16 @@ public sealed class ScanPairRow
     /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), else blank.</summary>
     public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
 
+    // Numbers to sort by, where the columns show text: as text, "100.00" sorts below "85.71" (crcrewso, 2026-11-30).
+    public double? PassRateValue => Pair.Result is { } x && double.IsFinite(x.PassRate) ? x.PassRate : null;
+    public int? AnalysedValue => Pair.Result?.Analysed;
+    public double? MaxGammaValue => Pair.Result?.MaxGammaFound is { } g && double.IsFinite(g) ? g : null;
+    public double? DepthValue => double.TryParse(Depth, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
+
+    // Energy and field as the filter lists order them (ScanRows.EnergyKey), a 3 x 3 field before a 10 x 10.
+    public double EnergyOrder => ScanRows.EnergyKey(EnergyValue, IsElectron, IsFff);
+    public double FieldOrder => FieldArea;
+
     // Sort keys for the filter lists.
     internal double EnergyValue { get; init; }
     internal bool IsElectron { get; init; }
@@ -220,15 +230,27 @@ public static class ScanRows
     }
 
     public static IReadOnlyList<string> Energies(IEnumerable<ScanPairRow> rows) =>
-        new[] { AnyEnergy }.Concat(rows.OrderBy(r => r.IsElectron).ThenBy(r => r.EnergyValue).ThenBy(r => r.IsFff)
-            .Select(r => r.Energy).Distinct()).ToArray();
+        new[] { AnyEnergy }.Concat(rows.OrderBy(r => r.EnergyOrder).Select(r => r.Energy).Distinct()).ToArray();
+
+    /// <summary>
+    /// An energy's place in a list or a sorted column (crcrewso, 2026-11-30: "as if they have leading zeros, and MV FFF
+    /// follows MV"): by the number, then MV, MV FFF, MeV, so 6 MV, 6 MV FFF, 6 MeV, 9 MeV, 10 MV. Unknown sorts last.
+    /// </summary>
+    public static double EnergyKey(double energy, bool electron, bool fff) =>
+        Math.Min(energy, 1e6) * 100 + (electron ? 10 : 0) + (fff ? 1 : 0);
 
     public static IReadOnlyList<string> Fields(IEnumerable<ScanPairRow> rows) =>
         new[] { AnyField }.Concat(rows.OrderBy(r => r.FieldArea).ThenBy(r => r.Field, StringComparer.Ordinal)
             .Select(r => r.Field).Distinct()).ToArray();
 
     public static IReadOnlyList<string> Curves(IEnumerable<ScanPairRow> rows) =>
-        new[] { AnyCurve }.Concat(rows.Select(r => r.Curve).Distinct().OrderBy(c => c, StringComparer.Ordinal)).ToArray();
+        new[] { AnyCurve }.Concat(InCurveOrder(rows.Select(r => r.Curve))).ToArray();
+
+    /// <summary>Depth dose, inplane, crossplane, then any other curve by name (crcrewso, 2026-11-30).</summary>
+    public static IEnumerable<string> InCurveOrder(IEnumerable<string> curves) =>
+        curves.Distinct().OrderBy(c => Array.IndexOf(CurveRank, c) is var i and >= 0 ? i : CurveRank.Length).ThenBy(c => c, StringComparer.Ordinal);
+
+    private static readonly string[] CurveRank = { "Depth dose", "Inplane", "Crossplane" };
 
     /// <summary>The rows the filters keep; null or an "any" choice keeps everything on that axis, and a blank search every row.</summary>
     public static IReadOnlyList<ScanPairRow> Filter(IEnumerable<ScanPairRow> rows, string? energy, string? field, string? curve, string? show,
@@ -284,7 +306,7 @@ public static class ScanRows
     }
 
     /// <summary>Whether text holds the word where no digit runs on from it, so 6x6 isn't found in 16x16 nor 50 in 150.</summary>
-    private static bool Contains(string text, string word)
+    internal static bool Contains(string text, string word)
     {
         for (int at = text.IndexOf(word, StringComparison.Ordinal); at >= 0; at = text.IndexOf(word, at + 1, StringComparison.Ordinal))
         {
@@ -300,7 +322,7 @@ public static class ScanRows
     /// Lower-cased with spaces removed, except a space between two digits, which becomes a separator: "6 x 6 cm" is 6x6cm
     /// but "260616 14'16'17" stays two numbers (260616|14'16'17), so whole-number matching still finds 14'16'17.
     /// </summary>
-    private static string Squash(string s)
+    internal static string Squash(string s)
     {
         var sb = new System.Text.StringBuilder(s.Length);
         for (int i = 0; i < s.Length; i++)

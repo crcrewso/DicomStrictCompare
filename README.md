@@ -216,6 +216,32 @@ row's right-click menu, or `--viewer SOURCE TARGET` on the command line.
 - The page is served from this computer only (127.0.0.1); nothing leaves it.
 - Details and checks: `design/difference-viewer.md`.
 
+### Water-tank scans against each other (prototype)
+
+The **Scans vs scans** tab, in both windows, compares two folders of PTW scans: a baseline against a later
+measurement, or one detector or tank against another.
+
+- **Pairing.** A scan of set A pairs with every scan of set B of the same beam and the same curve:
+  - the beam: modality, energy, FFF, field, SSD, gantry, collimator and wedge;
+  - the curve: depth dose or profile, depth, off-axis position and angle.
+
+  Both are compared after rounding, so files that spell a number differently still pair. A curve that set B
+  measured more than once gives a row for each, marked *Ambiguous*. An unpaired scan says why, naming what
+  differs from the nearest beam the other set did measure ("set A has it at SSD 1000 mm, not at SSD 950 mm").
+- **The comparison** is the Doses vs scans one, with set B read by linear interpolation in place of the dose:
+  - only where the two scans overlap;
+  - normalised by the same rule;
+  - gamma or the strict test, global or local;
+  - constancy in the central field, and each set's profile or depth-dose metrics.
+
+  Set A is the reference unless *Reference set* says B. *Depth shift* fits B's depth dose deeper or shallower,
+  for detectors with different effective points.
+- **Results:** the table with energy, field, curve and *Find* filters, the figure (the sides named by the sets'
+  names), saved plots, and **Export**:
+  - `scans-results.csv`: each pair's counts, constancy, depth shift, and each metric for both sets with B − A;
+  - `scans-unpaired.csv`;
+  - the chosen plots in `scans-plots/`.
+
 ### Water-tank scans against a calculated dose (prototype)
 
 `tools/DSCprofiles` compares PTW water-tank scans (`.mcc`) with RT Doses, so commissioning measurements can be
@@ -368,7 +394,10 @@ The Avalonia and Eto windows have the same tabs:
 
 - **Doses vs doses:** choose the **Source** and **Target** folders, edit the criteria, and **Run**. Results,
   unmatched doses, a log and graphs appear in the tabs beside them. **Export** writes the results as CSV.
+  **Match** first, if you like: it reads only the headers and pairs the doses as a run would, and says how many
+  pairs and result rows the run will give, and what doesn't pair. Seconds, where a run can take hours.
 - **Doses vs scans:** calculated doses against water-tank scans (above).
+- **Scans vs scans:** two folders of water-tank scans against each other (above).
 - **Viewer:** the difference viewer (above).
 - **Settings:** this machine's engine, threads and reading, kept per machine.
 

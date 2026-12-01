@@ -171,6 +171,22 @@ public sealed record ResultRow(
         o.Maximum);
 }
 
+/// <summary>What a run would do (<see cref="ComparisonRunner.Preview"/>): its pairs, and its rows per criterion.</summary>
+public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Match, IReadOnlyList<int> RowsPerCriterion, int FlaggedPairs, TimeSpan Elapsed)
+{
+    /// <summary>The rows a run would give: a pair under each criterion that applies to its beam.</summary>
+    public int Rows => RowsPerCriterion.Sum();
+
+    public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedSource.Concat(Match.UnmatchedTarget);
+
+    public string Summary =>
+        $"Matched, not compared: {Match.Pairs.Count} pair(s) by {Match.Strategy} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
+        + (Request.Dtas.Count > 1 ? $" ({string.Join(", ", Request.Dtas.Select((d, i) => $"{d.Label}: {RowsPerCriterion[i]}"))})" : "")
+        + $"; {Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
+        + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks" : "")
+        + $"; {Elapsed.TotalSeconds:0.0} s";
+}
+
 /// <summary>Everything a run produced, retained (backlog D15) rather than rendered and thrown away.</summary>
 public sealed class ComparisonSession
 {
@@ -218,6 +234,48 @@ public static class ComparisonRunner
     /// </summary>
     public static DoseMatrixOptimal LoadGrid(string path) => DoseGridReader.Read(path);
 
+    /// <summary>Both folders read headers only, and their doses paired: the run's first steps, and all of a preview.</summary>
+    private static (RTFolderContents Source, RTFolderContents Target, DoseMatchResult Match) ReadAndMatch(
+        ComparisonRequest request, IProgress<string>? progress, CancellationToken cancellation)
+    {
+        // Subfolders included (crcrewso, 2026-11-08: "all guis should scan subfolders"). A TPS export is
+        // usually one folder per plan or per patient, and the matching is by UID, so where a file
+        // sits does not matter to it.
+        progress?.Report($"Reading source folder {request.SourceFolder} and its subfolders");
+        var source = RTFolderReader.Read(request.SourceFolder, recursive: true, headersOnly: true);
+        progress?.Report(source.ToString());
+        cancellation.ThrowIfCancellationRequested();
+
+        progress?.Report($"Reading target folder {request.TargetFolder} and its subfolders");
+        var target = RTFolderReader.Read(request.TargetFolder, recursive: true, headersOnly: true);
+        progress?.Report(target.ToString());
+        cancellation.ThrowIfCancellationRequested();
+
+        // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).
+        var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default };
+        var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.SourceAlgorithm, request.TargetAlgorithm);
+        progress?.Report(match.ToString());
+        return (source, target, match);
+    }
+
+    /// <summary>
+    /// What a run would do, without comparing anything (crcrewso, 2026-11-30: "a match button ... how many results will
+    /// be run"): both folders read headers only and paired exactly as <see cref="Run"/> pairs them, and the rows that
+    /// would give, one per pair for each criterion that applies to its beam. Seconds, where a run can take hours.
+    /// </summary>
+    public static MatchPreview Preview(ComparisonRequest request, IProgress<string>? progress = null, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var clock = Stopwatch.StartNew();
+        var (source, target, match) = ReadAndMatch(request, progress, cancellation);
+        var criteria = request.Dtas.Select(d => d.ToCriterion()).ToArray();
+        var perCriterion = criteria.Select(c => match.Pairs.Count(p => c.AppliesToBeam(p.Source.Beam))).ToArray();
+        var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
+        int flagged = match.Pairs.Count(p => headers.TryGetValue(p.Source.Dose.SourcePath, out var s) && headers.TryGetValue(p.Target.Dose.SourcePath, out var t)
+            && HeaderChecks.For(s, t) is { Flagged: true });
+        return new MatchPreview(request, match, perCriterion, flagged, clock.Elapsed);
+    }
+
     /// <summary>EvilDICOM's loader, kept for the tests and for anyone who wants to compare the two.</summary>
     public static DoseMatrixOptimal LoadWithEvilDicom(string path) =>
         new(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(path)));
@@ -236,23 +294,7 @@ public static class ComparisonRunner
         var started = DateTimeOffset.UtcNow;
         var clock = Stopwatch.StartNew();
 
-        // Subfolders included (crcrewso, 2026-11-08: "all guis should scan subfolders"). A TPS export is
-        // usually one folder per plan or per patient, and the matching is by UID, so where a file
-        // sits does not matter to it.
-        progress?.Report($"Reading source folder {request.SourceFolder} and its subfolders");
-        var source = RTFolderReader.Read(request.SourceFolder, recursive: true, headersOnly: true);
-        progress?.Report(source.ToString());
-        cancellation.ThrowIfCancellationRequested();
-
-        progress?.Report($"Reading target folder {request.TargetFolder} and its subfolders");
-        var target = RTFolderReader.Read(request.TargetFolder, recursive: true, headersOnly: true);
-        progress?.Report(target.ToString());
-        cancellation.ThrowIfCancellationRequested();
-
-        // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).
-        var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default };
-        var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.SourceAlgorithm, request.TargetAlgorithm);
-        progress?.Report(match.ToString());
+        var (source, target, match) = ReadAndMatch(request, progress, cancellation);
 
         // The engine from settings (HandWritten unless chosen); a GPU one is released when the run ends.
         var engine = DoseComparers.Create(request.Comparer ?? new ComparerSettings());

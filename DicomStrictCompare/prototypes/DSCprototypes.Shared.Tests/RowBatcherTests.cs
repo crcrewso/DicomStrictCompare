@@ -58,6 +58,24 @@ public class RowBatcherTests
         CollectionAssert.AreEquivalent(session.Rows.ToArray(), live.ToArray());
     }
 
+    [TestMethod]
+    public void MatchCountsTheRowsARunGivesWithoutComparing()
+    {
+        // crcrewso, 2026-11-30: a Match button that says how many results a run will give. A photons-only criterion
+        // checks that a criterion is counted only for the pairs whose beams it applies to.
+        string resources = ComparisonRunnerTests.Resources();
+        var request = new ComparisonRequest(resources, resources, "Ref", "Tgt",
+            new[] { new DtaSpec(2, 2, 95, true), new DtaSpec(3, 3, 95, true, AppliesTo: DSClibrary.Comparing.BeamsCompared.Photon) },
+            DoseMatchStrategy.PlanAndBeamUid);
+        var preview = ComparisonRunner.Preview(request);
+        var session = ComparisonRunner.Run(request);
+        Assert.AreEqual(session.Match.Pairs.Count, preview.Match.Pairs.Count);
+        Assert.AreEqual(session.Rows.Count, preview.Rows);
+        Assert.AreEqual(session.Rows.Count(r => r.Criterion.AppliesTo == DSClibrary.Comparing.BeamsCompared.Photon), preview.RowsPerCriterion[1]);
+        Assert.AreEqual(session.Unmatched.Count(), preview.Unmatched.Count());
+        StringAssert.StartsWith(preview.Summary, "Matched, not compared:");
+    }
+
     private sealed class Collect<T>(List<T> sink) : IProgress<IReadOnlyList<T>>
     {
         public void Report(IReadOnlyList<T> value) { lock (sink) sink.AddRange(value); }
