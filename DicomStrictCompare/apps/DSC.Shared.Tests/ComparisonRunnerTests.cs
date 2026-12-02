@@ -68,6 +68,9 @@ public class ComparisonRunnerTests
             Assert.AreEqual(1 + 26, lines.Length, "header plus one row per comparison");
             Assert.AreEqual(string.Join(",", CsvReport.ResultColumns), lines[0]);
             Assert.IsTrue(lines.Skip(1).All(l => l.Split(',').Length >= CsvReport.ResultColumns.Length));
+            // Every row names the build that wrote it, version and commit (release to-do PK7).
+            Assert.IsTrue(lines.Skip(1).All(l => l.EndsWith("," + DSC.Library.BuildInfo.Full)), lines[1]);
+            StringAssert.StartsWith(DSC.Library.BuildInfo.Full, "2.0.0");
         }
         finally
         {

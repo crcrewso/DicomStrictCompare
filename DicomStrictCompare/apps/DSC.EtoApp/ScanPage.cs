@@ -20,19 +20,19 @@ public sealed class ScanPage : Panel
     private readonly Func<string, string?, string?> _pickFolder;
 
     private readonly TextBox _doses = new() { PlaceholderText = "Folder of RT Dose and RT Plan files (searched with its subfolders)",
-        ToolTip = "Filled in from the Doses vs doses source folder until you choose a folder here" };
-    private readonly TextBox _scans = new() { PlaceholderText = "Folder of PTW mcc files (searched with its subfolders)" };
-    private readonly TextBox _planFilter = new() { Width = 220, PlaceholderText = "regex, optional", ToolTip = "Only doses whose plan label matches this regular expression, ignoring case" };
-    private readonly TextBox _exclude = new() { Width = 220, PlaceholderText = "regex, for example ^zz", ToolTip = "Scan files under a folder whose name matches this regular expression are left out" };
+        ToolTip = DSC.Shared.HelpText.ScanDosesFolder };
+    private readonly TextBox _scans = new() { ToolTip = DSC.Shared.HelpText.ScansFolder, PlaceholderText = "Folder of PTW mcc files (searched with its subfolders)" };
+    private readonly TextBox _planFilter = new() { Width = 220, PlaceholderText = "regex, optional", ToolTip = DSC.Shared.HelpText.ScanPlanFilter };
+    private readonly TextBox _exclude = new() { Width = 220, PlaceholderText = "regex, for example ^zz", ToolTip = DSC.Shared.HelpText.ScanExclude };
 
     // The criterion: 1 %/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1 % or tighter for analysis and validation").
-    private readonly NumericStepper _dosePercent = new() { Value = 1, MinValue = 0.001, DecimalPlaces = 1, MaximumDecimalPlaces = 3, Increment = 0.5, Width = 70 };
-    private readonly NumericStepper _distanceMm = new() { Value = 1, MinValue = 0, DecimalPlaces = 1, MaximumDecimalPlaces = 3, Increment = 0.5, Width = 70, ToolTip = "0 with the strict test: dose difference only" };
+    private readonly NumericStepper _dosePercent = new() { ToolTip = DSC.Shared.HelpText.ScanDose, Value = 1, MinValue = 0.001, DecimalPlaces = 0, MaximumDecimalPlaces = 3, Increment = 0.5, Width = 70 };
+    private readonly NumericStepper _distanceMm = new() { Value = 1, MinValue = 0, DecimalPlaces = 0, MaximumDecimalPlaces = 3, Increment = 0.5, Width = 70, ToolTip = DSC.Shared.HelpText.ScanDistance };
     private readonly DropDown _test = new() { Width = 100, ToolTip = HelpText.ScanTest };
     private readonly DropDown _reference = new() { Width = 120, ToolTip = HelpText.ScanReference };
-    private readonly CheckBox _local = new() { Text = "Local", ToolTip = "Dose difference as a percentage of the reference point, not of the reference maximum" };
-    private readonly NumericStepper _cutoff = new() { Value = 10, MinValue = 0, MaxValue = 100, DecimalPlaces = 0, MaximumDecimalPlaces = 2, Width = 70, ToolTip = "Points below this percentage of the reference maximum aren't tested" };
-    private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax" };
+    private readonly CheckBox _local = new() { Text = "Local", ToolTip = DSC.Shared.HelpText.ScanLocal };
+    private readonly NumericStepper _cutoff = new() { Value = 10, MinValue = 0, MaxValue = 100, DecimalPlaces = 0, MaximumDecimalPlaces = 2, Width = 70, ToolTip = DSC.Shared.HelpText.ScanCutoff };
+    private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanDepthShift };
     // A text box, not a stepper: one more GTK stepper pushed the criterion row past the window.
     private readonly TextBox _passRate = new() { Text = "95", Width = 50, ToolTip = HelpText.PassRateSetting };
     private readonly Button _run = new() { Text = "Run" };
@@ -41,22 +41,22 @@ public sealed class ScanPage : Panel
 
     private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false };
     private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false };
-    private readonly DropDown _curve = new() { Width = 130, Enabled = false };
-    private readonly DropDown _show = new() { Width = 130, Enabled = false };
+    private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter, Width = 130, Enabled = false };
+    private readonly DropDown _show = new() { ToolTip = DSC.Shared.HelpText.ScanShow, Width = 130, Enabled = false };
     private readonly TextBox _find = new() { Width = 200, Enabled = false, PlaceholderText = "e.g. 10FFF 6x6", ToolTip = HelpText.ScanFind };
     private readonly Label _listed = new() { VerticalAlignment = VerticalAlignment.Center };
 
     private readonly GridView _grid = new() { AllowMultipleSelection = false };
-    private readonly ListBox _unpaired = new();
+    private readonly ListBox _unpaired = new() { ToolTip = DSC.Shared.HelpText.Unpaired };
     private readonly ScottPlot.Eto.EtoPlot _plot = new();
 
-    private readonly DropDown _format = new() { Width = 70 };
+    private readonly DropDown _format = new() { ToolTip = DSC.Shared.HelpText.PlotFormat, Width = 70 };
     private readonly Button _savePlot = new() { Text = "Save plot", Enabled = false };
-    private readonly Button _saveListed = new() { Text = "Save plots of listed pairs", Enabled = false, ToolTip = "One image per pair the filters list, named by its row" };
-    private readonly DropDown _exportPlots = new() { Width = 100 };
+    private readonly Button _saveListed = new() { Text = "Save plots of listed pairs", Enabled = false, ToolTip = DSC.Shared.HelpText.SaveListedPlots };
+    private readonly DropDown _exportPlots = new() { ToolTip = DSC.Shared.HelpText.ExportPlots, Width = 100 };
     private readonly Button _fixHeader = new() { Text = "Fix scan header...", Enabled = false, ToolTip = HelpText.FixHeader };
     private readonly Button _export = new() { Text = "Export results (CSV)", Enabled = false,
-        ToolTip = "The files DSC.Profiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots in profiles-plots" };
+        ToolTip = DSC.Shared.HelpText.ExportProfiles };
 
     private readonly Label _status = new() { Text = "Choose a folder of doses (RT Dose and RT Plan) and a folder of PTW mcc scans, then run.", Wrap = WrapMode.Word };
     private readonly Label _details = new() { Wrap = WrapMode.Word, TextColor = Colors.Gray, Font = SystemFonts.Default(9) };
@@ -188,13 +188,13 @@ public sealed class ScanPage : Panel
             fix.Click += (_, _) => FixHeader(row);
             return new MenuItem[] { new SeparatorMenuItem(), fix };
         });
-        _grid.Columns.Add(Col("Row", r => r.Row.ToString(System.Globalization.CultureInfo.InvariantCulture), 50));
-        _grid.Columns.Add(Col("Scan", r => r.Scan, 260));
-        _grid.Columns.Add(Col("Curve", r => r.Curve, 80));
-        _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70));
-        _grid.Columns.Add(Col("Energy", r => r.Energy, 70));
-        _grid.Columns.Add(Col("Field", r => r.Field, 140));
-        _grid.Columns.Add(Col("Dose", r => r.DoseFile, 200));
+        _grid.Columns.Add(Col("Row", r => r.Row.ToString(System.Globalization.CultureInfo.InvariantCulture), 50, DSC.Shared.HelpText.ScanRow));
+        _grid.Columns.Add(Col("Scan", r => r.Scan, 260, DSC.Shared.HelpText.ScanName));
+        _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
+        _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
+        _grid.Columns.Add(Col("Energy", r => r.Energy, 70, DSC.Shared.HelpText.ScanEnergy));
+        _grid.Columns.Add(Col("Field", r => r.Field, 140, DSC.Shared.HelpText.ScanField));
+        _grid.Columns.Add(Col("Dose", r => r.DoseFile, 200, DSC.Shared.HelpText.ScanDoseFile));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, HelpText.ScanMaxGamma));

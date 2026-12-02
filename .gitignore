@@ -487,3 +487,6 @@ $RECYCLE.BIN/
 # Run logs the applications write beside themselves
 */log.txt
 /DicomStrictCompare/DSC.Library/log.txt
+
+# The documentation site, built locally (docs/requirements.txt)
+docs/_build/

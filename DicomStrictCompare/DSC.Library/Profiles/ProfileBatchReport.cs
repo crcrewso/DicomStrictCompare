@@ -43,7 +43,7 @@ namespace DSC.Library.Profiles
             string settings = Path.Combine(folder, stem + "-settings.txt");
             File.WriteAllLines(settings, new[]
             {
-                $"{tool} {typeof(ProfileBatch).Assembly.GetName().Version}, run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z",
+                $"{tool} {BuildInfo.Full}, run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z",
                 $"scans: {scans}",
                 $"doses: {doses}",
                 $"criterion: {options}",

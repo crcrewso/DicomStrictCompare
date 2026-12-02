@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DSC.Shared.ViewModels"
+        xmlns:shared="using:DSC.Shared"
         x:Class="DSC.AvaloniaApp.Views.HeaderFixWindow"
         x:DataType="vm:HeaderFixViewModel"
         Title="Fix a scan's header" Icon="/Assets/dsc.ico"
@@ -18,27 +19,27 @@
     <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
       <TextBlock Text="Energy (MV or MeV)" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
-        <TextBox Text="{Binding Energy}" Width="80"/>
-        <CheckBox Content="FFF" IsChecked="{Binding Fff}" IsVisible="{Binding !IsElectron}"/>
+        <TextBox Text="{Binding Energy}" ToolTip.Tip="{x:Static shared:HelpText.FixEnergy}" Width="80"/>
+        <CheckBox Content="FFF" ToolTip.Tip="{x:Static shared:HelpText.FixFff}" IsChecked="{Binding Fff}" IsVisible="{Binding !IsElectron}"/>
       </StackPanel>
       <TextBlock Grid.Row="1" Text="Field crossplane (mm)" VerticalAlignment="Center"/>
       <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FieldCrossplaneMm}" Width="80" HorizontalAlignment="Left"
-               ToolTip.Tip="The field's size along the tank's crossplane axis, at the isocentre: 200 for a 20 cm field"/>
+               ToolTip.Tip="{x:Static shared:HelpText.FixFieldCrossplane}"/>
       <TextBlock Grid.Row="2" Text="Field inplane (mm)" VerticalAlignment="Center"/>
-      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding FieldInplaneMm}" Width="80" HorizontalAlignment="Left"/>
+      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding FieldInplaneMm}" ToolTip.Tip="{x:Static shared:HelpText.FixFieldInplane}" Width="80" HorizontalAlignment="Left"/>
       <TextBlock Grid.Row="3" Text="Wedge" VerticalAlignment="Center"/>
       <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-        <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.WedgeAngles}" SelectedItem="{Binding WedgeAngle}" MinWidth="90"/>
+        <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.WedgeAngles}" SelectedItem="{Binding WedgeAngle}" ToolTip.Tip="{x:Static shared:HelpText.FixWedge}" MinWidth="90"/>
         <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.Directions}" SelectedItem="{Binding WedgeDirection}" MinWidth="80"
-                  ToolTip.Tip="As PTW writes it on the scan (WEDGE=15 out); pairing reads Eclipse's orientation 0 as IN and 180 as OUT"/>
+                  ToolTip.Tip="{x:Static shared:HelpText.FixWedgeDirection}"/>
       </StackPanel>
       <TextBlock Grid.Row="4" Text="Profile direction" VerticalAlignment="Center" IsVisible="{Binding CanSetCurve}"/>
       <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:HeaderFixViewModel.Curves}" SelectedItem="{Binding Curve}" MinWidth="170"
-                IsVisible="{Binding CanSetCurve}" ToolTip.Tip="For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say"/>
+                IsVisible="{Binding CanSetCurve}" ToolTip.Tip="{x:Static shared:HelpText.FixCurve}"/>
       <TextBlock Grid.Row="5" Text="Why (kept with the fix)" VerticalAlignment="Top" Margin="0,6,0,0"/>
-      <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54"
+      <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Note}" ToolTip.Tip="{x:Static shared:HelpText.FixWhy}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54"
                PlaceholderText="e.g. wedged; order matches the 17 June EDW scans"/>
-      <CheckBox Grid.Row="6" Grid.Column="1" IsChecked="{Binding WholeFile}" IsVisible="{Binding CanFixWholeFile}">
+      <CheckBox Grid.Row="6" Grid.Column="1" IsChecked="{Binding WholeFile}" ToolTip.Tip="{x:Static shared:HelpText.FixWholeFile}" IsVisible="{Binding CanFixWholeFile}">
         <TextBlock>Every scan in this file (<Run Text="{Binding ScansInFile}"/>)</TextBlock>
       </CheckBox>
     </Grid>

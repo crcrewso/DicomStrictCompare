@@ -81,9 +81,9 @@ public static class ScanRows
     public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees };
 
     public const string ConventionNote =
-        "Prototype (2026-11-17): every scan pairs with every dose of the same field (ScanDoseMatching: energy, filter, field and its centre, "
-        + "EDW, SSD when the plan has one); the water surface comes from the plan, else the scan's SSD, checked against the dose (PhantomFrame). "
-        + "Depth doses are normalised to their maximum, profiles at the central axis. The same batch as DSC.Profiles.";
+        "How pairs are made: every scan pairs with every dose of the same field (energy, filter, field size and centre, EDW, and SSD when "
+        + "the plan has one). The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
+        + "normalised to their maximum, profiles at the central axis. The same comparison as DSC.Profiles.";
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
     public static ProfileComparisonOptions Options(double dosePercent, double distanceMm, ProfileTest test, ProfileReference reference,
@@ -403,7 +403,7 @@ public static class ScanRows
     {
         var plotFiles = ProfilePlotExport.Write(folder, Stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken);
         var written = ProfileBatchReport.Write(folder, Stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter), NullIfBlank(excludeFolders),
-            result, curves: false, plotFiles, tool: "DSC prototype window");
+            result, curves: false, plotFiles, tool: "DicomStrictCompare");
         return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s) in {Stem}-plots" : "") + $" into {folder}";
     }
 

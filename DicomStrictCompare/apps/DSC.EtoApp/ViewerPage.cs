@@ -7,7 +7,7 @@ using Eto.Forms;
 namespace DSC.EtoApp;
 
 /// <summary>
-/// The difference viewer (prototype, crcrewso 2026-11-18): two RT Dose files, their maps on the source grid, shown by
+/// The difference viewer (crcrewso, 2026-11-18): two RT Dose files, their maps on the source grid, shown by
 /// NiiVue in a WebView, in the beam frame (x and y along the collimator-0 jaws, z along the beam). The state and the
 /// computing are the shared <see cref="ViewerViewModel"/>, as in the Avalonia window (crcrewso, 2026-11-30: Eto at
 /// parity): the row's whole criterion and Max, the "Computing…" page, and rows viewable while a run goes on. Eto isn't
@@ -16,28 +16,28 @@ namespace DSC.EtoApp;
 public sealed class ViewerPage : Panel
 {
     private readonly ViewerViewModel _vm = new();
-    private readonly TextBox _source = new() { PlaceholderText = "Source (reference) RT Dose" };
-    private readonly TextBox _target = new() { PlaceholderText = "Target RT Dose" };
+    private readonly TextBox _source = new() { ToolTip = DSC.Shared.HelpText.ViewerSource, PlaceholderText = "Source (reference) RT Dose" };
+    private readonly TextBox _target = new() { ToolTip = DSC.Shared.HelpText.ViewerTarget, PlaceholderText = "Target RT Dose" };
     private readonly TextBox _dose = new() { Width = 50 };
     private readonly TextBox _distance = new() { Width = 50 };
     private readonly TextBox _cutoff = new() { Width = 50 };
     private readonly CheckBox _gamma = new() { Text = "Gamma" };
     private readonly CheckBox _global = new() { Text = "Global" };
     private readonly DropDown _maximum = new();
-    private readonly Button _compute = new() { Text = "Compute and view" };
-    private readonly Button _browser = new() { Text = "Open in browser", Enabled = false };
+    private readonly Button _compute = new() { ToolTip = DSC.Shared.HelpText.ViewerCompute, Text = "Compute and view" };
+    private readonly Button _browser = new() { ToolTip = DSC.Shared.HelpText.ViewerBrowser, Text = "Open in browser", Enabled = false };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
     private readonly Label _status = new() { Wrap = WrapMode.Word };
     private readonly WebView _web = new();
 
     public ViewerPage()
     {
-        _dose.ToolTip = "Dose tolerance, % of the maximum (global) or of each point (local)";
-        _distance.ToolTip = "Distance to agreement, mm; 0 with the strict test: dose difference only";
-        _cutoff.ToolTip = "Points below this % of the maximum are not evaluated";
-        _gamma.ToolTip = "Gamma; unticked, the strict test (the Doses vs doses tab's default)";
-        _global.ToolTip = "The tolerance is a % of the maximum; unticked, of each point (local)";
-        _maximum.ToolTip = "The maximum the threshold and a global tolerance are fractions of, as on the Doses vs doses tab";
+        _dose.ToolTip = DSC.Shared.HelpText.ViewerDose;
+        _distance.ToolTip = DSC.Shared.HelpText.ViewerDistance;
+        _cutoff.ToolTip = DSC.Shared.HelpText.ViewerCutoff;
+        _gamma.ToolTip = DSC.Shared.HelpText.ViewerGamma;
+        _global.ToolTip = DSC.Shared.HelpText.ViewerGlobal;
+        _maximum.ToolTip = DSC.Shared.HelpText.ViewerMaximum;
         foreach (var m in _vm.MaximumChoices) _maximum.Items.Add(m.ToString());
 
         // Controls to view model, on edit; view model to controls, now and on every change.

@@ -3,8 +3,8 @@
   <!--
     Plots of DSC.Library's results, drawn once and used everywhere: the front ends hand their plot control's
     multiplot to it, and the command-line tools save the same figure to a file. Kept out of DSC.Library so the
-    engine stays free of a drawing library. ScottPlot 5.1.59 is the version the prototypes already use.
-    Added 2026-11-17 (prototype).
+    engine stays free of a drawing library. ScottPlot 5.1.59, as the windows use.
+    Added 2026-11-17.
   -->
 
   <PropertyGroup>

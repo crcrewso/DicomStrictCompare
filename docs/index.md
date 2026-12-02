@@ -1,0 +1,30 @@
+# DicomStrictCompare
+
+DicomStrictCompare compares RT Dose files and water-tank scans in batches, for treatment planning system
+commissioning and upgrades. You calculate the same plans two ways, or measure the same beams twice. It answers, field
+by field, how different they are.
+
+It has four comparisons, in two windows that do the same things (Avalonia, and Eto with the system's own controls):
+
+- **Doses vs doses:** two folders of RT Doses, paired by plan and field, at every criterion you set.
+- **Doses vs scans:** PTW water-tank scans against the calculated doses of the same beams.
+- **Scans vs scans:** two folders of water-tank scans against each other.
+- **Viewer:** where two doses disagree, in 3D.
+
+Each release is one file you run where it is: an `.exe` for Windows, an AppImage for Linux. Nothing is installed.
+
+```{toctree}
+:maxdepth: 2
+:caption: Using it
+
+getting-started
+```
+
+```{toctree}
+:maxdepth: 2
+:caption: Reference
+
+results
+command-line
+release-notes
+```

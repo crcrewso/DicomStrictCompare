@@ -1,0 +1,10 @@
+<Project>
+  <!-- A release is one file (release to-do PK2, FX4): DSC's own symbols are embedded (Directory.Build.props), and the
+       native .pdb files some packages ship beside their libraries (SkiaSharp's and HarfBuzzSharp's on Windows, 100 MB)
+       are left out of every publish. Found at e6e7576 (RL5). -->
+  <Target Name="DscLeaveSymbolFilesOutOfPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+</Project>

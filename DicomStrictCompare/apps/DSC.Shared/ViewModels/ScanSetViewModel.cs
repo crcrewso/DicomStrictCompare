@@ -71,11 +71,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
     partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 
     // ---- run state ----
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand))]
     private bool _isRunning;
     [ObservableProperty] private string _status = "Choose two folders of PTW mcc scans, A (the reference, a baseline say) and B, then run.";
     [ObservableProperty] private string _details = "";
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand))]
     private bool _hasResult;
 
     // ---- results ----
@@ -88,7 +88,35 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty] private string _show = ScanRows.AllPairs;
     [ObservableProperty] private string _find = "";
     [ObservableProperty] private string _listed = "";
-    [ObservableProperty] private ScanSetRow? _selectedRow;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(FixHeaderACommand), nameof(FixHeaderBCommand))] private ScanSetRow? _selectedRow;
+
+    /// <summary>Shows the header-fix form and says what the person chose; set by the window. Unset, the fix commands do nothing.</summary>
+    public Func<HeaderFixViewModel, Task<HeaderFixOutcome>>? EditHeaderFix { get; set; }
+
+    private bool CanFixHeader(ScanSetRow? row) => (row ?? SelectedRow) is not null && !IsRunning && _ran is not null;
+
+    /// <summary>The header-fix form for a row's set A scan; saved in set A's folder (crcrewso, 2026-12-01: "the profile v
+    /// profile comparison should also have header fix tooling"). The rows keep their old header until the next run.</summary>
+    [RelayCommand(CanExecute = nameof(CanFixHeader))]
+    private Task FixHeaderAAsync(ScanSetRow? row) => FixHeaderAsync(row, setA: true);
+
+    /// <summary>As <see cref="FixHeaderAAsync"/>, for the row's set B scan, saved in set B's folder.</summary>
+    [RelayCommand(CanExecute = nameof(CanFixHeader))]
+    private Task FixHeaderBAsync(ScanSetRow? row) => FixHeaderAsync(row, setA: false);
+
+    private async Task FixHeaderAsync(ScanSetRow? row, bool setA)
+    {
+        row ??= SelectedRow;
+        if (row is null || _ran is null || _result is null || EditHeaderFix is null) return;
+        string folder = setA ? _ran.FolderA : _ran.FolderB;
+        var scan = setA ? row.Pair.A : row.Pair.B;
+        var (fixes, problem) = ScanRows.LoadFixes(folder);
+        if (fixes is null) { Status = problem!; return; }
+        var form = HeaderFixViewModel.For(scan, setA ? row.Pair.HeaderCheckA : row.Pair.HeaderCheckB, folder, fixes,
+            ScanSetRows.ScansInFile(_result, scan.File, setA));
+        var outcome = await EditHeaderFix(form);
+        if (ScanRows.Answer(fixes, form, outcome) is { } said) Status = said;
+    }
     [ObservableProperty] private ProfileComparisonResult? _selectedResult;
     [ObservableProperty] private ProfilePlotLabels? _selectedLabels;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SavePlotCommand))] private bool _canSavePlot;

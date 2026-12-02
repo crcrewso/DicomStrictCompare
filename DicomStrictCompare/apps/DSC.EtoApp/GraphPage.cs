@@ -22,14 +22,14 @@ public sealed class GraphPage : Panel
     private readonly Func<(string Source, string Target)> _aliases;
 
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
-    private readonly DropDown _energy = new() { Width = 150 };
-    private readonly DropDown _fieldSize = new() { Width = 150 };
-    private readonly DropDown _beam = new() { Width = 460 };
-    private readonly DropDown _kind = new() { Width = 150 };
-    private readonly DropDown _depth = new() { Width = 130, Enabled = false };
+    private readonly DropDown _energy = new() { ToolTip = DSC.Shared.HelpText.GraphEnergy, Width = 150 };
+    private readonly DropDown _fieldSize = new() { ToolTip = DSC.Shared.HelpText.GraphFieldSize, Width = 150 };
+    private readonly DropDown _beam = new() { ToolTip = DSC.Shared.HelpText.GraphBeam, Width = 460 };
+    private readonly DropDown _kind = new() { ToolTip = DSC.Shared.HelpText.GraphCurve, Width = 150 };
+    private readonly DropDown _depth = new() { ToolTip = DSC.Shared.HelpText.GraphDepth, Width = 130, Enabled = false };
     private readonly Label _depthText = new() { Width = 160, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox _depthsOffered = new() { Text = DepthSettings.Default.ToString(), Width = 220,
-        ToolTip = "For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted)" };
+        ToolTip = DSC.Shared.HelpText.GraphDepths };
 
     private readonly ScottPlot.Eto.EtoPlot _plot = new();
     private readonly Label _status = new() { Text = "Run a comparison, then choose a beam.", Wrap = WrapMode.Word };

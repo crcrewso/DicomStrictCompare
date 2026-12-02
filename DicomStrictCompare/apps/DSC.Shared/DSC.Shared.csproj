@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The workflow the three front-end prototypes share, so that they differ only in their UI layer:
+    The workflow the two windows share, so that they differ only in their UI layer:
     read two folders of RT files, match the doses by UID (or identifier), run each Dta over the
     matched pairs through DSC.Library's BatchComparer, and write the result as a spreadsheet (CSV).
     Nothing here draws anything. Added 2026-11-08.
@@ -12,13 +12,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The view model the Avalonia prototype uses. Eto does not use it. -->
+    <!-- The view models. Avalonia binds to them throughout; Eto uses them except for Doses vs doses and its Graphs tab. -->
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The difference viewer's page and NiiVue (BSD-2, Viewer/assets/NIIVUE-LICENSE.txt), served by ViewerServer. -->
-    <None Include="Viewer\viewer.html;Viewer\assets\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The difference viewer's page and NiiVue (BSD-2, Viewer/assets/NIIVUE-LICENSE.txt), served by ViewerServer from
+         inside the assembly, so a single-file release has nothing beside it (release to-do PK1). -->
+    <EmbeddedResource Include="Viewer\viewer.html" LogicalName="DSC.Viewer.viewer.html" />
+    <EmbeddedResource Include="Viewer\assets\niivue.umd.js" LogicalName="DSC.Viewer.niivue.umd.js" />
   </ItemGroup>
 
   <ItemGroup>

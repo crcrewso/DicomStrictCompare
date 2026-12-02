@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Difference map</title>
-<!-- DicomStrictCompare's difference viewer (prototype, 2026-11-18). NiiVue: see assets/NIIVUE-LICENSE.txt. -->
+<!-- DicomStrictCompare's difference viewer (2026-11-18). NiiVue: see assets/NIIVUE-LICENSE.txt. -->
 <style>
   :root { color-scheme: dark; --bg: #15161a; --panel: #202228; --text: #e6e6e6; --muted: #9aa0aa; --accent: #6cc3ff; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
@@ -33,7 +33,7 @@
   <h1 id="title">Difference map</h1>
   <span class="muted" id="criterion"></span>
   <span id="params"></span>
-  <label>Show <select id="overlay">
+  <label title="What is drawn over the dose: gamma, the % difference, or nothing">Show <select id="overlay">
     <option value="gamma">Gamma</option>
     <option value="percent">% difference</option>
     <option value="none">Dose only</option>
@@ -41,7 +41,7 @@
   <label title="Values whose size is below this are transparent: 1 hides gamma under 1, and % differences between -1 and +1">
     Threshold <input id="threshold" type="number" value="1" min="0" step="0.1"></label>
   <label title="The top of the colour scale">Scale to <input id="top" type="number" value="3" min="0.1" step="0.5"></label>
-  <label>View <select id="view">
+  <label title="Linked slices with a 3D render, the 3D render alone, or the slices alone">View <select id="view">
     <option value="multi">Slices and 3D</option>
     <option value="render">3D</option>
     <option value="slices">Slices</option>

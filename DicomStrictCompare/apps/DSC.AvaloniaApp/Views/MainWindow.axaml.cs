@@ -25,6 +25,17 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) => AttachResults();
         DataContextChanged += (_, _) => AttachViewer();
         ScalingChanged += (_, _) => ReattachViewer();
+        // The viewer's browser keeps its data in the user's own folder. Its default, beside the program, failed under a
+        // folder its user can't write (e6e7576, RL5: the process ended), and an AppImage is read-only (FX5).
+        ViewerWeb.EnvironmentRequested += (_, e) => UseUserDataFolder(e);
+        // If the browser still can't start, the window stays open and the Viewer tab says why.
+        Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            if (!IsWebViewFailure(e.Exception)) return;
+            e.Handled = true;
+            if (_viewerVm is { } viewer)
+                viewer.Status = $"The viewer's browser couldn't start here ({e.Exception.Message}). Open in browser still shows the maps.";
+        };
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
         ScanSetPlot.UserInputProcessor.Disable();
@@ -88,6 +99,15 @@ public partial class MainWindow : Window
             view.Click += (_, _) => { if (vm.ViewDifference(result)) ShowViewer(); };
             yield return view;
         }
+        if (item is ScanSetRow setRow && _scanSets is not null)
+        {
+            var fixA = new MenuItem { Header = new TextBlock { Text = "Fix set A's scan header..." } };
+            fixA.Click += (_, _) => { if (_scanSets.FixHeaderACommand.CanExecute(setRow)) _scanSets.FixHeaderACommand.Execute(setRow); };
+            var fixB = new MenuItem { Header = new TextBlock { Text = "Fix set B's scan header..." } };
+            fixB.Click += (_, _) => { if (_scanSets.FixHeaderBCommand.CanExecute(setRow)) _scanSets.FixHeaderBCommand.Execute(setRow); };
+            yield return fixA;
+            yield return fixB;
+        }
         if (item is not ScanPairRow row || _scans is null) yield break;
         var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header..." } };
         fix.Click += (_, _) => { if (_scans.FixHeaderCommand.CanExecute(row)) _scans.FixHeaderCommand.Execute(row); };
@@ -145,6 +165,28 @@ public partial class MainWindow : Window
     /// Viewer tab was left and re-entered (2026-11-30, 150 % to 100 %). That re-creates the web view, so this
     /// does the same: out of the layout and back on a later pass, at the current pair's address.
     /// </summary>
+    /// <summary>The viewer's browser data under %LOCALAPPDATA%\DicomStrictCompare (~/.local/share on Linux), never beside the program.</summary>
+    private static void UseUserDataFolder(Avalonia.Controls.WebViewEnvironmentRequestedEventArgs e)
+    {
+        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicomStrictCompare", "viewer");
+        try { Directory.CreateDirectory(data); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
+        switch (e)
+        {
+            case Avalonia.Platform.WindowsWebView2EnvironmentRequestedEventArgs windows:
+                windows.UserDataFolder = data;
+                break;
+            case Avalonia.Platform.GtkWebViewEnvironmentRequestedEventArgs gtk:
+                gtk.BaseDataDirectory = data;
+                gtk.BaseCacheDirectory = Path.Combine(data, "cache");
+                break;
+        }
+    }
+
+    /// <summary>An exception from the web view starting up, which shouldn't take the whole program with it.</summary>
+    private static bool IsWebViewFailure(Exception ex) =>
+        ex.StackTrace is { } trace && (trace.Contains("NativeWebView", StringComparison.Ordinal) || trace.Contains("WebViewAdapter", StringComparison.Ordinal));
+
     private void ReattachViewer()
     {
         if (ViewerWeb.Parent is not Panel panel) return;
@@ -212,7 +254,11 @@ public partial class MainWindow : Window
 
         if (_scanSets is not null) _scanSets.PropertyChanged -= OnScanSetsChanged;
         _scanSets = (DataContext as MainViewModel)?.ScanSets;
-        if (_scanSets is not null) _scanSets.PropertyChanged += OnScanSetsChanged;
+        if (_scanSets is not null)
+        {
+            _scanSets.PropertyChanged += OnScanSetsChanged;
+            _scanSets.EditHeaderFix = ShowHeaderFixAsync;
+        }
         DrawScanSet();
     }
 

@@ -55,17 +55,17 @@ public static class HelpText
     public const string Maximum =
         "What the threshold and a global tolerance are percentages of. GlobalMax: the highest dose in the source grid. "
         + "CaxMax: the highest dose on the central axis (for an arc, the dose about the isocentre), averaged over 3 x 3 "
-        + "voxels; used only when the source plan's jaws put the central axis inside a roughly centred field, at gantry and "
-        + "couch 0, otherwise GlobalMax. Each result row says which was used.";
+        + "voxels; used only when the source plan's jaws put the central axis inside a roughly centred field, and a static "
+        + "beam is at gantry and couch 0, otherwise GlobalMax. Each result row says which was used.";
     public const string GpuFloat =
-        "For the graphics-card engines only (Engine, above). Many graphics cards run double precision far slower than "
+        "For the graphics-card engine only (Engine, above). Many graphics cards run double precision far slower than "
         + "float, for example NVIDIA GeForce RTX 20 and 30 series. Float may differ from the reference on a few points in "
         + "millions; double matches it exactly.";
     /// <summary>The check box's text on the Settings tab, where GPU float has been since 2026-11-17.</summary>
     public const string GpuFloatLabel = "Float on the graphics card (unticked: double)";
     /// <summary>The Settings tab's note above it: unlike the machine settings, it can change counts.</summary>
     public const string GpuFloatSection =
-        "For the graphics-card engines only. Float is much faster on many cards but may differ from the reference on a "
+        "For the graphics-card engine only. Float is much faster on many cards but may differ from the reference on a "
         + "few points in millions, so it can change counts. It is kept with this tab's other settings.";
 
     // ---- dose versus dose results ----
@@ -81,10 +81,10 @@ public static class HelpText
     public const string Checks =
         "What the two sides' headers and plans disagree on, before any dose is compared, led by \"identical, byte for "
         + "byte\" when the two grids are. Marked \u26A0 and highlighted: "
-        + "grid spacing 1.5x apart or more on any axis (the pair is compared on the coarser grid); heterogeneity "
-        + "correction (e.g. a structure density override on one side only); dose units, type or summation; any beam "
-        + "setting (MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD). Described only: grid extent, "
-        + "offset and smaller spacing changes, the machine's name, and a plan that could not be checked.";
+        + "grid spacing 1.5x apart or more on any axis (the pair is compared on the coarser grid); dose units, type or "
+        + "summation; any beam setting (MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD). Described "
+        + "only: grid extent, offset and smaller spacing changes, heterogeneity correction (e.g. a structure density "
+        + "override on one side only), the machine's name, and a plan that could not be checked.";
     public const string OnlyFlaggedLabel = "Only flagged rows";
     public const string OnlyFlagged = "Show only the rows a header check flagged (\u26A0 in the Checks column).";
     public const string Compared =
@@ -109,11 +109,11 @@ public static class HelpText
         "How the comparison is computed. Every engine applies the same rules and gives the reference's counts; they differ "
         + "in speed and in the hardware they use. The line below describes the one chosen.";
     public const string Threads =
-        "CPU threads. The CPU, several threads engine splits each pair across them; the other engines compare that many "
-        + "pairs at once. The recommended count is one per full-speed core, leaving out hyper-threads (SMT) and low-power E-cores.";
+        "CPU threads. The CPU, several threads engine splits each pair across them. The reference and CPU, one thread "
+        + "engines compare up to that many pairs at once, the graphics card up to 2. The recommended count is one per full-speed core, leaving out hyper-threads (SMT) and low-power E-cores.";
     public const string PairsAtOnce =
         "Pairs compared at the same time. 0 chooses from free memory: as many as half of it holds, leaving room for one reader "
-        + "and the held pairs, up to the thread count (2 for the CPU, several threads engine and the graphics-card engines).";
+        + "and the held pairs, up to the thread count (2 for the CPU, several threads engine and the graphics card).";
     public const string TargetBoxOnly =
         "Read each target dose only where the comparison and the field-edge check look, not the whole grid. A pair with a "
         + "gamma criterion is read whole. The counts are the same either way; it saves memory and time.";
@@ -134,13 +134,14 @@ public static class HelpText
     public const string ScanPoints = "Points passed / points tested.";
     public const string ScanMaxGamma = "The largest gamma index found (gamma test only).";
     public const string ScanOutcome =
-        "pass: every tested point passed. fail: at least one point failed, or none could be tested. not compared: and why.";
+        "pass: at least Pass rate % of the tested points passed. fail: fewer did, or none could be tested. not compared: and why.";
     public const string ScanFind =
         "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, energy, field, "
         + "curve, depth, dose file, plan, beam or outcome. Case and spaces are ignored: \"10FFF 6x6\" keeps the 10FFF folder's "
         + "6 x 6 scans, and a number matches only whole, so 6x6 doesn't find 16x16. Works with the other filters.";
     public const string FixHeader =
-        "Correct the selected scan's header: energy, FFF, field size or wedge, for this scan or every scan in its file. "
+        "Correct the selected scan's header: energy, FFF, field size, wedge or profile direction, for this scan or every "
+        + "scan in its file. "
         + "Saved in dsc-header-fixes.json in the scans folder; the scan file isn't changed. The next run pairs and checks "
         + "the scan as fixed, and every row it gives says what was fixed. Also on a row's right-click menu.";
     public const string ScanHeader =
@@ -148,4 +149,123 @@ public static class HelpText
         + "more than 15 % off the header's, or a photon field the header calls open slopes more than 3 % from side to side. "
         + "Pairing trusts the header, so such a scan may be paired with the wrong dose; it is still compared. "
         + "The row's details say what disagrees; Show, Header disagrees lists them.";
+    // ---- hover text added for 2.0 (release to-do HT1-HT7); one place, so both windows say the same ----
+
+    // Doses vs doses
+    public const string SourceFolder =
+        "The reference doses: a folder of RT Dose files and the RT Plans they came from, sub-folders included.";
+    public const string TargetFolder =
+        "The doses under test: a folder of RT Dose files and their RT Plans, sub-folders included.";
+    public const string Alias = "A short name for this side, used in the results and plots: Reference and Target unless changed.";
+    public const string MatchByPlanUid =
+        "The same plan by its UID, ignoring Eclipse's save time, and the same field by name: for one system's recalculations.";
+    public const string MatchByPlanLabel =
+        "The same plan label and field name under any patient: for two systems, whose UIDs differ (--match label).";
+    public const string MatchByPatient = "The same patient, plan label and field name.";
+    public const string Unmatched = "Doses with no partner on the other side, and doses that share a key, each with the reason.";
+    public const string Log = "What the run did, step by step, including anything it skipped and why.";
+    public const string RunComparison =
+        "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
+    public const string ExportResults = "Write the results, and the unmatched doses if any, as CSV files in a folder you choose.";
+    public const string CriteriaList = "One line per criterion. Choose a line to see and change its settings below.";
+
+    // Graphs
+    public const string GraphEnergy = "List only the pairs at this energy.";
+    public const string GraphFieldSize = "List only the pairs with this field size.";
+    public const string GraphBeam = "The pair whose curves are drawn.";
+    public const string GraphCurve = "The curve read out of both doses: the depth dose along the central axis, or a profile across it.";
+    public const string GraphDepth = "The depth a profile is read at; All depths draws one curve per depth.";
+
+    // Doses vs scans and Scans vs scans
+    public const string ScansFolder =
+        "A folder of PTW .mcc scans, sub-folders included. Each scan pairs with every dose of the same beam.";
+    public const string ScanSetFolderA =
+        "Set A: a folder of PTW .mcc scans, sub-folders included; the reference unless Reference set says B.";
+    public const string ScanSetFolderB = "Set B: a folder of PTW .mcc scans to compare with set A, sub-folders included.";
+    public const string ScanDose = "The dose criterion, in % of the reference maximum, or of each reference point with Local.";
+    public const string ScanDistance = "The distance criterion, in mm. 0 with the strict test: dose difference only.";
+    public const string ScanLocal = "Dose difference as a percentage of the reference point, not of the reference maximum.";
+    public const string ScanCutoff = "Points below this percentage of the reference maximum aren't tested.";
+    public const string ScanEnergyFilter = "List only the pairs at the ticked energies; All and None tick or clear them all.";
+    public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
+    public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
+    public const string ScanShow =
+        "List all pairs, only the failing ones, those not compared, or those whose scan disagrees with its header.";
+    public const string ScanRow = "The pair's row number: the same in the results CSV and in its plot's file name.";
+    public const string ScanName = "The scan file, relative to the scans folder, and the scan's number within it.";
+    public const string ScanCurve = "Depth dose, inplane or crossplane profile, or diagonal.";
+    public const string ScanDepth = "A profile's depth in water, in mm; empty for a depth dose.";
+    public const string ScanEnergy = "The beam's energy: MV, MV FFF (flattening-filter free) or MeV (electrons).";
+    public const string ScanField = "The field size at the isocentre.";
+    public const string ScanDoseFile = "The calculated RT Dose file the scan is compared with.";
+    public const string ScanConstancy =
+        "Mean |other - reference| / reference, in %, over the central 80 % of the reference field. The reference is set A "
+        + "unless Reference set says B.";
+    public const string ScanSetAmbiguous =
+        "How many of set B's scans share this scan's beam and curve. Above 1, each is its own row: check which is meant.";
+    public const string ScanA = "Set A's scan: the file, relative to its folder, and the scan's number within it.";
+    public const string ScanB = "Set B's scan: the file, relative to its folder, and the scan's number within it.";
+    public const string Unpaired = "Scans nothing pairs with, each with the first thing that differs from the nearest candidate.";
+    public const string PlotFormat = "PNG or SVG, for Save plot and for the plots the export writes.";
+    public const string ExportPlots = "Which plots the export also writes: none, the failing pairs', or every listed pair's.";
+
+    // Fix scan header
+    public const string FixHeaderA = "Correct the header of the chosen row's set A scan; saved in set A's folder, the scan file unchanged. Run again to apply.";
+    public const string FixHeaderB = "Correct the header of the chosen row's set B scan; saved in set B's folder, the scan file unchanged. Run again to apply.";
+    public const string FixEnergy = "The beam's nominal energy: MV for photons, MeV for electrons.";
+    public const string FixFff = "A flattening-filter-free photon beam.";
+    public const string FixFieldCrossplane = "The field's size along the tank's crossplane axis, at the isocentre: 200 for a 20 cm field.";
+    public const string FixFieldInplane = "The field's size along the tank's inplane axis, at the isocentre: 200 for a 20 cm field.";
+    public const string FixWedge = "The wedge angle, or open for none.";
+    public const string FixWhy = "Why the header is wrong. Kept in the fixes file and shown with every row the fix touches.";
+    public const string FixWholeFile = "Apply the fix to every scan in this file, not only this one.";
+
+    // Viewer
+    public const string ViewerSource = "The reference RT Dose file.";
+    public const string ViewerTarget = "The RT Dose file compared with it.";
+    public const string ViewerCompute = "Compute the maps with the criterion on this line and show them below; a large grid takes a while.";
+    public const string ViewerBrowser = "Show the same page in the system browser.";
+
+    // ---- once written out in each window; moved here in HT8 so the two can't drift ----
+    public const string FolderAlgorithm =
+        "For doses whose plan label and beam name name no algorithm (Settings, Algorithm names). AAA pairs only with AAA; "
+        + "unknown only with unknown.";
+    public const string AlgorithmNames = "Algorithm = token, token; ... Tokens are matched anywhere in a name, ignoring case.";
+    public const string MatchButton =
+        "Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in "
+        + "the Unmatched tab.";
+    public const string PlanFindings =
+        "Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them.";
+    public const string GraphDepths = "For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted).";
+    public const string ScanDosesFolder = "Filled in from the Doses vs doses source folder until you choose a folder here.";
+    public const string ScanPlanFilter = "Only doses whose plan label matches this regular expression, ignoring case.";
+    public const string ScanExclude = "Scan files under a folder whose name matches this regular expression are left out.";
+    public const string ScanSetExclude =
+        "Scan files under a folder whose name matches this regular expression are left out, in both sets.";
+    public const string ScanDepthShift =
+        "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax.";
+    public const string ScanSetDepthShift =
+        "Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax (detectors "
+        + "with different effective points).";
+    public const string ScanSetAliasA = "What set A is called in the table, figure and export: Commissioning, say.";
+    public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
+    public const string ScanSetReference =
+        "The set whose points are tested, and whose maximum the cutoff and a global tolerance are percentages of.";
+    public const string SaveListedPlots = "One image per pair the filters list, named by its row.";
+    public const string ExportProfiles =
+        "The files DSC.Profiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots "
+        + "in profiles-plots.";
+    public const string ExportScanSets =
+        "scans-results.csv (each pair's counts, constancy and both sets' metrics with B - A), scans-unpaired.csv, and the "
+        + "plots in scans-plots.";
+    public const string FixWedgeDirection =
+        "As PTW writes it on the scan (WEDGE=15 out); pairing reads Eclipse's orientation 0 as IN and 180 as OUT.";
+    public const string FixCurve = "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say.";
+    public const string ViewerDose = "Dose tolerance, % of the maximum (global) or of each point (local).";
+    public const string ViewerDistance = "Distance to agreement, mm; 0 with the strict test: dose difference only.";
+    public const string ViewerCutoff = "Points below this % of the maximum aren't evaluated.";
+    public const string ViewerGamma = "Ticked: the gamma index. Unticked: the strict test, dose difference then distance to agreement.";
+    public const string ViewerGlobal = "Ticked: the tolerance is a % of the maximum. Unticked: of each point (local).";
+    public const string ViewerMaximum =
+        "The maximum the threshold and a global tolerance are percentages of, as on the Doses vs doses tab.";
 }

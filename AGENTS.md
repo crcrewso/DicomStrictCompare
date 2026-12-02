@@ -46,7 +46,7 @@ either.
 | **DICOM** | An in-house reader and writer (`DSC.Library/Results/DICOM/`) for plans and dose headers, verified in the tests against [EvilDICOM](https://github.com/rexcardan/Evil-DICOM) 2.0.6.5. Dose grids load through `DoseGridReader` into `DoseMatrixOptimal`, checked voxel for voxel against EvilDICOM; EvilDICOM.CV is used in the GUI |
 | **Maths** | MathNet.Numerics |
 | **GUI** | The cross-platform front ends in `apps/` (Avalonia first, then Eto; Uno was dropped 2026-11-15), all in `DicomStrictCompare/DicomStrictCompare.slnx`. The old Windows Forms GUI, `DSCcore`, and its tests were deleted for 2.0 (crcrewso, 2026-12-01); the `v0.3` tag keeps them |
-| **Plots** | ScottPlot 4 (GUI) |
+| **Plots** | ScottPlot 5.1, in `DSC.Plots`, shared by the windows and the tools |
 | **Tests** | MSTest |
 | **API docs** | None for 2.0: the 2021 DocFX output was removed (crcrewso, 2026-12-01) |
 | **Licence** | PolyForm Shield 1.0.0, falling back to AGPL-3.0-or-later after 36 months without a commit or release (`LICENSE-AGPL-FALLBACK.md`); LGPL-3.0 for 0.x (to `aefe49a`). Code ported from other projects keeps its own notice in `THIRD-PARTY-NOTICES.md` |
@@ -87,23 +87,20 @@ DicomStrictCompare/
 ## Building and testing
 
 ```bash
-# Library tests, on any OS (from the repository root)
-dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
+# Both test suites, on any OS (from the repository root)
+dotnet test DicomStrictCompare/DicomStrictCompare.slnx
 
 # Every project in use, clean on any OS
 dotnet build DicomStrictCompare/DicomStrictCompare.slnx
 dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
 ```
 
-**The library suite isn't fully green, and that's known.** On 2026-11-14 at `c81ba4c` it gave 275 tests,
-265 passed, 10 failed:
-- `GetPointDoseTest`, `LatticeXYZToIndexTest`, `CompareDimensionsTest`, `DtaTest`, `DtaTest1`,
-  `ShortToStringTest`, `ToStringTest`, `TitlesTest`, `CompareAbsoluteTest`, `DistanceTest`;
-- most are placeholder `Assert.Fail()` tests, and some compare against Sun Nuclear results that don't match yet.
+**Both suites are green.** At `0a225dd` (2026-12-01): library 436 of 436, shared 39 of 39. The ten placeholder and
+Sun Nuclear failures listed here before were fixed on 2026-11-15. The GPU tests report *inconclusive*, not failed,
+on a machine with no OpenCL device.
 
 So:
-- **Don't make a change and report "tests pass" without comparing the failure list** with this one.
-- **A new failure is yours to explain.** One of these ten disappearing is good news; say so in the PR.
+- **A failure is yours to explain,** in the PR.
 - **Don't delete or skip a failing test to make the suite green.** Fix it, or leave it and say why.
 
 ---

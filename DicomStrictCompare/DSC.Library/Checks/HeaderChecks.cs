@@ -50,10 +50,10 @@ namespace DSC.Library.Checks
     /// The header checks for a matched pair, so a setting that differs is seen before the pass rate is read
     /// (crcrewso, 2026-11-29). Nothing here touches voxels.
     /// <list type="bullet">
-    /// <item><b>Flag:</b> grid spacing 1.5x apart or more (<see cref="GridMismatch"/>); heterogeneity correction; dose
+    /// <item><b>Flag:</b> grid spacing 1.5x apart or more (<see cref="GridMismatch"/>); dose
     /// units, type and summation; any beam setting <see cref="PlanCheck"/> finds different (MU, energy, jaws, MLC,
     /// angles, wedges, applicator, isocentre, SSD...).</item>
-    /// <item><b>Note:</b> grid extent, offset and smaller spacing changes; the treatment machine's name, which differs
+    /// <item><b>Note:</b> grid extent, offset and smaller spacing changes; heterogeneity correction; the treatment machine's name, which differs
     /// whenever a beam model moves to another machine; a plan that could not be checked.</item>
     /// </list>
     /// </summary>

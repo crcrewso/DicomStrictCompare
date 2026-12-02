@@ -3,7 +3,7 @@ using DSC.Library.Matching;
 namespace DSC.Shared;
 
 /// <summary>
-/// What a prototype can be told on its command line, so a run is repeatable from a script and
+/// What a window can be told on its command line, so a run is repeatable from a script and
 /// can be checked by its exported CSV rather than by watching the window:
 /// <code>--source DIR --target DIR [--source-alias A] [--target-alias B] [--export DIR] [--run] [--show-graphs]
 /// [--scans DIR] [--doses DIR] [--exclude REGEX] [--curve DepthDose|Crossplane|Inplane] [--depth "Dmax"|"5 cm"|"10 cm"|"20 cm"|"All depths"]</code>

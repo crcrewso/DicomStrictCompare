@@ -19,44 +19,46 @@ namespace DSC.EtoApp;
 public sealed class ScanSetPage : Panel
 {
     private readonly ScanSetViewModel _vm;
-    private readonly TextBox _folderA = new() { PlaceholderText = "Folder of PTW mcc files, the reference by default" };
-    private readonly TextBox _folderB = new() { PlaceholderText = "Folder of PTW mcc files" };
-    private readonly TextBox _aliasA = new() { Width = 120, ToolTip = "What set A is called in the table, figure and export" };
-    private readonly TextBox _aliasB = new() { Width = 120, ToolTip = "What set B is called" };
-    private readonly TextBox _exclude = new() { PlaceholderText = "regex, for example ^zz", ToolTip = "Scan files under a folder whose name matches are left out, in both sets" };
-    private readonly TextBox _dosePercent = new() { Width = 50 };
-    private readonly TextBox _distanceMm = new() { Width = 50, ToolTip = "0 with the strict test: dose difference only" };
-    private readonly DropDown _test = new();
-    private readonly DropDown _reference = new() { ToolTip = "The set whose points are tested, and whose maximum the cutoff and a global tolerance are fractions of" };
-    private readonly CheckBox _local = new() { Text = "Local" };
-    private readonly TextBox _cutoff = new() { Width = 50 };
+    private readonly TextBox _folderA = new() { ToolTip = DSC.Shared.HelpText.ScanSetFolderA, PlaceholderText = "Folder of PTW mcc files, the reference by default" };
+    private readonly TextBox _folderB = new() { ToolTip = DSC.Shared.HelpText.ScanSetFolderB, PlaceholderText = "Folder of PTW mcc files" };
+    private readonly TextBox _aliasA = new() { Width = 120, ToolTip = DSC.Shared.HelpText.ScanSetAliasA };
+    private readonly TextBox _aliasB = new() { Width = 120, ToolTip = DSC.Shared.HelpText.ScanSetAliasB };
+    private readonly TextBox _exclude = new() { PlaceholderText = "regex, for example ^zz", ToolTip = DSC.Shared.HelpText.ScanSetExclude };
+    private readonly TextBox _dosePercent = new() { ToolTip = DSC.Shared.HelpText.ScanDose, Width = 50 };
+    private readonly TextBox _distanceMm = new() { Width = 50, ToolTip = DSC.Shared.HelpText.ScanDistance };
+    private readonly DropDown _test = new() { ToolTip = DSC.Shared.HelpText.ScanTest };
+    private readonly DropDown _reference = new() { ToolTip = DSC.Shared.HelpText.ScanSetReference };
+    private readonly CheckBox _local = new() { ToolTip = DSC.Shared.HelpText.ScanLocal, Text = "Local" };
+    private readonly TextBox _cutoff = new() { ToolTip = DSC.Shared.HelpText.ScanCutoff, Width = 50 };
     private readonly TextBox _passRate = new() { Width = 50, ToolTip = DSC.Shared.HelpText.PassRateSetting };
-    private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = "Depth doses only: read B at depth + s for s within 3 mm, the best fit beyond dmax" };
+    private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanSetDepthShift };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel" };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
     private readonly CheckListButton _energy;
     private readonly CheckListButton _field;
-    private readonly DropDown _curve = new();
-    private readonly DropDown _show = new();
-    private readonly TextBox _find = new() { PlaceholderText = "e.g. 10FFF 6x6", Width = 200 };
+    private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter };
+    private readonly DropDown _show = new() { ToolTip = DSC.Shared.HelpText.ScanShow };
+    private readonly TextBox _find = new() { ToolTip = DSC.Shared.HelpText.ScanFind, PlaceholderText = "e.g. 10FFF 6x6", Width = 200 };
     private readonly Label _listed = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly GridView _grid = new() { AllowMultipleSelection = false };
-    private readonly ListBox _unpaired = new();
+    private readonly ListBox _unpaired = new() { ToolTip = DSC.Shared.HelpText.Unpaired };
     private readonly ScottPlot.Eto.EtoPlot _plot = new();
-    private readonly DropDown _format = new();
+    private readonly DropDown _format = new() { ToolTip = DSC.Shared.HelpText.PlotFormat };
     private readonly Button _savePlot = new() { Text = "Save plot" };
     private readonly Button _saveListed = new() { Text = "Save plots of listed pairs" };
-    private readonly DropDown _exportPlots = new();
-    private readonly Button _export = new() { Text = "Export results (CSV)" };
+    private readonly Button _fixA = new() { Text = "Fix set A's scan header...", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderA };
+    private readonly Button _fixB = new() { Text = "Fix set B's scan header...", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderB };
+    private readonly DropDown _exportPlots = new() { ToolTip = DSC.Shared.HelpText.ExportPlots };
+    private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportScanSets, Text = "Export results (CSV)" };
     private readonly Label _status = new() { Wrap = WrapMode.Word };
     private readonly Label _details = new() { Wrap = WrapMode.Word, Font = SystemFonts.Default(8) };
 
     public ScanSetPage(Func<string, string?, string?> pickFolder)
     {
         _vm = new ScanSetViewModel((title, start) => Task.FromResult(pickFolder(title, start)));
-        _energy = new CheckListButton(_vm.EnergyFilter) { Enabled = false };
-        _field = new CheckListButton(_vm.FieldFilter) { Enabled = false };
+        _energy = new CheckListButton(_vm.EnergyFilter) { ToolTip = DSC.Shared.HelpText.ScanEnergyFilter, Enabled = false };
+        _field = new CheckListButton(_vm.FieldFilter) { ToolTip = DSC.Shared.HelpText.ScanFieldFilter, Enabled = false };
         foreach (var t in _vm.Tests) _test.Items.Add(t.ToString());
         foreach (var r in _vm.References) _reference.Items.Add(r);
         foreach (var s in _vm.Shows) _show.Items.Add(s);
@@ -89,6 +91,19 @@ public sealed class ScanSetPage : Panel
         _cancel.Click += (_, _) => _vm.CancelCommand.Execute(null);
         _savePlot.Click += (_, _) => _vm.SavePlotCommand.Execute(null);
         _saveListed.Click += (_, _) => _vm.SaveListedPlotsCommand.Execute(null);
+        // The header-fix form, for either set's scan (crcrewso, 2026-12-01); the view model saves the answer.
+        _vm.EditHeaderFix = form => Task.FromResult(new HeaderFixDialog(form).ShowModal(this));
+        _fixA.Click += (_, _) => { if (_vm.FixHeaderACommand.CanExecute(null)) _vm.FixHeaderACommand.Execute(null); };
+        _fixB.Click += (_, _) => { if (_vm.FixHeaderBCommand.CanExecute(null)) _vm.FixHeaderBCommand.Execute(null); };
+        GridCopy.Attach(_grid, item =>
+        {
+            if (item is not ScanSetRow row) return Array.Empty<MenuItem>();
+            var fixA = new ButtonMenuItem { Text = "Fix set A's scan header..." };
+            fixA.Click += (_, _) => { if (_vm.FixHeaderACommand.CanExecute(row)) _vm.FixHeaderACommand.Execute(row); };
+            var fixB = new ButtonMenuItem { Text = "Fix set B's scan header..." };
+            fixB.Click += (_, _) => { if (_vm.FixHeaderBCommand.CanExecute(row)) _vm.FixHeaderBCommand.Execute(row); };
+            return new MenuItem[] { new SeparatorMenuItem(), fixA, fixB };
+        });
         _export.Click += (_, _) => _vm.ExportCommand.Execute(null);
 
         // The wheel zooms the position axis only, about the cursor, and each plot's height follows the data in view; a
@@ -159,7 +174,7 @@ public sealed class ScanSetPage : Panel
         layout.Add(new Splitter { Orientation = Orientation.Horizontal, Position = 560, Panel1 = tables, Panel2 = _plot }, xscale: true, yscale: true);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Format"), _format, _savePlot, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
+        layout.AddRow(Caption("Format"), _format, _savePlot, _fixA, _fixB, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
         layout.EndVertical();
         layout.BeginVertical();
         layout.Add(_status);
@@ -176,20 +191,20 @@ public sealed class ScanSetPage : Panel
             HeaderText = header, HeaderToolTip = tip, Width = width,
             DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
         };
-        _grid.Columns.Add(Col("Row", r => r.Row.ToString(CultureInfo.InvariantCulture), 50));
-        _grid.Columns.Add(Col("Energy", r => r.Energy, 80));
-        _grid.Columns.Add(Col("Field", r => r.Field, 120));
-        _grid.Columns.Add(Col("Curve", r => r.Curve, 80));
-        _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70));
+        _grid.Columns.Add(Col("Row", r => r.Row.ToString(CultureInfo.InvariantCulture), 50, DSC.Shared.HelpText.ScanRow));
+        _grid.Columns.Add(Col("Energy", r => r.Energy, 80, DSC.Shared.HelpText.ScanEnergy));
+        _grid.Columns.Add(Col("Field", r => r.Field, 120, DSC.Shared.HelpText.ScanField));
+        _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
+        _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, DSC.Shared.HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, DSC.Shared.HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, DSC.Shared.HelpText.ScanMaxGamma));
-        _grid.Columns.Add(Col("Constancy %", r => r.Constancy, 90, "Mean |B - A| / A in the central 80 % of the reference field"));
+        _grid.Columns.Add(Col("Constancy %", r => r.Constancy, 90, DSC.Shared.HelpText.ScanConstancy));
         _grid.Columns.Add(Col("Outcome", r => r.OutcomeText, 160, DSC.Shared.HelpText.ScanOutcome));
-        _grid.Columns.Add(Col("Ambiguous", r => r.Ambiguous, 80));
+        _grid.Columns.Add(Col("Ambiguous", r => r.Ambiguous, 80, DSC.Shared.HelpText.ScanSetAmbiguous));
         _grid.Columns.Add(Col("Header", r => r.HeaderFlag, 90, DSC.Shared.HelpText.ScanHeader));
-        _grid.Columns.Add(Col("Scan A", r => r.ScanA, 260));
-        _grid.Columns.Add(Col("Scan B", r => r.ScanB, 260));
+        _grid.Columns.Add(Col("Scan A", r => r.ScanA, 260, DSC.Shared.HelpText.ScanA));
+        _grid.Columns.Add(Col("Scan B", r => r.ScanB, 260, DSC.Shared.HelpText.ScanB));
     }
 
     private bool _refreshing;
@@ -224,7 +239,7 @@ public sealed class ScanSetPage : Panel
                 _run.Enabled = !_vm.IsRunning;
                 _cancel.Enabled = _vm.IsRunning;
                 bool use = _vm.HasResult && !_vm.IsRunning;
-                _export.Enabled = _saveListed.Enabled = use;
+                _export.Enabled = _saveListed.Enabled = _fixA.Enabled = _fixB.Enabled = use;
                 _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = _vm.HasResult;
             }
             if (all || name is nameof(ScanSetViewModel.CanSavePlot)) _savePlot.Enabled = _vm.CanSavePlot;

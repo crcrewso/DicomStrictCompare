@@ -1,0 +1,5 @@
+# The docs' build tools, pinned so a version of the docs builds the same later. Build locally with:
+#   uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html
+sphinx==8.2.3
+myst-parser==4.0.1
+sphinx-rtd-theme==3.0.2

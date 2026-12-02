@@ -66,7 +66,7 @@ public sealed class LoadedPair
 /// Which line out of a dose grid is which curve. <b>This is a reading of the geometry, stated here
 /// once and shown in the window</b>, not a settled convention of the library: DSC.Library's
 /// <c>DoseVolume</c> deliberately does not yet yield profiles because the phantom geometry
-/// convention is still being decided, and the prototypes should not pre-empt that quietly.
+/// convention is still being decided, and the windows should not pre-empt that quietly.
 /// <para>
 /// The reading: head-first supine with the gantry at zero, which is what every plan in
 /// <c>resources/</c> states (measured 2026-11-08). The beam then travels along +y in the patient

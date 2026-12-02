@@ -6,7 +6,7 @@ namespace DSC.Shared;
 
 /// <summary>
 /// The spreadsheet. CSV, as DSCcore wrote, because every spreadsheet program opens it and it diffs;
-/// a native .xlsx writer is a later choice, not a prototype's. Invariant culture throughout, so a
+/// a native .xlsx writer is a later choice. Invariant culture throughout, so a
 /// file written on a machine with a comma decimal separator still parses.
 /// </summary>
 public static class CsvReport
@@ -18,6 +18,8 @@ public static class CsvReport
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Compared", "Failed", "PercentFailed", "MaxGamma",
         "SourceMU", "TargetMU", "ElapsedSeconds", "Failure", "Candidates", "SourcePlan", "TargetPlan",
+        // Which build wrote the row, version and commit, so a row copied elsewhere keeps it (release to-do PK7).
+        "DscVersion",
     };
 
     public static readonly string[] UnmatchedColumns = { "Side", "File", "Reason" };
@@ -54,7 +56,8 @@ public static class CsvReport
                 r.Failure ?? "",
                 r.Candidates.ToString(CultureInfo.InvariantCulture),
                 r.SourcePlan ?? "",
-                r.TargetPlan ?? ""));
+                r.TargetPlan ?? "",
+                DSC.Library.BuildInfo.Full));
         }
         return sb.ToString();
     }

@@ -39,7 +39,7 @@
       </Grid>
     </Border>
     <!-- One line per criterion; choosing one opens its settings below. -->
-    <ListBox ItemsSource="{Binding Criteria}" SelectedItem="{Binding SelectedCriterion}">
+    <ListBox ItemsSource="{Binding Criteria}" SelectedItem="{Binding SelectedCriterion}" ToolTip.Tip="{x:Static shared:HelpText.CriteriaList}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:CriterionViewModel">
           <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>

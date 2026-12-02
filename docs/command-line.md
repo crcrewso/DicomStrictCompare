@@ -1,0 +1,132 @@
+# Command line
+
+Both windows take the same options, so a run can be repeated from a script and checked by its exported CSV. The two
+tools, DSC.Profiles and DSC.Resample, are for scripted batches and the source build; the release files are the windows.
+
+## The windows
+
+```text
+DicomStrictCompare [options]
+DicomStrictCompare-Eto [options]
+```
+
+An option the window doesn't know is ignored, so the window still opens.
+
+### Doses vs doses
+
+`--source DIR`
+: The reference folder of RT Doses and their RT Plans, sub-folders included.
+
+`--target DIR`
+: The folder under test.
+
+`--source-alias NAME`, `--target-alias NAME`
+: Short names for the two sides, used in the results and the export's file name.
+
+`--match uid|label|patient`
+: How doses pair. `uid` (the default): the plan UID, ignoring Eclipse's save time, and the beam name. `label`: the
+  plan label and beam name under any patient. `patient`: the patient, plan label and beam name. Two planning systems
+  give the same plans different UIDs, so their folders pair only by `label`.
+
+`--gamma`
+: Adds a 3 %/3 mm global gamma criterion, 10 % threshold, to the three the windows start with.
+
+`--gpu-float`
+: Ticks *Float on the graphics card*, for the GPU engines.
+
+`--run`
+: With `--source` and `--target`, runs the comparison as the window opens.
+
+`--export DIR`
+: With `--run`, writes the results as CSV into `DIR` when the run finishes (see {doc}`results`).
+
+`--show-graphs`
+: With `--run`, opens the Graphs tab once the run finishes.
+
+`--curve DepthDose|Crossplane|Inplane`, `--depth "Dmax"|"5 cm"|"10 cm"|"20 cm"|"All depths"`
+: The curve and depth the Graphs tab draws.
+
+### Doses vs scans
+
+`--scans DIR`
+: Opens the Doses vs scans tab with this folder of PTW `.mcc` scans. With a doses folder too, it runs.
+
+`--doses DIR`
+: The doses folder for that tab. Without it, `--source` is used.
+
+`--exclude REGEX`
+: Scan folders to skip, as DSC.Profiles' `--exclude`.
+
+### Viewer
+
+`--viewer SOURCE TARGET`
+: Opens these two RT Dose files in the difference viewer.
+
+### Example
+
+```text
+DicomStrictCompare --source old --target new --source-alias AAA15 --target-alias AAA18 --match label --run --export results
+```
+
+## DSC.Profiles
+
+Water-tank scans against calculated doses, from the command line: the same comparison, and the same files, as the
+Doses vs scans tab.
+
+```text
+DSC.Profiles <scansDir> <dosesDir> <outputDir> [options]
+```
+
+Every PTW `.mcc` scan under `scansDir` is paired with every RT Dose under `dosesDir` whose plan beam is the same field.
+The dose is read along the scan's line and the two are compared. An unknown option stops it, with exit code 2.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--dose %` | 2 | Dose criterion, % of the reference maximum (of each reference point with `--local`) |
+| `--distance mm` | 2 | Distance criterion |
+| `--test gamma\|strict` | gamma | Gamma (pymedphys' method), or the strict test: dose difference, else agreement within the distance. With distance 0, dose difference only |
+| `--reference measured\|calculated` | measured | The curve whose points are tested, and whose maximum the percentages are of |
+| `--local` | off | Dose difference as a % of each reference point |
+| `--cutoff %` | 10 | Profile points below this % of the reference maximum aren't tested |
+| `--pdd-cutoff %` | 10 | The same, for depth doses |
+| `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
+| `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
+| `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm) |
+| `--plans REGEX` | all | Only doses whose plan label matches |
+| `--exclude REGEX` | none | Skip scan folders that match |
+| `--threads N` | physical cores | Doses loaded at once; fewer if the largest grids wouldn't fit in half the free memory |
+| `--curves` | off | Also write every compared curve, point by point |
+| `--stem NAME` | profiles | The output files' names begin with it |
+| `--plots` | off | An image of every compared pair, in `<stem>-plots/` |
+| `--plots-failing` | off | The same, only for pairs that fail |
+| `--plot-format png\|svg` | png | |
+| `--plot-size WxH` | 1200x900 | Pixels, at least 100x100 |
+| `--header-fixes FILE` | the scans folder's `dsc-header-fixes.json` | Corrections to scan headers |
+| `--no-header-fixes` | off | Use the scan files' headers as they are |
+
+A pair passes only when every tested point passes; the tool has no pass-rate option. The windows' *Pass rate %* is 95
+by default. It writes `<stem>-results.csv`, `<stem>-unpaired.csv`, `<stem>-settings.txt`, and with `--curves`,
+`<stem>-curves.csv` (see {doc}`results`).
+
+## DSC.Resample
+
+Resamples RT Dose grids, to test the comparison on coarser grids.
+
+```text
+DSC.Resample survey <file|dir>...
+DSC.Resample resample <sourceDir> <destinationDir> [--mm 5] [--parallel 3] [--overwrite]
+DSC.Resample verify <sourceDir> <resampledDir> [--sample 12] [--seed 1]
+```
+
+`survey`
+: One line per RT Dose (`RD*.dcm` under a folder): transfer syntax, grid and voxel encoding.
+
+`resample`
+: Every `RD*.dcm` under the source, resampled trilinearly to `--mm` spacing, written under the destination at the same
+  relative path. `RP*.dcm` and `*.toml` files are copied beside them. `--parallel` files at once. Files already written
+  are skipped unless `--overwrite`, so an interrupted run can be resumed.
+
+`verify`
+: A random sample (`--sample`, from `--seed`) of resampled files against their sources. Every node is
+  re-interpolated and must agree within the rounding. The fine and coarse grids are also compared at 0.1 % with no
+  distance, and must fail nowhere.

@@ -1,0 +1,295 @@
+# Results
+
+Every table a comparison shows, and every file *Export* writes. CSV files use a full stop for decimals whatever the
+computer's language, so they read the same everywhere. Each results file names the build that wrote it, as
+`2.0.0+<commit>`.
+
+## Doses vs doses
+
+*Export* writes `<source>-vs-<target>-<date>Z.csv`, one row per pair and criterion. When doses go unmatched, it also
+writes `…-unmatched.csv` beside it. The table shows the same rows; hover over a heading for its meaning.
+
+### The pair
+
+`SourceAlias`, `TargetAlias`
+: The two sides' names (*Alias*).
+
+`Key`
+: What the two doses were paired on: the plan (by UID, label, or patient and label, as *Match doses by* says), the
+  beam name and the algorithm.
+
+`SourceFile`, `TargetFile`
+: The two RT Dose files.
+
+`SourcePlan`, `TargetPlan`
+: Each dose's plan label.
+
+`Candidates`
+: How many pairings the row was chosen from; *Ambiguous* in the table ("worst of N"). Above 1, several doses shared
+  the key. Every pairing was compared, and the row is the worst: a pairing that failed to load or compare first, then
+  the highest % failed, then the most failed points.
+
+`SourceMU`, `TargetMU`
+: Each plan beam's monitor units. A difference suggests the doses weren't planned alike.
+
+### The criterion
+
+`TolerancePercent`, `DistanceMm`, `ThresholdPercent`
+: The dose criterion in %, the distance to agreement in mm (0: dose difference only), and the threshold: points
+  below this % of the maximum aren't compared.
+
+`Scope`
+: `global`: the tolerance is a % of the maximum. `local`: of each source point.
+
+`Algorithm`
+: `dta`: the strict test, dose difference or else distance to agreement. `gamma`: the gamma index.
+
+`AppliesTo`
+: `Both`, `Photon` or `Electron`: the beams the criterion compares, by the source plan's radiation type.
+
+`MaximumUsed`, `MaximumDose`
+: The maximum the threshold and a global tolerance are percentages of, and why (*Max used* in the table). For example
+  `CAX maximum, 3 x 3 average`, or `CAX not used (FFF); volume maximum`. `MaximumDose` is its value, in the dose
+  files' units (usually Gy).
+
+### Before any dose is compared
+
+`EdgeCheck`
+: Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50 % points within 2 mm of the jaws.
+  `agree`; `source:` or `target:` with each jaw that disagrees; or `not checked` and why. Only static open photon
+  fields at gantry and couch 0 are checked, not FFF, wedged or MLC-shaped ones. It's a warning; the pair is still
+  compared.
+
+`Checks`
+: What the two sides' headers and plans disagree on, flagged items first. It begins `identical, byte for byte` when
+  the two grids are. Flagged (⚠ in the table, and highlighted):
+  - grid spacing 1.5 times apart or more on any axis;
+  - dose units, type or summation;
+  - any beam setting: MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD.
+
+  Described only: the grid's extent and offset, smaller spacing changes, the machine's name, heterogeneity
+  correction, and a plan that couldn't be checked. Plan-level findings are listed once per plan pair, on the *Plans*
+  tab; the rows only name them.
+
+`ChecksFlagged`
+: `yes` when `Checks` holds a flagged item.
+
+`Identical`
+: `yes` when the two grids are identical byte for byte. No engine runs for such a pair: every voxel is counted as
+  compared and passing.
+
+`Grid`, `GridSpacingRatio`, `GridFlagged`
+: How the two grids differ, in words; the largest ratio of their spacings on any axis; and `yes` at 1.5 or more. The
+  pair is compared on the coarser grid.
+
+### The counts
+
+`TotalVoxels`
+: Voxels in the region where the two grids overlap, on the coarser grid.
+
+`Compared`
+: Points at or above the threshold. For an identical pair, every voxel.
+
+`Failed`, `PercentFailed`
+: Compared points that failed, as a count and as a % of `Compared`.
+
+`MaxGamma`
+: The largest gamma found (gamma criteria only). The search stops at 1.1, so 1.1 means 1.1 or more. It also stops at a
+  point once it passes, so a value of 1 or less is an upper bound.
+
+`ElapsedSeconds`
+: Seconds the pair took. A pair is loaded once for all its criteria, so its rows share the time.
+
+`Failure`
+: Why the pair couldn't be compared, when it couldn't.
+
+`DscVersion`
+: The build that wrote the row.
+
+### Unmatched doses
+
+`…-unmatched.csv` has three columns:
+
+`Side`
+: `source` or `target`: a dose with no partner on the other side. `ambiguous`: a key that several doses share.
+
+`File`
+: The dose file; empty for an ambiguous key.
+
+`Reason`
+: Why it didn't pair, or the ambiguous key.
+
+## Doses vs scans
+
+The tab's *Export*, and DSC.Profiles, write the same files, named from a stem (`profiles` by default):
+
+- `<stem>-results.csv`: one row per scan and dose;
+- `<stem>-unpaired.csv`: scans no dose paired with, and files that couldn't be read;
+- `<stem>-settings.txt`: what was run, by which build, and the counts;
+- `<stem>-curves.csv`, with DSC.Profiles' `--curves`: every compared curve, point by point;
+- `<stem>-plots/`: the plots chosen.
+
+A pair passes when at least *Pass rate %* of its tested points pass: 95 % by default in the windows, and every point in
+DSC.Profiles. A pair with no tested points fails.
+
+### `<stem>-results.csv`
+
+Lengths are in mm. "Measured" is the scan, "calculated" the dose.
+
+`row`
+: The pair's number: the same in the table, and in its plot's file name.
+
+`scan_file`, `scan_folder`, `scan_number`
+: The scan file relative to the scans folder, its folder, and the scan's number within the file.
+
+`curve`, `depth_mm`, `offaxis_crossplane_mm`, `offaxis_inplane_mm`
+: The kind of scan (depth dose, crossplane, inplane or diagonal profile), a profile's depth, and its off-axis position.
+
+`beam`, `detector`
+: The beam the scan's header describes, and the detector.
+
+`dose_file`, `plan_label`, `beam_name`, `algorithm`
+: The RT Dose compared, its plan and beam, and the dose algorithm.
+
+`grid_mm`
+: The dose grid's spacing, x/y/z.
+
+`surface`
+: Where the water surface was taken to be in the dose, and how.
+
+`pairing_notes`
+: Anything about the pairing a reader should know.
+
+`header_fix`
+: The correction made to this scan's header, from `dsc-header-fixes.json`, and the reason given for it. Empty when the
+  header was used as it is.
+
+`header_check`
+: Empty when the scan agrees with its header. Otherwise what disagrees: the field measured between the penumbrae is
+  more than 15 % off the header's, or an open photon field slopes more than 3 % from side to side. Pairing trusts the
+  header, so such a scan may be paired with the wrong dose.
+
+`header_field_mm`, `scan_field_mm`, `scan_slope_percent`
+: The header's field size, the field measured on the scan, and the scan's slope across the field.
+
+`normalisation`
+: How both curves were normalised: `Maximum`, or `CentralAxis` (the value at position 0).
+
+`points`, `outside_grid`, `analysed`, `passed`
+: The scan's points; those outside the dose grid, left out; those tested (at or above the cutoff); and those that
+  passed.
+
+`pass_rate`
+: `passed` as a % of `analysed`.
+
+`mean_gamma`, `max_gamma`
+: Gamma test only.
+
+`depth_shift_mm`
+: With a depth-shift search: how far the measured depth dose sits deeper than the calculated one (negative:
+  shallower).
+
+`constancy_percent`
+: Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80 % of the reference field.
+
+`field_size_*`, `cax_offset_*`
+: Profiles: the field size between the 50 % points, and the field centre's offset from the central axis.
+
+`flatness_variance_*`
+: (max − min) / (max + min) × 100 over 80 % of the field.
+
+`symmetry_point_*`
+: The largest (left − right) / CAX × 100 over mirrored points within 80 % of the field. Negative: the higher-position
+  side is higher.
+
+`dmax_*`, `d100_*`, `d200_*`, `r50_*`
+: Depth doses: the depth of maximum; the dose at 100 and 200 mm, in % of the maximum; and the depth beyond the maximum
+  where the dose falls to 50 %.
+
+`notes`
+: Metrics that couldn't be taken, and fallbacks.
+
+`failure`
+: Why the pair couldn't be compared, when it couldn't.
+
+`plot`
+: The pair's plot, when one was drawn.
+
+### `<stem>-unpaired.csv`
+
+`scan_file`, `scan_number`, `curve`, `depth_mm`, `beam`
+: The scan, as in the results.
+
+`reason`
+: Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file that couldn't be read.
+
+`header_check`
+: As in the results.
+
+### `<stem>-curves.csv`
+
+`row`
+: The results row.
+
+`position_mm`, `measured`, `calculated`
+: Each measured point, and the calculation at the same position, both normalised.
+
+`point_value`
+: The point's gamma, or for the strict test 0 for a pass and 1 for a failure. Empty where the point wasn't tested.
+
+## Scans vs scans
+
+*Export* writes `scans-results.csv`, `scans-unpaired.csv`, and the chosen plots in `scans-plots/`. Headings use the
+sets' names; below, A and B.
+
+`Row`
+: The pair's number, as in the table and its plot's file name.
+
+`A folder`, `A scan`, `B folder`, `B scan`
+: Each set's folder, and the scan file and its number.
+
+`Candidates`
+: How many of set B's scans share this scan's beam and curve (*Ambiguous* in the table). Above 1, each is its own row:
+  check which is meant.
+
+`Energy`, `Field`, `Curve`, `Depth mm`
+: The beam and curve.
+
+`Criterion`
+: The test, dose and distance criteria, cutoff, reference set and pass rate.
+
+`Analysed`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`
+: As for doses vs scans.
+
+`Constancy %`
+: The mean of |other − reference| / reference, in %, over the central 80 % of the reference field. The reference is
+  set A unless *Reference set* says B.
+
+`Depth shift mm`
+: With *Depth shift*: how far B's depth dose sits from A's.
+
+`Normalisation`
+: How both curves were normalised.
+
+For each metric, three columns: A's, B's, and B − A:
+
+| Metric | Meaning |
+|---|---|
+| field size mm | Between the 50 % points |
+| CAX offset mm | The field centre's offset from the central axis |
+| flatness IEC % | max / min × 100 over the IEC 60976 region |
+| flatness variance % | (max − min) / (max + min) × 100 over 80 % of the field |
+| symmetry IEC % | IEC 60976 point ratio about the beam centre |
+| symmetry CAX point % | The largest (left − right) / CAX × 100 within 80 % of the field |
+| dmax mm | The depth of maximum |
+| D100 %, D200 % | The dose at 100 and 200 mm, in % of the maximum |
+| R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50 % and 80 % |
+
+`A header check`, `B header check`
+: `agrees`, or what disagrees, as in `header_check` above.
+
+`Failure`, `Notes`, `Plot`, `DSC version`
+: As above.
+
+`scans-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from
+the nearest beam the other set measured.

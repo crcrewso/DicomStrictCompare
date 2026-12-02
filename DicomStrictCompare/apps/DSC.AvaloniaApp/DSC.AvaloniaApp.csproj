@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Avalonia prototype, in Avalonia's own idiom: XAML views with compiled bindings (the default in
+    The Avalonia window, in Avalonia's own idiom: XAML views with compiled bindings (the default in
     Avalonia 12), a view model per view (CommunityToolkit.Mvvm), platform services reached through the
     TopLevel (the folder picker), and nothing drawn by the view model. Cross-platform: the same exe
     runs on Windows, Linux and macOS, so the Linux DSC session can run it too. Added 2026-11-08.

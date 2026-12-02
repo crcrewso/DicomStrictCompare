@@ -16,17 +16,17 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         Resizable = false;
         Result = HeaderFixOutcome.Cancel;
 
-        var energy = new TextBox { Text = form.Energy, Width = 80 };
-        var fff = new CheckBox { Text = "FFF", Checked = form.Fff, Visible = !form.IsElectron };
-        var cross = new TextBox { Text = form.FieldCrossplaneMm, Width = 80, ToolTip = "The field's size along the tank's crossplane axis, at the isocentre: 200 for a 20 cm field" };
-        var inplane = new TextBox { Text = form.FieldInplaneMm, Width = 80 };
-        var wedge = new DropDown { DataStore = HeaderFixViewModel.WedgeAngles, SelectedValue = form.WedgeAngle };
+        var energy = new TextBox { ToolTip = DSC.Shared.HelpText.FixEnergy, Text = form.Energy, Width = 80 };
+        var fff = new CheckBox { ToolTip = DSC.Shared.HelpText.FixFff, Text = "FFF", Checked = form.Fff, Visible = !form.IsElectron };
+        var cross = new TextBox { Text = form.FieldCrossplaneMm, Width = 80, ToolTip = DSC.Shared.HelpText.FixFieldCrossplane };
+        var inplane = new TextBox { ToolTip = DSC.Shared.HelpText.FixFieldInplane, Text = form.FieldInplaneMm, Width = 80 };
+        var wedge = new DropDown { ToolTip = DSC.Shared.HelpText.FixWedge, DataStore = HeaderFixViewModel.WedgeAngles, SelectedValue = form.WedgeAngle };
         var direction = new DropDown { DataStore = HeaderFixViewModel.Directions, SelectedValue = form.WedgeDirection,
-            ToolTip = "As PTW writes it on the scan (WEDGE=15 out); pairing reads Eclipse's orientation 0 as IN and 180 as OUT" };
+            ToolTip = DSC.Shared.HelpText.FixWedgeDirection };
         var curve = new DropDown { DataStore = HeaderFixViewModel.Curves, SelectedValue = form.Curve,
-            ToolTip = "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say" };
-        var note = new TextArea { Text = form.Note, Height = 54, Wrap = true };
-        var wholeFile = new CheckBox { Text = $"Every scan in this file ({form.ScansInFile})", Checked = form.WholeFile, Visible = form.CanFixWholeFile };
+            ToolTip = DSC.Shared.HelpText.FixCurve };
+        var note = new TextArea { ToolTip = DSC.Shared.HelpText.FixWhy, Text = form.Note, Height = 54, Wrap = true };
+        var wholeFile = new CheckBox { ToolTip = DSC.Shared.HelpText.FixWholeFile, Text = $"Every scan in this file ({form.ScansInFile})", Checked = form.WholeFile, Visible = form.CanFixWholeFile };
         var problem = new Label { TextColor = Color.FromArgb(0xC0, 0x39, 0x2B), Wrap = WrapMode.Word };
 
         var save = new Button { Text = "Save" };

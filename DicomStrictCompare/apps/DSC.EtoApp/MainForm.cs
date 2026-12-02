@@ -64,40 +64,43 @@ public sealed class MainForm : Form
         };
     }
 
-    private readonly TextBox _sourceFolder = new() { PlaceholderText = "Folder of RT Dose and RT Plan files" };
-    private readonly TextBox _targetFolder = new() { PlaceholderText = "Folder of RT Dose and RT Plan files" };
-    private readonly TextBox _sourceAlias = new() { Text = "Reference", Width = 160 };
-    private readonly TextBox _targetAlias = new() { Text = "Target", Width = 160 };
+    private readonly TextBox _sourceFolder = new() { ToolTip = DSC.Shared.HelpText.SourceFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
+    private readonly TextBox _targetFolder = new() { ToolTip = DSC.Shared.HelpText.TargetFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
+    private readonly TextBox _sourceAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Reference", Width = 160 };
+    private readonly TextBox _targetAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Target", Width = 160 };
     // Each folder's algorithm, for doses whose plan label and beam name name none (crcrewso, 2026-11-16).
-    private const string AlgorithmTip = "For doses whose plan label and beam name name no algorithm (Settings, Algorithm names). AAA pairs only with AAA; unknown only with unknown.";
-    private readonly TextBox _sourceAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = AlgorithmTip };
-    private readonly TextBox _targetAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = AlgorithmTip };
+    private readonly TextBox _sourceAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
+    private readonly TextBox _targetAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
     private readonly TextBox _algorithmNames = new() { Text = AlgorithmTokens.Default.ToString(), Width = 420,
-        ToolTip = "Algorithm = token, token; ... Tokens are matched anywhere in a name, ignoring case." };
+        ToolTip = DSC.Shared.HelpText.AlgorithmNames };
     private readonly RadioButtonList _strategy = new()
     {
         Orientation = Orientation.Horizontal,
         Items = { MatchModes.Window[0].Label, MatchModes.Window[1].Label, MatchModes.Window[2].Label },
+        // One hover text for the list: Eto gives its choices none of their own.
+        ToolTip = $"{MatchModes.Window[0].Label}: {DSC.Shared.HelpText.MatchByPlanUid}\n"
+            + $"{MatchModes.Window[1].Label}: {DSC.Shared.HelpText.MatchByPlanLabel}\n"
+            + $"{MatchModes.Window[2].Label}: {DSC.Shared.HelpText.MatchByPatient}",
         SelectedIndex = 0,
     };
 
     private readonly ObservableCollection<CriterionRow> _criteria = new();
-    private readonly ListBox _criteriaList = new() { Height = 120 };
+    private readonly ListBox _criteriaList = new() { ToolTip = DSC.Shared.HelpText.CriteriaList, Height = 120 };
     private readonly ObservableCollection<ResultRow> _rows = new();
     private readonly GridView _resultsGrid = new();
     private readonly CheckBox _onlyFlagged = new() { Text = HelpText.OnlyFlaggedLabel, ToolTip = HelpText.OnlyFlagged };
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
-    private readonly ListBox _unmatched = new();
-    private readonly ListBox _planFindings = new() { ToolTip = "Grid and heterogeneity-correction differences, said once per plan pair (D46)" };
-    private readonly TextArea _log = new() { ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
+    private readonly ListBox _unmatched = new() { ToolTip = DSC.Shared.HelpText.Unmatched };
+    private readonly ListBox _planFindings = new() { ToolTip = DSC.Shared.HelpText.PlanFindings };
+    private readonly TextArea _log = new() { ToolTip = DSC.Shared.HelpText.Log, ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
     private readonly Label _status = new() { Text = "Choose two folders of RT Dose and RT Plan files." };
     private readonly ProgressBar _progress = new() { Indeterminate = true, Visible = false, Width = 160 };
 
-    private readonly Button _match = new() { Text = "Match", ToolTip = "Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in the Unmatched tab" };
-    private readonly Button _run = new() { Text = "Run comparison" };
+    private readonly Button _match = new() { Text = "Match", ToolTip = DSC.Shared.HelpText.MatchButton };
+    private readonly Button _run = new() { ToolTip = DSC.Shared.HelpText.RunComparison, Text = "Run comparison" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
-    private readonly Button _export = new() { Text = "Export spreadsheet (CSV)", Enabled = false };
+    private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportResults, Text = "Export spreadsheet (CSV)", Enabled = false };
 
     private ComparisonSession? _session;
     private CancellationTokenSource? _cancelSource;

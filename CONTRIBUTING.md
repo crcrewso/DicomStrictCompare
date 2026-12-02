@@ -64,8 +64,8 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
    ```bash
    dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
    ```
-   **Ten tests fail today, and that's known.** [AGENTS.md](AGENTS.md#building-and-testing) lists them. Check
-   that your change doesn't add to the list.
+   **Every test passes today** ([AGENTS.md](AGENTS.md#building-and-testing) has the counts), so any failure after
+   your change is one to explain. `dotnet test DicomStrictCompare/DicomStrictCompare.slnx` runs both suites.
 4. **Run a window** (any OS):
    ```bash
    dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp

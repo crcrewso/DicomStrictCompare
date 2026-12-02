@@ -1,0 +1,64 @@
+# Release notes
+
+## 2.0.0
+
+*In preparation, on the `releases/2.0` branch.* 2.0 follows 0.3 (June 2024). It replaces the Windows Forms program
+with two new windows, adds water-tank scans and a 3D difference viewer, and ships as one portable file per window.
+
+### What changes for results you already have
+
+Rerun a comparison made with 0.3 and some numbers will differ. These are the reasons:
+
+- **The comparison rules were corrected.** Each rule is now checked against known answers on small synthetic grids.
+- **Doses that share a key are compared.** 0.3 left them out. Now every pairing of such a key is compared, and each
+  criterion keeps the worst. A folder with duplicates gives more rows, and stricter ones; the `Candidates` column says
+  how many pairings a row was chosen from.
+- **The dose's algorithm is part of the key,** read from the plan label and beam name, so AAA pairs only with AAA.
+- **Byte-identical pairs aren't run through an engine.** Every voxel counts as compared and passing, and the `Checks`
+  column begins `identical, byte for byte`.
+- **Gamma leaves out a point the search can't reach,** as pymedphys does, instead of failing it.
+- **An unstated patient position is taken as head first supine,** and the frame's note says so. Other positions are
+  refused.
+- **The scans tabs pass a pair at *Pass rate %* of its points,** 95 % by default. DSC.Profiles still asks for every
+  point.
+- **The windows start with three criteria:** 0.1 %/0 mm global, 3 %/2 mm local, and 3 %/2 mm global gamma, each with
+  a 10 % threshold, and *Max* set to the central-axis maximum.
+
+### New
+
+- **Two windows, Avalonia and Eto,** with the same tabs, on Windows and Linux.
+- **Gamma as a criterion,** a port of pymedphys' gamma index, beside the strict test.
+- **Applies to:** a criterion can compare photon beams only, electron beams only, or both.
+- **Max:** the threshold and a global tolerance can be a percentage of the central-axis maximum, not only the volume
+  maximum. Every row says which was used and why.
+- **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
+  highlighted, and plan-level findings are listed once on the *Plans* tab.
+- **A field-edge check** of each dose against its plan's jaws.
+- **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
+- **Rows appear as pairs finish,** and a run can be cancelled within a second.
+- **Doses vs scans:** PTW water-tank scans against calculated doses, with profile and depth-dose metrics, plots,
+  header checks, and header fixes saved beside the scans. Also on the command line, as DSC.Profiles.
+- **Scans vs scans:** two folders of scans against each other.
+- **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame.
+- **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the
+  reference's counts, except the graphics card in float, which may differ on a few points in millions.
+- **Settings** saved in the user's own folder: theme, engine, threads and reading, with *Reset all settings to
+  default*.
+- **Hover text** on every control and column.
+- **Every export names the build** that wrote it.
+
+### Removed
+
+- **The Windows Forms program, `DSCcore`.** The `v0.3` tag keeps it.
+- **The 2021 API documentation.**
+- **The ILGPU engine.** OpenCL covers the graphics card. A saved setting that chose ILGPU now chooses OpenCL.
+- **macOS** isn't built or tested for 2.0.
+
+### Release files
+
+- **Windows:** `DicomStrictCompare-2.0.0-win-x64.exe` and `DicomStrictCompare-Eto-2.0.0-win-x64.exe`.
+- **Linux:** an AppImage for each window.
+- **`SHA256SUMS.txt`** beside them, and build provenance from GitHub.
+
+Each is one file that runs where it is, without installing. Settings and the viewer's browser data go in the user's
+own folders.

@@ -1,0 +1,19 @@
+# Read the Docs: the user documentation in docs/ (release to-do RD11). A PDF of each version is built too, for the
+# offline copy attached to each release.
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.12"
+
+python:
+  install:
+    - requirements: docs/requirements.txt
+
+sphinx:
+  configuration: docs/conf.py
+  fail_on_warning: true
+
+formats:
+  - pdf

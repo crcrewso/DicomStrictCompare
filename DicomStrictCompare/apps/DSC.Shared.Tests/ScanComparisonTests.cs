@@ -321,7 +321,8 @@ public class ScanComparisonTests
             Assert.IsTrue(results[2].EndsWith("," + Path.Combine("profiles-plots", Path.GetFileName(plotFile))), results[2]);
             Assert.IsTrue(results[1].EndsWith(","), "a passing row has no plot: " + results[1]);
             Assert.AreEqual(2, File.ReadAllLines(Path.Combine(outDir, "profiles-unpaired.csv")).Length);
-            Assert.IsTrue(File.ReadAllText(Path.Combine(outDir, "profiles-settings.txt")).StartsWith("DSC prototype window "));
+            // The settings file names the build that wrote it (release to-do PK7).
+            StringAssert.StartsWith(File.ReadAllText(Path.Combine(outDir, "profiles-settings.txt")), $"DicomStrictCompare {DSC.Library.BuildInfo.Full}, run ");
 
             // Every listed pair's plot, as SVG; the row that wasn't compared has none.
             string listDir = Path.Combine(outDir, "listed");

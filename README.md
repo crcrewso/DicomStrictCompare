@@ -49,7 +49,7 @@ The tool then:
    left out of the comparison entirely, so a folder with duplicates now gives more rows, and stricter ones.*
 3. For each pair, and for each set of criteria you have added, counts the voxels above a dose threshold
    and how many of them fail a dose-difference / distance-to-agreement (DTA) test.
-4. Writes the results to a CSV file, and optionally saves depth-dose (PDD) comparison plots as PNG.
+4. Shows the results in a table, and writes them as CSV (*Export*), each row naming the build that wrote it.
 
 Export doses **per field** if you want each field analysed separately.
 
@@ -166,16 +166,24 @@ around it, so a point can only reach the threshold if one of those voxels does. 
 only inside the bounding box of source voxels at or above the threshold (plus a margin). This changes no result:
 every point is still counted.
 
-This is the simple dose-difference / DTA approach, **not** a gamma analysis.
+This strict test is a dose-difference / distance-to-agreement (DTA) test, applied point by point; it is not gamma.
 
 **Gamma** is a separate choice per criterion (the Gamma column): `GammaShell`, a port of pymedphys' gamma. On
 2026-11-15 it gave pymedphys 0.41.0's counts exactly in all 70 cases of a sweep: 7 E##V## pairs, 0.1 %/0.1 mm to
 10 %/10 mm, global and local, run by an agent that never saw this code. **At the edge of a phantom,** a reference
 point whose search can't reach any evaluation point is not analysed, as in pymedphys: it is left out, not failed
 (`GammaResult.NotReached` counts them).
-<!-- TODO(crcrewso): add citations for the dose-difference/DTA method (the old README notes this was still needed). -->
 
-### Criteria you can set (per row, up to 9 rows)
+**The methods' origins:**
+- Distance to agreement: J. Van Dyk, R. B. Barnett, J. E. Cygler and P. C. Shragge, *Commissioning and quality
+  assurance of treatment planning computers*, Int. J. Radiat. Oncol. Biol. Phys. **26**(2), 261–273 (1993).
+- The composite dose-difference and DTA test: W. B. Harms, D. A. Low, J. W. Wong and J. A. Purdy, *A software tool for
+  the quantitative evaluation of 3D dose calculation algorithms*, Med. Phys. **25**(10), 1830–1836 (1998).
+- Gamma: D. A. Low, W. B. Harms, S. Mutic and J. A. Purdy, *A technique for the quantitative evaluation of dose
+  distributions*, Med. Phys. **25**(5), 656–661 (1998); the implementation follows pymedphys (see
+  `THIRD-PARTY-NOTICES.md`).
+
+### Criteria you can set
 
 | Field | Meaning |
 |---|---|
@@ -183,10 +191,11 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 | DTA | Distance to agreement in mm; 0 means dose difference only |
 | Threshold (%) | Percentage of the source maximum below which voxels are not compared |
 | Global? | Tolerance measured against the source maximum (global) instead of the local dose |
-| Applies to | Photon, Electron or Both: which beams the criterion compares (in the windows' criteria) |
-| Trim voxels | Number of voxels to remove from the edge of the overlapping volume, useful when two algorithms are known to disagree on skin dose and you want to exclude it |
+| Gamma | Gamma (pymedphys' method) in place of the strict test, with the same tolerance, distance and threshold |
+| Applies to | Photon, Electron or Both: which beams the criterion compares |
 
-Click the introduction text in the app for the same definitions.
+The criteria list shows one line per criterion; choosing a line shows its settings below it, and every setting has
+hover text. The library can also trim voxels off the edge of the overlap; the windows don't offer it.
 
 **The windows start with** 0.1 %/0 mm global, 3 %/2 mm local, and 3 %/2 mm global gamma, all with a 10 % threshold,
 and **Max** set to CAX Max (crcrewso, 2026-11-18). CAX Max falls back to the global maximum where the jaws aren't on
@@ -358,7 +367,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 
 ## Requirements
 
-- The comparison library (`DSC.Library`), its tests and both windows run on Windows, Linux and macOS.
+- The comparison library (`DSC.Library`), its tests and both windows run on Windows and Linux. macOS is not built or
+  tested for 2.0.
 - [.NET 10 SDK](https://dotnet.microsoft.com/) to build.
 - NuGet packages restored automatically on build, including
   [EvilDICOM](http://rexcardan.github.io/Evil-DICOM/) (dose grids and headers are now read by the library's own
@@ -387,10 +397,19 @@ Both take the same command line, so a run can be repeated from a script: `--sour
 (`apps/DSC.Shared/LaunchOptions.cs` lists them).
 
 `DSC.Library.Tests/ComparisonRulesTests.cs` checks each comparison rule above on small synthetic grids.
-Several older tests are still placeholders that call `Assert.Fail()`, and three tests that compare
-against Sun Nuclear results do not pass yet.
+Both test suites pass in full: `dotnet test DicomStrictCompare/DicomStrictCompare.slnx` (436 library and 39 shared
+tests at 2.0's start).
 
-`DicomStrictCompare/DicomStrictCompare.slnx` holds every project in use, and builds clean on any OS. The old Windows Forms GUI, `DSCcore`, was
+`DicomStrictCompare/DicomStrictCompare.slnx` holds every project in use, and builds clean on any OS.
+
+**User documentation** is in `docs/` (Sphinx with MyST Markdown, for Read the Docs): the results and command-line
+references, and the release notes. Build it with
+`uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html`.
+
+**Release files** (2.0 on): `pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1` writes a
+single-file exe for each window on Windows, or an AppImage for each on Linux (with `appimagetool` installed; without it,
+the AppDir folders), and `SHA256SUMS.txt`. The *Release build* workflow does the same on GitHub's machines, run by hand,
+and attaches build provenance. Neither publishes a release or creates a tag. The old Windows Forms GUI, `DSCcore`, was
 removed for 2.0; the `v0.3` tag keeps it.
 
 The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, stored once in
@@ -427,9 +446,9 @@ design/                    design notes, and the data-flow diagrams (data-flow.m
 
 ## Status
 
-<!-- TODO(crcrewso): state whether this is actively maintained, and whether Py142 is meant to replace it. -->
-The most recent change was in October 2024. A Python, cross-platform reimplementation was started in
-[crcrewso/Py142](https://github.com/crcrewso/Py142).
+Maintained. **2.0**, a portable single-file release for Windows and Linux, is in preparation on `releases/2.0`.
+A Python reimplementation was started in [crcrewso/Py142](https://github.com/crcrewso/Py142).
+<!-- TODO(crcrewso): say whether Py142 is meant to replace DSC, run beside it, or is paused. -->
 
 ## Licence
 

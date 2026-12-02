@@ -66,7 +66,7 @@ public static class ScanSetRows
     public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees };
 
     public const string ConventionNote =
-        "Prototype (2026-11-30): a scan of set A pairs with every scan of set B of the same beam (modality, energy, filter, field, SSD, wedge) "
+        "How pairs are made: a scan of set A pairs with every scan of set B of the same beam (modality, energy, filter, field, SSD, wedge) "
         + "and the same curve (depth dose or profile, depth, off-axis position); only where the two scans overlap is compared. Depth doses are "
         + "normalised to their maximum, profiles at the central axis. A is the reference unless chosen otherwise.";
 
@@ -163,6 +163,16 @@ public static class ScanSetRows
             .Concat(result.UnreadableB.Select(u => $"{aliasB}: {u.Path}: unreadable: {u.Reason}")).ToArray();
     }
 
+    /// <summary>How many scans one set's file holds, from the batch's rows and unpaired scans; at least 1.</summary>
+    public static int ScansInFile(ScanSetResult result, string file, bool setA)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var scans = setA
+            ? result.Rows.Select(r => r.A).Concat(result.UnmatchedA.Select(u => u.Scan))
+            : result.Rows.Select(r => r.B).Concat(result.UnmatchedB.Select(u => u.Scan));
+        return Math.Max(1, scans.Where(s => s.File == file).Select(s => s.ScanNumber).Distinct().Count());
+    }
+
     /// <summary>The run in a line: pairs, how they came out, what didn't pair, how long it took.</summary>
     public static string Summary(ScanSetResult result, IReadOnlyList<ScanSetRow> rows, ProfileComparisonOptions options, ProfilePlotLabels sides)
     {
@@ -252,7 +262,7 @@ public static class ScanSetRows
             "Curve", "Depth mm", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalisation" };
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
-        header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Failure", "Notes", "Plot" });
+        header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Failure", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
         var sides = Sides(aliasA, aliasB);
         foreach (var row in rows)
@@ -269,7 +279,7 @@ public static class ScanSetRows
             foreach (var (a, b) in Metrics(x))
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
             cells.AddRange(new[] { p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
-                x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, "") });
+                x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
             csv.AppendLine(string.Join(",", cells.Select(Quote)));
         }
         File.WriteAllText(results, csv.ToString());

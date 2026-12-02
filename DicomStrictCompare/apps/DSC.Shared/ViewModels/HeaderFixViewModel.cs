@@ -61,8 +61,15 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     public static HeaderFixViewModel For(ScanPairRow row, string scansFolder, ScanHeaderFixes fixes, int scansInFile)
     {
         ArgumentNullException.ThrowIfNull(row);
+        return For(row.Pair.Scan, row.Pair.HeaderCheck, scansFolder, fixes, scansInFile);
+    }
+
+    /// <summary>The form for one scan, from Doses vs scans or either set of Scans vs scans (crcrewso, 2026-12-01).</summary>
+    public static HeaderFixViewModel For(ScanRef scan, ScanHeaderCheckResult check, string scansFolder, ScanHeaderFixes fixes, int scansInFile)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        ArgumentNullException.ThrowIfNull(check);
         ArgumentNullException.ThrowIfNull(fixes);
-        var scan = row.Pair.Scan;
         string key = ScanHeaderFixes.KeyOf(scansFolder, scan.File);
         var fix = fixes.For(key, scan.ScanNumber);
         var original = scan.OriginalBeam ?? scan.Profile.Beam;   // the file's own header
@@ -81,7 +88,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             FileSays = $"The file says: {original}"
                 + (original.WedgeAngleDegrees is > 0 || originalWedgeText is { Length: > 0 } ? $", wedge {originalWedgeText ?? original.WedgeAngleDegrees?.ToString("0.#", ci)}" : ", no wedge")
                 + $", {ScanHeaderFix.CurveWords(originalCurve)}",
-            CheckSays = row.Pair.HeaderCheck.Summary is { } s ? "The header check says: " + s : "",
+            CheckSays = check.Summary is { } s ? "The header check says: " + s : "",
             HasFix = fix is not null,
             FixesPath = fixes.SourcePath ?? ScanHeaderFixes.DefaultPath(scansFolder),
             IsElectron = now.Modality == Modality.Electron,

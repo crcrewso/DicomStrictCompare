@@ -13,7 +13,7 @@ public sealed record DepthChoice(string Label, double? Mm, bool All = false)
 }
 
 /// <summary>
-/// The Graphs tab's state for the XAML-family prototypes: the matched pairs of the last run, drawn source over target
+/// The Graphs tab's state for the Avalonia window: the matched pairs of the last run, drawn source over target
 /// (depth dose, or a crossplane or inplane profile at dmax, 5, 10 or 20 cm - crcrewso, 2026-11-09). Grids load off the
 /// UI thread when a beam is chosen and the last pair is kept. Knows nothing about the plotting control: the view watches
 /// <see cref="Curve"/> and draws it. Water-tank scans have their own tab since 2026-11-17

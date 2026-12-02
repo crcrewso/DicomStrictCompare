@@ -1,0 +1,65 @@
+# Builds DicomStrictCompare's release files on GitHub's machines (release to-do PK9): a single-file exe for each window
+# on Windows, an AppImage for each on Linux, with SHA-256 checksums and build provenance (gh attestation verify).
+# Run by hand only (Actions, "Release build", Run workflow). It uploads the files as the run's artifacts; it never
+# creates a release or a tag, which stay crcrewso's.
+name: Release build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_suffix:
+        description: "Pre-release suffix, e.g. beta.1; empty for the release itself"
+        required: false
+        default: "beta.1"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: DicomStrictCompare/global.json
+      - name: Tests
+        run: dotnet test DicomStrictCompare/DicomStrictCompare.slnx
+
+  build:
+    needs: test
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: DicomStrictCompare/global.json
+      - name: appimagetool 1.9.1, checked against its published SHA-256
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
+          chmod +x appimagetool
+          echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      - name: Build the release files
+        shell: pwsh
+        env:
+          VERSION_SUFFIX: ${{ inputs.version_suffix }}
+        run: ./DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix "$env:VERSION_SUFFIX" -Output artifacts -AppImageTool "$env:APPIMAGETOOL"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            artifacts/*.exe
+            artifacts/*.AppImage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dicomstrictcompare-${{ runner.os }}
+          path: artifacts/

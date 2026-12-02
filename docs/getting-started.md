@@ -1,0 +1,111 @@
+# Getting started
+
+## Download
+
+Each release has one file per window and operating system. Nothing is installed: put the file where you like and
+run it.
+
+| | Windows | Linux |
+|---|---|---|
+| **Avalonia window** | `DicomStrictCompare-<version>-win-x64.exe` | `DicomStrictCompare-<version>-x86_64.AppImage` |
+| **Eto window** (the system's own controls) | `DicomStrictCompare-Eto-<version>-win-x64.exe` | `DicomStrictCompare-Eto-<version>-x86_64.AppImage` |
+
+The two windows do the same things. 2.0's beta ships both, and the release candidate will choose one.
+
+**Check the download** against `SHA256SUMS.txt`, published beside the files:
+
+- Windows (PowerShell): `Get-FileHash .\DicomStrictCompare-<version>-win-x64.exe`
+- Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`
+
+GitHub also records where each file was built: `gh attestation verify <file> --repo crcrewso/DicomStrictCompare`.
+
+### Windows
+
+- **Windows 10 or 11, 64-bit.**
+- **The difference viewer** uses WebView2, which Windows 10 and 11 already have.
+- **The graphics-card engine** uses OpenCL, which comes with the graphics driver.
+- **The exe isn't signed yet,** so Windows may show *Windows protected your PC*. Check the checksum, then choose
+  *More info*, *Run anyway*.
+
+### Linux
+
+- **x86-64,** with GTK 3.
+- **The difference viewer** needs WebKitGTK (for example `libwebkit2gtk-4.0` or `-4.1`, from the distribution).
+- **The graphics-card engine** needs the vendor's OpenCL package, for example `intel-opencl-icd`.
+- **Make the file runnable:** `chmod +x DicomStrictCompare-<version>-x86_64.AppImage`, then run it.
+- **If it won't start for want of FUSE,** run it with `--appimage-extract-and-run`.
+
+### Where it keeps things
+
+| | Windows | Linux |
+|---|---|---|
+| **Settings** | `%APPDATA%\DicomStrictCompare\settings.json` | `~/.config/DicomStrictCompare/settings.json` |
+| **The viewer's browser data** | `%LOCALAPPDATA%\DicomStrictCompare\viewer` | `~/.local/share/DicomStrictCompare/viewer` |
+
+Nothing is written beside the program, so it runs from a read-only folder or a network share.
+
+## A first comparison of doses
+
+1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
+   for the reference calculation, one for the calculation under test.
+2. **Choose the folders:** *Source (reference)* and *Target*, on the *Doses vs doses* tab. Give each a short *Alias*;
+   it names the sides in the results and the export.
+3. **Choose how doses pair** (*Match doses by*). Plan UID suits one system's recalculations. Two planning systems
+   give the same plans different UIDs, so pair those by plan label.
+4. **Check the criteria.** The window starts with 0.1 %/0 mm global, 3 %/2 mm local and 3 %/2 mm global gamma, each
+   with a 10 % threshold. Choose a line to change it; *Add* and *Remove* change the list.
+5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
+   give. What doesn't pair is listed on the *Unmatched* tab, with the reason.
+6. **Run comparison.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second.
+7. **Export spreadsheet (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
+
+![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
+
+Every heading has hover text. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
+3 times apart in spacing. *Only flagged rows* lists just those. Scroll right for the counts:
+
+![The same results scrolled right: the Checks column, points compared, failed, % failed, and each side's monitor units](images/doses-counts.png)
+
+The {doc}`results` page describes every column.
+
+```{note}
+**The pictures use the repository's own test phantom,** in `DicomStrictCompare/resources/`, as the reference. The
+target is the same doses resampled to 3 mm with `DSC.Resample resample --mm 3`. The 3 mm nodes fall on the 1 mm
+grid, so the doses agree there and nothing fails. The *Checks* column flags the grid instead.
+```
+
+## Where two doses disagree
+
+Right-click a result row and choose **View difference**. The *Viewer* tab opens that pair with the row's own
+criterion, and shows where its points fail: linked slices and a 3D view, in the beam's frame.
+
+![The difference viewer: gamma above 1 for two doses of the same field 6 % apart in monitor units, as slices and in 3D](images/viewer.png)
+
+- **Show:** gamma (or the strict test's failures), the signed % difference, or the dose alone.
+- **View:** slices and 3D, either alone, or both.
+- **Threshold** hides values smaller than it: at 1, every passing point.
+- **Cut** removes everything on one side of a plane through the crosshair.
+- **A click** reads out the position, dose, gamma and difference.
+- **Open in browser** shows the same page in the system's browser.
+
+The maps are computed when the pair opens. A 1 mm grid with a gamma criterion can take several minutes.
+
+## Water-tank scans
+
+- **Doses vs scans** compares PTW `.mcc` scans with the calculated doses of the same beams: choose a folder of doses
+  (and plans) and a folder of scans, then *Run*. Choose a row to see its curves and gamma.
+- **Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against
+  another.
+
+A scan whose header is wrong, a diagonal scan saved as crossplane for example, can be corrected with *Fix scan
+header…*. The fix is kept in `dsc-header-fixes.json` beside the scans; the scan file isn't changed.
+
+## From the command line
+
+Both windows take options, so a run can be repeated from a script:
+
+```text
+DicomStrictCompare --source old --target new --match label --run --export results
+```
+
+{doc}`command-line` lists every option.
