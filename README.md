@@ -203,8 +203,9 @@ the axis.
 
 ### The difference viewer
 
-Shows where two doses disagree, in 3D. It's in both windows: the **Viewer** tab, **View difference** on a result
-row's right-click menu, or `--viewer SOURCE TARGET` on the command line.
+Shows where two doses disagree, in 3D. It's in both windows: the **3D viewer** tab inside Doses vs doses (a top tab
+of its own until 2026-12-01), **View difference** on a result row's right-click menu, or `--viewer SOURCE TARGET` on
+the command line.
 
 - **The row's own comparison:** View difference fills in the row's tolerance, distance, threshold, gamma or strict
   test, global or local, and Max, and computes with them, so the viewer's counts are the row's. It works while a
@@ -335,8 +336,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - **below,** each tested point: gamma with its pass line at 1, or for the strict test the dose difference with the
     tolerance band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
 - **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
-  results: **Doses vs doses**, the comparison above; **Doses vs scans**, which runs this same batch; and the
-  **Viewer**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
+  results: **Doses vs doses**, the comparison above, with the difference viewer as its **3D viewer** tab; **Doses vs
+  scans**, which runs this same batch; and **Scans vs scans**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
   tab that compares doses, the theme (System, Light or Dark), and GPU float, which belongs to the comparison. Its
   settings, GPU float included, are saved as they change and reloaded at the next start. *Reset all settings to
   default* puts the whole tab back. Eto on Windows saves the theme but follows Windows' own.
@@ -430,10 +431,10 @@ The Avalonia and Eto windows have the same tabs:
   **Match** first, if you like: it reads only the headers and pairs the doses as a run would, and says how many
   pairs and result rows the run will give, and what doesn't pair. Seconds, where a run can take hours.
   **Graphs** draws a pair's depth dose and profiles, with depth from the water surface placed as on Doses vs
-  scans, or from the isocentre plane where that can't be placed; its status line says which.
+  scans, or from the isocentre plane where that can't be placed; its status line says which. **3D viewer** is the
+  difference viewer (above).
 - **Doses vs scans:** calculated doses against water-tank scans (above).
 - **Scans vs scans:** two folders of water-tank scans against each other (above).
-- **Viewer:** the difference viewer (above).
 - **Settings:** this machine's engine, threads and reading, kept per machine.
 
 ## Repository layout

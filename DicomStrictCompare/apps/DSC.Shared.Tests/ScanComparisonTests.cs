@@ -56,6 +56,62 @@ public class ScanComparisonTests
         Assert.IsFalse(vm.CanSavePlot);
     }
 
+    /// <summary>Clear empties the results and keeps the folders and criterion (crcrewso, 2026-12-01: results only).</summary>
+    [TestMethod]
+    public async Task ClearEmptiesTheResultsAndKeepsTheInputs()
+    {
+        string folder = Resources();
+        string scans = Path.Combine(folder, "ptw scans");
+        var vm = new ScanComparisonViewModel((_, _) => Task.FromResult<string?>(null)) { DosesFolder = folder, ScansFolder = scans, DosePercent = 2 };
+        Assert.IsFalse(vm.ClearCommand.CanExecute(null), "nothing to clear before a run");
+        await vm.RunCommand.ExecuteAsync(null);
+        Assert.IsTrue(vm.HasResult && vm.Unpaired.Count > 0, vm.Status);
+        Assert.IsTrue(vm.ClearCommand.CanExecute(null));
+
+        vm.ClearCommand.Execute(null);
+
+        Assert.IsFalse(vm.HasResult);
+        Assert.AreEqual(0, vm.Rows.Count);
+        Assert.AreEqual(0, vm.Unpaired.Count);
+        Assert.IsNull(vm.SelectedResult);
+        Assert.AreEqual("", vm.Listed);
+        Assert.IsFalse(vm.ClearCommand.CanExecute(null));
+        StringAssert.StartsWith(vm.Status, "Choose a folder of doses");
+        Assert.AreEqual(folder, vm.DosesFolder);
+        Assert.AreEqual(scans, vm.ScansFolder);
+        Assert.AreEqual(2, vm.DosePercent);
+    }
+
+    /// <summary>The same on Scans vs scans: a scan file against a copy of itself, then Clear.</summary>
+    [TestMethod]
+    public async Task ClearEmptiesScansVsScansAndKeepsTheInputs()
+    {
+        string scan = Directory.GetFiles(Path.Combine(Resources(), "ptw scans"), "*.mcc").Single();
+        string root = TempDir(), a = Path.Combine(root, "A"), b = Path.Combine(root, "B");
+        Directory.CreateDirectory(a);
+        Directory.CreateDirectory(b);
+        File.Copy(scan, Path.Combine(a, "scan.mcc"));
+        File.Copy(scan, Path.Combine(b, "scan.mcc"));
+        try
+        {
+            var vm = new ScanSetViewModel((_, _) => Task.FromResult<string?>(null)) { FolderA = a, FolderB = b, AliasA = "Commissioning" };
+            await vm.RunCommand.ExecuteAsync(null);
+            Assert.AreEqual(11, vm.Rows.Count, vm.Status);
+            Assert.IsNotNull(vm.SelectedResult);
+
+            vm.ClearCommand.Execute(null);
+
+            Assert.IsFalse(vm.HasResult);
+            Assert.AreEqual(0, vm.Rows.Count);
+            Assert.IsNull(vm.SelectedResult);
+            Assert.IsFalse(vm.CanSavePlot);
+            StringAssert.StartsWith(vm.Status, "Choose two folders");
+            Assert.AreEqual(a, vm.FolderA);
+            Assert.AreEqual("Commissioning", vm.AliasA);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [TestMethod]
     public async Task TheTabRefusesWhatCantRun()
     {

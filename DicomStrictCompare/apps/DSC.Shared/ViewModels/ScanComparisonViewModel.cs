@@ -94,11 +94,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 
     // ---- run state ----
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderCommand), nameof(ClearCommand))]
     private bool _isRunning;
-    [ObservableProperty] private string _status = "Choose a folder of doses (RT Dose and RT Plan) and a folder of PTW mcc scans, then run.";
+    private const string StartStatus = "Choose a folder of doses (RT Dose and RT Plan) and a folder of PTW mcc scans, then run.";
+    [ObservableProperty] private string _status = StartStatus;
     [ObservableProperty] private string _details = "";
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(ClearCommand))]
     private bool _hasResult;
 
     // ---- results ----
@@ -211,6 +212,28 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     }
 
     private bool CanCancel() => IsRunning;
+
+    private bool CanClear() => HasResult && !IsRunning;
+
+    /// <summary>Empties the results: pairs, unpaired scans, filters' choices and the plot. Folders and the criterion stay, ready to
+    /// run again (crcrewso, 2026-12-01: "a clear button for the two scan tabs", results only).</summary>
+    [RelayCommand(CanExecute = nameof(CanClear))]
+    private void Clear()
+    {
+        _result = null;
+        _ran = null;
+        _all = Array.Empty<ScanPairRow>();
+        Unpaired.Clear();
+        _refilling = true;
+        EnergyFilter.SetChoices(Array.Empty<string>());
+        Refill(Curves, new[] { ScanRows.AnyCurve });
+        SelectedCurve = ScanRows.AnyCurve;
+        _refilling = false;
+        RefillFields();
+        HasResult = false;
+        Refilter();
+        Status = StartStatus;
+    }
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel() => _cancel?.Cancel();

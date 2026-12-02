@@ -195,6 +195,8 @@ public sealed class MainForm : Form
         tabs.Pages.Add(new TabPage(_planFindings) { Text = "Plans" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
         tabs.Pages.Add(_graphsTab = new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });
+        // The difference viewer, a Doses vs doses sub-tab since 2026-12-01 (crcrewso, UX1): it only compares doses.
+        tabs.Pages.Add(_viewerTab = new TabPage(_viewer) { Text = "3D viewer" });
 
         var splitter = new Splitter
         {
@@ -229,8 +231,6 @@ public sealed class MainForm : Form
         _scansTab = new TabPage(_scans) { Text = "Doses vs scans" };
         _workflows.Pages.Add(_scansTab);
         _workflows.Pages.Add(new TabPage(_scanSets) { Text = "Scans vs scans" });
-        _viewerTab = new TabPage(_viewer) { Text = "Viewer" };
-        _workflows.Pages.Add(_viewerTab);
         // This machine's settings serve every tab that compares doses, so they have a top tab of their own (2026-11-17).
         _workflows.Pages.Add(SettingsPage());
         Content = _workflows;
@@ -312,7 +312,14 @@ public sealed class MainForm : Form
         return button;
     }
 
-    /// <summary>"View difference" on a result row opens its pair in the Viewer tab, with the row's criterion and maximum.</summary>
+    /// <summary>Switches to the 3D viewer: Doses vs doses, then its sub-tab.</summary>
+    private void ShowViewer()
+    {
+        _workflows.SelectedIndex = 0;
+        _tabs.SelectedPage = _viewerTab;
+    }
+
+    /// <summary>"View difference" on a result row opens its pair in the 3D viewer, with the row's criterion and maximum.</summary>
     private void AttachViewer()
     {
         var view = new ButtonMenuItem { Text = "View difference" };
@@ -320,7 +327,7 @@ public sealed class MainForm : Form
         {
             // The row carries its pair's paths and maximum, so this works while the run goes on (crcrewso, 2026-11-30).
             if (_resultsGrid.SelectedItem is not ResultRow { SourcePath: not null, TargetPath: not null } row) return;
-            _workflows.SelectedPage = _viewerTab;
+            ShowViewer();
             _ = _viewer.ShowAsync(row);
         };
         var menu = _resultsGrid.ContextMenu ?? new ContextMenu();

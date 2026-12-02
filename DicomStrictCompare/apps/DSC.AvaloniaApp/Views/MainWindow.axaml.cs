@@ -28,28 +28,29 @@ public partial class MainWindow : Window
         // The viewer's browser keeps its data in the user's own folder. Its default, beside the program, failed under a
         // folder its user can't write (e6e7576, RL5: the process ended), and an AppImage is read-only (FX5).
         ViewerWeb.EnvironmentRequested += (_, e) => UseUserDataFolder(e);
-        // If the browser still can't start, the window stays open and the Viewer tab says why, on a line of its own
+        // If the browser still can't start, the window stays open and the 3D viewer says why, on a line of its own
         // that a pair's summary doesn't overwrite (FX7: a Windows run showed a blank tab and only the summary).
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             if (!IsWebViewFailure(e.Exception)) return;
             e.Handled = true;
-            SetBrowserProblem($"The viewer's browser couldn't start here ({e.Exception.Message}).");
+            SetBrowserProblem($"The viewer's browser couldn't start here ({StartFailure(e.Exception)}).", ProblemRank.Failure);
         };
         ViewerWeb.NavigationCompleted += (_, e) =>
         {
-            if (e.IsSuccess) { _pageShown = true; _watchdog.Stop(); SetBrowserProblem(null); }
-            else SetBrowserProblem("The viewer's browser couldn't load the maps page.");
+            if (e.IsSuccess) { _pageShown = true; _watchdog.Stop(); SetBrowserProblem(null, ProblemRank.None); }
+            else SetBrowserProblem("The viewer's browser couldn't load the maps page.", ProblemRank.Failure);
         };
         // A browser that never starts may raise nothing at all, so a page still missing 20 s after it was asked for, with
-        // the Viewer tab showing, is reported too.
+        // the 3D viewer showing, is reported too.
         _watchdog.Tick += (_, _) =>
         {
             _watchdog.Stop();
-            if (!_pageShown && Workflows.SelectedItem == ViewerTab && ViewerWeb.Source is not null)
-                SetBrowserProblem("The viewer's browser hasn't shown the maps after 20 s.");
+            if (!_pageShown && ViewerShowing && ViewerWeb.Source is not null)
+                SetBrowserProblem("The viewer's browser hasn't shown the maps after 20 s.", ProblemRank.Watchdog);
         };
         Workflows.SelectionChanged += (_, _) => StartWatchdog();
+        Tabs.SelectionChanged += (_, _) => StartWatchdog();
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
         ScanSetPlot.UserInputProcessor.Disable();
@@ -102,7 +103,7 @@ public partial class MainWindow : Window
         e.Row.Classes.Set("flagged", e.Row.DataContext is ResultRow { Flagged: true });
 
     /// <summary>
-    /// A row's own right-click items: a result row's "View difference" (its pair in the Viewer tab), a scan's
+    /// A row's own right-click items: a result row's "View difference" (its pair in the 3D viewer), a scan's
     /// "Fix this scan's header".
     /// </summary>
     private IEnumerable<MenuItem> ScanRowMenu(object? item)
@@ -164,18 +165,30 @@ public partial class MainWindow : Window
     private bool _pageShown;
     private string? _pendingProblem;
 
-    /// <summary>The Viewer tab's browser line (FX7), or null to clear it; held until the view model is attached.</summary>
-    private void SetBrowserProblem(string? text)
+    /// <summary>The 3D viewer's browser line (FX7), or null to clear it; held until the view model is attached.</summary>
+    /// <summary>How specific a browser problem is: a more specific reason is never replaced by a vaguer one (RL12 at
+    /// 35e1fb1: the data folder's reason was lost to the start failure, then to the 20 s watchdog).</summary>
+    private enum ProblemRank { None, Watchdog, Failure, DataFolder }
+    private ProblemRank _problemRank;
+
+    private void SetBrowserProblem(string? text, ProblemRank rank)
     {
-        if (text is not null) text += " Open in browser still shows the maps.";
+        if (text is null) _problemRank = ProblemRank.None;
+        else if (rank < _problemRank) return;
+        else { _problemRank = rank; text += " Open in browser still shows the maps."; }
         if (_viewerVm is { } vm) vm.BrowserProblem = text;
         else _pendingProblem = text;
     }
 
-    /// <summary>Starts the 20 s wait for the first page, when there is one to show and the Viewer tab is showing.</summary>
+    /// <summary>WebView2's start failure in words: "oldValue has incorrect type for this property" is what a denied data
+    /// folder can surface as (RL5 and RL12), so that one is named for what it is.</summary>
+    private static string StartFailure(Exception ex) =>
+        ex.Message.Contains("oldValue has incorrect type", StringComparison.Ordinal) ? "it couldn't create its window" : ex.Message;
+
+    /// <summary>Starts the 20 s wait for the first page, when there is one to show and the 3D viewer is showing.</summary>
     private void StartWatchdog()
     {
-        if (_pageShown || ViewerWeb.Source is null || Workflows.SelectedItem != ViewerTab) return;
+        if (_pageShown || ViewerWeb.Source is null || !ViewerShowing) return;
         _watchdog.Stop();
         _watchdog.Start();
     }
@@ -203,18 +216,14 @@ public partial class MainWindow : Window
     private void UseUserDataFolder(Avalonia.Controls.WebViewEnvironmentRequestedEventArgs e)
     {
         string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicomStrictCompare", "viewer");
-        try
+        // The browser needs to write its data, and fails without a word when it can't (RL10), so try first. A folder
+        // that can't be written falls back to the temp folder, never to WebView2's default beside the program (RL12:
+        // with no folder set, a writable install folder got <exe>.WebView2 again).
+        if (WriteProblem(data) is { } problem)
         {
-            Directory.CreateDirectory(data);
-            // The browser needs to write here, and fails without a word when it can't (RL10), so try first.
-            string probe = Path.Combine(data, ".dsc-write-test");
-            File.WriteAllText(probe, "");
-            File.Delete(probe);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            SetBrowserProblem($"The viewer's browser can't write its data folder, {data} ({(ex is UnauthorizedAccessException ? "access denied" : ex.Message)}).");
-            return;
+            string temp = Path.Combine(Path.GetTempPath(), "DicomStrictCompare-viewer");
+            if (WriteProblem(temp) is null) data = temp;
+            else SetBrowserProblem($"The viewer's browser can't write its data folder, {data} ({problem}), nor {temp}.", ProblemRank.DataFolder);
         }
         switch (e)
         {
@@ -225,6 +234,23 @@ public partial class MainWindow : Window
                 gtk.BaseDataDirectory = data;
                 gtk.BaseCacheDirectory = Path.Combine(data, "cache");
                 break;
+        }
+    }
+
+    /// <summary>Null when a folder can be made and written to, else why not.</summary>
+    private static string? WriteProblem(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string probe = Path.Combine(folder, ".dsc-write-test");
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ex is UnauthorizedAccessException ? "access denied" : ex.Message;
         }
     }
 
@@ -251,8 +277,15 @@ public partial class MainWindow : Window
         catch (Exception) { ViewerWeb.Source = url; }
     }
 
-    /// <summary>Switches to the Viewer tab.</summary>
-    public void ShowViewer() => Workflows.SelectedItem = ViewerTab;
+    /// <summary>Switches to the 3D viewer, a Doses vs doses sub-tab since 2026-12-01 (UX1).</summary>
+    public void ShowViewer()
+    {
+        Workflows.SelectedItem = DosesTab;
+        Tabs.SelectedItem = ViewerTab;
+    }
+
+    /// <summary>The 3D viewer is on screen: Doses vs doses, and its 3D viewer sub-tab.</summary>
+    private bool ViewerShowing => Workflows.SelectedItem == DosesTab && Tabs.SelectedItem == ViewerTab;
 
     // The difference viewer's two Browse buttons, and the system browser.
     private async void OnBrowseViewerSource(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(true);

@@ -57,10 +57,11 @@ An option the window doesn't know is ignored, so the window still opens.
 `--exclude REGEX`
 : Scan folders to skip, as DSC.Profiles' `--exclude`.
 
-### Viewer
+### 3D viewer
 
 `--viewer SOURCE TARGET`
-: Opens these two RT Dose files in the difference viewer.
+: Opens these two RT Dose files in the difference viewer: the Avalonia window on its *3D viewer* tab (inside Doses vs
+  doses), the Eto window as the viewer alone, in a window of its own.
 
 ### Example
 

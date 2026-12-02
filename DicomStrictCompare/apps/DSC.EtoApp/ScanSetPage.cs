@@ -34,6 +34,7 @@ public sealed class ScanSetPage : Panel
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanSetDepthShift };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel" };
+    private readonly Button _clear = new() { Text = "Clear", Enabled = false, ToolTip = DSC.Shared.HelpText.ClearScanResults };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
     private readonly CheckListButton _energy;
     private readonly CheckListButton _field;
@@ -89,6 +90,7 @@ public sealed class ScanSetPage : Panel
         // Commands.
         _run.Click += (_, _) => _vm.RunCommand.Execute(null);
         _cancel.Click += (_, _) => _vm.CancelCommand.Execute(null);
+        _clear.Click += (_, _) => _vm.ClearCommand.Execute(null);
         _savePlot.Click += (_, _) => _vm.SavePlotCommand.Execute(null);
         _saveListed.Click += (_, _) => _vm.SaveListedPlotsCommand.Execute(null);
         // The header-fix form, for either set's scan (crcrewso, 2026-12-01); the view model saves the answer.
@@ -161,7 +163,7 @@ public sealed class ScanSetPage : Panel
         layout.BeginVertical();
         layout.AddRow(new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center },
             Caption("Dose %"), _dosePercent, Caption("Distance mm"), _distanceMm, Caption("Test"), _test, Caption("Reference set"), _reference,
-            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _busy, null);
+            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
         layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
@@ -238,6 +240,7 @@ public sealed class ScanSetPage : Panel
                 _busy.Visible = _vm.IsRunning;
                 _run.Enabled = !_vm.IsRunning;
                 _cancel.Enabled = _vm.IsRunning;
+                _clear.Enabled = _vm.HasResult && !_vm.IsRunning;
                 bool use = _vm.HasResult && !_vm.IsRunning;
                 _export.Enabled = _saveListed.Enabled = _fixA.Enabled = _fixB.Enabled = use;
                 _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = _vm.HasResult;

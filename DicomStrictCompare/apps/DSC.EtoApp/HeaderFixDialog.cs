@@ -21,8 +21,16 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         var cross = new TextBox { Text = form.FieldCrossplaneMm, Width = 80, ToolTip = DSC.Shared.HelpText.FixFieldCrossplane };
         var inplane = new TextBox { ToolTip = DSC.Shared.HelpText.FixFieldInplane, Text = form.FieldInplaneMm, Width = 80 };
         var wedge = new DropDown { ToolTip = DSC.Shared.HelpText.FixWedge, DataStore = HeaderFixViewModel.WedgeAngles, SelectedValue = form.WedgeAngle };
-        var direction = new DropDown { DataStore = HeaderFixViewModel.Directions, SelectedValue = form.WedgeDirection,
-            ToolTip = DSC.Shared.HelpText.FixWedgeDirection };
+        var direction = new DropDown { DataStore = HeaderFixViewModel.Directions, ToolTip = DSC.Shared.HelpText.FixWedgeDirection };
+        // IN/OUT greyed out and empty for an open field (crcrewso, 2026-12-01); the view model keeps the last direction.
+        void ShowDirection()
+        {
+            direction.Enabled = form.IsWedged;
+            if (form.WedgeDirection is { } d) direction.SelectedValue = d; else direction.SelectedIndex = -1;
+        }
+        ShowDirection();
+        wedge.SelectedValueChanged += (_, _) => { form.WedgeAngle = wedge.SelectedValue as string ?? "open"; ShowDirection(); };
+        direction.SelectedValueChanged += (_, _) => { if (direction.SelectedValue is string d) form.WedgeDirection = d; };
         var curve = new DropDown { DataStore = HeaderFixViewModel.Curves, SelectedValue = form.Curve,
             ToolTip = DSC.Shared.HelpText.FixCurve };
         var note = new TextArea { ToolTip = DSC.Shared.HelpText.FixWhy, Text = form.Note, Height = 54, Wrap = true };
@@ -37,7 +45,7 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
             form.FieldCrossplaneMm = cross.Text;
             form.FieldInplaneMm = inplane.Text;
             form.WedgeAngle = wedge.SelectedValue as string ?? "open";
-            form.WedgeDirection = direction.SelectedValue as string ?? "IN";
+            form.WedgeDirection = form.IsWedged ? direction.SelectedValue as string ?? "IN" : null;
             form.Curve = curve.SelectedValue as string ?? HeaderFixViewModel.CurveAsFile;
             form.Note = note.Text;
             form.WholeFile = wholeFile.Checked == true;

@@ -186,6 +186,47 @@
           </Grid>
         </TabItem>
 
+        <!-- The difference viewer (2026-11-18), a Doses vs doses sub-tab since 2026-12-01 (crcrewso, UX1): two doses as gamma and % difference maps in NiiVue, in the beam frame, served
+             from this machine only. "View difference" on a result row opens that pair here. -->
+        <TabItem Header="3D viewer" x:Name="ViewerTab">
+          <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" Margin="0,6,0,0">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <TextBlock Text="Source" VerticalAlignment="Center" Width="50"/>
+              <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}" PlaceholderText="Source (reference) RT Dose"/>
+              <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerSource"/>
+            </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <TextBlock Text="Target" VerticalAlignment="Center" Width="50"/>
+              <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}" PlaceholderText="Target RT Dose"/>
+              <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerTarget"/>
+            </Grid>
+            <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Tolerance" VerticalAlignment="Center"/>
+              <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
+              <TextBlock Text="% /" VerticalAlignment="Center"/>
+              <TextBox Text="{Binding DistanceText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDistance}"/>
+              <TextBlock Text="mm, threshold" VerticalAlignment="Center"/>
+              <TextBox Text="{Binding CutoffText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
+              <TextBlock Text="%" VerticalAlignment="Center"/>
+              <CheckBox Content="Gamma" IsChecked="{Binding Gamma}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGamma}"/>
+              <CheckBox Content="Global" IsChecked="{Binding Global}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGlobal}"/>
+              <TextBlock Text="Max" VerticalAlignment="Center"/>
+              <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" MinWidth="110"
+                        ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}"/>
+              <Button Content="Compute and view" ToolTip.Tip="{x:Static shared:HelpText.ViewerCompute}" Command="{Binding ComputeCommand}"/>
+              <Button Content="Open in browser" ToolTip.Tip="{x:Static shared:HelpText.ViewerBrowser}" Click="OnOpenViewerInBrowser" IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+              <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center"/>
+            </StackPanel>
+            <!-- Navigated from code-behind (AttachViewer), not bound: see there. -->
+            <NativeWebView Grid.Row="3" x:Name="ViewerWeb"/>
+            <StackPanel Grid.Row="4" Spacing="2">
+              <TextBlock Text="{Binding BrowserProblem}" TextWrapping="Wrap" Foreground="#C0392B" FontWeight="SemiBold"
+                         IsVisible="{Binding BrowserProblem, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+              <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Grid>
+        </TabItem>
       </TabControl>
     </Grid>
 
@@ -247,6 +288,7 @@
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+          <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
           <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" VerticalAlignment="Center"/>
         </StackPanel>
       </WrapPanel>
@@ -389,6 +431,7 @@
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+          <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
           <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" VerticalAlignment="Center"/>
         </StackPanel>
       </WrapPanel>
@@ -492,47 +535,6 @@
     </Grid>
   </TabItem>
 
-  <!-- The difference viewer (2026-11-18): two doses as gamma and % difference maps in NiiVue, in the beam frame, served
-       from this machine only. "View difference" on a result row opens that pair here. -->
-  <TabItem Header="Viewer" x:Name="ViewerTab">
-    <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" Margin="6,12,6,6">
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-        <TextBlock Text="Source" VerticalAlignment="Center" Width="50"/>
-        <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}" PlaceholderText="Source (reference) RT Dose"/>
-        <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerSource"/>
-      </Grid>
-      <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-        <TextBlock Text="Target" VerticalAlignment="Center" Width="50"/>
-        <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}" PlaceholderText="Target RT Dose"/>
-        <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerTarget"/>
-      </Grid>
-      <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
-      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-        <TextBlock Text="Tolerance" VerticalAlignment="Center"/>
-        <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
-        <TextBlock Text="% /" VerticalAlignment="Center"/>
-        <TextBox Text="{Binding DistanceText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDistance}"/>
-        <TextBlock Text="mm, threshold" VerticalAlignment="Center"/>
-        <TextBox Text="{Binding CutoffText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
-        <TextBlock Text="%" VerticalAlignment="Center"/>
-        <CheckBox Content="Gamma" IsChecked="{Binding Gamma}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGamma}"/>
-        <CheckBox Content="Global" IsChecked="{Binding Global}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGlobal}"/>
-        <TextBlock Text="Max" VerticalAlignment="Center"/>
-        <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" MinWidth="110"
-                  ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}"/>
-        <Button Content="Compute and view" ToolTip.Tip="{x:Static shared:HelpText.ViewerCompute}" Command="{Binding ComputeCommand}"/>
-        <Button Content="Open in browser" ToolTip.Tip="{x:Static shared:HelpText.ViewerBrowser}" Click="OnOpenViewerInBrowser" IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center"/>
-      </StackPanel>
-      <!-- Navigated from code-behind (AttachViewer), not bound: see there. -->
-      <NativeWebView Grid.Row="3" x:Name="ViewerWeb"/>
-      <StackPanel Grid.Row="4" Spacing="2">
-        <TextBlock Text="{Binding BrowserProblem}" TextWrapping="Wrap" Foreground="#C0392B" FontWeight="SemiBold"
-                   IsVisible="{Binding BrowserProblem, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
-      </StackPanel>
-    </Grid>
-  </TabItem>
 
   <!-- Its own tab since 2026-11-17 (crcrewso: "move it"): these settings serve every tab that compares doses. -->
   <!-- This machine's settings (MachineSettings, saved as they change). None changes a count. -->

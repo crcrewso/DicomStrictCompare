@@ -252,6 +252,7 @@ public static class HelpText
     public const string ScanSetReference =
         "The set whose points are tested, and whose maximum the cutoff and a global tolerance are percentages of.";
     public const string SaveListedPlots = "One image per pair the filters list, named by its row.";
+    public const string ClearScanResults = "Empty the pairs, the unpaired scans and the plot. The folders and the criterion stay, ready to run again.";
     public const string ExportProfiles =
         "The files DSC.Profiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots "
         + "in profiles-plots.";

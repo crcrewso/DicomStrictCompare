@@ -81,10 +81,10 @@ grid, so the doses agree there and nothing fails. The *Checks* column flags the 
 
 ## Where two doses disagree
 
-Right-click a result row and choose **View difference**. The *Viewer* tab opens that pair with the row's own
+Right-click a result row and choose **View difference**. The *3D viewer* tab, beside *Graphs*, opens that pair with the row's own
 criterion, and shows where its points fail: linked slices and a 3D view, in the beam's frame.
 
-![The difference viewer: gamma above 1 for two doses of the same field 6 % apart in monitor units, as slices and in 3D](images/viewer.png)
+![The 3D viewer inside Doses vs doses: gamma above 1 for two doses of the same field 6 % apart in monitor units, as slices and in 3D](images/viewer.png)
 
 - **Show:** gamma (or the strict test's failures), the signed % difference, or the dose alone.
 - **View:** slices and 3D, either alone, or both.

@@ -71,11 +71,12 @@ public sealed partial class ScanSetViewModel : ObservableObject
     partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 
     // ---- run state ----
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand), nameof(ClearCommand))]
     private bool _isRunning;
-    [ObservableProperty] private string _status = "Choose two folders of PTW mcc scans, A (the reference, a baseline say) and B, then run.";
+    private const string StartStatus = "Choose two folders of PTW mcc scans, A (the reference, a baseline say) and B, then run.";
+    [ObservableProperty] private string _status = StartStatus;
     [ObservableProperty] private string _details = "";
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand), nameof(ClearCommand))]
     private bool _hasResult;
 
     // ---- results ----
@@ -209,6 +210,29 @@ public sealed partial class ScanSetViewModel : ObservableObject
     }
 
     private bool _refilling;
+
+    private bool CanClear() => HasResult && !IsRunning;
+
+    /// <summary>Empties the results: pairs, unpaired scans, filters' choices and the plot. Folders, names and the criterion stay,
+    /// ready to run again (crcrewso, 2026-12-01: "a clear button for the two scan tabs", results only).</summary>
+    [RelayCommand(CanExecute = nameof(CanClear))]
+    private void Clear()
+    {
+        _result = null;
+        _ran = null;
+        _all = Array.Empty<ScanSetRow>();
+        Unpaired.Clear();
+        _refilling = true;
+        EnergyFilter.SetChoices(Array.Empty<string>());
+        Curves.Clear();
+        Curves.Add(ScanRows.AnyCurve);
+        SelectedCurve = ScanRows.AnyCurve;
+        _refilling = false;
+        RefillFields();
+        HasResult = false;
+        Refilter();
+        Status = StartStatus;
+    }
 
     private void RefillFields()
     {

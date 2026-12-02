@@ -37,6 +37,7 @@ public sealed class ScanPage : Panel
     private readonly TextBox _passRate = new() { Text = "95", Width = 50, ToolTip = HelpText.PassRateSetting };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
+    private readonly Button _clear = new() { Text = "Clear", Enabled = false, ToolTip = DSC.Shared.HelpText.ClearScanResults };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
 
     private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false };
@@ -58,7 +59,7 @@ public sealed class ScanPage : Panel
     private readonly Button _export = new() { Text = "Export results (CSV)", Enabled = false,
         ToolTip = DSC.Shared.HelpText.ExportProfiles };
 
-    private readonly Label _status = new() { Text = "Choose a folder of doses (RT Dose and RT Plan) and a folder of PTW mcc scans, then run.", Wrap = WrapMode.Word };
+    private readonly Label _status = new() { Text = StartStatus, Wrap = WrapMode.Word };
     private readonly Label _details = new() { Wrap = WrapMode.Word, TextColor = Colors.Gray, Font = SystemFonts.Default(9) };
     private readonly Label _note = new() { Text = ScanRows.ConventionNote, Wrap = WrapMode.Word, TextColor = Colors.Gray, Font = SystemFonts.Default(9) };
 
@@ -91,6 +92,7 @@ public sealed class ScanPage : Panel
         browseScans.Click += (_, _) => Browse(_scans, "Scans: a folder of PTW mcc files", _doses);
         _run.Click += async (_, _) => await RunAsync();
         _cancel.Click += (_, _) => _cancelSource?.Cancel();
+        _clear.Click += (_, _) => ClearResults();
         foreach (var d in new[] { _curve, _show }) d.SelectedIndexChanged += (_, _) => Refilter();
         _energy.List.Changed += (_, _) => { RefillFields(); Refilter(); };
         _field.List.Changed += (_, _) => Refilter();
@@ -128,7 +130,7 @@ public sealed class ScanPage : Panel
         layout.BeginVertical();
         layout.AddRow(new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center },
             Caption("Dose %"), _dosePercent, Caption("Distance mm"), _distanceMm, Caption("Test"), _test, Caption("Reference"), _reference,
-            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _busy, null);
+            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
         layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
@@ -286,7 +288,27 @@ public sealed class ScanPage : Panel
         _run.Enabled = !busy;
         _cancel.Enabled = busy;
         _busy.Visible = busy;
-        _saveListed.Enabled = _export.Enabled = !busy && _result is not null;
+        _saveListed.Enabled = _export.Enabled = _clear.Enabled = !busy && _result is not null;
+    }
+
+    private const string StartStatus = "Choose a folder of doses (RT Dose and RT Plan) and a folder of PTW mcc scans, then run.";
+
+    /// <summary>Clear: the results go, the folders and criterion stay (crcrewso, 2026-12-01), as the view model's ClearCommand.</summary>
+    private void ClearResults()
+    {
+        _result = null;
+        _ran = null;
+        _all = Array.Empty<ScanPairRow>();
+        _unpaired.Items.Clear();
+        _refilling = true;
+        _energy.List.SetChoices(Array.Empty<string>());
+        Refill(_curve, new[] { ScanRows.AnyCurve });
+        _refilling = false;
+        RefillFields();
+        _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = false;
+        Refilter();
+        SetBusy(false);
+        _status.Text = StartStatus;
     }
 
     private void ShowResult(ProfileBatchResult result, (string, string, string?, string?, ProfileComparisonOptions) ran)

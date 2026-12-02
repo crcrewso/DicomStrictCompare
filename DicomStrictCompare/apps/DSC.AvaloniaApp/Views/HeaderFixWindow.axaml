@@ -30,7 +30,7 @@
       <TextBlock Grid.Row="3" Text="Wedge" VerticalAlignment="Center"/>
       <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
         <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.WedgeAngles}" SelectedItem="{Binding WedgeAngle}" ToolTip.Tip="{x:Static shared:HelpText.FixWedge}" MinWidth="90"/>
-        <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.Directions}" SelectedItem="{Binding WedgeDirection}" MinWidth="80"
+        <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.Directions}" SelectedItem="{Binding WedgeDirection}" IsEnabled="{Binding IsWedged}" MinWidth="80"
                   ToolTip.Tip="{x:Static shared:HelpText.FixWedgeDirection}"/>
       </StackPanel>
       <TextBlock Grid.Row="4" Text="Profile direction" VerticalAlignment="Center" IsVisible="{Binding CanSetCurve}"/>

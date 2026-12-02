@@ -42,8 +42,19 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     [ObservableProperty] private bool _fff;
     [ObservableProperty] private string _fieldCrossplaneMm = "";
     [ObservableProperty] private string _fieldInplaneMm = "";
-    [ObservableProperty] private string _wedgeAngle = "open";
-    [ObservableProperty] private string _wedgeDirection = "IN";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsWedged))] private string _wedgeAngle = "open";
+    /// <summary>IN or OUT; null while the wedge is open, so the form shows it empty (crcrewso, 2026-12-01).</summary>
+    [ObservableProperty] private string? _wedgeDirection;
+    private string _lastDirection = "IN";
+
+    /// <summary>A wedge is chosen, so its direction can be set; greyed out for an open field.</summary>
+    public bool IsWedged => WedgeAngle != "open";
+
+    partial void OnWedgeAngleChanged(string value)
+    {
+        if (value == "open") { if (WedgeDirection is { } d) _lastDirection = d; WedgeDirection = null; }
+        else WedgeDirection ??= _lastDirection;
+    }
     [ObservableProperty] private string _curve = CurveAsFile;
     [ObservableProperty] private string _note = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProblem))] private string _problem = "";
@@ -98,7 +109,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             FieldCrossplaneMm = now.FieldCrossplane?.Millimetres.ToString("0.#", ci) ?? "",
             FieldInplaneMm = now.FieldInplane?.Millimetres.ToString("0.#", ci) ?? "",
             WedgeAngle = angle is > 0 ? angle.Value.ToString("0.#", ci) : "open",
-            WedgeDirection = direction ?? "IN",
+            WedgeDirection = angle is > 0 ? direction ?? "IN" : null,
             CanSetCurve = originalCurve != CurveType.Pdd,
             Curve = fix?.Curve switch
             {
