@@ -129,6 +129,7 @@ public sealed class MainForm : Form
     private readonly NumericStepper _readers = new() { MinValue = 0, MaxValue = 64, Width = 90, ToolTip = HelpText.Readers };
     private readonly NumericStepper _pairsHeld = new() { MinValue = 1, MaxValue = 64, Width = 90, ToolTip = HelpText.Held };
     private readonly DropDown _theme = new() { ToolTip = HelpText.Theme, Width = 160 };
+    private readonly DropDown _scansLayout = new() { ToolTip = HelpText.ScansLayout, Width = 160 };
     private readonly Button _resetSettings = new() { Text = "Reset all settings to default", ToolTip = HelpText.ResetSettings };
     private readonly int[] _threadCounts = MachineSettings.ThreadCounts(CpuTopology.MaxThreads, CpuTopology.PhysicalCores).ToArray();
     private bool _loadingSettings;
@@ -504,6 +505,7 @@ public sealed class MainForm : Form
         foreach (int n in _threadCounts) _threads.Items.Add(n == CpuTopology.PhysicalCores ? $"{n} (recommended)" : n.ToString());
 
         foreach (var t in Enum.GetValues<AppTheme>()) _theme.Items.Add(t.ToString());
+        foreach (var l in Enum.GetValues<ScansLayout>()) _scansLayout.Items.Add(l.ToString());
 
         ShowSettings(MachineSettings.Load(MachineSettings.DefaultPath, out var problem));
         if (problem is not null) _status.Text = problem;
@@ -520,6 +522,7 @@ public sealed class MainForm : Form
         _pairsHeld.ValueChanged += (_, _) => SaveSettings();
         _algorithmNames.TextChanged += (_, _) => SaveSettings();
         _theme.SelectedIndexChanged += (_, _) => { ApplyTheme(SelectedTheme()); SaveSettings(); };
+        _scansLayout.SelectedIndexChanged += (_, _) => { ApplyScansLayout(); SaveSettings(); };
         _gpuFloat.CheckedChanged += (_, _) => SaveSettings();
         _resetSettings.Click += (_, _) =>
         {
@@ -544,10 +547,22 @@ public sealed class MainForm : Form
             _pairsHeld.Value = settings.PairsHeld;
             _algorithmNames.Text = settings.AlgorithmTokens ?? AlgorithmTokens.Default.ToString();
             _theme.SelectedIndex = Array.IndexOf(Enum.GetValues<AppTheme>(), settings.Theme);
+            _scansLayout.SelectedIndex = Array.IndexOf(Enum.GetValues<ScansLayout>(), settings.ScansLayout);
             _gpuFloat.Checked = settings.GpuFloat;
         }
         finally { _loadingSettings = false; }
         ApplyTheme(settings.Theme);
+        ApplyScansLayout();
+    }
+
+    private ScansLayout SelectedScansLayout() => Enum.GetValues<ScansLayout>()[Math.Max(0, _scansLayout.SelectedIndex)];
+
+    /// <summary>Both scans tabs follow the Settings tab's Scans tabs' table (UX6).</summary>
+    private void ApplyScansLayout()
+    {
+        bool above = SelectedScansLayout() == ScansLayout.Above;
+        _scans.SetLayout(above);
+        _scanSets.SetLayout(above);
     }
 
     private AppTheme SelectedTheme() => Enum.GetValues<AppTheme>()[Math.Max(0, _theme.SelectedIndex)];
@@ -616,6 +631,7 @@ public sealed class MainForm : Form
             PairsHeld = Math.Max(1, (int)_pairsHeld.Value),
             AlgorithmTokens = _algorithmNames.Text == AlgorithmTokens.Default.ToString() ? null : _algorithmNames.Text,
             Theme = SelectedTheme(),
+            ScansLayout = SelectedScansLayout(),
             GpuFloat = _gpuFloat.Checked == true,
         };
     }
@@ -643,6 +659,7 @@ public sealed class MainForm : Form
         table.Rows.Add(new TableRow(L("Readers"), _readers, null));
         table.Rows.Add(new TableRow(L("Held"), _pairsHeld, null));
         table.Rows.Add(new TableRow(L("Theme"), _theme, null));
+        table.Rows.Add(new TableRow(L("Scans tabs' table"), _scansLayout, null));
         if (OperatingSystem.IsWindows())
             table.Rows.Add(new TableRow(null, new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray }, null));
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };

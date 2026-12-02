@@ -141,7 +141,7 @@ public sealed class ScanPage : Panel
         var tables = new TabControl();
         tables.Pages.Add(new TabPage(_grid) { Text = "Pairs" });
         tables.Pages.Add(new TabPage(_unpaired) { Text = "Unpaired" });
-        var splitter = new Splitter
+        var splitter = _split = new Splitter
         {
             Orientation = Orientation.Horizontal,
             Position = 560,
@@ -196,6 +196,7 @@ public sealed class ScanPage : Panel
         _grid.Columns.Add(Col("Scan", r => r.Scan, 260, DSC.Shared.HelpText.ScanName));
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
+        _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
         _grid.Columns.Add(Col("Energy", r => r.Energy, 70, DSC.Shared.HelpText.ScanEnergy));
         _grid.Columns.Add(Col("Field", r => r.Field, 140, DSC.Shared.HelpText.ScanField));
         _grid.Columns.Add(Col("Dose", r => r.DoseFile, 200, DSC.Shared.HelpText.ScanDoseFile));
@@ -399,9 +400,24 @@ public sealed class ScanPage : Panel
 
     private void DrawSelected(ProfileComparisonResult? result, ProfilePlotLabels? labels)
     {
-        if (result is not null && labels is not null) ProfilePlot.Fill(_plot.Multiplot, result, labels);
-        else ProfilePlot.Empty(_plot.Multiplot, _result is null ? "Run, then choose a pair" : "No comparison for this row");
+        if (result is not null && labels is not null) ProfilePlot.Fill(_plot.Multiplot, result, labels, _tableAbove);
+        else ProfilePlot.Empty(_plot.Multiplot, _result is null ? "Run, then choose a pair" : "No comparison for this row", _tableAbove);
         _plot.Refresh();
+    }
+
+    private Splitter? _split;
+    private bool _tableAbove;
+
+    /// <summary>The table beside the figure, or above it with the curves and points side by side (UX6).</summary>
+    public void SetLayout(bool tableAbove)
+    {
+        _tableAbove = tableAbove;
+        if (_split is { } split)
+        {
+            split.Orientation = tableAbove ? Orientation.Vertical : Orientation.Horizontal;
+            split.Position = tableAbove ? 320 : 560;
+        }
+        ShowSelected();
     }
 
     private void NoteCriterionChanged()

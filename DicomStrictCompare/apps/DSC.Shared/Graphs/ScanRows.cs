@@ -37,6 +37,8 @@ public sealed class ScanPairRow
     public required string OutcomeText { get; init; }
     /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), else blank.</summary>
     public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
+    /// <summary>A depth dose's scan direction: "depth up", "surface down", or blank (UX7).</summary>
+    public string Scanned => ScanRows.Scanned(Pair.Scan.Profile);
     /// <summary>The dose's algorithm, read from its plan label and beam name; <see cref="ScanRows.NoAlgorithm"/> when they name none.</summary>
     public string Algorithm => Pair.Algorithm ?? ScanRows.NoAlgorithm;
 
@@ -83,8 +85,8 @@ public static class ScanRows
     public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees };
 
     public const string ConventionNote =
-        "How pairs are made: every scan pairs with every dose of the same field (energy, filter, field size and centre, EDW, and SSD when "
-        + "the plan has one). The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
+        "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW, and SSD when "
+        + "the plan has one), the finest grid of each algorithm; the other matches are listed under Unpaired. The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
         + "normalised to their maximum, profiles at the central axis. The same comparison as DSC.Profiles.";
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
@@ -281,6 +283,15 @@ public static class ScanRows
         return lines;
     }
 
+    /// <summary>A depth dose's scan direction in words (UX7: crcrewso, 2026-12-01, "flag if a pdd was scanned surface down vs
+    /// depth up"); blank for a profile or a file that doesn't say.</summary>
+    public static string Scanned(Profile profile) => profile.Conditions.Acquisition.DepthDirection switch
+    {
+        DepthScanDirection.DepthUp => "depth up",
+        DepthScanDirection.SurfaceDown => "surface down",
+        _ => ""
+    };
+
     /// <summary>The Algorithm filter's entry for doses whose names give no algorithm.</summary>
     public const string NoAlgorithm = "unknown";
 
@@ -416,6 +427,7 @@ public static class ScanRows
         var pair = row.Pair;
         var parts = new List<string> { $"Row {row.Row}: {row.Scan} against {row.DoseFile} ({row.Plan} / {row.Beam})" };
         if (pair.HeaderCheck.Summary is { } check) parts.Add("CHECK THE SCAN'S HEADER: " + check);
+        if (row.Scanned.Length > 0) parts.Add("scanned " + row.Scanned + (row.Scanned == "surface down" ? ", not the usual depth up" : ""));
         if (pair.Result is { } x) parts.Add(ProfilePlot.Verdict(x));
         if (pair.Frame is { } frame) parts.Add(frame.Describe());
         parts.AddRange(pair.PairingNotes);

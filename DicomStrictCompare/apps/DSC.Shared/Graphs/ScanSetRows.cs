@@ -20,6 +20,15 @@ public sealed class ScanSetRow
     public required string Field { get; init; }
     public required string Curve { get; init; }
     public required string Depth { get; init; }
+    /// <summary>Each depth dose's scan direction (UX7): one word when both agree, "A …, B …" when they don't.</summary>
+    public string Scanned
+    {
+        get
+        {
+            string a = ScanRows.Scanned(Pair.A.Profile), b = ScanRows.Scanned(Pair.B.Profile);
+            return a == b ? a : $"A {(a.Length > 0 ? a : "not recorded")}, B {(b.Length > 0 ? b : "not recorded")}";
+        }
+    }
     /// <summary>"1 of 2" when set B measured A's curve more than once, else blank.</summary>
     public required string Ambiguous { get; init; }
     public required string PassRate { get; init; }
@@ -210,6 +219,9 @@ public static class ScanSetRows
         if (pair.A.HeaderFixNote is { } fa) parts.Add($"{aliasA}: {fa}");
         if (pair.B.HeaderFixNote is { } fb) parts.Add($"{aliasB}: {fb}");
         if (pair.Candidates > 1) parts.Add($"{aliasB} measured this curve {pair.Candidates} times; each is its own row");
+        string sa = ScanRows.Scanned(pair.A.Profile), sb = ScanRows.Scanned(pair.B.Profile);
+        if (sa != sb) parts.Add($"SCANNED DIFFERENTLY: {aliasA} {(sa.Length > 0 ? sa : "not recorded")}, {aliasB} {(sb.Length > 0 ? sb : "not recorded")}");
+        else if (sa == "surface down") parts.Add("both scanned surface down, not the usual depth up");
         if (pair.Result is { } x) { parts.Add(ProfilePlot.Verdict(x, Sides(aliasA, aliasB))); parts.AddRange(x.Notes); }
         if (pair.Failure is { } f) parts.Add("not compared: " + f);
         return string.Join("; ", parts);
@@ -259,7 +271,7 @@ public static class ScanSetRows
         string[] metricNames = { "field size mm", "CAX offset mm", "flatness IEC %", "flatness variance %", "symmetry IEC %", "symmetry CAX point %",
             "dmax mm", "D100 %", "D200 %", "R50 mm", "R80 mm" };
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
-            "Curve", "Depth mm", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
+            "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalisation" };
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
         header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Failure", "Notes", "Plot", "DSC version" });
@@ -272,6 +284,7 @@ public static class ScanSetRows
             var cells = new List<string>
             {
                 row.Row.ToString(Ci), folderA, row.ScanA, folderB, row.ScanB, p.Candidates.ToString(Ci), row.Energy, row.Field, row.Curve, row.Depth,
+                ScanRows.Scanned(p.A.Profile), ScanRows.Scanned(p.B.Profile),
                 ProfilePlot.Criterion(options, sides), x?.Analysed.ToString(Ci) ?? "", x?.Passed.ToString(Ci) ?? "", row.PassRate,
                 N(x?.MeanGamma, "0.000"), N(x?.MaxGammaFound, "0.000"), row.Constancy, N(x?.DepthShiftMm, "0.0"),
                 x is null ? "" : x.NormalizationNote ?? x.Normalization.ToString(),

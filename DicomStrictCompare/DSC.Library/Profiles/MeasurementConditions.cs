@@ -48,7 +48,8 @@ namespace DSC.Library.Profiles
         AcquisitionMode Mode = AcquisitionMode.Unknown,
         string ScanDevice = "",
         string ScanDeviceSetup = "",
-        double? CorrectionFactor = null)
+        double? CorrectionFactor = null,
+        DepthScanDirection DepthDirection = DepthScanDirection.NotRecorded)
     {
         public static readonly AcquisitionConditions Unknown = new();
     }

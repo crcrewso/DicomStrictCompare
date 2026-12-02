@@ -173,7 +173,7 @@ public sealed class ScanSetPage : Panel
         tables.Pages.Add(new TabPage(_grid) { Text = "Pairs" });
         tables.Pages.Add(new TabPage(_unpaired) { Text = "Unpaired" });
         layout.BeginVertical(yscale: true);
-        layout.Add(new Splitter { Orientation = Orientation.Horizontal, Position = 560, Panel1 = tables, Panel2 = _plot }, xscale: true, yscale: true);
+        layout.Add(_split = new Splitter { Orientation = Orientation.Horizontal, Position = 560, Panel1 = tables, Panel2 = _plot }, xscale: true, yscale: true);
         layout.EndVertical();
         layout.BeginVertical();
         layout.AddRow(Caption("Format"), _format, _savePlot, _fixA, _fixB, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
@@ -198,6 +198,7 @@ public sealed class ScanSetPage : Panel
         _grid.Columns.Add(Col("Field", r => r.Field, 120, DSC.Shared.HelpText.ScanField));
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
+        _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, DSC.Shared.HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, DSC.Shared.HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, DSC.Shared.HelpText.ScanMaxGamma));
@@ -261,9 +262,7 @@ public sealed class ScanSetPage : Panel
                 if (_vm.SelectedRow is { } row && !ReferenceEquals(_grid.SelectedItem, row) && _vm.Rows.IndexOf(row) is >= 0 and var i) _grid.SelectRow(i);
             if (all || name is nameof(ScanSetViewModel.SelectedResult) or nameof(ScanSetViewModel.HasResult))
             {
-                if (_vm.SelectedResult is { } result && _vm.SelectedLabels is { } labels) ProfilePlot.Fill(_plot.Multiplot, result, labels);
-                else ProfilePlot.Empty(_plot.Multiplot, _vm.HasResult ? "No comparison for this row" : "Run, then choose a pair");
-                _plot.Refresh();
+                DrawPlot();
             }
         }
         finally { _refreshing = false; }
@@ -288,5 +287,27 @@ public sealed class ScanSetPage : Panel
         var label = new Label { Text = text, VerticalAlignment = VerticalAlignment.Center };
         if (width is { } w) label.Width = w;
         return label;
+    }
+
+    private Splitter? _split;
+    private bool _tableAbove;
+
+    private void DrawPlot()
+    {
+        if (_vm.SelectedResult is { } result && _vm.SelectedLabels is { } labels) ProfilePlot.Fill(_plot.Multiplot, result, labels, _tableAbove);
+        else ProfilePlot.Empty(_plot.Multiplot, _vm.HasResult ? "No comparison for this row" : "Run, then choose a pair", _tableAbove);
+        _plot.Refresh();
+    }
+
+    /// <summary>The table beside the figure, or above it with the curves and points side by side (UX6).</summary>
+    public void SetLayout(bool tableAbove)
+    {
+        _tableAbove = tableAbove;
+        if (_split is { } split)
+        {
+            split.Orientation = tableAbove ? Orientation.Vertical : Orientation.Horizontal;
+            split.Position = tableAbove ? 320 : 560;
+        }
+        DrawPlot();
     }
 }

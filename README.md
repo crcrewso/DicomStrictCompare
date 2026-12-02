@@ -342,7 +342,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
   results: **Doses vs doses**, the comparison above, with the difference viewer as its **3D viewer** tab; **Doses vs
   scans**, which runs this same batch; and **Scans vs scans**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
-  tab that compares doses, the theme (System, Light or Dark), and GPU float, which belongs to the comparison. Its
+  tab that compares doses, the theme (System, Light or Dark), where the scans tabs put their table (beside the
+  figure, or above it with the two plots side by side), and GPU float, which belongs to the comparison. Its
   settings, GPU float included, are saved as they change and reloaded at the next start. *Reset all settings to
   default* puts the whole tab back. Eto on Windows saves the theme but follows Windows' own.
   Every table has a right-click menu to copy a value or a row; in the Avalonia window, columns resize by dragging.
@@ -419,7 +420,9 @@ references, and the release notes. Build it with
 
 **Release files** (2.0 on): `pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1` writes a
 single-file exe for each window on Windows, or an AppImage for each on Linux (with `appimagetool` installed; without it,
-the AppDir folders), and `SHA256SUMS.txt`. The *Release build* workflow does the same on GitHub's machines, run by hand,
+the AppDir folders), and `SHA256SUMS.txt`. Beside them go `LICENSE.txt`, `THIRD-PARTY-NOTICES.md` and
+`THIRD-PARTY-LICENSES.txt`: every package's licence as the programs carry it, from the NuGet cache, with the standard
+texts kept in `packaging/licenses/`; each AppImage carries its own in `usr/share/doc`. The *Release build* workflow does the same on GitHub's machines, run by hand,
 and attaches build provenance. Neither publishes a release or creates a tag. The old Windows Forms GUI, `DSCcore`, was
 removed for 2.0; the `v0.3` tag keeps it.
 
@@ -460,8 +463,8 @@ design/                    design notes, and the data-flow diagrams (data-flow.m
 ## Status
 
 Maintained. **2.0**, a portable single-file release for Windows and Linux, is in preparation on `releases/2.0`.
-A Python reimplementation was started in [crcrewso/Py142](https://github.com/crcrewso/Py142).
-<!-- TODO(crcrewso): say whether Py142 is meant to replace DSC, run beside it, or is paused. -->
+A Python reimplementation, [crcrewso/Py142](https://github.com/crcrewso/Py142), is retired; DicomStrictCompare is the
+maintained tool.
 
 ## Licence
 

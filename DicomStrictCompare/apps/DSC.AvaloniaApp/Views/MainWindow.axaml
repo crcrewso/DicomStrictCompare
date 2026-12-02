@@ -312,7 +312,7 @@
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
       </WrapPanel>
 
-      <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*">
+      <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*" x:Name="ScanSplit">
         <TabControl Grid.Column="0">
           <TabItem Header="Pairs">
             <DataGrid x:Name="ScanPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
@@ -329,6 +329,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Depth}" SortMemberPath="DepthValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Depth mm" ToolTip.Tip="{x:Static shared:HelpText.ScanDepth}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Scanned}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Energy}" SortMemberPath="EnergyOrder" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Energy" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergy}"/></DataGridTextColumn.Header>
@@ -453,7 +456,7 @@
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
       </WrapPanel>
 
-      <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*">
+      <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*" x:Name="ScanSetSplit">
         <TabControl Grid.Column="0">
           <TabItem Header="Pairs">
             <DataGrid x:Name="ScanSetPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
@@ -473,6 +476,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Depth}" SortMemberPath="DepthValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Depth mm" ToolTip.Tip="{x:Static shared:HelpText.ScanDepth}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Scanned}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
@@ -543,7 +549,7 @@
   <TabItem Header="Settings">
     <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
-      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
         <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center"/>
         <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SelectedEngine}" MinWidth="280"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Engine}">
@@ -573,6 +579,9 @@
         <TextBlock Grid.Row="7" Text="Theme" VerticalAlignment="Center"/>
         <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
+        <TextBlock Grid.Row="8" Text="Scans tabs' table" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding ScansLayoutChoices}" SelectedItem="{Binding ScansLayout}" MinWidth="160"
+                  HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
       </Grid>
       <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Graphics-card precision"/>

@@ -1,6 +1,17 @@
 namespace DSC.Library.Profiles
 {
     /// <summary>What kind of curve a profile is. Vendor spellings are translated to this by a mapper.</summary>
+    /// <summary>Which way a depth dose was scanned (UX7): from depth up to the surface, or from the surface down.</summary>
+    public enum DepthScanDirection
+    {
+        /// <summary>Not a depth dose, or the file doesn't say.</summary>
+        NotRecorded = 0,
+        /// <summary>From depth toward the surface, the usual way: the surface isn't disturbed before the shallow points.</summary>
+        DepthUp,
+        /// <summary>From the surface down: worth a look, since the detector's moving through the surface can ripple it.</summary>
+        SurfaceDown
+    }
+
     public enum CurveType
     {
         Unknown = 0,

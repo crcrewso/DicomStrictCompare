@@ -52,8 +52,6 @@ either.
 | **Licence** | PolyForm Shield 1.0.0, falling back to AGPL-3.0-or-later after 36 months without a commit or release (`LICENSE-AGPL-FALLBACK.md`); LGPL-3.0 for 0.x (to `aefe49a`). Code ported from other projects keeps its own notice in `THIRD-PARTY-NOTICES.md` |
 | **Target branch** | `master` |
 
-<!-- TODO(crcrewso): confirm master stays the PR target, or whether a develop branch comes with more contributors. -->
-
 ---
 
 ## Repository layout

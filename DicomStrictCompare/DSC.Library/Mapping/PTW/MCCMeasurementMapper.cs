@@ -160,6 +160,25 @@ namespace DSC.Library.Mapping.PTW
                 _ => CurveType.Unknown
             };
 
+        /// <summary>
+        /// A depth dose's direction of travel (crcrewso, 2026-12-01: "flag if a pdd was scanned surface down vs depth up"):
+        /// SCAN_DIRECTION along DEPTH_AXIS_DIR. With the depth axis UP_DOWN, NEGATIVE travel is from depth up; DOWN_UP turns
+        /// it round. The data are listed in depth order either way, so only the header says. Every PDD in our scan sets (1,433,
+        /// 2026-12-01) is UP_DOWN and NEGATIVE.
+        /// </summary>
+        internal static DepthScanDirection DepthDirection(MCCScan scan)
+        {
+            if (MapCurveType(scan.ScanCurvetype) != CurveType.Pdd) return DepthScanDirection.NotRecorded;
+            int axis = scan.DepthAxisDir.Trim().ToUpperInvariant() switch { "UP_DOWN" => 1, "DOWN_UP" => -1, _ => 0 };
+            int travel = scan.ScanDirection.Trim().ToUpperInvariant() switch { "POSITIVE" => 1, "NEGATIVE" => -1, _ => 0 };
+            return (axis * travel) switch
+            {
+                1 => DepthScanDirection.SurfaceDown,
+                -1 => DepthScanDirection.DepthUp,
+                _ => DepthScanDirection.NotRecorded
+            };
+        }
+
         private static MeasurementConditions MapConditions(MCCScan scan) => new(
             Detector: new DetectorConditions(
                 Kind: scan.Detector,
@@ -185,7 +204,8 @@ namespace DSC.Library.Mapping.PTW
                 Mode: AcquisitionMode.Sequential,
                 ScanDevice: scan.ScanDevice,
                 ScanDeviceSetup: scan.ScanDeviceSetup,
-                CorrectionFactor: scan.CorrectionFactor),
+                CorrectionFactor: scan.CorrectionFactor,
+                DepthDirection: DepthDirection(scan)),
             Machine: new MachineIdentity(
                 LinacName: scan.Linac,
                 Electrometer: scan.Electrometer),

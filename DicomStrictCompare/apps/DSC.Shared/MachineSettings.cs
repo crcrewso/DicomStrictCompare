@@ -8,6 +8,9 @@ namespace DSC.Shared;
 /// <summary>The windows' colours: the system's, or light or dark whatever the system says (crcrewso, 2026-11-30).</summary>
 public enum AppTheme { System, Light, Dark }
 
+/// <summary>Where the scans tabs put their table: beside the figure, or above it with the two plots side by side (UX6).</summary>
+public enum ScansLayout { Beside, Above }
+
 /// <summary>
 /// Settings that belong to this machine: how fast to run and how the windows look, never what a result is, except GPU
 /// float, kept here so the Settings tab comes back as it was left (crcrewso, 2026-11-30). None of them changes a count. Kept in
@@ -44,6 +47,9 @@ public sealed record MachineSettings
 
     /// <summary>Light, dark, or the system's choice (the default).</summary>
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>The scans tabs' table beside the figure (the default) or above it (crcrewso, 2026-12-01, UX6).</summary>
+    public ScansLayout ScansLayout { get; init; } = ScansLayout.Beside;
 
     /// <summary>Float on the graphics card, else double (the default). It can change counts; the tab says so.</summary>
     public bool GpuFloat { get; init; }

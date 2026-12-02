@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) => AttachGraph();
         DataContextChanged += (_, _) => AttachResults();
         DataContextChanged += (_, _) => AttachViewer();
+        DataContextChanged += (_, _) => AttachLayout();
         ScalingChanged += (_, _) => ReattachViewer();
         // The viewer's browser keeps its data in the user's own folder. Its default, beside the program, failed under a
         // folder its user can't write (e6e7576, RL5: the process ended), and an AppImage is read-only (FX5).
@@ -50,6 +51,9 @@ public partial class MainWindow : Window
                 SetBrowserProblem("The viewer's browser hasn't shown the maps after 20 s.", ProblemRank.Watchdog);
         };
         Workflows.SelectionChanged += (_, _) => StartWatchdog();
+        // A scans table writes an empty selection back as its tab is hidden, so coming back emptied the figure (found with
+        // RL18 at ccbb316). The last chosen row of each is kept as it's chosen, and put back when the tab is shown.
+        Workflows.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, Workflows)) RestoreHeldRows(); };
         Tabs.SelectionChanged += (_, _) => StartWatchdog();
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
@@ -343,8 +347,76 @@ public partial class MainWindow : Window
     private ScanComparisonViewModel? _scans;
     private ScanSetViewModel? _scanSets;
 
+    private MainViewModel? _layoutVm;
+    private bool TableAbove => _layoutVm?.ScansLayout == ScansLayout.Above;
+
+    /// <summary>The Settings tab's Scans tabs' table: both scans tabs follow it as it changes (UX6).</summary>
+    private void AttachLayout()
+    {
+        if (_layoutVm is not null) _layoutVm.PropertyChanged -= OnLayoutChanged;
+        _layoutVm = DataContext as MainViewModel;
+        if (_layoutVm is null) return;
+        _layoutVm.PropertyChanged += OnLayoutChanged;
+        ApplyScansLayout();
+    }
+
+    private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.ScansLayout)) ApplyScansLayout();
+    }
+
+    /// <summary>
+    /// Table beside the figure (columns), or above it (rows) with the curves and points side by side, so a row shows more
+    /// (crcrewso, 2026-12-01: "switch from the Left/Right Upper/Right Lower layout to a Top/Left Lower/Right Lower").
+    /// </summary>
+    private void ApplyScansLayout()
+    {
+        foreach (var grid in new[] { ScanSplit, ScanSetSplit }) Arrange(grid, TableAbove);
+        DrawScan();
+        DrawScanSet();
+
+        static void Arrange(Grid grid, bool above)
+        {
+            var (table, sash, plot) = (grid.Children[0], (GridSplitter)grid.Children[1], grid.Children[2]);
+            grid.ColumnDefinitions.Clear();
+            grid.RowDefinitions.Clear();
+            // The table gets the larger share: at 833 layout units it showed only two rows at 4:5 (RL18).
+            if (above) grid.RowDefinitions.AddRange(new[] { new RowDefinition(5, GridUnitType.Star), new RowDefinition(8, GridUnitType.Pixel), new RowDefinition(4, GridUnitType.Star) });
+            else grid.ColumnDefinitions.AddRange(new[] { new ColumnDefinition(5, GridUnitType.Star), new ColumnDefinition(8, GridUnitType.Pixel), new ColumnDefinition(6, GridUnitType.Star) });
+            for (int i = 0; i < 3; i++)
+            {
+                var child = grid.Children[i];
+                Grid.SetRow(child, above ? i : 0);
+                Grid.SetColumn(child, above ? 0 : i);
+            }
+            sash.ResizeDirection = above ? GridResizeDirection.Rows : GridResizeDirection.Columns;
+            sash.Width = above ? double.NaN : 8;
+            sash.Height = above ? 8 : double.NaN;
+            sash.Margin = above ? new Avalonia.Thickness(4, 0) : new Avalonia.Thickness(0, 4);
+        }
+    }
+
+    private ScanPairRow? _heldScanRow;
+    private ScanSetRow? _heldScanSetRow;
+
+    /// <summary>A scans tab shown again gets its last chosen row back, once its table has settled, if the row is still listed.</summary>
+    private void RestoreHeldRows()
+    {
+        if (_heldScanRow is null && _heldScanSetRow is null) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (Workflows.SelectedItem == ScansTab && _scans is { } scans && _heldScanRow is { } row
+                && scans.SelectedRow is null && scans.Rows.Contains(row))
+                scans.SelectedRow = row;   // its change redraws the figure
+            if (Workflows.SelectedItem == ScanSetsTab && _scanSets is { } sets && _heldScanSetRow is { } setRow
+                && sets.SelectedRow is null && sets.Rows.Contains(setRow))
+                sets.SelectedRow = setRow;
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     private void OnScanSetsChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(ScanSetViewModel.SelectedRow) && _scanSets?.SelectedRow is { } row) _heldScanSetRow = row;
         if (e.PropertyName is nameof(ScanSetViewModel.SelectedResult) or nameof(ScanSetViewModel.HasResult)) DrawScanSet();
     }
 
@@ -352,9 +424,9 @@ public partial class MainWindow : Window
     private void DrawScanSet()
     {
         if (_scanSets?.SelectedResult is { } result && _scanSets.SelectedLabels is { } labels)
-            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels);
+            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels, TableAbove);
         else
-            DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair");
+            DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair", TableAbove);
         ScanSetPlot.Refresh();
     }
 
@@ -365,6 +437,7 @@ public partial class MainWindow : Window
 
     private void OnScansChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(ScanComparisonViewModel.SelectedRow) && _scans?.SelectedRow is { } row) _heldScanRow = row;
         if (e.PropertyName is nameof(ScanComparisonViewModel.SelectedResult) or nameof(ScanComparisonViewModel.HasResult)) DrawScan();
     }
 
@@ -375,9 +448,9 @@ public partial class MainWindow : Window
     private void DrawScan()
     {
         if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
-            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels);
+            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove);
         else
-            DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair");
+            DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair", TableAbove);
         ScanPlot.Refresh();
     }
 

@@ -12,6 +12,9 @@ run it.
 
 The two windows do the same things. 2.0's beta ships both, and the release candidate will choose one.
 
+The licences of what the programs carry are published beside them: `LICENSE.txt` (DicomStrictCompare's own, the
+PolyForm Shield License 1.0.0), `THIRD-PARTY-NOTICES.md` and `THIRD-PARTY-LICENSES.txt`.
+
 **Check the download** against `SHA256SUMS.txt`, published beside the files:
 
 - Windows (PowerShell): `Get-FileHash .\DicomStrictCompare-<version>-win-x64.exe`

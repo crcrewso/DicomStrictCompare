@@ -93,6 +93,9 @@ public static class HelpText
     public const string Failed = "Compared points that failed.";
     public const string PercentFailed = "Failed points as a percentage of compared points.";
     public const string PassRate = "Passed points as a percentage of compared points.";
+    public const string ScansLayout =
+        "The scans tabs' table beside the figure, or above it with the curves and the points side by side, to see more of "
+        + "each row. Saved plot files keep the figure as it is beside. Saved with the other settings.";
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
     public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
     public const string PassRateSetting = "A pair passes when at least this percentage of its tested points pass; 100 asks for every point.";
@@ -197,6 +200,9 @@ public static class HelpText
     public const string ScanRow = "The pair's row number: the same in the results CSV and in its plot's file name.";
     public const string ScanName = "The scan file, relative to the scans folder, and the scan's number within it.";
     public const string ScanCurve = "Depth dose, inplane or crossplane profile, or diagonal.";
+    public const string ScanScanned =
+        "Which way a depth dose was scanned, from its file's header: depth up (the usual way) or surface down, which "
+        + "is worth a look since the detector's passing through the surface can ripple it. Blank for profiles.";
     public const string ScanDepth = "A profile's depth in water, in mm; empty for a depth dose.";
     public const string ScanEnergy = "The beam's energy: MV, MV FFF (flattening-filter free) or MeV (electrons).";
     public const string ScanField = "The field size at the isocentre.";

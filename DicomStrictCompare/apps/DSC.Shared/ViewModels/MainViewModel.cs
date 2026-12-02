@@ -210,6 +210,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private AppTheme _theme = AppTheme.System;
     public IReadOnlyList<AppTheme> ThemeChoices { get; } = Enum.GetValues<AppTheme>();
 
+    /// <summary>The scans tabs' table beside the figure or above it; each window rearranges both tabs as it changes.</summary>
+    [ObservableProperty] private ScansLayout _scansLayout = ScansLayout.Beside;
+    public IReadOnlyList<ScansLayout> ScansLayoutChoices { get; } = Enum.GetValues<ScansLayout>();
+
     /// <summary>Where the machine settings are kept, or null for not kept (tests).</summary>
     public string? SettingsPath { get; }
     private bool _loadingSettings;
@@ -225,6 +229,7 @@ public sealed partial class MainViewModel : ObservableObject
         PairsHeld = Math.Max(1, PairsHeld),
         AlgorithmTokens = AlgorithmNames == DSC.Library.Matching.AlgorithmTokens.Default.ToString() ? null : AlgorithmNames,
         Theme = Theme,
+        ScansLayout = ScansLayout,
         GpuFloat = GpuFloat,
     };
 
@@ -241,6 +246,7 @@ public sealed partial class MainViewModel : ObservableObject
             PairsHeld = s.PairsHeld;
             AlgorithmNames = s.AlgorithmTokens ?? DSC.Library.Matching.AlgorithmTokens.Default.ToString();
             Theme = s.Theme;
+            ScansLayout = s.ScansLayout;
             GpuFloat = s.GpuFloat;
         }
         finally { _loadingSettings = false; }
@@ -275,6 +281,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnReadersChanged(int value) => SaveSettings();
     partial void OnPairsHeldChanged(int value) => SaveSettings();
     partial void OnThemeChanged(AppTheme value) => SaveSettings();
+    partial void OnScansLayoutChanged(ScansLayout value) => SaveSettings();
     partial void OnGpuFloatChanged(bool value) => SaveSettings();
 
     // ---- Comparison settings that can change results, unlike the machine settings. ----

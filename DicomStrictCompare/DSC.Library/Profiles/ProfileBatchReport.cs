@@ -79,7 +79,7 @@ namespace DSC.Library.Profiles
 
         private static readonly string[] ResultColumns =
         {
-            "row", "scan_file", "scan_folder", "scan_number", "curve", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
+            "row", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
             "beam", "detector", "dose_file", "plan_label", "beam_name", "algorithm", "grid_mm", "surface", "pairing_notes",
             "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_slope_percent",
             "normalisation", "points", "outside_grid", "analysed", "passed", "pass_rate", "mean_gamma", "max_gamma",
@@ -111,6 +111,12 @@ namespace DSC.Library.Profiles
                     r.Scan.RelativeFolder,
                     r.Scan.ScanNumber.ToString(Ci),
                     s.CurveType.ToString(),
+                    r.Scan.Profile.Conditions.Acquisition.DepthDirection switch
+                    {
+                        DepthScanDirection.DepthUp => "depth up",
+                        DepthScanDirection.SurfaceDown => "surface down",
+                        _ => ""
+                    },
                     N(s.Depth?.Millimetres),
                     N(s.OffAxisCrossplane?.Millimetres),
                     N(s.OffAxisInplane?.Millimetres),

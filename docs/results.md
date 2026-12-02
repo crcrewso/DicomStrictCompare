@@ -145,6 +145,11 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 `curve`, `depth_mm`, `offaxis_crossplane_mm`, `offaxis_inplane_mm`
 : The kind of scan (depth dose, crossplane, inplane or diagonal profile), a profile's depth, and its off-axis position.
 
+`pdd_direction`
+: A depth dose's scan direction, from the file's header: `depth up` (the usual way) or `surface down`, worth a look
+  since the detector passing through the surface can ripple it. Blank for profiles, or a file that doesn't say. The
+  tables show it as *Scanned*.
+
 `beam`, `detector`
 : The beam the scan's header describes, and the detector.
 
@@ -254,6 +259,9 @@ sets' names; below, A and B.
 
 `Energy`, `Field`, `Curve`, `Depth mm`
 : The beam and curve.
+
+`A scanned`, `B scanned`
+: Each depth dose's scan direction, as `pdd_direction` above. The row's details say when the two differ.
 
 `Criterion`
 : The test, dose and distance criteria, cutoff, reference set and pass rate.

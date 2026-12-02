@@ -96,5 +96,12 @@ from each package's declared licence on 2026-12-01 at `releases/2.0`:
 - **GtkSharp** (LGPL-2.0, the GNU Library General Public License v2) is in the Eto program for Linux only. Its source
   is at [GtkSharp/GtkSharp](https://github.com/GtkSharp/GtkSharp), and this project's source is public, so the
   program can be rebuilt against a changed GtkSharp.
-- **Windows-only packages** (Eto.Platform.Wpf, and the WebView2 loader the Avalonia viewer uses there) are not listed
-  yet: the list above was read on Linux.
+- **Windows-only packages** are listed with their licences in `THIRD-PARTY-LICENSES.txt`, which the release script
+  writes on Windows (2026-12-01: Eto.Platform.Wpf BSD-3, Avalonia.Win32 and the Win32 native assets MIT,
+  ANGLE's notice).
+- **Microsoft-WindowsAPICodePack-Core and -Shell 1.1.4,** which Eto.Platform.Wpf brings into the Windows Eto program
+  only, are under Microsoft's own licence terms for the Windows API Code Pack, not an open-source licence. The release
+  carries the text (`packaging/licenses/WindowsAPICodePack-LICENSE.txt`).
+  <!-- TODO(crcrewso): its terms ask distributors to bind end users to terms as protective as Microsoft's, to indemnify
+  Microsoft, and not to make its source subject to a copyleft licence. Decide whether the Windows Eto program can ship
+  under them; PK3 (one window at the RC) may settle it. -->

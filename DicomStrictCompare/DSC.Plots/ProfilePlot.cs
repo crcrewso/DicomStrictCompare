@@ -47,15 +47,25 @@ public static class ProfilePlot
     private static Color FailColour => Palette.GetColor(3);
 
     /// <summary>Draws the comparison into a multiplot, making it two plots (curves above, points below) if it isn't.</summary>
-    public static void Fill(IMultiplot multiplot, ProfileComparisonResult result, ProfilePlotLabels labels)
+    /// <param name="sideBySide">Curves on the left and points on the right, for a window whose table is above (UX6).</param>
+    public static void Fill(IMultiplot multiplot, ProfileComparisonResult result, ProfilePlotLabels labels, bool sideBySide = false)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(labels);
-        var (curves, points) = TwoPlots(multiplot);
+        var (curves, points) = TwoPlots(multiplot, sideBySide);
 
         double[] xs = Positions(result.Measured);
         DrawCurves(curves, result, labels);
         DrawPoints(points, result, labels);
+        if (sideBySide)
+        {
+            // Side by side, each plot carries its own position axis, and the verdict breaks after the criterion to fit half
+            // the width.
+            curves.XLabel(AxisLabel(result.Measured.Scan));
+            string verdict = Verdict(result, labels);
+            int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
+            points.Title(colon > 0 ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
+        }
 
         // The same span on both, so a point lines up with the curve above it.
         var (left, right) = FullX(result);
@@ -132,9 +142,10 @@ public static class ProfilePlot
     }
 
     /// <summary>Clears a multiplot to the same two plots with a message instead of curves.</summary>
-    public static void Empty(IMultiplot multiplot, string message)
+    public static void Empty(IMultiplot multiplot, string message, bool sideBySide = false)
     {
-        var (curves, points) = TwoPlots(multiplot);
+        var (curves, points) = TwoPlots(multiplot, sideBySide);
+        RemoveLegendPanels(curves);
         curves.Title(message);
         curves.XLabel("");
         curves.YLabel("");
@@ -326,9 +337,10 @@ public static class ProfilePlot
         plot.Title(labels.Title);
         plot.XLabel("");   // the plot below carries the axis label
         plot.YLabel(r.Normalization == NormalizationType.CentralAxis ? "Relative dose (% of central axis)" : "Relative dose (% of maximum)");
-        plot.Legend.IsVisible = true;
-        // Where the curves aren't: under the build-up of a depth dose, beside the tail of a profile.
-        plot.Legend.Alignment = pdd ? Alignment.LowerLeft : Alignment.LowerRight;
+        // The legend goes below the plot, outside the data: inside, its file names overlapped the metrics box on a narrow
+        // plot (crcrewso, 2026-12-01: "the legend and the metrics overlapped").
+        RemoveLegendPanels(plot);
+        plot.ShowLegend(Edge.Bottom);
         plot.Axes.AutoScaleY();
     }
 
@@ -406,7 +418,14 @@ public static class ProfilePlot
         return d;
     }
 
-    private static (Plot Curves, Plot Points) TwoPlots(IMultiplot multiplot)
+    /// <summary>A plot is reused from row to row, so the legend panel the last row added below it goes first.</summary>
+    private static void RemoveLegendPanels(Plot plot)
+    {
+        foreach (var panel in plot.Axes.GetPanels().Where(p => p.GetType().Name == "LegendPanel").ToArray())
+            plot.Axes.Remove(panel);
+    }
+
+    private static (Plot Curves, Plot Points) TwoPlots(IMultiplot multiplot, bool sideBySide = false)
     {
         ArgumentNullException.ThrowIfNull(multiplot);
         bool added = false;
@@ -415,10 +434,11 @@ public static class ProfilePlot
         var curves = multiplot.GetPlot(0);
         var points = multiplot.GetPlot(1);
 
-        // Three fifths for the curves, two for the points: the lower plot still has room when a window is small.
+        // Three fifths for the curves, two for the points: the lower plot still has room when a window is small. Side by
+        // side, the same split across.
         var layout = new ScottPlot.MultiplotLayouts.CustomGrid();
-        layout.Set(curves, new GridCell(0, 0, 5, 1, 3, 1));
-        layout.Set(points, new GridCell(3, 0, 5, 1, 2, 1));
+        layout.Set(curves, sideBySide ? new GridCell(0, 0, 1, 5, 1, 3) : new GridCell(0, 0, 5, 1, 3, 1));
+        layout.Set(points, sideBySide ? new GridCell(0, 3, 1, 5, 1, 2) : new GridCell(3, 0, 5, 1, 2, 1));
         multiplot.Layout = layout;
         if (added) multiplot.SharedAxes.ShareX(new[] { curves, points });
 
