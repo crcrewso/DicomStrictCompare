@@ -20,6 +20,9 @@ namespace DSC.Library.Profiles
     /// <param name="Changed">When the fix was made or last changed, UTC.</param>
     /// <param name="Curve">A profile's direction when the header has it wrong: inplane, crossplane or diagonal
     /// (crcrewso, 2026-11-30). A depth dose keeps its own.</param>
+    /// <param name="MirrorInplane">The scan was taken with the tank's inplane axis the other way round (a tank turned, or
+    /// its software set up as if it were): inplane positions and offsets change sign (crcrewso, 2026-12-01).</param>
+    /// <param name="MirrorCrossplane">The same for the crossplane axis.</param>
     public sealed record ScanHeaderFix(
         string File,
         int? Scan = null,
@@ -31,7 +34,9 @@ namespace DSC.Library.Profiles
         string? WedgeDirection = null,
         string? Note = null,
         DateTime? Changed = null,
-        CurveType? Curve = null)
+        CurveType? Curve = null,
+        bool? MirrorInplane = null,
+        bool? MirrorCrossplane = null)
     {
         /// <summary>What it sets, in a line: "energy 10, field 200 x 200 mm, wedge 15 OUT".</summary>
         public string Describe()
@@ -48,6 +53,8 @@ namespace DSC.Library.Profiles
             }
             if (WedgeAngle is { } w) parts.Add(w > 0 ? $"wedge {w.ToString("0.#", ci)} {WedgeDirection}".TrimEnd() : "open (no wedge)");
             if (Curve is { } curve) parts.Add(CurveWords(curve));
+            if (MirrorInplane == true) parts.Add("mirrored inplane");
+            if (MirrorCrossplane == true) parts.Add("mirrored crossplane");
             return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
         }
 
@@ -160,8 +167,9 @@ namespace DSC.Library.Profiles
         /// <summary>
         /// The scan as if its header had said the fix's values: the beam's energy, filter, field and wedge, a profile's
         /// direction, and the raw header keys they come from (ENERGY, FILTER, FIELD_INPLANE, FIELD_CROSSPLANE, WEDGE_ANGLE,
-        /// WEDGE, SCAN_CURVETYPE), so every reader sees the same. Everything else, the measured points included, is the
-        /// file's; a depth dose keeps its curve type.
+        /// WEDGE, SCAN_CURVETYPE), so every reader sees the same. A mirror turns a profile's positions along a mirrored
+        /// axis and negates that axis's offsets (COLL_OFFSET_, SCAN_OFFAXIS_). Everything else is the file's; a depth dose
+        /// keeps its curve type.
         /// </summary>
         public static Profile Apply(Profile scan, ScanHeaderFix fix)
         {
@@ -187,6 +195,25 @@ namespace DSC.Library.Profiles
                 fix.FieldCrossplaneMm is { } fc ? Distance.FromMillimetres(fc) : b.FieldCrossplane,
                 b.Ssd, b.GantryAngleDegrees, b.CollimatorAngleDegrees, wedge);
             var key = scan.Scan;
+            var points = scan.Points;
+            bool mirrorIn = fix.MirrorInplane == true, mirrorCross = fix.MirrorCrossplane == true;
+            if (mirrorIn || mirrorCross)
+            {
+                // The line's own positions turn when its axis does; the offsets along a turned axis change sign.
+                if ((key.CurveType == CurveType.Inplane && mirrorIn) || (key.CurveType == CurveType.Crossplane && mirrorCross))
+                    points = points.Select(p => p with { Position = Distance.FromMillimetres(-p.Position.Millimetres) }).ToArray();
+                static Distance? Turn(Distance? d) => d is { } v ? Distance.FromMillimetres(-v.Millimetres) : null;
+                key = new ScanKey(key.CurveType, key.Depth, mirrorIn ? Turn(key.OffAxisInplane) : key.OffAxisInplane,
+                    mirrorCross ? Turn(key.OffAxisCrossplane) : key.OffAxisCrossplane, key.ScanAngleDegrees);
+                void Negate(string header)
+                {
+                    if (headers.TryGetValue(header, out string? text)
+                        && double.TryParse(text, NumberStyles.Float, ci, out double v) && v != 0)
+                        headers[header] = (-v).ToString("0.00", ci);
+                }
+                if (mirrorIn) { Negate("COLL_OFFSET_INPLANE"); Negate("SCAN_OFFAXIS_INPLANE"); }
+                if (mirrorCross) { Negate("COLL_OFFSET_CROSSPLANE"); Negate("SCAN_OFFAXIS_CROSSPLANE"); }
+            }
             if (fix.Curve is { } curve && key.CurveType != CurveType.Pdd)
             {
                 key = new ScanKey(curve, key.Depth, key.OffAxisInplane, key.OffAxisCrossplane, key.ScanAngleDegrees);
@@ -197,7 +224,7 @@ namespace DSC.Library.Profiles
                     _ => "DIAGONAL_PROFILE",   // what a diagonal scan's own file says
                 };
             }
-            return new Profile(beam, key, scan.Points, scan.Conditions with { RawHeaders = headers }, scan.Source,
+            return new Profile(beam, key, points, scan.Conditions with { RawHeaders = headers }, scan.Source,
                 scan.Normalization, scan.Correction, scan.CorrectionDescription, scan.ValueScale);
         }
 

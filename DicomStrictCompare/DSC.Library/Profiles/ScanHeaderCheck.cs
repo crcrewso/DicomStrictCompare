@@ -146,6 +146,34 @@ namespace DSC.Library.Profiles
             return (left, right);
         }
 
+        /// <summary>
+        /// A wedged profile whose measured and calculated doses slope opposite ways, each by more than
+        /// <see cref="SlopeTolerancePercent"/> over the central 80 % of the measured field: the scan looks mirrored. Null
+        /// when they agree, or the pair isn't a wedged crossplane or inplane profile, or the field's edges aren't found.
+        /// Found by crcrewso's EDW scans, 2026-12-01: whole sessions taken with the tank, or its software, the other way round.
+        /// </summary>
+        public static string? MirrorCheck(Profile measured, Profile calculated, double? wedgeAngleDegrees)
+        {
+            if (measured is null) throw new ArgumentNullException(nameof(measured));
+            if (calculated is null) throw new ArgumentNullException(nameof(calculated));
+            var curve = measured.Scan.CurveType;
+            if (wedgeAngleDegrees is not > 0 || curve is not (CurveType.Crossplane or CurveType.Inplane)
+                || measured.Points.Count < 5 || calculated.Points.Count < 5) return null;
+            var line = ProfileLine.From(measured);
+            if (line.Positions[0] > 0 || line.Positions[^1] < 0) return null;
+            var (left, right) = SteepestEdges(line);
+            if (left is not { } l || right is not { } r || r <= l) return null;
+            double centre = (l + r) / 2, reach = (r - l) / 2 * 0.8;
+            if (Slope(line, centre, reach) is not { } m || Slope(ProfileLine.From(calculated), centre, reach) is not { } c) return null;
+            if (Math.Abs(m) <= SlopeTolerancePercent || Math.Abs(c) <= SlopeTolerancePercent || Math.Sign(m) == Math.Sign(c)) return null;
+            var ci = CultureInfo.InvariantCulture;
+            string axis = curve == CurveType.Inplane ? "inplane" : "crossplane";
+            return $"the scan looks mirrored: the measured dose is {Math.Abs(m).ToString("0.#", ci)} % higher on the "
+                + $"{(m > 0 ? "positive" : "negative")} {axis} side, the calculated {Math.Abs(c).ToString("0.#", ci)} % higher on the "
+                + $"{(c > 0 ? "positive" : "negative")}; the tank, or its software, set up the other way round, or the wedge's "
+                + "IN and OUT swapped. A header fix can mirror the scan";
+        }
+
         /// <summary>(right - left) / (right + left) x 200 of the mean doses at mirrored points either side of a centre.</summary>
         internal static double? Slope(ProfileLine line, double centre, double reach)
         {

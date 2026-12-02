@@ -56,6 +56,9 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         else WedgeDirection ??= _lastDirection;
     }
     [ObservableProperty] private string _curve = CurveAsFile;
+    /// <summary>Taken with the tank, or its software, the other way round along that axis (crcrewso, 2026-12-01).</summary>
+    [ObservableProperty] private bool _mirrorInplane;
+    [ObservableProperty] private bool _mirrorCrossplane;
     [ObservableProperty] private string _note = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProblem))] private string _problem = "";
 
@@ -119,6 +122,8 @@ public sealed partial class HeaderFixViewModel : ObservableObject
                 _ => CurveAsFile,
             },
             Note = fix?.Note ?? "",
+            MirrorInplane = fix?.MirrorInplane == true,
+            MirrorCrossplane = fix?.MirrorCrossplane == true,
         };
     }
 
@@ -146,7 +151,8 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             _ => null,
         };
         var fix = new ScanHeaderFix(File, WholeFile ? null : ScanNumber, energy, IsElectron ? null : Fff, inplane, cross, wedge,
-            wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow, curve);
+            wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow, curve,
+            MirrorInplane ? true : null, MirrorCrossplane ? true : null);
         if (fix.Refusal() is { } why) { Problem = why; return null; }
         return fix;
     }

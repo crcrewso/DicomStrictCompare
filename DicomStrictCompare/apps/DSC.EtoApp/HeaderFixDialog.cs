@@ -33,6 +33,8 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         direction.SelectedValueChanged += (_, _) => { if (direction.SelectedValue is string d) form.WedgeDirection = d; };
         var curve = new DropDown { DataStore = HeaderFixViewModel.Curves, SelectedValue = form.Curve,
             ToolTip = DSC.Shared.HelpText.FixCurve };
+        var mirrorIn = new CheckBox { Text = "Inplane", Checked = form.MirrorInplane, ToolTip = DSC.Shared.HelpText.FixMirror };
+        var mirrorCross = new CheckBox { Text = "Crossplane", Checked = form.MirrorCrossplane, ToolTip = DSC.Shared.HelpText.FixMirror };
         var note = new TextArea { ToolTip = DSC.Shared.HelpText.FixWhy, Text = form.Note, Height = 54, Wrap = true };
         var wholeFile = new CheckBox { ToolTip = DSC.Shared.HelpText.FixWholeFile, Text = $"Every scan in this file ({form.ScansInFile})", Checked = form.WholeFile, Visible = form.CanFixWholeFile };
         var problem = new Label { TextColor = Color.FromArgb(0xC0, 0x39, 0x2B), Wrap = WrapMode.Word };
@@ -47,6 +49,8 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
             form.WedgeAngle = wedge.SelectedValue as string ?? "open";
             form.WedgeDirection = form.IsWedged ? direction.SelectedValue as string ?? "IN" : null;
             form.Curve = curve.SelectedValue as string ?? HeaderFixViewModel.CurveAsFile;
+            form.MirrorInplane = mirrorIn.Checked == true;
+            form.MirrorCrossplane = mirrorCross.Checked == true;
             form.Note = note.Text;
             form.WholeFile = wholeFile.Checked == true;
             if (form.ToFix() is null) { problem.Text = form.Problem; return; }
@@ -73,6 +77,7 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
             new(L("Wedge"), new TableLayout(new TableRow(wedge, direction, null)) { Spacing = new Size(8, 0) }),
         };
         if (form.CanSetCurve) rows.Add(new TableRow(L("Profile direction"), new TableLayout(new TableRow(curve, null))));
+        rows.Add(new TableRow(L("Mirrored"), new TableLayout(new TableRow(mirrorIn, mirrorCross, null)) { Spacing = new Size(12, 0) }));
         rows.Add(new TableRow(L("Why (kept with the fix)"), note));
         rows.Add(new TableRow(null, wholeFile));
         layout.AddRow(new TableLayout(rows.ToArray()) { Spacing = new Size(8, 8) });

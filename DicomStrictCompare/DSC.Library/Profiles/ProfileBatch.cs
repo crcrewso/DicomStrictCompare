@@ -195,7 +195,7 @@ namespace DSC.Library.Profiles
                     .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal)
                     .Select(r => r with
                     {
-                        HeaderCheck = checks[r.Scan],
+                        HeaderCheck = WithMirrorCheck(checks[r.Scan], r),
                         PairingNotes = r.Scan.HeaderFixNote is { } fixNote ? r.PairingNotes.Prepend(fixNote).ToArray() : r.PairingNotes,
                     }).ToArray(),
                 Unmatched = unmatched,
@@ -211,6 +211,12 @@ namespace DSC.Library.Profiles
                 HeaderFixesPath = options.HeaderFixes is { Fixes.Count: > 0 } f ? f.SourcePath : null,
             };
         }
+
+        /// <summary>The scan's header check, plus <see cref="ScanHeaderCheck.MirrorCheck"/>'s flag for this pair.</summary>
+        private static ScanHeaderCheckResult WithMirrorCheck(ScanHeaderCheckResult check, ProfilePairRow row) =>
+            row.Result is { } result && ScanHeaderCheck.MirrorCheck(result.Measured, result.Calculated, row.Plan.WedgeAngleDegrees) is { } mirror
+                ? check with { Disagreements = check.Disagreements.Append(mirror).ToArray() }
+                : check;
 
         /// <summary>
         /// A whole run's result with some scans recalculated (MP3: a saved header fix): the rows, unpaired scans and passed-over

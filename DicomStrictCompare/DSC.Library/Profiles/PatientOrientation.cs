@@ -118,10 +118,11 @@ namespace DSC.Library.Profiles
         /// The direction a scan of this curve type runs, as a unit vector in patient coordinates.
         /// <para>
         /// For head first supine at gantry zero: crossplane is the patient's left-right axis so +x,
-        /// inplane is gun-target so +z, and depth runs into the phantom which for a supine patient
-        /// under a vertical beam is posterior, so +y. That is the convention the review of
-        /// 2026-10-02 took from pymedphys, and it holds <b>because</b> of this orientation rather than
-        /// in general.
+        /// inplane is gun-target, away from the gantry, so toward the feet (-z), and depth runs into the phantom
+        /// which for a supine patient under a vertical beam is posterior, so +y. Inplane was +z until 2.0
+        /// (pymedphys' convention, from the review of 2026-10-02); EDW scans from four sessions at three
+        /// sites showed it backwards (crcrewso, 2026-12-01). It holds <b>because</b> of this orientation rather
+        /// than in general.
         /// </para>
         /// </summary>
         public PatientDirection DirectionFor(CurveType curveType)
@@ -132,7 +133,7 @@ namespace DSC.Library.Profiles
             return curveType switch
             {
                 CurveType.Crossplane => PatientDirection.PatientLeft,
-                CurveType.Inplane => PatientDirection.TowardHead,
+                CurveType.Inplane => PatientDirection.TowardFeet,
                 CurveType.Pdd => PatientDirection.Posterior,
                 CurveType.PositiveDiagonal or CurveType.NegativeDiagonal =>
                     throw new NotSupportedException(

@@ -128,5 +128,40 @@ namespace DSC.Library.Tests
             StringAssert.EndsWith(two.HeaderFixNote, "; test");
             Assert.IsTrue(scans.Where(s => s.ScanNumber != 2).All(s => s.HeaderFix is null && s.Profile.Beam.Energy == 6), "only scan 2 is fixed");
         }
+
+        [TestMethod]
+        public void AMirrorTurnsTheLineAndNegatesItsAxissOffsets()
+        {
+            // crcrewso, 2026-12-01: whole EDW sessions taken with the tank, or its software, the other way round.
+            var file = OpenTenByTen(WedgedTwenty);
+            var headers = new System.Collections.Generic.Dictionary<string, string>
+            {
+                ["COLL_OFFSET_INPLANE"] = "50.00", ["COLL_OFFSET_CROSSPLANE"] = "-20.00", ["SCAN_OFFAXIS_CROSSPLANE"] = "0.00",
+            };
+            var scan = new Profile(file.Beam, new ScanKey(CurveType.Inplane, Distance.FromMillimetres(100), Distance.FromMillimetres(5), null),
+                file.Points, file.Conditions with { RawHeaders = headers });
+
+            var inplane = ScanHeaderFixes.Apply(scan, new ScanHeaderFix("a.mcc", MirrorInplane: true));
+            foreach (double p in new[] { -100.0, -30, 0, 45, 90 })
+                Assert.AreEqual(WedgedTwenty(-p), inplane.Points.Single(q => q.Position.Millimetres == p).Value, 1e-12, "the line is turned");
+            Assert.AreEqual(-5, inplane.Scan.OffAxisInplane!.Value.Millimetres, 1e-9);
+            Assert.AreEqual("-50.00", inplane.Conditions.RawHeaders["COLL_OFFSET_INPLANE"]);
+            Assert.AreEqual("-20.00", inplane.Conditions.RawHeaders["COLL_OFFSET_CROSSPLANE"], "the other axis is the file's");
+            Assert.AreEqual(-50, ScanDoseMatching.FromScan(inplane).Setup!.CentreInplaneMm, 1e-9, "pairing reads the turned offset");
+
+            var crossplane = ScanHeaderFixes.Apply(scan, new ScanHeaderFix("a.mcc", MirrorCrossplane: true));
+            CollectionAssert.AreEqual(scan.Points.ToArray(), crossplane.Points.ToArray(), "an inplane line isn't turned by a crossplane mirror");
+            Assert.AreEqual("20.00", crossplane.Conditions.RawHeaders["COLL_OFFSET_CROSSPLANE"]);
+            Assert.AreEqual("0.00", crossplane.Conditions.RawHeaders["SCAN_OFFAXIS_CROSSPLANE"], "a zero offset is left as written");
+
+            var fixes = new ScanHeaderFixes();
+            fixes.Set(new ScanHeaderFix("a.mcc", MirrorInplane: true));
+            string path = Path.Combine(_dir, ScanHeaderFixes.DefaultFileName);
+            fixes.Save(path);
+            StringAssert.Contains(File.ReadAllText(path), "\"mirrorInplane\": true");
+            var back = ScanHeaderFixes.Load(path).For("a.mcc", 1)!;
+            Assert.AreEqual(true, back.MirrorInplane);
+            Assert.AreEqual("mirrored inplane", back.Describe());
+        }
     }
 }

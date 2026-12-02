@@ -171,8 +171,9 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 `header_check`
 : Empty when the scan agrees with its header. Otherwise what disagrees: the field measured between the penumbrae is
-  more than 15 % off the header's, or an open photon field slopes more than 3 % from side to side. Pairing trusts the
-  header, so such a scan may be paired with the wrong dose.
+  more than 15 % off the header's, or an open photon field slopes more than 3 % from side to side, or a wedged scan
+  slopes the opposite way to its dose (*looks mirrored*: a header fix can mirror it). Pairing trusts the header, so such
+  a scan may be paired with the wrong dose.
 
 `header_field_mm`, `scan_field_mm`, `scan_slope_percent`
 : The header's field size, the field measured on the scan, and the scan's slope across the field.

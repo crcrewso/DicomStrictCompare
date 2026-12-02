@@ -98,5 +98,21 @@ namespace DSC.Library.Tests
             Assert.AreSame(ScanHeaderCheckResult.NotChecked, ScanHeaderCheck.Check(Scan(Field(100), curve: CurveType.Pdd)));
             Assert.AreSame(ScanHeaderCheckResult.NotChecked, ScanHeaderCheck.Check(Scan(Field(100, c: 150))), "the axis is outside the field");
         }
+
+        [TestMethod]
+        public void AWedgeSlopingAgainstItsDoseLooksMirrored()
+        {
+            // crcrewso's EDW sessions, 2026-12-01: the measured wedge falls where the calculated one rises.
+            Func<double, double> falls = p => 1 - 0.002 * p, rises = p => 1 + 0.002 * p;
+            var measured = Scan(Field(100, inside: falls), wedge: 30);
+            string? flag = ScanHeaderCheck.MirrorCheck(measured, Scan(Field(100, inside: rises), wedge: 30), 30);
+            Assert.IsNotNull(flag);
+            StringAssert.StartsWith(flag, "the scan looks mirrored: the measured dose is");
+            StringAssert.Contains(flag, "negative inplane side");
+            Assert.IsNull(ScanHeaderCheck.MirrorCheck(measured, Scan(Field(100, inside: falls), wedge: 30), 30), "the same way round");
+            Assert.IsNull(ScanHeaderCheck.MirrorCheck(measured, Scan(Field(100, inside: rises)), null), "an open field isn't checked");
+            Assert.IsNull(ScanHeaderCheck.MirrorCheck(Scan(Field(100, inside: p => 1 - 0.0002 * p), wedge: 10),
+                Scan(Field(100, inside: p => 1 + 0.0002 * p), wedge: 10), 10), "a slope within the tolerance isn't flagged");
+        }
     }
 }

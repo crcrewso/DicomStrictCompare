@@ -71,14 +71,15 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void ProfilesRunAlongXAndZAtTheirDepthAndOffsets()
         {
-            // Crossplane is +x and inplane +z (ScanGeometry); the depth is along +y; the scan's own off-axis offsets move the line.
+            // Crossplane is +x and inplane -z, away from the gantry (ScanGeometry); the depth is along +y; the scan's own
+            // off-axis offsets move the line.
             var grid = Grid((x, y, z) => 3 * x + 7 * y + 5 * z);
             var cross = Scan(CurveType.Crossplane, 50, Range(-40, 40, 10).Select(p => (p, 1.0)), offIn: 10);
             var inplane = Scan(CurveType.Inplane, 50, Range(-40, 40, 10).Select(p => (p, 1.0)), offCross: -6);
             foreach (var p in DoseLineSampler.Sample(grid, Frame, cross, "s", false).Calculated.Points)
-                Assert.AreEqual(3 * p.Position.Millimetres + 7 * 50 + 5 * 10, p.Value, 1e-9);
+                Assert.AreEqual(3 * p.Position.Millimetres + 7 * 50 - 5 * 10, p.Value, 1e-9);
             foreach (var p in DoseLineSampler.Sample(grid, Frame, inplane, "s", false).Calculated.Points)
-                Assert.AreEqual(3 * -6 + 7 * 50 + 5 * p.Position.Millimetres, p.Value, 1e-9);
+                Assert.AreEqual(3 * -6 + 7 * 50 - 5 * p.Position.Millimetres, p.Value, 1e-9);
         }
 
         [TestMethod]
@@ -271,11 +272,14 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void TheCollimatorTurnsTheJawsOntoTheTankAxes()
         {
-            // Measured on QAtpsPTW's "Asym X1": collimator 90, X jaws 0 to 100, Y jaws -100 to 100. At 90 the X jaws lie
-            // along +z, so the field is 100 mm inplane centred at +50, and 200 mm crossplane.
-            Assert.AreEqual((200.0, 100.0, 0.0, 50.0), ScanDoseMatching.TankField(0, 100, -100, 100, 90));
+            // QAtpsPTW's "Asym X1": collimator 90, X jaws 0 to 100, Y jaws -100 to 100. At 90 the X jaws lie along +z (where
+            // Eclipse's dose has the field), and the tank's +inplane runs toward -z, so the field is 100 mm inplane centred
+            // at -50, and 200 mm crossplane.
+            Assert.AreEqual((200.0, 100.0, 0.0, -50.0), ScanDoseMatching.TankField(0, 100, -100, 100, 90));
             Assert.AreEqual((100.0, 200.0, 50.0, 0.0), ScanDoseMatching.TankField(0, 100, -100, 100, 0));
-            Assert.AreEqual((200.0, 100.0, 0.0, -50.0), ScanDoseMatching.TankField(0, 100, -100, 100, 270));
+            Assert.AreEqual((200.0, 100.0, 0.0, 50.0), ScanDoseMatching.TankField(0, 100, -100, 100, 270));
+            // Y jaws at collimator 0: Y2 (toward the gantry, +z) is the tank's negative inplane side.
+            Assert.AreEqual((200.0, 100.0, 0.0, -50.0), ScanDoseMatching.TankField(-100, 100, 0, 100, 0));
         }
 
         [TestMethod]

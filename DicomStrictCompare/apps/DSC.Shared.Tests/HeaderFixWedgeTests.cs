@@ -28,4 +28,19 @@ public class HeaderFixWedgeTests
         form.WedgeAngle = "30";
         Assert.AreEqual("OUT", form.WedgeDirection, "the last direction comes back");
     }
+
+    [TestMethod]
+    public void TheMirrorTicksAreSavedOnlyWhenTicked()
+    {
+        var form = Form();
+        form.Energy = "6"; form.FieldCrossplaneMm = "100"; form.FieldInplaneMm = "100";
+        var plain = form.ToFix()!;
+        Assert.IsNull(plain.MirrorInplane);
+        Assert.IsNull(plain.MirrorCrossplane);
+
+        form.MirrorInplane = true;
+        var mirrored = form.ToFix()!;
+        Assert.AreEqual(true, mirrored.MirrorInplane);
+        Assert.IsNull(mirrored.MirrorCrossplane);
+    }
 }

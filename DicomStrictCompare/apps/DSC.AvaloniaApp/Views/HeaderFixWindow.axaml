@@ -16,7 +16,7 @@
     <TextBlock Text="{Binding FileSays}" TextWrapping="Wrap" Opacity="0.8"/>
     <TextBlock Text="{Binding CheckSays}" TextWrapping="Wrap" Foreground="#C0392B" IsVisible="{Binding HasCheck}"/>
 
-    <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+    <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
       <TextBlock Text="Energy (MV or MeV)" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
         <TextBox Text="{Binding Energy}" ToolTip.Tip="{x:Static shared:HelpText.FixEnergy}" Width="80"/>
@@ -36,10 +36,15 @@
       <TextBlock Grid.Row="4" Text="Profile direction" VerticalAlignment="Center" IsVisible="{Binding CanSetCurve}"/>
       <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:HeaderFixViewModel.Curves}" SelectedItem="{Binding Curve}" MinWidth="170"
                 IsVisible="{Binding CanSetCurve}" ToolTip.Tip="{x:Static shared:HelpText.FixCurve}"/>
-      <TextBlock Grid.Row="5" Text="Why (kept with the fix)" VerticalAlignment="Top" Margin="0,6,0,0"/>
-      <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Note}" ToolTip.Tip="{x:Static shared:HelpText.FixWhy}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54"
+      <TextBlock Grid.Row="5" Text="Mirrored" VerticalAlignment="Center"/>
+      <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+        <CheckBox Content="Inplane" IsChecked="{Binding MirrorInplane}" ToolTip.Tip="{x:Static shared:HelpText.FixMirror}"/>
+        <CheckBox Content="Crossplane" IsChecked="{Binding MirrorCrossplane}" ToolTip.Tip="{x:Static shared:HelpText.FixMirror}"/>
+      </StackPanel>
+      <TextBlock Grid.Row="6" Text="Why (kept with the fix)" VerticalAlignment="Top" Margin="0,6,0,0"/>
+      <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Note}" ToolTip.Tip="{x:Static shared:HelpText.FixWhy}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54"
                PlaceholderText="e.g. wedged; order matches the 17 June EDW scans"/>
-      <CheckBox Grid.Row="6" Grid.Column="1" IsChecked="{Binding WholeFile}" ToolTip.Tip="{x:Static shared:HelpText.FixWholeFile}" IsVisible="{Binding CanFixWholeFile}">
+      <CheckBox Grid.Row="7" Grid.Column="1" IsChecked="{Binding WholeFile}" ToolTip.Tip="{x:Static shared:HelpText.FixWholeFile}" IsVisible="{Binding CanFixWholeFile}">
         <TextBlock>Every scan in this file (<Run Text="{Binding ScansInFile}"/>)</TextBlock>
       </CheckBox>
     </Grid>

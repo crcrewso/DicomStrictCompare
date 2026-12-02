@@ -134,8 +134,9 @@ namespace DSC.Library.Profiles
         /// <summary>
         /// A jaw rectangle (X1, X2 along the collimator's X, Y1, Y2 along its Y, at the isocentre) as a field on the tank's
         /// axes. IEC 61217 at gantry 0, head-first supine: at collimator 0 the X jaws lie along +x (crossplane) and the Y jaws
-        /// along +z (inplane), as <see cref="Checks.JawEdgeCheck"/> takes them; a collimator angle, a multiple of 90, turns
-        /// both. The extent on each axis is that of the rectangle's corners.
+        /// along +z, as <see cref="Checks.JawEdgeCheck"/> takes them; a collimator angle, a multiple of 90, turns
+        /// both. The extent on each axis is that of the rectangle's corners. The tank's +inplane runs toward the feet (-z,
+        /// <see cref="ScanGeometry.DirectionFor"/>), so the inplane centre is the rectangle's -z centre.
         /// </summary>
         internal static (double CrossplaneMm, double InplaneMm, double CentreCrossplaneMm, double CentreInplaneMm) TankField(
             double x1, double x2, double y1, double y2, double collimatorDegrees)
@@ -146,7 +147,7 @@ namespace DSC.Library.Profiles
                 .Select(p => (X: p.Item1 * c - p.Item2 * s, Z: p.Item1 * s + p.Item2 * c)).ToArray();
             double xmin = corners.Min(p => p.X), xmax = corners.Max(p => p.X);
             double zmin = corners.Min(p => p.Z), zmax = corners.Max(p => p.Z);
-            return (xmax - xmin, zmax - zmin, (xmin + xmax) / 2, (zmin + zmax) / 2);
+            return (xmax - xmin, zmax - zmin, (xmin + xmax) / 2, -(zmin + zmax) / 2);
         }
 
         /// <summary>Whether a scan's beam and a plan beam's are the same field, and if not, the first thing that differs.</summary>

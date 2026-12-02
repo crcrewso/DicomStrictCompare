@@ -16,7 +16,7 @@ namespace DSC.Library.Profiles
     /// trilinear one (<see cref="GridResampler.ValueAt"/>), so a curve here and a voxel comparison read the same numbers.
     /// <para>
     /// <b>The line.</b> A depth dose starts at the surface on the beam axis and runs along +y. A profile runs through
-    /// the axis at its depth below the surface, along +x (crossplane) or +z (inplane). The scan's own off-axis
+    /// the axis at its depth below the surface, along +x (crossplane) or -z (inplane, toward the feet). The scan's own off-axis
     /// offsets (SCAN_OFFAXIS_CROSSPLANE and _INPLANE in a PTW file) move the line along x and z. Diagonals are refused,
     /// as <see cref="ScanGeometry"/> refuses them.
     /// </para>

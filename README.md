@@ -284,10 +284,15 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - its field, measured between the steepest points of its two penumbrae and projected to the SSD, is more than 15 %
     off the header's (the steepest point, not 50 % of the axis dose, so FFF and wedged fields measure true);
   - or the header says no wedge but a photon field slopes more than 3 % from side to side. Not checked for
-    electrons, fields under 3 cm, or fields centred off the axis, none of which is level.
+    electrons, fields under 3 cm, or fields centred off the axis, none of which is level;
+  - or, for a wedged pair, the measured and calculated doses slope opposite ways, each by more than 3 % over the central
+    80 % of the field: the scan *looks mirrored* (the tank, or its software, set up the other way round, or the wedge's
+    IN and OUT swapped). This one is per pair, so it shows only in Doses vs scans.
 
 - **Header fixes.** A wrong header can be corrected per scan, or for every scan in a file: energy, FFF, field size,
-  wedge, and a profile's direction (inplane, crossplane or diagonal; a diagonal scan isn't compared with doses yet).
+  wedge, a profile's direction (inplane, crossplane or diagonal; a diagonal scan isn't compared with doses yet), and
+  *Mirrored* inplane or crossplane, for a scan taken with the tank or its software the other way round along that axis
+  (its positions and that axis's offsets change sign).
   Fixes are kept in `dsc-header-fixes.json` in the scans folder (`ScanHeaderFixes`); the scan files are never
   changed. Each scan is read as if its header had said the fixed values, so pairing and the header check use them (a
   right fix clears the check's flag), and every row it gives says what was fixed and what the file said (the results'
@@ -308,7 +313,13 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - The water surface is the plan's surface entry point, else its SSD, else the scan's SSD, placed from the source at
     isocentre y minus SAD.
   - The dose's own surface is always checked against it.
-  - Crossplane runs along +x and inplane along +z. The TrueBeamA asymmetric-jaw scans confirm both signs.
+  - Crossplane runs along +x (toward the patient's left). Inplane runs away from the gantry, toward the feet (-z):
+    PTW's `GUN_TARGET`, as a tank is normally set up (crcrewso, 2026-12-01). EDW scans settle the inplane sign: IN
+    falls along +inplane in four sessions at three sites (TrueBeamB 2013, TrueBeamC 2022, TrueBeamD 2023, TrueBeamA
+    17 June 2026). Nothing in the data settles crossplane; it assumes PTW's axes are right-handed. A half-field scan
+    can't settle either: it pairs by its header's offset, which follows the tank's axes, so it matches whichever way
+    round the tank is. *Before 2026-12-01 inplane ran along +z, so every wedge and asymmetric inplane comparison was
+    mirrored; a symmetric field's results don't change.*
 - **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
   side's central-axis value is under 80 % of its maximum (an off-axis field).
 - **Tests:**

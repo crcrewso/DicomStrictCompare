@@ -32,15 +32,15 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void HeadFirstSupineAtGantryZeroMapsTheAxes()
         {
-            // The convention the review took from pymedphys, and it holds BECAUSE of this
-            // orientation: crossplane is the patient's left-right axis, inplane is gun-target, and
+            // It holds BECAUSE of this orientation: crossplane is the patient's left-right axis, inplane is
+            // gun-target, away from the gantry (crcrewso, 2026-12-01; pymedphys' +z until then), and
             // depth runs posterior - which for a supine patient under a vertical beam is into the
             // phantom.
             var geometry = ScanGeometry.HeadFirstSupineGantryZero;
 
             Assert.IsTrue(geometry.IsSupported);
             Assert.AreEqual(PatientDirection.PatientLeft, geometry.DirectionFor(CurveType.Crossplane));
-            Assert.AreEqual(PatientDirection.TowardHead, geometry.DirectionFor(CurveType.Inplane));
+            Assert.AreEqual(PatientDirection.TowardFeet, geometry.DirectionFor(CurveType.Inplane));
             Assert.AreEqual(PatientDirection.Posterior, geometry.DirectionFor(CurveType.Pdd));
         }
 
