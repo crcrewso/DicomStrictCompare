@@ -266,7 +266,10 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **Pairing.** Each scan is paired with every dose whose plan beam is the same field. They must agree on:
   - modality, energy and FFF;
   - the field's size and centre along the tank's two axes, within 0.5 mm. The plan's jaws are turned by its
-    collimator; for electrons, the applicator is used (A10X6 is 10 cm along X by 6 cm along Y);
+    collimator; for electrons, the applicator is used (A10X6 is 10 cm along X by 6 cm along Y). **An electron dose
+    with a custom cutout is skipped:** any block other than an aperture the applicator's own size. The unpaired list
+    names each one with its cutout's size (crcrewso, 2026-12-01; before, an open-applicator scan paired with every
+    cutout on its applicator);
   - the wedge angle and IN/OUT;
   - the SSD, where the plan states one.
 

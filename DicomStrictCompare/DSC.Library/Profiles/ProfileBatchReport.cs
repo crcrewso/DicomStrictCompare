@@ -49,7 +49,8 @@ namespace DSC.Library.Profiles
                 $"criterion: {options}",
                 $"plan label filter: {plans ?? "(none)"}; scan folders excluded: {exclude ?? "(none)"}",
                 $"header fixes: {HeaderFixesLine(result)}",
-                $"{result.Scans} scans in {result.ScanFiles} files; {result.Doses} doses; {result.Rows.Count} pairs; {result.Unmatched.Count} scans unpaired",
+                $"{result.Scans} scans in {result.ScanFiles} files; {result.Doses} doses; {result.Rows.Count} pairs; {result.Unmatched.Count} scans unpaired"
+                    + (result.SkippedDoses.Count > 0 ? $"; {result.SkippedDoses.Count} electron doses with a custom cutout skipped" : ""),
                 $"{result.Threads} thread(s), {result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s",
                 $"plots: {(plots.Count == 0 ? "none" : $"{plots.Count} in {stem}-plots")}",
             });
@@ -166,6 +167,8 @@ namespace DSC.Library.Profiles
                 sb.AppendLine(string.Join(",", new[] { p, "", "", "", "", "unreadable: " + reason, "" }.Select(Csv)));
             foreach (var (p, reason) in result.UnreadableDoses)
                 sb.AppendLine(string.Join(",", new[] { p, "", "", "", "", "unreadable dose: " + reason, "" }.Select(Csv)));
+            foreach (var (p, reason) in result.SkippedDoses)
+                sb.AppendLine(string.Join(",", new[] { p, "", "", "", "", "skipped dose: " + reason, "" }.Select(Csv)));
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }
 

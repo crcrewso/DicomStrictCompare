@@ -268,6 +268,13 @@ namespace DSC.Library.Results.DICOM
         public IReadOnlyList<IReadOnlyList<double>> BlockOutlines =>
             _beam.GetSequence(DicomTags.BlockSequence).Select(b => b.GetDecimals(DicomTags.BlockData)).ToArray();
 
+        /// <summary>Each block's BlockType (300A,00F8), APERTURE or SHIELDING, and its outline (x, y pairs in mm at the
+        /// isocentre plane), in the order BlockOutlines gives them.</summary>
+        public IReadOnlyList<(string? Type, IReadOnlyList<double> Outline)> Blocks =>
+            _beam.GetSequence(DicomTags.BlockSequence)
+                .Select(b => (b.GetString(DicomTags.BlockType)?.Trim().ToUpperInvariant(), (IReadOnlyList<double>)b.GetDecimals(DicomTags.BlockData)))
+                .ToArray();
+
         // ---- from the first control point ----
 
         public double? NominalBeamEnergy => _firstControlPoint?.GetDecimal(DicomTags.NominalBeamEnergy);

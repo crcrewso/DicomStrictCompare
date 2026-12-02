@@ -146,6 +146,7 @@ namespace DSC.Library.Results.DICOM
         public static readonly DicomTag NumberOfBlocks = new(0x300A, 0x00F0);
         public static readonly DicomTag BlockSequence = new(0x300A, 0x00F4);
         public static readonly DicomTag BlockData = new(0x300A, 0x0106);
+        public static readonly DicomTag BlockType = new(0x300A, 0x00F8);
 
         // Fluence / FFF detection
         public static readonly DicomTag PrimaryFluenceModeSequence = new(0x3002, 0x0050);

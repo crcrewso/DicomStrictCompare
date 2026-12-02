@@ -102,6 +102,7 @@ namespace DSC.Library.Profiles
             if (modality == Modality.Electron)
             {
                 if (ApplicatorSize(beam.ApplicatorID) is not var (ax, ay)) return (null, $"electron applicator '{beam.ApplicatorID}' not recognised");
+                if (CustomCutout(beam.Blocks, beam.ApplicatorID, ax, ay) is { } cutout) return (null, cutout);
                 (x1, x2, y1, y2) = (-ax / 2, ax / 2, -ay / 2, ay / 2);
             }
             else
@@ -197,6 +198,34 @@ namespace DSC.Library.Profiles
             return (found, furthestWhat is null
                 ? $"no dose with a plan beam to pair with {setup}"
                 : $"no dose for {setup}; the closest differ in {furthestWhat}");
+        }
+
+        /// <summary>The start of every reason <see cref="CustomCutout"/> gives, so a batch can list those doses as skipped.</summary>
+        public const string CustomCutoutReason = "custom cutout";
+
+        /// <summary>
+        /// Why an electron beam with a cutout doesn't pair, or null for an open applicator. crcrewso, 2026-12-01 (FX1): "skip
+        /// all custom/non cone sized cutouts". A cutout is a block; an APERTURE block whose outline is the applicator's own
+        /// opening, centred, within <see cref="FieldToleranceMm"/>, is cone sized and pairs as the open applicator.
+        /// </summary>
+        /// <param name="blocks">The beam's blocks: type and outline at the isocentre plane (<see cref="RTPlanBeam.Blocks"/>).</param>
+        public static string? CustomCutout(IReadOnlyList<(string? Type, IReadOnlyList<double> Outline)> blocks, string? applicatorId,
+            double applicatorXMm, double applicatorYMm)
+        {
+            if (blocks is null) throw new ArgumentNullException(nameof(blocks));
+            if (blocks.Count == 0) return null;
+            string app = applicatorId ?? "the applicator";
+            if (blocks.Any(b => b.Type != "APERTURE") || blocks.Any(b => b.Outline.Count < 6))
+                return $"{CustomCutoutReason} or shielding block on {app}: only cone-sized electron fields pair";
+            var xs = blocks.SelectMany(b => b.Outline.Where((_, i) => i % 2 == 0)).ToArray();
+            var ys = blocks.SelectMany(b => b.Outline.Where((_, i) => i % 2 == 1)).ToArray();
+            double t = FieldToleranceMm;
+            bool coneSized = Math.Abs(xs.Min() + applicatorXMm / 2) <= t && Math.Abs(xs.Max() - applicatorXMm / 2) <= t
+                && Math.Abs(ys.Min() + applicatorYMm / 2) <= t && Math.Abs(ys.Max() - applicatorYMm / 2) <= t;
+            if (coneSized) return null;
+            var ci = CultureInfo.InvariantCulture;
+            return $"{CustomCutoutReason} {((xs.Max() - xs.Min()) / 10).ToString("0.#", ci)} x {((ys.Max() - ys.Min()) / 10).ToString("0.#", ci)} cm "
+                + $"on {app}: only cone-sized electron fields pair";
         }
 
         /// <summary>A PTW scan's wedge: WEDGE_ANGLE when it's set, else the WEDGE text ("10 in", "60 out").</summary>

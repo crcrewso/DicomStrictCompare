@@ -77,6 +77,8 @@ namespace DSC.Library.Profiles
         public required IReadOnlyList<UnmatchedScan> Unmatched { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableScans { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableDoses { get; init; }
+        /// <summary>Doses left out of pairing on purpose: electron fields with a custom cutout (FX1).</summary>
+        public IReadOnlyList<(string Path, string Reason)> SkippedDoses { get; init; } = Array.Empty<(string, string)>();
         public required int ScanFiles { get; init; }
         public required int Scans { get; init; }
         public required int Doses { get; init; }
@@ -111,6 +113,11 @@ namespace DSC.Library.Profiles
             var doses = folder.Doses.Where(d => d.Beam is not null
                 && (labelFilter is null || labelFilter.IsMatch(d.Plan?.RTPlanLabel ?? ""))).ToArray();
             progress?.Invoke($"{doses.Length} doses with a plan beam{(labelFilter is null ? "" : " and a matching plan label")}");
+            var skipped = doses
+                .Select(d => (d.Dose.SourcePath, Why: ScanDoseMatching.FromPlan(d.Beam!).Why))
+                .Where(s => s.Why?.StartsWith(ScanDoseMatching.CustomCutoutReason, StringComparison.Ordinal) == true)
+                .Select(s => (s.SourcePath, s.Why!)).ToArray();
+            if (skipped.Length > 0) progress?.Invoke($"{skipped.Length} electron dose(s) with a custom cutout skipped");
 
             // Pair, then group by dose so each grid is loaded once.
             var pairs = new List<(ScanRef Scan, ScanDoseCandidate Candidate)>();
@@ -186,6 +193,7 @@ namespace DSC.Library.Profiles
                 Unmatched = unmatched,
                 UnreadableScans = unreadableScans,
                 UnreadableDoses = folder.Unreadable,
+                SkippedDoses = skipped,
                 ScanFiles = scanFiles,
                 Scans = scans.Count,
                 Doses = doses.Length,

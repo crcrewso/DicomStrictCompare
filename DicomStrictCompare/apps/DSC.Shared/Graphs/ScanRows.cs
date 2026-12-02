@@ -250,6 +250,7 @@ public static class ScanRows
             .ToList();
         lines.AddRange(result.UnreadableScans.Select(u => $"{u.Path}: unreadable scan: {u.Reason}"));
         lines.AddRange(result.UnreadableDoses.Select(u => $"{u.Path}: unreadable dose: {u.Reason}"));
+        lines.AddRange(result.SkippedDoses.Select(u => $"{u.Path}: skipped dose: {u.Reason}"));
         return lines;
     }
 
