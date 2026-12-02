@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- net10.0 with the library (crcrewso, 2026-11-08). The 2021-era MSTest 2.2.8 / Test SDK 17.1 pair
+         discovers no tests under a .NET 10 host (measured on Windows, 2026-11-08), hence the raise. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <AssemblyName>DSC.Library.Tests</AssemblyName>
+    <Platforms>x64</Platforms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="MSTest.TestAdapter" />
+    <PackageReference Include="MSTest.TestFramework" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DSC.Library\DSC.Library.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Properties\Resources.cs reads the DICOM test data from resources/ at run time. The resx of
+         ResXFileRef entries it replaces embedded 662 MB into this assembly on Windows and nothing at
+         all on Linux (2026-11-09). -->
+    <!-- The PTW scan the profile tests measure against. Linked rather than copied, so the test data
+         stays in resources/ as the single copy that 820c145 established. -->
+    <Content Include="..\resources\ptw scans\x06 open 30x30 pddcrin tba 180406 16'02'52.mcc" Link="TestData\ptw-scan.mcc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

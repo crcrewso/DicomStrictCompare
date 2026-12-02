@@ -1,0 +1,310 @@
+using System.ComponentModel;
+using System.Text.Json;
+using Avalonia.Collections;
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using Avalonia.Interactivity;
+using DSC.Shared;
+using DSC.Shared.Graphs;
+using DSC.Shared.ViewModels;
+using ScottPlot;
+
+namespace DSC.AvaloniaApp.Views;
+
+public partial class MainWindow : Window
+{
+    private GraphViewModel? _graph;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Title = AppVersion.Title();
+        GridCopy.Attach(this, ScanRowMenu);
+        foreach (var grid in new[] { ResultsGrid, ScanPairsGrid, ScanSetPairsGrid }) BlanksLast.Attach(grid);
+        DataContextChanged += (_, _) => AttachGraph();
+        DataContextChanged += (_, _) => AttachResults();
+        DataContextChanged += (_, _) => AttachViewer();
+        ScalingChanged += (_, _) => ReattachViewer();
+        // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
+        // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
+        ScanSetPlot.UserInputProcessor.Disable();
+        // On the way down (tunnel), before the plot control's own handling marks the events handled.
+        ScanSetPlot.AddHandler(PointerWheelChangedEvent, OnScanSetWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        ScanSetPlot.AddHandler(DoubleTappedEvent, (_, e) =>
+        {
+            if (_scanSets?.SelectedResult is not { } result) return;
+            DSC.Plots.ProfilePlot.ResetZoom(ScanSetPlot.Multiplot, result);
+            ScanSetPlot.Refresh();
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void OnScanSetWheel(object? sender, Avalonia.Input.PointerWheelEventArgs e)
+    {
+        if (_scanSets?.SelectedResult is not { } result) return;
+        var at = e.GetPosition(ScanSetPlot);
+        var pixel = new ScottPlot.Pixel((float)(at.X * ScanSetPlot.DisplayScale), (float)(at.Y * ScanSetPlot.DisplayScale));
+        var plot = ScanSetPlot.Multiplot.GetPlotAtPixel(pixel) ?? ScanSetPlot.Multiplot.GetPlot(0);
+        DSC.Plots.ProfilePlot.ZoomX(ScanSetPlot.Multiplot, result, plot.GetCoordinates(pixel).X, e.Delta.Y > 0 ? 0.8 : 1.25);
+        ScanSetPlot.Refresh();
+        e.Handled = true;
+    }
+
+    private MainViewModel? _resultsVm;
+
+    /// <summary>The Results table shows the view model's rows through a filter (Only flagged rows), refreshed when it changes.</summary>
+    private void AttachResults()
+    {
+        if (_resultsVm is not null) _resultsVm.PropertyChanged -= OnResultsVmChanged;
+        _resultsVm = DataContext as MainViewModel;
+        if (_resultsVm is null) { ResultsGrid.ItemsSource = null; return; }
+        var vm = _resultsVm;
+        ResultsGrid.ItemsSource = new DataGridCollectionView(vm.Rows)
+        {
+            Filter = o => !vm.OnlyFlagged || o is ResultRow { Flagged: true },
+        };
+        vm.PropertyChanged += OnResultsVmChanged;
+    }
+
+    private void OnResultsVmChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.OnlyFlagged) && ResultsGrid.ItemsSource is DataGridCollectionView view)
+            view.Refresh();
+    }
+
+    /// <summary>Rows are recycled, so the class is set (or cleared) every time a row is loaded.</summary>
+    private void OnResultRowLoading(object? sender, DataGridRowEventArgs e) =>
+        e.Row.Classes.Set("flagged", e.Row.DataContext is ResultRow { Flagged: true });
+
+    /// <summary>
+    /// A row's own right-click items: a result row's "View difference" (its pair in the Viewer tab), a scan's
+    /// "Fix this scan's header".
+    /// </summary>
+    private IEnumerable<MenuItem> ScanRowMenu(object? item)
+    {
+        if (item is ResultRow result && DataContext is MainViewModel vm)
+        {
+            var view = new MenuItem { Header = new TextBlock { Text = "View difference" } };
+            view.Click += (_, _) => { if (vm.ViewDifference(result)) ShowViewer(); };
+            yield return view;
+        }
+        if (item is not ScanPairRow row || _scans is null) yield break;
+        var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header..." } };
+        fix.Click += (_, _) => { if (_scans.FixHeaderCommand.CanExecute(row)) _scans.FixHeaderCommand.Execute(row); };
+        yield return fix;
+    }
+
+    private async Task<HeaderFixOutcome> ShowHeaderFixAsync(HeaderFixViewModel form) =>
+        await new HeaderFixWindow { DataContext = form }.ShowDialog<HeaderFixOutcome>(this);
+
+    /// <summary>
+    /// The one platform service the view model needs. Avalonia reaches native pickers through the
+    /// TopLevel's StorageProvider, which is why this lives in the view and is handed down as a delegate.
+    /// </summary>
+    public async Task<string?> PickFolderAsync(string title, string? startFolder)
+    {
+        // The start folder is handed over as a storage folder, which is how Avalonia's abstraction
+        // stays portable to platforms where a path is not a thing a picker can be told.
+        IStorageFolder? start = startFolder is null ? null : await StorageProvider.TryGetFolderFromPathAsync(startFolder);
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            SuggestedStartLocation = start,
+        });
+        return folders.Count == 1 ? folders[0].TryGetLocalPath() : null;
+    }
+
+    /// <summary>Switches to the Graphs tab; used by a scripted run that wants a curve on screen.</summary>
+    public void ShowGraphs()
+    {
+        Workflows.SelectedItem = DosesTab;
+        Tabs.SelectedIndex = 3;
+    }
+
+    /// <summary>Switches to the Doses vs scans tab; used when the command line names a scans folder.</summary>
+    public void ShowScans() => Workflows.SelectedItem = ScansTab;
+
+    private ViewerViewModel? _viewerVm;
+
+    /// <summary>
+    /// The viewer goes to each new pair from here, not through a binding: on Windows a second pair left the first one
+    /// showing (crcrewso, 2026-11-30). A loaded page is told to replace itself, whatever the web view does with Source.
+    /// </summary>
+    private void AttachViewer()
+    {
+        if (_viewerVm is not null) _viewerVm.PropertyChanged -= OnViewerVmChanged;
+        _viewerVm = (DataContext as MainViewModel)?.Viewer;
+        if (_viewerVm is null) return;
+        _viewerVm.PropertyChanged += OnViewerVmChanged;
+        if (_viewerVm.Url is { } url) ViewerWeb.Source = url;
+    }
+
+    /// <summary>
+    /// Moved to a monitor of other scaling, WebView2 kept drawing the page at the first monitor's scale until the
+    /// Viewer tab was left and re-entered (2026-11-30, 150 % to 100 %). That re-creates the web view, so this
+    /// does the same: out of the layout and back on a later pass, at the current pair's address.
+    /// </summary>
+    private void ReattachViewer()
+    {
+        if (ViewerWeb.Parent is not Panel panel) return;
+        int at = panel.Children.IndexOf(ViewerWeb);
+        panel.Children.RemoveAt(at);
+        if (_viewerVm?.Url is { } url) ViewerWeb.Source = url;
+        // On a later pass: put back in the same pass, the web view kept the old scale on Windows (2026-11-30).
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => panel.Children.Insert(at, ViewerWeb),
+            Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    private async void OnViewerVmChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ViewerViewModel.Url) || _viewerVm?.Url is not { } url) return;
+        if (ViewerWeb.Source is null) { ViewerWeb.Source = url; return; }
+        try { await ViewerWeb.InvokeScript($"location.replace({JsonSerializer.Serialize(url.AbsoluteUri)})"); }
+        catch (Exception) { ViewerWeb.Source = url; }
+    }
+
+    /// <summary>Switches to the Viewer tab.</summary>
+    public void ShowViewer() => Workflows.SelectedItem = ViewerTab;
+
+    // The difference viewer's two Browse buttons, and the system browser.
+    private async void OnBrowseViewerSource(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(true);
+    private async void OnBrowseViewerTarget(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(false);
+
+    private async Task BrowseDoseAsync(bool source)
+    {
+        if (DataContext is not MainViewModel { Viewer: var viewer }) return;
+        string current = source ? viewer.SourcePath : viewer.TargetPath;
+        IStorageFolder? start = Path.GetDirectoryName(current) is { Length: > 0 } dir ? await StorageProvider.TryGetFolderFromPathAsync(dir) : null;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = source ? "Source (reference) RT Dose" : "Target RT Dose",
+            AllowMultiple = false,
+            SuggestedStartLocation = start,
+            FileTypeFilter = new[] { new FilePickerFileType("DICOM") { Patterns = new[] { "*.dcm", "*.DCM" } }, FilePickerFileTypes.All },
+        });
+        if (files.Count != 1 || files[0].TryGetLocalPath() is not { } path) return;
+        if (source) viewer.SourcePath = path; else viewer.TargetPath = path;
+    }
+
+    private async void OnOpenViewerInBrowser(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel { Viewer.Url: { } url }) await Launcher.LaunchUriAsync(url);
+    }
+
+    // The view model exposes the curve as data; drawing it is the view's job, and ScottPlot's
+    // AvaPlot is a control, so the hand-over happens here rather than through a binding.
+    private void AttachGraph()
+    {
+        if (_graph is not null) _graph.PropertyChanged -= OnGraphChanged;
+        _graph = (DataContext as MainViewModel)?.Graph;
+        if (_graph is not null) _graph.PropertyChanged += OnGraphChanged;
+        Draw(_graph?.Curves);
+
+        if (_scans is not null) _scans.PropertyChanged -= OnScansChanged;
+        _scans = (DataContext as MainViewModel)?.Scans;
+        if (_scans is not null)
+        {
+            _scans.PropertyChanged += OnScansChanged;
+            _scans.EditHeaderFix = ShowHeaderFixAsync;
+        }
+        DrawScan();
+
+        if (_scanSets is not null) _scanSets.PropertyChanged -= OnScanSetsChanged;
+        _scanSets = (DataContext as MainViewModel)?.ScanSets;
+        if (_scanSets is not null) _scanSets.PropertyChanged += OnScanSetsChanged;
+        DrawScanSet();
+    }
+
+    private ScanComparisonViewModel? _scans;
+    private ScanSetViewModel? _scanSets;
+
+    private void OnScanSetsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ScanSetViewModel.SelectedResult) or nameof(ScanSetViewModel.HasResult)) DrawScanSet();
+    }
+
+    /// <summary>Scans vs scans: the chosen pair's figure, set A as the measured side and B as the calculated one.</summary>
+    private void DrawScanSet()
+    {
+        if (_scanSets?.SelectedResult is { } result && _scanSets.SelectedLabels is { } labels)
+            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels);
+        else
+            DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair");
+        ScanSetPlot.Refresh();
+    }
+
+    private void OnGraphChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(GraphViewModel.Curves)) Draw(_graph?.Curves);
+    }
+
+    private void OnScansChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ScanComparisonViewModel.SelectedResult) or nameof(ScanComparisonViewModel.HasResult)) DrawScan();
+    }
+
+    /// <summary>
+    /// Doses vs scans: the chosen pair's figure, drawn by the same code that saves it (DSC.Plots.ProfilePlot), into this
+    /// control's multiplot, curves above and each tested point below.
+    /// </summary>
+    private void DrawScan()
+    {
+        if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
+            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels);
+        else
+            DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair");
+        ScanPlot.Refresh();
+    }
+
+    /// <summary>
+    /// One curve, or one per depth: each drawn as source solid and target dashed in the same colour,
+    /// so "All depths" reads as four pairs rather than eight lines.
+    /// </summary>
+    private void Draw(IReadOnlyList<ProfileCurve>? curves)
+    {
+        var main = DataContext as MainViewModel;
+        var plot = GraphPlot.Plot;
+        plot.Clear();
+        if (curves is null || curves.Count == 0)
+        {
+            plot.Title("No curve: run a comparison and choose a beam");
+            plot.XLabel("");
+            plot.YLabel("");
+            plot.Legend.IsVisible = false;
+        }
+        else
+        {
+            var palette = new ScottPlot.Palettes.Category10();
+            for (int i = 0; i < curves.Count; i++)
+            {
+                var curve = curves[i];
+                var (xs, source, target) = curve.Overlap();
+                if (xs.Length == 0) continue;
+                string tag = curve.Tag.Length > 0 ? curve.Tag + ": " : "";
+                var colour = palette.GetColor(i);
+
+                var s = plot.Add.Scatter(xs, source);
+                s.LegendText = $"{tag}{main?.SourceAlias ?? "Source"} {curve.SourceName}";
+                s.LineWidth = 2;
+                s.MarkerSize = 0;
+                s.Color = colour;
+
+                var t = plot.Add.Scatter(xs, target);
+                t.LegendText = $"{tag}{main?.TargetAlias ?? "Target"} {curve.TargetName}";
+                t.LineWidth = 2;
+                t.MarkerSize = 0;
+                t.LinePattern = LinePattern.Dashed;
+                t.Color = colour;
+            }
+            var first = curves[0];
+            plot.Title(curves.Count > 1 ? first.Title.Split(" at ")[0] + " at every depth" : first.Title);
+            plot.XLabel(first.AxisLabel);
+            plot.YLabel(first.ValueLabel);
+            plot.Legend.IsVisible = true;
+            plot.Legend.Alignment = Alignment.UpperRight;
+            plot.Axes.AutoScale();
+        }
+        GraphPlot.Refresh();
+    }
+}

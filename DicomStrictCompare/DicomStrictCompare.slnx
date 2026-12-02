@@ -1,0 +1,26 @@
+<Solution>
+  <!-- The one solution (release to-do SR1). The GPU benchmark has its own, benchmarks/Benchmarks.slnx. -->
+  <Folder Name="/library/">
+    <Project Path="DSC.Library/DSC.Library.csproj" />
+    <Project Path="DSC.Plots/DSC.Plots.csproj" />
+    <Project Path="apps/DSC.Shared/DSC.Shared.csproj" />
+  </Folder>
+  <Folder Name="/apps/">
+    <Project Path="apps/DSC.AvaloniaApp/DSC.AvaloniaApp.csproj" />
+    <Project Path="apps/DSC.EtoApp/DSC.EtoApp.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/DSC.Profiles/DSC.Profiles.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/DSC.Resample/DSC.Resample.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="DSC.Library.Tests/DSC.Library.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="apps/DSC.Shared.Tests/DSC.Shared.Tests.csproj" />
+  </Folder>
+</Solution>

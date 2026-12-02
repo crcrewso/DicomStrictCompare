@@ -1,0 +1,157 @@
+using DSC.Library.Comparing;
+using DSC.Shared.ViewModels;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace DSC.Shared.Tests;
+
+/// <summary>
+/// The Threads list and the machine settings file (crcrewso, 2026-11-15): steps of 1 to 4, then 2 to 12, then 4,
+/// defaulting to the recommended count; machine settings kept in their own file.
+/// </summary>
+[TestClass]
+public class ThreadChoiceTests
+{
+    private string _dir = "";
+    [TestInitialize] public void MakeDir() => Directory.CreateDirectory(_dir = Path.Combine(Path.GetTempPath(), "dsc-settings-" + Guid.NewGuid().ToString("N")));
+    [TestCleanup] public void RemoveDir() => Directory.Delete(_dir, recursive: true);
+
+    private static MainViewModel NewMain(string? settingsPath = null) => new((_, _) => Task.FromResult<string?>(null), settingsPath);
+
+    [TestMethod]
+    public void TheStepsAreOneToFourThenTwoToTwelveThenFour()
+    {
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32 }, MachineSettings.ThreadCounts(32, 16).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 6, 8, 10, 12, 16 }, MachineSettings.ThreadCounts(16, 12).ToArray());
+        // An off-step recommended count and maximum are listed too.
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 6, 7, 8, 10, 12, 16, 18 }, MachineSettings.ThreadCounts(18, 7).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 2 }, MachineSettings.ThreadCounts(2, 2).ToArray());
+        // A count between steps rounds down to a listed one.
+        var listed = MachineSettings.ThreadCounts(32, 16);
+        Assert.AreEqual(12, MachineSettings.ListedThreads(listed, 14));
+        Assert.AreEqual(32, MachineSettings.ListedThreads(listed, 1000));
+        Assert.AreEqual(1, MachineSettings.ListedThreads(listed, 0));
+    }
+
+    [TestMethod]
+    public void TheListDefaultsToTheRecommendedCount()
+    {
+        var vm = NewMain();
+        CollectionAssert.AreEqual(MachineSettings.ThreadCounts(Environment.ProcessorCount, CpuTopology.PhysicalCores).ToArray(),
+            vm.ThreadChoices.Select(c => c.Count).ToArray());
+        Assert.AreEqual(1, vm.ThreadChoices.Count(c => c.Recommended));
+        Assert.AreEqual($"{CpuTopology.PhysicalCores} (recommended)", vm.Threads.ToString());
+        Assert.IsNull(vm.ComparerSettings.Threads);   // kept as "recommended", so the file follows the machine
+    }
+
+    [TestMethod]
+    public void TheAgreedReadingDefaults()
+    {
+        Assert.IsTrue(MachineSettings.Defaults.PartialTargetReads);
+        Assert.AreEqual(4, MachineSettings.Defaults.Readers);
+        var run = NewMain().RunSettings;
+        Assert.IsTrue(run.PartialTargetReads);
+        Assert.AreEqual(4, run.Queue!.Readers);
+    }
+
+    [TestMethod]
+    public void TheWindowStartsAtTheAgreedCriteriaAndCaxMax()
+    {
+        // crcrewso, 2026-11-18: 0.1 %/0 mm, 3 %/2 mm local, 3 %/2 mm global gamma, CAX normalisation.
+        CollectionAssert.AreEqual(new[]
+        {
+            new DtaSpec(0.1, 0, 10, Global: true),
+            new DtaSpec(3, 2, 10, Global: false),
+            new DtaSpec(3, 2, 10, Global: true, Gamma: true),
+        }, DtaSpec.Defaults.ToArray());
+        var vm = NewMain(Path.Combine(_dir, "settings.json"));
+        Assert.AreEqual(MaximumKind.CaxMax, vm.Maximum);
+        CollectionAssert.AreEqual(DtaSpec.Defaults.ToArray(), vm.Criteria.Select(c => c.ToSpec()).ToArray());
+    }
+
+    [TestMethod]
+    public void TheViewerOpensFromTheCommandLineAndNotWithoutARun()
+    {
+        var options = LaunchOptions.Parse(new[] { "--viewer", "/a/RD.1.dcm", "/b/RD.2.dcm" });
+        Assert.AreEqual("/a/RD.1.dcm", options.ViewerSource);
+        Assert.AreEqual("/b/RD.2.dcm", options.ViewerTarget);
+        Assert.IsFalse(options.GpuFloat);
+        Assert.IsTrue(LaunchOptions.Parse(new[] { "--gpu-float" }).GpuFloat);
+        var vm = NewMain(Path.Combine(_dir, "settings.json"));
+        var row = new ResultRow("k", "RD.1.dcm", "RD.2.dcm", DtaSpec.Defaults[0], 0, 0, 0, null, null, null, 0, null);
+        Assert.IsFalse(vm.ViewDifference(row), "no session yet, so no pair to open");
+        Assert.IsNull(vm.Viewer.Url);
+    }
+
+    [TestMethod]
+    public void SettingsAreKeptInTheirFileButMaxIsNot()
+    {
+        string path = Path.Combine(_dir, "settings.json");
+        var vm = NewMain(path);
+        Assert.IsFalse(File.Exists(path), "nothing is written until a setting changes");
+        vm.Threads = vm.ThreadChoices[0];
+        vm.Engine = ComparerKind.MultiThread;
+        vm.Readers = 2;
+        Assert.IsTrue(File.Exists(path));
+
+        var again = NewMain(path);
+        Assert.AreEqual(1, again.Threads.Count);
+        Assert.AreEqual(ComparerKind.MultiThread, again.Engine);
+        Assert.AreEqual(2, again.Readers);
+
+        // Max belongs to the comparison, not to this machine's file. GPU float, on the Settings tab, is kept with the
+        // rest of it (crcrewso, 2026-11-30: settings restore "might be missing the float v double").
+        again.Maximum = MaximumKind.GlobalMax;
+        again.GpuFloat = true;
+        again.Readers = 3;
+        var third = NewMain(path);
+        Assert.AreEqual(MaximumKind.CaxMax, third.Maximum);
+        Assert.IsTrue(third.GpuFloat);
+        Assert.AreEqual(3, third.Readers);
+    }
+
+    [TestMethod]
+    public void TheThemeIsKeptAndResetPutsEverySettingBack()
+    {
+        string path = Path.Combine(_dir, "settings.json");
+        var vm = NewMain(path);
+        Assert.AreEqual(AppTheme.System, vm.Theme);
+        vm.Theme = AppTheme.Light;
+        vm.Readers = 6;
+        vm.GpuFloat = true;
+        var again = NewMain(path);
+        Assert.AreEqual(AppTheme.Light, again.Theme);
+        Assert.AreEqual(6, again.Readers);
+        Assert.IsTrue(again.GpuFloat);
+
+        // Reset: the Settings tab's defaults, GPU float included, saved at once (crcrewso, 2026-11-30).
+        vm.ResetSettingsCommand.Execute(null);
+        Assert.AreEqual((AppTheme.System, MachineSettings.Defaults.Readers, false), (vm.Theme, vm.Readers, vm.GpuFloat));
+        Assert.AreEqual(MachineSettings.Defaults, MachineSettings.Load(path, out _));
+    }
+
+    [TestMethod]
+    public void AFileNamingTheRemovedIlgpuEngineLoadsWithOpenClAndSaysSo()
+    {
+        // 2.0 dropped ILGPU (crcrewso, 2026-12-01); the rest of the file must survive it.
+        string path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, "{ \"Version\": 1, \"Engine\": \"Ilgpu\", \"Readers\": 6, \"Theme\": \"Dark\" }");
+        var s = MachineSettings.Load(path, out var problem);
+        Assert.AreEqual((ComparerKind.OpenCl, 6, AppTheme.Dark), (s.Engine, s.Readers, s.Theme));
+        StringAssert.Contains(problem, "ILGPU");
+        var vm = NewMain(path);
+        Assert.AreEqual(ComparerKind.OpenCl, vm.Engine);
+        StringAssert.Contains(vm.Status, "ILGPU", "the window says so");
+    }
+
+    [TestMethod]
+    public void AnUnreadableFileGivesTheDefaultsAndSaysSo()
+    {
+        string path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, "{ not json");
+        var s = MachineSettings.Load(path, out var problem);
+        Assert.AreEqual(MachineSettings.Defaults, s);
+        StringAssert.Contains(problem, "using the defaults");
+        Assert.AreEqual(MachineSettings.Defaults, MachineSettings.Load(Path.Combine(_dir, "missing.json"), out var none));
+        Assert.IsNull(none);
+    }
+}

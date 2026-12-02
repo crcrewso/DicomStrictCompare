@@ -6,7 +6,7 @@ The following parts were derived from other projects and keep their own notices.
 
 ## pymedphys (Apache License 2.0)
 
-`DicomStrictCompare/DSClibrary/Gamma/ShellCoordinates.cs`, `RegularGridInterpolator.cs` and
+`DicomStrictCompare/DSC.Library/Gamma/ShellCoordinates.cs`, `RegularGridInterpolator.cs` and
 `GammaShell.cs` are C# ports of the gamma index implementation in
 [pymedphys](https://github.com/pymedphys/pymedphys), taken from commit `ac82365` (2026-11-09):
 

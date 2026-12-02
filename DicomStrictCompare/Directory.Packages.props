@@ -1,0 +1,35 @@
+<Project>
+  <!-- Every package's version, in one place (release to-do SR4). A project's PackageReference names the package
+       only. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup Label="Library">
+    <PackageVersion Include="EvilDICOM" Version="2.0.6.5" />
+    <PackageVersion Include="MathNet.Numerics" Version="5.0.0" />
+    <PackageVersion Include="Silk.NET.OpenCL" Version="2.23.0" />
+  </ItemGroup>
+  <ItemGroup Label="Plots">
+    <PackageVersion Include="ScottPlot" Version="5.1.59" />
+    <PackageVersion Include="ScottPlot.Avalonia" Version="5.1.59" />
+    <PackageVersion Include="ScottPlot.Eto" Version="5.1.59" />
+  </ItemGroup>
+  <ItemGroup Label="Windows">
+    <PackageVersion Include="Avalonia" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.1" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Eto.Forms" Version="2.13.0" />
+    <PackageVersion Include="Eto.Platform.Gtk" Version="2.13.0" />
+    <PackageVersion Include="Eto.Platform.Wpf" Version="2.13.0" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="coverlet.collector" Version="3.1.2" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageVersion Include="MSTest.TestAdapter" Version="4.5.2" />
+    <PackageVersion Include="MSTest.TestFramework" Version="4.5.2" />
+  </ItemGroup>
+</Project>

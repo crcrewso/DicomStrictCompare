@@ -1,0 +1,284 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using DSC.Library.Profiles;
+using DSC.Plots;
+using DSC.Shared.Graphs;
+
+namespace DSC.Shared.ViewModels;
+
+/// <summary>
+/// The Scans vs scans tab (crcrewso, 2026-11-30): two folders of water-tank scans, A and B, each scan of A paired with
+/// every scan of B of the same beam and curve (<see cref="ScanSetBatch"/>) and compared at a one-dimensional criterion.
+/// Rows, filters, the figure and the export work as on the Doses vs scans tab, with the sides named by the sets' aliases.
+/// Knows nothing about controls; both windows use it.
+/// </summary>
+public sealed partial class ScanSetViewModel : ObservableObject
+{
+    private readonly Func<string, string?, Task<string?>> _pickFolder;
+    private IReadOnlyList<ScanSetRow> _all = Array.Empty<ScanSetRow>();
+    private ScanSetResult? _result;
+    private RunInputs? _ran;
+    private CancellationTokenSource? _cancel;
+    private string? _plotFolder;
+
+    /// <summary>What a run was given, kept for the export, the labels and the note when the criterion changes.</summary>
+    private sealed record RunInputs(string FolderA, string FolderB, string AliasA, string AliasB, ProfileComparisonOptions Options);
+
+    public ScanSetViewModel(Func<string, string?, Task<string?>> pickFolder)
+    {
+        _pickFolder = pickFolder;
+        EnergyFilter.Changed += (_, _) => { RefillFields(); Refilter(); };
+        FieldFilter.Changed += (_, _) => Refilter();
+    }
+
+    public string ConventionNote => ScanSetRows.ConventionNote;
+    public IReadOnlyList<ProfileTest> Tests => ScanRows.Tests;
+    /// <summary>The reference set: A or B.</summary>
+    public IReadOnlyList<string> References { get; } = new[] { "A", "B" };
+    public IReadOnlyList<string> PlotFormats => ScanRows.PlotFormats;
+    public IReadOnlyList<PlotSelection> PlotSelections => ScanRows.PlotSelections;
+    public IReadOnlyList<string> Shows => ScanSetRows.Shows;
+
+    // ---- inputs ----
+    [ObservableProperty] private string _folderA = "";
+    [ObservableProperty] private string _folderB = "";
+    [ObservableProperty] private string _aliasA = "A";
+    [ObservableProperty] private string _aliasB = "B";
+    [ObservableProperty] private string _excludeFolders = "";
+
+    // The Doses vs scans tab's defaults: 1 %/1 mm gamma, A (the baseline) as reference.
+    [ObservableProperty] private double _dosePercent = 1;
+    [ObservableProperty] private double _distanceMm = 1;
+    [ObservableProperty] private ProfileTest _test = ProfileTest.Gamma;
+    [ObservableProperty] private string _reference = "A";
+    [ObservableProperty] private bool _local;
+    [ObservableProperty] private double _cutoffPercent = 10;
+    [ObservableProperty] private bool _depthShift;
+    /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95 %).</summary>
+    [ObservableProperty] private double _passRatePercent = 95;
+
+    public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test,
+        Reference == "B" ? ProfileReference.Calculated : ProfileReference.Measured, Local, CutoffPercent, DepthShift, PassRatePercent);
+
+    partial void OnDosePercentChanged(double value) => NoteCriterionChanged();
+    partial void OnDistanceMmChanged(double value) => NoteCriterionChanged();
+    partial void OnTestChanged(ProfileTest value) => NoteCriterionChanged();
+    partial void OnReferenceChanged(string value) => NoteCriterionChanged();
+    partial void OnLocalChanged(bool value) => NoteCriterionChanged();
+    partial void OnCutoffPercentChanged(double value) => NoteCriterionChanged();
+    partial void OnDepthShiftChanged(bool value) => NoteCriterionChanged();
+    partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
+
+    // ---- run state ----
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand))]
+    private bool _isRunning;
+    [ObservableProperty] private string _status = "Choose two folders of PTW mcc scans, A (the reference, a baseline say) and B, then run.";
+    [ObservableProperty] private string _details = "";
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand))]
+    private bool _hasResult;
+
+    // ---- results ----
+    public ObservableCollection<ScanSetRow> Rows { get; } = new();
+    public ObservableCollection<string> Unpaired { get; } = new();
+    public CheckList EnergyFilter { get; } = new("energies");
+    public CheckList FieldFilter { get; } = new("field sizes");
+    public ObservableCollection<string> Curves { get; } = new() { ScanRows.AnyCurve };
+    [ObservableProperty] private string? _selectedCurve = ScanRows.AnyCurve;
+    [ObservableProperty] private string _show = ScanRows.AllPairs;
+    [ObservableProperty] private string _find = "";
+    [ObservableProperty] private string _listed = "";
+    [ObservableProperty] private ScanSetRow? _selectedRow;
+    [ObservableProperty] private ProfileComparisonResult? _selectedResult;
+    [ObservableProperty] private ProfilePlotLabels? _selectedLabels;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SavePlotCommand))] private bool _canSavePlot;
+
+    // ---- export ----
+    [ObservableProperty] private string _plotFormat = "png";
+    [ObservableProperty] private PlotSelection _exportPlots = PlotSelection.Failing;
+
+    [RelayCommand]
+    private async Task BrowseAAsync()
+    {
+        var picked = await _pickFolder("Set A: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderA) ?? MainViewModel.ParentOf(FolderB));
+        if (picked is not null) FolderA = picked;
+    }
+
+    [RelayCommand]
+    private async Task BrowseBAsync()
+    {
+        var picked = await _pickFolder("Set B: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderB) ?? MainViewModel.ParentOf(FolderA));
+        if (picked is not null) FolderB = picked;
+    }
+
+    private bool CanRun() => !IsRunning;
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task RunAsync()
+    {
+        var options = Options;
+        string a = FolderA.Trim(), b = FolderB.Trim(), exclude = ExcludeFolders.Trim();
+        string aliasA = Alias(AliasA, "A"), aliasB = Alias(AliasB, "B");
+        if (!Directory.Exists(a)) { Status = "Choose set A: a folder of PTW mcc scans."; return; }
+        if (!Directory.Exists(b)) { Status = "Choose set B: a folder of PTW mcc scans."; return; }
+        if (aliasA == aliasB) { Status = "Give the two sets different names."; return; }
+        // The folders are checked above, so this is the pattern and the criterion.
+        if (ScanRows.Refusal(a, b, null, ScanRows.NullIfBlank(exclude), options) is { } refusal) { Status = refusal; return; }
+        var (fixesA, problemA) = ScanRows.LoadFixes(a);
+        if (fixesA is null) { Status = problemA!; return; }
+        var (fixesB, problemB) = ScanRows.LoadFixes(b);
+        if (fixesB is null) { Status = problemB!; return; }
+
+        IsRunning = true;
+        _cancel = new CancellationTokenSource();
+        var token = _cancel.Token;
+        var progress = new Progress<string>(m => Status = m);
+        Status = "Reading the scans";
+        try
+        {
+            var result = await Task.Run(() => ScanSetBatch.Run(a, b, new ScanSetOptions(options, ScanRows.NullIfBlank(exclude), fixesA, fixesB),
+                m => ((IProgress<string>)progress).Report(m), token), token);
+            SetResult(result, a, b, aliasA, aliasB, options);
+        }
+        catch (OperationCanceledException) { Status = "Cancelled; the rows shown are from the run before."; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        { Status = $"Failed: {ex.GetType().Name}: {ex.Message}"; }
+        finally
+        {
+            IsRunning = false;
+            _cancel.Dispose();
+            _cancel = null;
+        }
+    }
+
+    private static string Alias(string alias, string fallback) => string.IsNullOrWhiteSpace(alias) ? fallback : alias.Trim();
+
+    private bool CanCancel() => IsRunning;
+
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    private void Cancel() => _cancel?.Cancel();
+
+    /// <summary>Shows a finished batch: its rows, the filter choices, the scans that didn't pair.</summary>
+    public void SetResult(ScanSetResult result, string folderA, string folderB, string aliasA, string aliasB, ProfileComparisonOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        _result = result;
+        _ran = new RunInputs(folderA, folderB, aliasA, aliasB, options);
+        _all = ScanSetRows.Build(result, folderA, folderB);
+        Unpaired.Clear();
+        foreach (var line in ScanSetRows.Unpaired(result, folderA, folderB, aliasA, aliasB)) Unpaired.Add(line);
+        string? curve = SelectedCurve;
+        _refilling = true;
+        EnergyFilter.SetChoices(ScanSetRows.Energies(_all));
+        Curves.Clear();
+        foreach (var c in ScanSetRows.Curves(_all)) Curves.Add(c);
+        SelectedCurve = curve is not null && Curves.Contains(curve) ? curve : ScanRows.AnyCurve;
+        _refilling = false;
+        RefillFields();
+        HasResult = true;
+        Refilter();
+        Status = ScanSetRows.Summary(result, _all, options, ScanSetRows.Sides(aliasA, aliasB));
+    }
+
+    private bool _refilling;
+
+    private void RefillFields()
+    {
+        var energies = EnergyFilter.Checked;
+        FieldFilter.SetChoices(ScanSetRows.Fields(energies is null ? _all : _all.Where(r => energies.Contains(r.Energy))));
+    }
+
+    partial void OnSelectedCurveChanged(string? value) { if (!_refilling) Refilter(); }
+    partial void OnShowChanged(string value) => Refilter();
+    partial void OnFindChanged(string value) => Refilter();
+
+    private void Refilter()
+    {
+        var keep = ScanSetRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find);
+        var previous = SelectedRow;
+        Rows.Clear();
+        foreach (var r in keep) Rows.Add(r);
+        Listed = _all.Count == 0 ? "" : $"{keep.Count} of {_all.Count} pair(s) listed";
+        SelectedRow = keep.FirstOrDefault(r => ReferenceEquals(r, previous)) ?? keep.FirstOrDefault();
+    }
+
+    partial void OnSelectedRowChanged(ScanSetRow? value)
+    {
+        if (value?.Pair.Result is { } result && _ran is not null)
+        {
+            SelectedLabels = ScanSetRows.Labels(value, _ran.AliasA, _ran.AliasB);
+            SelectedResult = result;
+        }
+        else
+        {
+            SelectedLabels = null;
+            SelectedResult = null;
+        }
+        CanSavePlot = SelectedResult is not null;
+        Details = value is null || _ran is null ? "" : ScanSetRows.Details(value, _ran.AliasA, _ran.AliasB);
+    }
+
+    private void NoteCriterionChanged()
+    {
+        if (_ran is null || IsRunning || Options == _ran.Options) return;
+        var sides = ScanSetRows.Sides(_ran.AliasA, _ran.AliasB);
+        Status = $"The rows are at {ProfilePlot.Criterion(_ran.Options, sides)}; run again to compare at {ProfilePlot.Criterion(Options, sides)}.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSavePlot))]
+    private async Task SavePlotAsync()
+    {
+        if (SelectedRow is not { } row || SelectedResult is not { } result || SelectedLabels is not { } labels) return;
+        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? MainViewModel.ParentOf(FolderA));
+        if (folder is null) return;
+        _plotFolder = folder;
+        string path = Path.Combine(folder, ScanSetRows.PlotFileName(row, PlotFormat));
+        try { ProfilePlot.Save(result, labels, path); Status = $"Saved {path}"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plot couldn't be saved: {ex.Message}"; }
+    }
+
+    private bool CanUseResult() => HasResult && !IsRunning;
+
+    /// <summary>A plot of every listed row that has a comparison, into a folder the user picks.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseResult))]
+    private async Task SaveListedPlotsAsync()
+    {
+        if (_ran is null || Rows.Count == 0) return;
+        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? MainViewModel.ParentOf(FolderA));
+        if (folder is null) return;
+        _plotFolder = folder;
+        var rows = Rows.Where(r => r.Pair.Result is not null).ToArray();
+        var (format, aliasA, aliasB) = (PlotFormat, _ran.AliasA, _ran.AliasB);
+        IsRunning = true;
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var r in rows) ProfilePlot.Save(r.Pair.Result!, ScanSetRows.Labels(r, aliasA, aliasB), Path.Combine(folder, ScanSetRows.PlotFileName(r, format)));
+            });
+            Status = $"Saved {rows.Length} plot(s) into {folder}" + (Rows.Count > rows.Length ? $"; {Rows.Count - rows.Length} listed row(s) have no comparison to draw" : "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plots couldn't be saved: {ex.Message}"; }
+        finally { IsRunning = false; }
+    }
+
+    /// <summary>The results and unpaired CSVs, and the plots <see cref="ExportPlots"/> asks for, into a folder the user picks.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseResult))]
+    private async Task ExportAsync()
+    {
+        if (_result is null || _ran is null) return;
+        var folder = await _pickFolder("Folder for the results", _plotFolder ?? MainViewModel.ParentOf(FolderA));
+        if (folder is null) return;
+        _plotFolder = folder;
+        var (result, ran, rows, plots, format) = (_result, _ran, _all, ExportPlots, PlotFormat);
+        IsRunning = true;
+        try
+        {
+            var progress = new Progress<string>(m => Status = m);
+            Status = await Task.Run(() => ScanSetRows.Export(folder, rows, result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options,
+                plots, format, m => ((IProgress<string>)progress).Report(m)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The results couldn't be written: {ex.Message}"; }
+        finally { IsRunning = false; }
+    }
+}

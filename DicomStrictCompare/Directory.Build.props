@@ -1,0 +1,23 @@
+<Project>
+  <!-- Shared by every project under DicomStrictCompare/ (release to-do SR3). Package versions are in
+       Directory.Packages.props. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- The release's one version (PK7). A pre-release adds a suffix at build time: -p:VersionSuffix=beta.1. The
+         informational version also carries the commit, so an export can say which build made it. -->
+    <VersionPrefix>2.0.0</VersionPrefix>
+    <Product>DicomStrictCompare</Product>
+    <Authors>crcrewso</Authors>
+    <Copyright>DicomStrictCompare contributors</Copyright>
+
+    <!-- Debug symbols inside each assembly, so a single-file release has no .pdb files beside it (PK2). -->
+    <DebugType>embedded</DebugType>
+
+    <!-- Releases are self-contained single files, never trimmed or native AOT (PK10): the header-fix files use
+         reflection-based JSON, and the window libraries rely on reflection. Don't switch these on to save size. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
+</Project>

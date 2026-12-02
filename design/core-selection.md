@@ -1,6 +1,6 @@
 # Which cores compute threads use
 
-**Status: a stand-in, for future review.** Code: `DSClibrary/Comparing/CpuTopology.cs`.
+**Status: a stand-in, for future review.** Code: `DSC.Library/Comparing/CpuTopology.cs`.
 
 ## The intent
 
@@ -16,7 +16,7 @@ Never pick substandard cores automatically. crcrewso, 2026-11-15:
 - **Only cores with an L3 cache,** when any core has one. A machine where no core reports an L3 uses every core.
 - **Threads aren't pinned**: the OS schedules them on every platform (crcrewso, 2026-11-15: *"let windows figure out
   the scheduling"*, then *"defaulting to linux be the scheduling agent should be the goal, so let's try it that way for
-  now"*). `CpuTopology.PinByDefault` is false; pinning stays for measuring, in DSCgpu `cores`.
+  now"*). `CpuTopology.PinByDefault` is false; pinning stays for measuring, in DSC.Gpu `cores`.
 - **The Threads list** (the Settings tab, Avalonia and Eto) runs from 1 to every logical processor, SMT included, in
   steps of 1 to 4, then 2 to 12, then 4, and defaults to the recommended count, marked "(recommended)". The machine
   settings file keeps the recommended choice as no number, so it follows the machine. A user's chosen count always
@@ -42,7 +42,7 @@ Raised 2026-11-15; 1 and 2 are now mostly handled, 3 and 4 are open:
    `Environment.ProcessorCount`, which honours it, and Windows no longer pins, so only the core list itself is off.
 2. **A Linux container's CPU quota:** handled by the same cap, 2026-11-15.
 3. **Pinning, decided for now: the OS schedules** (crcrewso, 2026-11-15). What it costs, measured on a Core
-   Ultra X7 358H (Linux), DSCgpu `cores --nobox`, best of 5, identical counts in every row:
+   Ultra X7 358H (Linux), DSC.Gpu `cores --nobox`, best of 5, identical counts in every row:
 
    | Pair (grid spacing) | 12 pinned | 12 unpinned | 16 unpinned |
    |---|---|---|---|

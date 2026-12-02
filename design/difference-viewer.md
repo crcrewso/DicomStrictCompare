@@ -9,7 +9,7 @@ step 1 of SS8 in the withdrawn study-store note (`withdrawn/study-store.md`), an
 crcrewso: *"The axis relative to the beam matters, the rest does not. So for static gantry x = Coll 0 x jaws, y = coll 0
 y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of phantom for static gantry."*
 
-- `BeamFrame` (DSClibrary/Maps): IEC 61217's gantry system. x along the collimator-0 X jaws, y along the Y jaws
+- `BeamFrame` (DSC.Library/Maps): IEC 61217's gantry system. x along the collimator-0 X jaws, y along the Y jaws
   (toward the gantry), z along the beam axis, **positive toward the source**, so depth runs down the screen. The
   collimator angle is ignored on purpose.
 - **Origin:** the plan's isocentre for an arc, with the axes at gantry 0; the phantom's centre for a static gantry, at

@@ -5,7 +5,7 @@ which GitHub draws in place. **A change to any step shown here updates its diagr
 
 ## 1. Doses vs doses, end to end
 
-`ComparisonRunner.RunAsync` (prototypes/DSCprototypes.Shared), behind the Doses vs doses tab in both windows.
+`ComparisonRunner.RunAsync` (apps/DSC.Shared), behind the Doses vs doses tab in both windows.
 
 ```mermaid
 flowchart TD
@@ -89,7 +89,7 @@ flowchart LR
     create --> hw["HandWritten<br/>every point, one thread: the reference"]
     create --> st["SingleThread<br/>threshold box, one thread"]
     create --> mt["MultiThread<br/>threshold box, Threads lines at once<br/>scheduled by the OS"]
-    create --> gpu["ILGPU, OpenCL<br/>GpuUpload: the box only, once per pair<br/>double by default"]
+    create --> gpu["OpenCL<br/>GpuUpload: the box only, once per pair<br/>double by default"]
     topo["CpuTopology: physical cores with an L3,<br/>no SMT siblings, capped at ProcessorCount"] -. default Threads .-> mt
     topo -. default budget .-> st
     hw === rule["Every engine must give HandWritten's counts exactly in double<br/>(DoseComparerEquivalenceTests)"]
@@ -99,7 +99,7 @@ Float on the GPU engines is a user's choice and may differ from the reference on
 
 ## 5. Water-tank scans against doses (prototype)
 
-`ProfileBatch.Run` (DSClibrary/Profiles), driven by `tools/DSCprofiles`. Added 2026-11-17.
+`ProfileBatch.Run` (DSC.Library/Profiles), driven by `tools/DSC.Profiles`. Added 2026-11-17.
 
 ```mermaid
 flowchart TD
@@ -121,16 +121,16 @@ flowchart TD
     gamma --> extra
     strict --> extra["Constancy over the central 80 % of the reference field;<br/>FauxPID metrics or depth-dose metrics, both sides"]
     extra --> csv["ProfileBatchReport: results, unpaired, curves and settings files"]
-    extra --> figure["DSCplots.ProfilePlot: curves above, gamma or dose difference per point below"]
+    extra --> figure["DSC.Plots.ProfilePlot: curves above, gamma or dose difference per point below"]
     figure --> files["ProfilePlotExport (--plots / --plots-failing):<br/>one PNG or SVG per pair, named in the results' plot column"]
-    csv --> cli["DSCprofiles"]
+    csv --> cli["DSC.Profiles"]
     files --> cli
     csv --> tab["Doses vs scans tab (Avalonia, Eto): its own doses and scans folders;<br/>rows filtered, the chosen pair's figure on screen;<br/>Save plot, Save plots of listed pairs, Export results"]
     files --> tab
 ```
 
 The windows' Doses vs scans tab (`ScanRows`, `ScanComparisonViewModel`, Eto `ScanPage`) runs `ProfileBatch.Run` as
-`DSCprofiles` does. It writes the same files through the same `ProfileBatchReport` and `ProfilePlotExport`, so a row on
+`DSC.Profiles` does. It writes the same files through the same `ProfileBatchReport` and `ProfilePlotExport`, so a row on
 screen, its plot file and its CSV line share a number. What the tab shows and what it saves are one figure, drawn by
 `ProfilePlot`. After a run, the tab hands the freed grids back to the system (`ScanRows.ReleaseGrids`).
 

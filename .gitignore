@@ -486,5 +486,4 @@ $RECYCLE.BIN/
 
 # Run logs the applications write beside themselves
 */log.txt
-/DicomStrictCompare/DSCcore/log.txt
-/DicomStrictCompare/DSClibrary/log.txt
+/DicomStrictCompare/DSC.Library/log.txt

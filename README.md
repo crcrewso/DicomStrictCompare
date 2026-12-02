@@ -92,16 +92,16 @@ which rows these are.
 - **`HandWrittenComparer`:** the original, one thread, every point. This is the default and the reference.
 - **`SingleThreadComparer` and `MultiThreadComparer`:** the same rules, skipping points that cannot reach the
   threshold (see below), on one thread or several.
-- **`IlgpuComparer` and `OpenClComparer`:** the same rules on a GPU, in double. Only the part of each grid the
-  calculation needs is uploaded.
+- **`OpenClComparer`:** the same rules on a GPU, in double, written in OpenCL. Only the part of each grid the
+  calculation needs is uploaded. *An ILGPU engine was dropped for 2.0; a settings file that names it now runs OpenCL.*
 
 Every engine gives exactly the reference's counts; the library's tests check this on every reference file and on
 random edge cases.
 
 In the windows' Settings tab they are listed by plain name, with a line describing the chosen one: *Reference: every
-point, one thread* (HandWritten), *CPU, one thread*, *CPU, several threads*, *Graphics card (ILGPU)* and *Graphics
-card (OpenCL)*. `settings.json` keeps the code names. Hover text on the criteria, the result columns and the settings
-says what each means; it is kept in one place, `prototypes/DSCprototypes.Shared/HelpText.cs`, for both windows.
+point, one thread* (HandWritten), *CPU, one thread*, *CPU, several threads* and *Graphics card
+(OpenCL)*. `settings.json` keeps the code names. Hover text on the criteria, the result columns and the settings
+says what each means; it is kept in one place, `apps/DSC.Shared/HelpText.cs`, for both windows.
 
 **Float, on GPUs only, by choice.** Many consumer GPUs run double precision far slower than float, for example
 NVIDIA GeForce RTX 20 series at about 1/32 of the float rate and RTX 30 and 40 series at about 1/64 (vendor figures;
@@ -183,7 +183,7 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 | DTA | Distance to agreement in mm; 0 means dose difference only |
 | Threshold (%) | Percentage of the source maximum below which voxels are not compared |
 | Global? | Tolerance measured against the source maximum (global) instead of the local dose |
-| Applies to | Photon, Electron or Both: which beams the criterion compares (the prototypes' criteria grid) |
+| Applies to | Photon, Electron or Both: which beams the criterion compares (in the windows' criteria) |
 | Trim voxels | Number of voxels to remove from the edge of the overlapping volume, useful when two algorithms are known to disagree on skin dose and you want to exclude it |
 
 Click the introduction text in the app for the same definitions.
@@ -192,7 +192,7 @@ Click the introduction text in the app for the same definitions.
 and **Max** set to CAX Max (crcrewso, 2026-11-18). CAX Max falls back to the global maximum where the jaws aren't on
 the axis.
 
-### The difference viewer (prototype)
+### The difference viewer
 
 Shows where two doses disagree, in 3D. It's in both windows: the **Viewer** tab, **View difference** on a result
 row's right-click menu, or `--viewer SOURCE TARGET` on the command line.
@@ -218,7 +218,7 @@ row's right-click menu, or `--viewer SOURCE TARGET` on the command line.
 - The page is served from this computer only (127.0.0.1); nothing leaves it.
 - Details and checks: `design/difference-viewer.md`.
 
-### Water-tank scans against each other (prototype)
+### Water-tank scans against each other
 
 The **Scans vs scans** tab, in both windows, compares two folders of PTW scans: a baseline against a later
 measurement, or one detector or tank against another.
@@ -245,13 +245,13 @@ measurement, or one detector or tank against another.
   - `scans-unpaired.csv`;
   - the chosen plots in `scans-plots/`.
 
-### Water-tank scans against a calculated dose (prototype)
+### Water-tank scans against a calculated dose
 
-`tools/DSCprofiles` compares PTW water-tank scans (`.mcc`) with RT Doses, so commissioning measurements can be
+`tools/DSC.Profiles` compares PTW water-tank scans (`.mcc`) with RT Doses, so commissioning measurements can be
 checked against the planning system's beam model:
 
 ```bash
-dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDir> <outputDir> --dose 2 --distance 2
+dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesDir> <outputDir> --dose 2 --distance 2
 ```
 
 - **Pairing.** Each scan is paired with every dose whose plan beam is the same field. They must agree on:
@@ -274,7 +274,7 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
   Fixes are kept in `dsc-header-fixes.json` in the scans folder (`ScanHeaderFixes`); the scan files are never
   changed. Each scan is read as if its header had said the fixed values, so pairing and the header check use them (a
   right fix clears the check's flag), and every row it gives says what was fixed and what the file said (the results'
-  `header_fix` column; the settings file names the fixes file). `DSCprofiles` uses the scans folder's file when there
+  `header_fix` column; the settings file names the fixes file). `DSC.Profiles` uses the scans folder's file when there
   is one; `--header-fixes FILE` names another, `--no-header-fixes` ignores them. In the windows, *Fix scan header...*
   (also on a row's right-click menu) opens a form filled from the scan's header.
 
@@ -314,7 +314,7 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
   - with `--plots`, an image of every compared pair in `<stem>-plots/`, or with `--plots-failing` only pairs with a
     failed point. Each is named after its results row (`0012 ...png`), which its `plot` column also gives.
     `--plot-format svg` and `--plot-size 1600x1200` change the format and size (PNG, 1200 x 900 by default).
-- **Plots.** The figure (`DSCplots/ProfilePlot`) has two parts:
+- **Plots.** The figure (`DSC.Plots/ProfilePlot`) has two parts:
   - **above,** the measured and calculated curves as compared, normalised, with the cutoff line and a box of both
     sides' metrics;
   - **below,** each tested point: gamma with its pass line at 1, or for the strict test the dose difference with the
@@ -342,7 +342,7 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
     *Unpaired* lists the scans no dose pairs with, and why. The chosen pair's figure is drawn beside the table.
   - *Save plot* writes the figure shown as PNG or SVG. *Save plots of listed pairs* writes one for every pair the
     filters list.
-  - *Export results (CSV)* writes the files `DSCprofiles` writes (stem `profiles`), with no plots, the failing pairs'
+  - *Export results (CSV)* writes the files `DSC.Profiles` writes (stem `profiles`), with no plots, the failing pairs'
     plots or all of them.
   - `--scans DIR` (and `--doses DIR`, else `--source`) on a window's command line opens this tab and runs it;
     `--exclude REGEX` fills its folders to skip.
@@ -358,12 +358,12 @@ dotnet run --project DicomStrictCompare/tools/DSCprofiles -- <scansDir> <dosesDi
 
 ## Requirements
 
-- The comparison library (`DSClibrary`), its tests and both windows run on Windows, Linux and macOS.
+- The comparison library (`DSC.Library`), its tests and both windows run on Windows, Linux and macOS.
 - [.NET 10 SDK](https://dotnet.microsoft.com/) to build.
 - NuGet packages restored automatically on build, including
   [EvilDICOM](http://rexcardan.github.io/Evil-DICOM/) (dose grids and headers are now read by the library's own
-  reader), MathNet.Numerics, ScottPlot for the plots, [ILGPU](https://ilgpu.net/) and Silk.NET.OpenCL for the GPU
-  engines, and Avalonia 12 or Eto.Forms 2.13 for the windows.
+  reader), MathNet.Numerics, ScottPlot for the plots, Silk.NET.OpenCL for the GPU
+  engine, and Avalonia 12 or Eto.Forms 2.13 for the windows.
 - **For the difference viewer:** a web view with WebGL2. Windows has WebView2. On Linux, WebKitGTK
   (`libwebkit2gtk-4.0` for Eto; the Avalonia window sets `GDK_BACKEND=x11` so GTK can embed it).
 - **For the GPU engines only:** an OpenCL driver for the GPU. On Windows it comes with the graphics driver. On
@@ -375,27 +375,26 @@ From the repository root:
 
 ```bash
 # Library tests (any OS)
-dotnet test DicomStrictCompare/DSClibraryTests/DSClibraryTests.csproj
+dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
 
 # The two windows (any OS), at parity since 2026-11-18
-dotnet run --project DicomStrictCompare/prototypes/DSCproto.AvaloniaApp
-dotnet run --project DicomStrictCompare/prototypes/DSCproto.EtoApp -f net10.0   # net10.0-windows for WPF on Windows
+dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
+dotnet run --project DicomStrictCompare/apps/DSC.EtoApp -f net10.0   # net10.0-windows for WPF on Windows
 ```
 
 Both take the same command line, so a run can be repeated from a script: `--source DIR --target DIR`, `--run`,
 `--export DIR`, `--gamma`, `--gpu-float`, `--scans DIR`, `--viewer SOURCE TARGET` and others
-(`prototypes/DSCprototypes.Shared/LaunchOptions.cs` lists them).
+(`apps/DSC.Shared/LaunchOptions.cs` lists them).
 
-`DSClibraryTests/ComparisonRulesTests.cs` checks each comparison rule above on small synthetic grids.
+`DSC.Library.Tests/ComparisonRulesTests.cs` checks each comparison rule above on small synthetic grids.
 Several older tests are still placeholders that call `Assert.Fail()`, and three tests that compare
 against Sun Nuclear results do not pass yet.
 
-`DicomStrictCompare/prototypes/Prototypes.slnx` holds every project in use. The old Windows Forms GUI, `DSCcore`, is
-no longer built or maintained.
+`DicomStrictCompare/DicomStrictCompare.slnx` holds every project in use, and builds clean on any OS. The old Windows Forms GUI, `DSCcore`, was
+removed for 2.0; the `v0.3` tag keeps it.
 
-The tests use real RT Dose and RT Plan files of a test phantom, stored in
-`DSClibraryTests/Resources/` and `DSCcoreTest/Resources/` and embedded into the test assemblies. These
-make the repository large (around 1.5 GB as a clone).
+The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, stored once in
+`DicomStrictCompare/resources/` and read at run time. They make the repository large (around 1.5 GB as a clone).
 
 ## Using it
 
@@ -414,18 +413,16 @@ The Avalonia and Eto windows have the same tabs:
 
 ```
 DicomStrictCompare/
-  DicomStrictCompare.sln
-  DSCcore/          the old Windows Forms app, kept for reference and no longer built: GUI (View/), file matching and output (File Handling/),
-                    settings and dose-pair handling (Controller/)
-  DSClibrary/       Comparison maths: dose matrix, DTA criteria, comparison results, profile tools
-  DSCcoreTest/      MSTest tests for the old app (with test DICOM data), no longer built
-  DSClibraryTests/  MSTest tests for the library (with test DICOM data and a PTW water tank scan)
-  tools/            command-line tools: DSCresample (resampling), DSCprofiles (water-tank scans against doses)
-  DSCplots/         figures of the library's results (ScottPlot 5), shared by the windows and the tools
-  prototypes/       the two windows (DSCproto.AvaloniaApp, DSCproto.EtoApp), their shared view models and runners
-                    (DSCprototypes.Shared, including Viewer/ with the bundled NiiVue), and their tests
-design/             Design notes, and the data-flow diagrams (data-flow.md)
-docs/               Generated DocFX API documentation (HTML)
+  DicomStrictCompare.slnx  the one solution
+  DSC.Library/             comparison maths: dose matrix, DTA criteria, comparison results, profile tools
+  DSC.Library.Tests/       MSTest tests for the library
+  DSC.Plots/               figures of the library's results (ScottPlot 5), shared by the windows and the tools
+  apps/                    the two windows (DSC.AvaloniaApp, DSC.EtoApp), their shared view models and runners
+                           (DSC.Shared, including Viewer/ with the bundled NiiVue), and their tests
+  tools/                   command-line tools: DSC.Profiles (water-tank scans against doses), DSC.Resample (resampling)
+  benchmarks/              the GPU benchmark and its runner, with its own Benchmarks.slnx
+  resources/               the test data: RT Plan and RT Dose of test phantoms, and PTW scans
+design/                    design notes, and the data-flow diagrams (data-flow.md)
 ```
 
 ## Status
@@ -446,4 +443,4 @@ v3.0.
 
 It uses [EvilDICOM](https://github.com/rexcardan/Evil-DICOM), which has its own
 licence. The difference viewer bundles NiiVue 0.69.0 (BSD 2-Clause;
-`prototypes/DSCprototypes.Shared/Viewer/assets/NIIVUE-LICENSE.txt`).
+`apps/DSC.Shared/Viewer/assets/NIIVUE-LICENSE.txt`).

@@ -33,7 +33,7 @@ You don't need to write C# to help.
   [AGENTS.md](AGENTS.md#python-as-the-reference-implementation) for how ports are done and credited.
 - **Improve the documentation.** If the README left you guessing, the fix helps the next person.
 - **Try a front end.** The Windows Forms GUI is being replaced by a cross-platform one; the candidates are in
-  `DicomStrictCompare/prototypes/`. An opinion from someone who'll use it is worth having.
+  `DicomStrictCompare/apps/`. An opinion from someone who'll use it is worth having.
 
 ## Reporting bugs
 
@@ -62,13 +62,13 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
 2. **Fork and clone the repository.** The clone is large because of the test DICOM.
 3. **Run the library tests** from the repository root:
    ```bash
-   dotnet test DicomStrictCompare/DSClibraryTests/DSClibraryTests.csproj
+   dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
    ```
    **Ten tests fail today, and that's known.** [AGENTS.md](AGENTS.md#building-and-testing) lists them. Check
    that your change doesn't add to the list.
-4. **On Windows, run the GUI:**
+4. **Run a window** (any OS):
    ```bash
-   dotnet run --project DicomStrictCompare/DSCcore/DSCcore.csproj
+   dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
    ```
 
 ### Guidelines

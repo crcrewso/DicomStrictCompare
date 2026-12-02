@@ -43,12 +43,12 @@ either.
 |---|---|
 | **Language** | C#, with nullable reference types and implicit usings enabled |
 | **Runtime** | .NET 10 SDK, pinned in `DicomStrictCompare/global.json` (`rollForward: latestFeature`). **LTS releases only** (crcrewso, 2026-11-15) |
-| **DICOM** | An in-house reader and writer (`DSClibrary/Results/DICOM/`) for plans and dose headers, verified in the tests against [EvilDICOM](https://github.com/rexcardan/Evil-DICOM) 2.0.6.5. Dose grids load through `DoseGridReader` into `DoseMatrixOptimal`, checked voxel for voxel against EvilDICOM; EvilDICOM.CV is used in the GUI |
+| **DICOM** | An in-house reader and writer (`DSC.Library/Results/DICOM/`) for plans and dose headers, verified in the tests against [EvilDICOM](https://github.com/rexcardan/Evil-DICOM) 2.0.6.5. Dose grids load through `DoseGridReader` into `DoseMatrixOptimal`, checked voxel for voxel against EvilDICOM; EvilDICOM.CV is used in the GUI |
 | **Maths** | MathNet.Numerics |
-| **GUI** | The cross-platform front ends in `prototypes/` (Avalonia first, then Eto; Uno was dropped 2026-11-15), all in `prototypes/Prototypes.slnx`. `DSCcore`, the old Windows Forms GUI, is no longer built or maintained (crcrewso, 2026-11-15): it has not built since `8867bbc` moved the library to .NET 10 |
+| **GUI** | The cross-platform front ends in `apps/` (Avalonia first, then Eto; Uno was dropped 2026-11-15), all in `DicomStrictCompare/DicomStrictCompare.slnx`. The old Windows Forms GUI, `DSCcore`, and its tests were deleted for 2.0 (crcrewso, 2026-12-01); the `v0.3` tag keeps them |
 | **Plots** | ScottPlot 4 (GUI) |
 | **Tests** | MSTest |
-| **API docs** | DocFX (`docfx.json` in `DSClibrary/` and `DSCcore/`), with the generated HTML in `docs/` |
+| **API docs** | None for 2.0: the 2021 DocFX output was removed (crcrewso, 2026-12-01) |
 | **Licence** | PolyForm Shield 1.0.0, falling back to AGPL-3.0-or-later after 36 months without a commit or release (`LICENSE-AGPL-FALLBACK.md`); LGPL-3.0 for 0.x (to `aefe49a`). Code ported from other projects keeps its own notice in `THIRD-PARTY-NOTICES.md` |
 | **Target branch** | `master` |
 
@@ -60,25 +60,26 @@ either.
 
 ```
 DicomStrictCompare/
-  DicomStrictCompare.sln
-  global.json           .NET SDK pin
-  .editorconfig         C# style (CRLF, 4 spaces)
-  DSClibrary/           the comparison engine, net10.0, any OS
-    Comparing/          the comparers (HandWrittenComparer is the reference), their factory, and batch comparison
-      Gpu/              ILGPU and Silk.NET OpenCL comparers
-    Gamma/              gamma index, ported from pymedphys
-    Matching/           pairing source and target doses by patient, plan and field
-    Profiles/           profile extraction and FauxPID-style metrics
-    Resampling/         grid resampling
-    Results/            result types; Results/DICOM/ holds the EvilDICOM readers
-    Units/              dose and length units
-  DSClibraryTests/      MSTest tests for the library
-  DSCcore/              the old Windows Forms GUI: kept for reference, not built
-  DSCcoreTest/          its MSTest tests: kept for reference, not built
-  prototypes/           cross-platform front-end candidates (Prototypes.slnx)
-  tools/DSCresample/    command-line resampler
-  resources/            DICOM test data: RT Plan and RT Dose of test phantoms, PTW scans
-docs/                   generated DocFX HTML; don't hand-edit it
+  DicomStrictCompare.slnx   the one solution: every project in use
+  Directory.Build.props     settings every project shares, and the version
+  Directory.Packages.props  every package's version
+  global.json               .NET SDK pin
+  .editorconfig             C# style (CRLF, 4 spaces)
+  DSC.Library/              the comparison engine, net10.0, any OS
+    Comparing/              the comparers (HandWrittenComparer is the reference), their factory, and batch comparison
+      Gpu/                  the Silk.NET OpenCL comparer
+    Gamma/                  gamma index, ported from pymedphys
+    Matching/               pairing source and target doses by patient, plan and field
+    Profiles/               profile extraction and FauxPID-style metrics
+    Resampling/             grid resampling
+    Results/                result types; Results/DICOM/ holds the DICOM readers and writer
+    Units/                  dose and length units
+  DSC.Library.Tests/        MSTest tests for the library
+  DSC.Plots/                figures of the library's results (ScottPlot 5)
+  apps/                     the two windows (DSC.AvaloniaApp, DSC.EtoApp), their shared code (DSC.Shared) and its tests
+  tools/                    DSC.Profiles (scans against doses) and DSC.Resample (grid resampling)
+  benchmarks/               the GPU benchmark and the performance runner (its own Benchmarks.slnx)
+  resources/                DICOM test data: RT Plan and RT Dose of test phantoms, PTW scans
 ```
 
 ---
@@ -87,11 +88,11 @@ docs/                   generated DocFX HTML; don't hand-edit it
 
 ```bash
 # Library tests, on any OS (from the repository root)
-dotnet test DicomStrictCompare/DSClibraryTests/DSClibraryTests.csproj
+dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
 
-# The front ends and every project in use
-dotnet build DicomStrictCompare/prototypes/Prototypes.slnx
-dotnet run --project DicomStrictCompare/prototypes/DSCproto.AvaloniaApp
+# Every project in use, clean on any OS
+dotnet build DicomStrictCompare/DicomStrictCompare.slnx
+dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
 ```
 
 **The library suite isn't fully green, and that's known.** On 2026-11-14 at `c81ba4c` it gave 275 tests,
@@ -104,9 +105,6 @@ So:
 - **Don't make a change and report "tests pass" without comparing the failure list** with this one.
 - **A new failure is yours to explain.** One of these ten disappearing is good news; say so in the PR.
 - **Don't delete or skip a failing test to make the suite green.** Fix it, or leave it and say why.
-
-`DSCcore` and `DSCcoreTest` are kept in the tree for reference only: they are out of both solutions and are
-not built.
 
 ---
 
@@ -215,12 +213,11 @@ Python idioms don't carry over automatically. Watch for:
 
 | Changed | Check |
 |---|---|
-| `DSClibrary/Comparing/`, `dta.cs`, `Gamma/` | README: *The comparison*, *Criteria you can set* |
-| `DSClibrary/Matching/` | README: *What it does* (the pairing rule) |
-| `DSClibrary/Profiles/` | README; `THIRD-PARTY-NOTICES.md` if the port changes |
+| `DSC.Library/Comparing/`, `dta.cs`, `Gamma/` | README: *The comparison*, *Criteria you can set* |
+| `DSC.Library/Matching/` | README: *What it does* (the pairing rule) |
+| `DSC.Library/Profiles/` | README; `THIRD-PARTY-NOTICES.md` if the port changes |
 | Anything ported | `THIRD-PARTY-NOTICES.md` |
 | `global.json`, any `*.csproj` target | README: *Requirements*; this file's overview table |
-| Public API in `DSClibrary` | DocFX output in `docs/`, regenerated |
 
 ---
 

@@ -1,0 +1,4 @@
+<Solution>
+  <!-- Performance harnesses, kept out of the main solution so a release never builds them (release to-do SR6). -->
+  <Project Path="DSC.Gpu/DSC.Gpu.csproj" />
+</Solution>

@@ -157,7 +157,7 @@ There are two credible routes:
 
 1. **C#, as `DicomStrictCompare/tools/DSCgenerate/`, writing through EvilDICOM.**
    - One runtime and one install for DicomStrictCompare users.
-   - It shares the units and DICOM code in `DSClibrary`.
+   - It shares the units and DICOM code in `DSC.Library`.
    - It fits the aim of making DicomStrictCompare a project others contribute to.
 2. **Python, grown from the QAE18 generators**.
    - Those already write valid CT, structure set and plan files under new UIDs, and passed an independent check.
