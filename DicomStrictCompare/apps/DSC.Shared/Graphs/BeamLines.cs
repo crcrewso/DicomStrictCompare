@@ -1,6 +1,7 @@
 using System.Globalization;
 using DSC.Library;
 using DSC.Library.Matching;
+using DSC.Library.Profiles;
 using DSC.Library.Resampling;
 using DSC.Library.Results.DICOM;
 
@@ -39,43 +40,41 @@ public sealed record ProfileCurve(
     }
 }
 
-/// <summary>One dose grid in memory with the point its curves are taken through.</summary>
+/// <summary>One dose grid in memory, with the beam axis its curves run along and the y depth is measured from.</summary>
 public sealed class LoadedDose
 {
     public required RTDoseWithPlan Dose { get; init; }
     public required DoseMatrixOptimal Grid { get; init; }
-    public required double IsoX { get; init; }
-    public required double IsoY { get; init; }
-    public required double IsoZ { get; init; }
-    public required bool IsocentreFromPlan { get; init; }
+    public required double AxisX { get; init; }
+    /// <summary>Depth 0: the water surface from <see cref="Frame"/>, else the isocentre plane, else the grid's edge.</summary>
+    public required double SurfaceY { get; init; }
+    public required double AxisZ { get; init; }
+    /// <summary>The Doses vs scans frame, or null when it can't be placed (<see cref="FrameNote"/> says why).</summary>
+    public PhantomFrame? Frame { get; init; }
+    /// <summary>Where the axis and depth 0 came from, for the status line.</summary>
+    public required string FrameNote { get; init; }
 }
 
-/// <summary>A matched pair with both grids in memory and the point the curves are taken through.</summary>
+/// <summary>A matched pair with both grids in memory, taken through the source's axis and surface.</summary>
 public sealed class LoadedPair
 {
     public required MatchedDosePair Pair { get; init; }
     public required DoseMatrixOptimal Source { get; init; }
     public required DoseMatrixOptimal Target { get; init; }
-    public required double IsoX { get; init; }
-    public required double IsoY { get; init; }
-    public required double IsoZ { get; init; }
-    public required bool IsocentreFromPlan { get; init; }
+    public required double AxisX { get; init; }
+    public required double SurfaceY { get; init; }
+    public required double AxisZ { get; init; }
+    public PhantomFrame? Frame { get; init; }
+    public required string FrameNote { get; init; }
 }
 
 /// <summary>
-/// Which line out of a dose grid is which curve. <b>This is a reading of the geometry, stated here
-/// once and shown in the window</b>, not a settled convention of the library: DSC.Library's
-/// <c>DoseVolume</c> deliberately does not yet yield profiles because the phantom geometry
-/// convention is still being decided, and the windows should not pre-empt that quietly.
-/// <para>
-/// The reading: head-first supine with the gantry at zero, which is what every plan in
-/// <c>resources/</c> states (measured 2026-11-08). The beam then travels along +y in the patient
-/// coordinate system, so depth increases with y; x is crossplane and z is inplane at collimator
-/// zero. The surface is taken at the plan's isocentre plane, which is the SSD = SAD = 100 cm
-/// assumption <c>RTDoseVolumeMapper</c> also makes and flags for revisiting. Curves run through
-/// the isocentre's x and z. Where a plan is absent the grid centre stands in for the isocentre and
-/// the window says so.
-/// </para>
+/// Which line out of a dose grid is which curve, in the frame Doses vs scans uses (<see cref="PhantomFrame"/>, release
+/// to-do UX2.3): head first supine at gantry and couch 0, so the beam travels along +y; x is crossplane and z inplane
+/// at collimator 0; the axis is the plan's isocentre x and z; depth is from the water surface, placed from the plan's
+/// surface entry point or SSD, else the dose. Where the frame can't be placed (no plan, an arc, another angle or
+/// position), depth is from the isocentre plane as before 2026-12-01, or the grid's edge with no plan, and
+/// <see cref="LoadedPair.FrameNote"/> says so.
 /// <para>
 /// Both sides are sampled at the same positions: the nodes of the coarser grid along the axis,
 /// restricted to where both grids have values - the same choice the comparison engine makes.
@@ -84,10 +83,11 @@ public sealed class LoadedPair
 public static class BeamLines
 {
     public const string ConventionNote =
-        "Reading of the geometry (not yet a settled library convention): head-first supine, gantry 0, so the beam "
-        + "runs along +y and depth = y - isocentre y; x is crossplane and z inplane at collimator 0; the surface is "
-        + "taken at the isocentre plane (SSD = SAD assumed). Both sides are sampled at the coarser grid's nodes "
-        + "where the grids overlap. Values are Gy as stored.";
+        "The geometry, as on the Doses vs scans tab: head first supine at gantry and couch 0, so the beam runs along +y; "
+        + "x is crossplane and z inplane at collimator 0, through the plan's isocentre; depth is from the water surface "
+        + "(the plan's surface entry point or SSD, else the dose). Where that can't be placed, depth is from the "
+        + "isocentre plane, and the line above says so. Both sides are sampled at the coarser grid's nodes where the "
+        + "grids overlap. Values are Gy as stored.";
 
     /// <summary>The depths crcrewso asked the dose-to-dose plots to show (2026-11-09): dmax, then 5, 10 and 20 cm.</summary>
     public static readonly IReadOnlyList<(string Label, double? Mm)> FixedDepths = new (string, double?)[]
@@ -104,7 +104,7 @@ public static class BeamLines
         return new LoadedPair
         {
             Pair = pair, Source = source.Grid, Target = target,
-            IsoX = source.IsoX, IsoY = source.IsoY, IsoZ = source.IsoZ, IsocentreFromPlan = source.IsocentreFromPlan
+            AxisX = source.AxisX, SurfaceY = source.SurfaceY, AxisZ = source.AxisZ, Frame = source.Frame, FrameNote = source.FrameNote
         };
     }
 
@@ -113,15 +113,40 @@ public static class BeamLines
         ArgumentNullException.ThrowIfNull(dose);
         ArgumentNullException.ThrowIfNull(loader);
         var grid = loader(dose.Dose.SourcePath);
-        var iso = dose.Beam?.IsocenterPosition;
+        var beam = dose.Beam;
+        var (frame, refusal) = PhantomFrame.For(beam, beam is null ? null : dose.Plan?.SetupFor(beam), grid, measuredSsd: null);
+        if (frame is not null)
+        {
+            // With no surface entry point or SSD in the plan and no scan, the surface comes from the dose: its first voxel
+            // in water, up to a voxel below the true surface. An isocentre plane within that voxel is an SSD = SAD setup,
+            // and the plane is exact (the reference plans: isocentre y -100.0, first wet voxel -99.0).
+            double isoY = beam!.IsocenterPosition[1];
+            if (frame.SurfaceFrom == SurfaceSource.Dose && frame.SurfaceYMm - isoY is >= -0.01 and var gap && gap <= frame.SurfaceToleranceMm)
+                return new LoadedDose
+                {
+                    Dose = dose, Grid = grid, AxisX = frame.AxisXMm, SurfaceY = isoY, AxisZ = frame.AxisZMm, Frame = frame,
+                    FrameNote = FormattableString.Invariant(
+                        $"depth from the water surface: the isocentre plane, y {isoY:0.0} mm, which the dose's first voxel in water ({frame.SurfaceYMm:0.0} mm) agrees with (SSD = SAD)")
+                };
+            return new LoadedDose
+            {
+                Dose = dose, Grid = grid, AxisX = frame.AxisXMm, SurfaceY = frame.SurfaceYMm, AxisZ = frame.AxisZMm, Frame = frame,
+                FrameNote = "depth from the water surface: " + frame.Describe()
+            };
+        }
+
+        // The frame can't be placed: the reading before 2026-12-01, the isocentre plane, so nothing drawn then is lost.
+        var iso = beam?.IsocenterPosition;
         bool fromPlan = iso is { Count: >= 3 };
         return new LoadedDose
         {
             Dose = dose, Grid = grid,
-            IsoX = fromPlan ? iso![0] : (grid.X0 + grid.XMax) / 2,
-            IsoY = fromPlan ? iso![1] : grid.Y0,
-            IsoZ = fromPlan ? iso![2] : (grid.Z0 + grid.ZMax) / 2,
-            IsocentreFromPlan = fromPlan
+            AxisX = fromPlan ? iso![0] : (grid.X0 + grid.XMax) / 2,
+            SurfaceY = fromPlan ? iso![1] : grid.Y0,
+            AxisZ = fromPlan ? iso![2] : (grid.Z0 + grid.ZMax) / 2,
+            FrameNote = fromPlan
+                ? FormattableString.Invariant($"depth from the isocentre plane, y {iso![1]:0.#} mm ({refusal})")
+                : "no plan: the grid centre stands in for the axis, and depth is from the grid's edge"
         };
     }
 
@@ -153,10 +178,10 @@ public static class BeamLines
     public static double DepthOfMaximum(LoadedPair lp)
     {
         var ys = GridLines.Nodes(lp.Source, GridAxis.Y);
-        var values = GridLines.Along(lp.Source, GridAxis.Y, lp.IsoX, lp.IsoZ, ys);
+        var values = GridLines.Along(lp.Source, GridAxis.Y, lp.AxisX, lp.AxisZ, ys);
         int best = 0;
         for (int i = 1; i < values.Length; i++) if (values[i] > values[best]) best = i;
-        return ys[best] - lp.IsoY;
+        return ys[best] - lp.SurfaceY;
     }
 
     // A scan over a dose is no longer drawn here: since 2026-11-17 the Graphs tab compares it through the library
@@ -173,19 +198,19 @@ public static class BeamLines
         return GridLines.Nodes(coarser, axis).Where(p => p >= lo && p <= hi).ToArray();
     }
 
-    /// <summary>Depths available for a profile: the y lattice relative to the isocentre plane, ascending.</summary>
-    public static double[] Depths(LoadedPair lp) => Lattice(lp, GridAxis.Y).Select(y => y - lp.IsoY).ToArray();
+    /// <summary>Depths available for a profile: the y lattice below depth 0 (<see cref="LoadedPair.SurfaceY"/>), ascending.</summary>
+    public static double[] Depths(LoadedPair lp) => Lattice(lp, GridAxis.Y).Select(y => y - lp.SurfaceY).ToArray();
 
     public static ProfileCurve DepthDose(LoadedPair lp)
     {
         var ys = Lattice(lp, GridAxis.Y);
         return new ProfileCurve(
             $"{Name(lp)}: depth dose along the beam axis",
-            "Depth below the isocentre plane (mm)",
+            lp.Frame is not null ? "Depth below the water surface (mm)" : "Depth below the isocentre plane (mm)",
             "Dose (Gy)",
-            ys.Select(y => y - lp.IsoY).ToArray(),
-            GridLines.Along(lp.Source, GridAxis.Y, lp.IsoX, lp.IsoZ, ys),
-            GridLines.Along(lp.Target, GridAxis.Y, lp.IsoX, lp.IsoZ, ys),
+            ys.Select(y => y - lp.SurfaceY).ToArray(),
+            GridLines.Along(lp.Source, GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
+            GridLines.Along(lp.Target, GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
             Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
             Path.GetFileName(lp.Pair.Target.Dose.SourcePath));
     }
@@ -194,7 +219,7 @@ public static class BeamLines
     {
         if (kind == CurveKind.DepthDose) return DepthDose(lp);
 
-        double y = lp.IsoY + depthMm;
+        double y = lp.SurfaceY + depthMm;
         string depth = depthMm.ToString("0.#", CultureInfo.InvariantCulture);
         if (kind == CurveKind.Crossplane)
         {
@@ -203,9 +228,9 @@ public static class BeamLines
                 $"{Name(lp)}: crossplane profile at {depth} mm depth",
                 "Crossplane x from the axis (mm)",
                 "Dose (Gy)",
-                xs.Select(x => x - lp.IsoX).ToArray(),
-                GridLines.Along(lp.Source, GridAxis.X, y, lp.IsoZ, xs),
-                GridLines.Along(lp.Target, GridAxis.X, y, lp.IsoZ, xs),
+                xs.Select(x => x - lp.AxisX).ToArray(),
+                GridLines.Along(lp.Source, GridAxis.X, y, lp.AxisZ, xs),
+                GridLines.Along(lp.Target, GridAxis.X, y, lp.AxisZ, xs),
                 Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
                 Path.GetFileName(lp.Pair.Target.Dose.SourcePath));
         }
@@ -215,9 +240,9 @@ public static class BeamLines
             $"{Name(lp)}: inplane profile at {depth} mm depth",
             "Inplane z from the axis (mm)",
             "Dose (Gy)",
-            zs.Select(z => z - lp.IsoZ).ToArray(),
-            GridLines.Along(lp.Source, GridAxis.Z, lp.IsoX, y, zs),
-            GridLines.Along(lp.Target, GridAxis.Z, lp.IsoX, y, zs),
+            zs.Select(z => z - lp.AxisZ).ToArray(),
+            GridLines.Along(lp.Source, GridAxis.Z, lp.AxisX, y, zs),
+            GridLines.Along(lp.Target, GridAxis.Z, lp.AxisX, y, zs),
             Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
             Path.GetFileName(lp.Pair.Target.Dose.SourcePath));
     }

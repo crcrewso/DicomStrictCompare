@@ -15,6 +15,9 @@ namespace DSC.Shared.ViewModels;
 public sealed partial class ViewerViewModel : ObservableObject, IDisposable
 {
     [ObservableProperty] private string _sourcePath = "";
+    /// <summary>Why the window's browser isn't showing the maps, when it can't; kept apart from Status, which each pair
+    /// rewrites (RL10: the summary hid the failure, release to-do FX7). Null when the browser works.</summary>
+    [ObservableProperty] private string? _browserProblem;
     [ObservableProperty] private string _targetPath = "";
     [ObservableProperty] private string _doseText = "3";
     [ObservableProperty] private string _distanceText = "2";

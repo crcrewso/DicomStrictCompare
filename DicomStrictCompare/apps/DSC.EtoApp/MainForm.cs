@@ -100,7 +100,7 @@ public sealed class MainForm : Form
     private readonly Button _match = new() { Text = "Match", ToolTip = DSC.Shared.HelpText.MatchButton };
     private readonly Button _run = new() { ToolTip = DSC.Shared.HelpText.RunComparison, Text = "Run comparison" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
-    private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportResults, Text = "Export spreadsheet (CSV)", Enabled = false };
+    private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportResults, Text = "Export results (CSV)", Enabled = false };
 
     private ComparisonSession? _session;
     private CancellationTokenSource? _cancelSource;
@@ -111,6 +111,7 @@ public sealed class MainForm : Form
     private TabPage? _viewerTab;
     private TabPage? _scansTab;
     private readonly TabControl _tabs = new();
+    private TabPage? _graphsTab;   // selected by reference: an index went stale when the Plans tab was added
     // Two comparisons with nothing in common but the doses (crcrewso, 2026-11-17): each tab its own inputs, run and results.
     private readonly TabControl _workflows = new();
 
@@ -193,11 +194,7 @@ public sealed class MainForm : Form
         tabs.Pages.Add(new TabPage(_unmatched) { Text = "Unmatched" });
         tabs.Pages.Add(new TabPage(_planFindings) { Text = "Plans" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
-        tabs.Pages.Add(new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });
-        tabs.Pages.Add(Placeholder("Detector geometry",
-            "Placeholder: detector geometry correction for PTW scans. IDetectorCorrection exists in DSC.Library; no physical kernel is implemented yet (backlog D4), so there is nothing honest to switch on here."));
-        tabs.Pages.Add(Placeholder("Archive",
-            "Placeholder: PNG export of each comparison for the record (an archiving output, not a display mechanism - crcrewso, 2026-11-08). Rendered from the retained ComparisonOutcome, independent of this window."));
+        tabs.Pages.Add(_graphsTab = new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });
 
         var splitter = new Splitter
         {
@@ -258,7 +255,7 @@ public sealed class MainForm : Form
                     var written = CsvReport.Write(_session, options.ExportFolder);
                     _status.Text = _session.Summary + " - wrote " + string.Join(" and ", written.Select(Path.GetFileName));
                 }
-                if (options.ShowGraphs) _tabs.SelectedIndex = 3;
+                if (options.ShowGraphs) _tabs.SelectedPage = _graphsTab;
                 _graphs.Apply(options);
                 await ApplyScansAsync(options);
             };
@@ -267,7 +264,7 @@ public sealed class MainForm : Form
         {
             Shown += async (_, _) =>
             {
-                if (options.ShowGraphs) _tabs.SelectedIndex = 3;
+                if (options.ShowGraphs) _tabs.SelectedPage = _graphsTab;
                 _graphs.Apply(options);
                 await ApplyScansAsync(options);
             };
@@ -281,9 +278,6 @@ public sealed class MainForm : Form
         _workflows.SelectedPage = _scansTab;
         await _scans.ApplyAsync(options);
     }
-
-    private static TabPage Placeholder(string title, string text) =>
-        new(new Label { Text = text, Wrap = WrapMode.Word }) { Text = title, Padding = new Padding(12) };
 
     private string? _lastPicked;
     private string? _lastExportFolder;

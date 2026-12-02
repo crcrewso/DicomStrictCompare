@@ -28,14 +28,28 @@ public partial class MainWindow : Window
         // The viewer's browser keeps its data in the user's own folder. Its default, beside the program, failed under a
         // folder its user can't write (e6e7576, RL5: the process ended), and an AppImage is read-only (FX5).
         ViewerWeb.EnvironmentRequested += (_, e) => UseUserDataFolder(e);
-        // If the browser still can't start, the window stays open and the Viewer tab says why.
+        // If the browser still can't start, the window stays open and the Viewer tab says why, on a line of its own
+        // that a pair's summary doesn't overwrite (FX7: a Windows run showed a blank tab and only the summary).
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             if (!IsWebViewFailure(e.Exception)) return;
             e.Handled = true;
-            if (_viewerVm is { } viewer)
-                viewer.Status = $"The viewer's browser couldn't start here ({e.Exception.Message}). Open in browser still shows the maps.";
+            SetBrowserProblem($"The viewer's browser couldn't start here ({e.Exception.Message}).");
         };
+        ViewerWeb.NavigationCompleted += (_, e) =>
+        {
+            if (e.IsSuccess) { _pageShown = true; _watchdog.Stop(); SetBrowserProblem(null); }
+            else SetBrowserProblem("The viewer's browser couldn't load the maps page.");
+        };
+        // A browser that never starts may raise nothing at all, so a page still missing 20 s after it was asked for, with
+        // the Viewer tab showing, is reported too.
+        _watchdog.Tick += (_, _) =>
+        {
+            _watchdog.Stop();
+            if (!_pageShown && Workflows.SelectedItem == ViewerTab && ViewerWeb.Source is not null)
+                SetBrowserProblem("The viewer's browser hasn't shown the maps after 20 s.");
+        };
+        Workflows.SelectionChanged += (_, _) => StartWatchdog();
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
         ScanSetPlot.UserInputProcessor.Disable();
@@ -139,13 +153,32 @@ public partial class MainWindow : Window
     public void ShowGraphs()
     {
         Workflows.SelectedItem = DosesTab;
-        Tabs.SelectedIndex = 3;
+        Tabs.SelectedItem = GraphsTab;   // by name: an index went stale when the Plans tab was added
     }
 
     /// <summary>Switches to the Doses vs scans tab; used when the command line names a scans folder.</summary>
     public void ShowScans() => Workflows.SelectedItem = ScansTab;
 
     private ViewerViewModel? _viewerVm;
+    private readonly Avalonia.Threading.DispatcherTimer _watchdog = new() { Interval = TimeSpan.FromSeconds(20) };
+    private bool _pageShown;
+    private string? _pendingProblem;
+
+    /// <summary>The Viewer tab's browser line (FX7), or null to clear it; held until the view model is attached.</summary>
+    private void SetBrowserProblem(string? text)
+    {
+        if (text is not null) text += " Open in browser still shows the maps.";
+        if (_viewerVm is { } vm) vm.BrowserProblem = text;
+        else _pendingProblem = text;
+    }
+
+    /// <summary>Starts the 20 s wait for the first page, when there is one to show and the Viewer tab is showing.</summary>
+    private void StartWatchdog()
+    {
+        if (_pageShown || ViewerWeb.Source is null || Workflows.SelectedItem != ViewerTab) return;
+        _watchdog.Stop();
+        _watchdog.Start();
+    }
 
     /// <summary>
     /// The viewer goes to each new pair from here, not through a binding: on Windows a second pair left the first one
@@ -157,7 +190,8 @@ public partial class MainWindow : Window
         _viewerVm = (DataContext as MainViewModel)?.Viewer;
         if (_viewerVm is null) return;
         _viewerVm.PropertyChanged += OnViewerVmChanged;
-        if (_viewerVm.Url is { } url) ViewerWeb.Source = url;
+        if (_pendingProblem is not null) { _viewerVm.BrowserProblem = _pendingProblem; _pendingProblem = null; }
+        if (_viewerVm.Url is { } url) { ViewerWeb.Source = url; StartWatchdog(); }
     }
 
     /// <summary>
@@ -166,11 +200,22 @@ public partial class MainWindow : Window
     /// does the same: out of the layout and back on a later pass, at the current pair's address.
     /// </summary>
     /// <summary>The viewer's browser data under %LOCALAPPDATA%\DicomStrictCompare (~/.local/share on Linux), never beside the program.</summary>
-    private static void UseUserDataFolder(Avalonia.Controls.WebViewEnvironmentRequestedEventArgs e)
+    private void UseUserDataFolder(Avalonia.Controls.WebViewEnvironmentRequestedEventArgs e)
     {
         string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicomStrictCompare", "viewer");
-        try { Directory.CreateDirectory(data); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
+        try
+        {
+            Directory.CreateDirectory(data);
+            // The browser needs to write here, and fails without a word when it can't (RL10), so try first.
+            string probe = Path.Combine(data, ".dsc-write-test");
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetBrowserProblem($"The viewer's browser can't write its data folder, {data} ({(ex is UnauthorizedAccessException ? "access denied" : ex.Message)}).");
+            return;
+        }
         switch (e)
         {
             case Avalonia.Platform.WindowsWebView2EnvironmentRequestedEventArgs windows:
@@ -201,7 +246,7 @@ public partial class MainWindow : Window
     private async void OnViewerVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(ViewerViewModel.Url) || _viewerVm?.Url is not { } url) return;
-        if (ViewerWeb.Source is null) { ViewerWeb.Source = url; return; }
+        if (ViewerWeb.Source is null) { ViewerWeb.Source = url; StartWatchdog(); return; }
         try { await ViewerWeb.InvokeScript($"location.replace({JsonSerializer.Serialize(url.AbsoluteUri)})"); }
         catch (Exception) { ViewerWeb.Source = url; }
     }

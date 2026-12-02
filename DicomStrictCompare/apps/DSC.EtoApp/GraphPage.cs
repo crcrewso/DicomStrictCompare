@@ -181,9 +181,7 @@ public sealed class GraphPage : Panel
 
             _loaded = loaded;
             _depth.Enabled = Kind != CurveKind.DepthDose;
-            string iso = loaded.IsocentreFromPlan
-                ? $"isocentre from the plan at ({loaded.IsoX:0.#}, {loaded.IsoY:0.#}, {loaded.IsoZ:0.#}) mm"
-                : "no plan: the grid centre stands in for the isocentre";
+            string iso = loaded.FrameNote;
             _status.Text = $"{beam.Energy}, {beam.FieldSize}; {loaded.Source.DimensionX}x{loaded.Source.DimensionY}x{loaded.Source.DimensionZ} "
                          + $"@ {loaded.Source.XRes:0.##} mm vs {loaded.Target.DimensionX}x{loaded.Target.DimensionY}x{loaded.Target.DimensionZ} "
                          + $"@ {loaded.Target.XRes:0.##} mm; {iso}; dmax on the source axis {BeamLines.DepthOfMaximum(loaded):0.#} mm";

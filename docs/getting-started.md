@@ -57,7 +57,7 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
    give. What doesn't pair is listed on the *Unmatched* tab, with the reason.
 6. **Run comparison.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second.
-7. **Export spreadsheet (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
+7. **Export results (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
@@ -67,6 +67,11 @@ Every heading has hover text. **Highlighted rows** are flagged by the header che
 ![The same results scrolled right: the Checks column, points compared, failed, % failed, and each side's monitor units](images/doses-counts.png)
 
 The {doc}`results` page describes every column.
+
+**Graphs** draws a pair's depth dose, or its profiles at the depths offered, source over target. Depth is from the
+water surface, placed as on the scans tabs; the line under the plot says where it came from.
+
+![The Graphs tab: a pair's depth dose, both sides, against depth below the water surface](images/graphs.png)
 
 ```{note}
 **The pictures use the repository's own test phantom,** in `DicomStrictCompare/resources/`, as the reference. The
@@ -96,6 +101,10 @@ The maps are computed when the pair opens. A 1 mm grid with a gamma criterion ca
   (and plans) and a folder of scans, then *Run*. Choose a row to see its curves and gamma.
 - **Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against
   another.
+
+![Scans vs scans: one row per pair of scans, and the chosen pair's curves above its gamma, point by point](images/scansets.png)
+
+Here, the repository's scan file is compared with a copy of itself, so every point passes with gamma 0.
 
 A scan whose header is wrong, a diagonal scan saved as crossplane for example, can be corrected with *Fix scan
 header…*. The fix is kept in `dsc-header-fixes.json` beside the scans; the scan file isn't changed.

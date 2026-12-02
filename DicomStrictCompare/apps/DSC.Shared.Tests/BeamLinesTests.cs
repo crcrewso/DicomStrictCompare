@@ -1,3 +1,4 @@
+using DSC.Library;
 using DSC.Library.Matching;
 using DSC.Library.Results.DICOM;
 using DSC.Shared;
@@ -61,15 +62,41 @@ public class BeamLinesTests
         Assert.IsFalse(fields.Contains("14 x 14 cm"), string.Join(", ", fields));
     }
 
+    /// <summary>
+    /// UX2.3: an isocentric setup, the reference dose moved 100 mm up so the isocentre is 10 cm under water. Depth is
+    /// from the water surface, as on Doses vs scans, not from the isocentre plane as before 2026-12-01.
+    /// </summary>
+    [TestMethod]
+    public void AnIsocentricSetupMeasuresDepthFromTheWaterSurface()
+    {
+        var pair = SelfMatch().Pairs.OrderBy(p => p.Source.Dose.SourcePath, StringComparer.Ordinal)
+            .First(p => p.Source.Beam?.RadiationType == "PHOTON");
+        DoseMatrixOptimal Raised(string path)
+        {
+            var g = ComparisonRunner.LoadWithEvilDicom(path);
+            return new DoseMatrixOptimal(g.DimensionX, g.DimensionY, g.DimensionZ, g.X0, g.Y0 - 100, g.Z0, g.XRes, g.YRes, g.ZRes, g.DoseValues);
+        }
+        var loaded = BeamLines.Load(pair, Raised);
+
+        Assert.IsNotNull(loaded.Frame, loaded.FrameNote);
+        Assert.AreEqual(-200.0, loaded.SurfaceY, 1.5, loaded.FrameNote);
+        StringAssert.Contains(loaded.FrameNote, "from the dose");
+        var pdd = BeamLines.DepthDose(loaded);
+        Assert.AreEqual("Depth below the water surface (mm)", pdd.AxisLabel);
+        double dmax = BeamLines.DepthOfMaximum(loaded);
+        Assert.IsTrue(dmax > 0 && dmax < 60, $"dmax at {dmax} mm below the surface; the isocentre plane would put it near -85");
+    }
+
     [TestMethod]
     public void ASelfPairDrawsIdenticalCurvesWithDepthsAscendingThroughTheGrid()
     {
         var pair = SelfMatch().Pairs.OrderBy(p => p.Source.Dose.SourcePath, StringComparer.Ordinal).First();
         var loaded = BeamLines.Load(pair, ComparisonRunner.LoadWithEvilDicom);
 
-        Assert.IsTrue(loaded.IsocentreFromPlan, "the reference plans state an isocentre");
-        Assert.AreEqual(0, loaded.IsoX, 0.5);
-        Assert.AreEqual(-100.0, loaded.IsoY, 0.5, "measured: isocentre y is -100.009 in every reference plan");
+        Assert.IsNotNull(loaded.Frame, loaded.FrameNote);
+        Assert.IsTrue(loaded.Frame!.SurfaceAgrees, loaded.FrameNote);
+        Assert.AreEqual(0, loaded.AxisX, 0.5);
+        Assert.AreEqual(-100.0, loaded.SurfaceY, 0.5, "an SSD = SAD setup: depth 0 is the isocentre plane, y -100.009");
 
         var depths = BeamLines.Depths(loaded);
         Assert.IsTrue(depths.Length > 50, $"{depths.Length} depths");
