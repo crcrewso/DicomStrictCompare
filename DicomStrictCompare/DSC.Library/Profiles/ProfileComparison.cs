@@ -549,14 +549,34 @@ namespace DSC.Library.Profiles
             return Even(measuredNormalised);
         }
 
-        /// <summary>A curve on an even grid at its finest step, by linear interpolation: what gamma needs of its evaluated side.</summary>
+        /// <summary>
+        /// A curve on an even grid, by linear interpolation: what gamma needs of its evaluated side. The step puts every
+        /// measured point on a node (<see cref="EvenStep"/>), so gamma's own interpolation follows the curve exactly and
+        /// cuts no corners at a steep penumbra (release to-do FX6).
+        /// </summary>
         private static (double[] Positions, double[] Values) Even(Profile curve)
         {
             double[] mp = curve.Points.Select(p => p.Position.Millimetres).ToArray();
-            double step = Enumerable.Range(1, mp.Length - 1).Select(i => mp[i] - mp[i - 1]).Where(d => d > 1e-9).Min();
-            int n = (int)Math.Floor((mp[^1] - mp[0]) / step + 1e-9) + 1;
+            double step = EvenStep(mp);
+            int n = (int)Math.Floor((mp[^1] - mp[0]) / step + 1e-6) + 1;
             var positions = Enumerable.Range(0, n).Select(i => mp[0] + i * step).ToArray();
+            // The last node on the last point, not a rounding error short of it, where gamma would find it outside the grid.
+            if (Math.Abs(positions[^1] - mp[^1]) < 1e-6) positions[^1] = mp[^1];
             return (positions, positions.Select(p => curve.ValueAt(Distance.FromMillimetres(Math.Min(p, mp[^1])))).ToArray());
+        }
+
+        /// <summary>The finest step's largest divisor (step / k, k up to 100, not under 0.01 mm) on which every point lies;
+        /// failing that, 0.01 mm or the finest step if smaller, where the corners cut are far below any criterion.</summary>
+        internal static double EvenStep(IReadOnlyList<double> positionsMm)
+        {
+            double finest = Enumerable.Range(1, positionsMm.Count - 1).Select(i => positionsMm[i] - positionsMm[i - 1]).Where(d => d > 1e-9).Min();
+            for (int k = 1; k <= 100 && finest / k >= 0.01 - 1e-12; k++)
+            {
+                double step = finest / k;
+                if (positionsMm.All(p => { double q = (p - positionsMm[0]) / step; return Math.Abs(q - Math.Round(q)) < 1e-6; }))
+                    return step;
+            }
+            return Math.Min(finest, 0.01);
         }
 
         /// <summary>Mean |evaluated - reference| / reference in %, at the reference points within the central

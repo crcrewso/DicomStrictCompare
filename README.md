@@ -304,7 +304,10 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
   side's central-axis value is under 80 % of its maximum (an off-axis field).
 - **Tests:**
-  - **Gamma** (`GammaShell`, the pymedphys port, in one dimension);
+  - **Gamma** (`GammaShell`, the pymedphys port, in one dimension). The port takes only evenly spaced points, so a
+    measured evaluated curve is put on an even grid whose step lands on every measured point: gamma follows the scan
+    exactly, and two identical scans give gamma 0. *Before 2026-12-01 the step was the scan's finest, which could
+    miss points where the tank's steps change, and gamma rose to about 0.4 at a steep penumbra (release to-do FX6).*
   - **or the strict rule** of the dose comparison above, along the scan. A distance of 0 makes it a dose difference.
   - The measurement is the reference by default (`--reference calculated` swaps them). The cutoff is a percentage of
     the reference maximum.

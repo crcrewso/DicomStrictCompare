@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using DSC.Library.Profiles;
 using DSC.Library.Units;
@@ -48,6 +49,37 @@ namespace DSC.Library.Tests
                 Assert.AreEqual(r.Analysed, r.Passed, test.ToString());
                 Assert.AreEqual(0, r.ConstancyPercent!.Value, 1e-9);
             }
+        }
+
+        /// <summary>
+        /// FX6: a scan sampled unevenly, as a tank samples a penumbra more finely, against itself. Gamma must be 0 at every
+        /// point: before the fix, the even grid gamma needs missed the measured points and gave up to 0.4 at the edges.
+        /// </summary>
+        [TestMethod]
+        public void AnUnevenlySampledScanAgainstItselfHasGammaZero()
+        {
+            var positions = new List<double>();
+            for (double p = -80; p < -55; p += 5) positions.Add(p);
+            for (double p = -55; p < 55; p += 3) positions.Add(p);   // 3 mm across the field and its penumbrae
+            for (double p = 55; p <= 80; p += 2) positions.Add(p);   // 2 mm beyond: the smallest step
+            Func<double, double> steep = p => Math.Clamp((50.5 - Math.Abs(p)) / 1, 0, 1) * 0.98 + 0.02;   // 1 mm penumbrae
+            Profile Make() => new(SixMv, new ScanKey(CurveType.Crossplane, Distance.FromMillimetres(100)),
+                positions.Select(p => new ProfilePoint(Distance.FromMillimetres(p), steep(p), null)));
+            var r = ProfileComparison.Compare(Make(), Make(), Options(ProfileTest.Gamma));
+            Assert.AreEqual(r.Analysed, r.Passed);
+            Assert.AreEqual(0, r.MaxGammaFound!.Value, 0.02, "an identical scan's gamma");
+        }
+
+        /// <summary>FX6 on the committed PTW file: every one of its 11 scans against itself, gamma 1 %/1 mm.</summary>
+        [TestMethod]
+        public void TheCommittedScanFileAgainstItselfHasGammaZero()
+        {
+            string folder = Path.Combine(TestData.ResourcesDirectory!, "ptw scans");
+            if (!Directory.Exists(folder)) Assert.Inconclusive("resources/ptw scans not found");
+            var result = ScanSetBatch.Run(folder, folder, new ScanSetOptions(Options(ProfileTest.Gamma)));
+            Assert.AreEqual(11, result.Rows.Count);
+            foreach (var row in result.Rows)
+                Assert.AreEqual(0, row.Result!.MaxGammaFound!.Value, 0.02, $"scan {row.A.ScanNumber} ({row.A.Profile.Scan.CurveType})");
         }
 
         [TestMethod]
