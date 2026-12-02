@@ -36,7 +36,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 
     /// <summary>
     /// Opens the header-fix form for a row's scan (the selected row's by default) and saves the answer in the scans
-    /// folder's fixes file. The rows shown keep their old header until the next run, which the status says.
+    /// folder's fixes file, then recalculates the scans it touches (MP3).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanFixHeader))]
     private async Task FixHeaderAsync(ScanPairRow? row)
@@ -47,7 +47,25 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         if (fixes is null) { Status = problem!; return; }
         var form = HeaderFixViewModel.For(row, _ran.Scans, fixes, ScanRows.ScansInFile(_result!, row.Pair.Scan.File));
         var outcome = await EditHeaderFix(form);
-        if (ScanRows.Answer(fixes, form, outcome) is { } said) Status = said;
+        var (said, changed) = ScanRows.Answer(fixes, form, outcome);
+        if (said is not null) Status = said;
+        if (!changed || _result is null || _ran is not { } ran) return;
+        // The fix takes effect at once: its scan, or its file's, is recalculated with the run's own inputs (MP3).
+        var affected = ScanRows.FixedScans(ran.Scans, form, outcome);
+        IsRunning = true;
+        try
+        {
+            var merged = await Task.Run(() => ScanRows.Recalculate(_result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options, affected));
+            SetResult(merged, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options);
+            SelectedRow = Rows.FirstOrDefault(r => affected(r.Pair.Scan)) ?? SelectedRow;   // stay on the scan just fixed
+            int n = _all.Count(r => affected(r.Pair.Scan));
+            Status = $"{said} Recalculated: {n} pair(s). " + Status;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            Status = $"{said} It couldn't be recalculated ({ex.Message}); run again to apply it.";
+        }
+        finally { IsRunning = false; }
     }
 
     public ScanComparisonViewModel(Func<string, string?, Task<string?>> pickFolder)
@@ -55,6 +73,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         _pickFolder = pickFolder;
         EnergyFilter.Changed += OnEnergiesChanged;
         FieldFilter.Changed += (_, _) => Refilter();
+        AlgorithmFilter.Changed += (_, _) => Refilter();
     }
 
     public string ConventionNote => ScanRows.ConventionNote;
@@ -108,6 +127,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     /// <summary>The energies to list, any number ticked; the field sizes offered are those measured at the ticked energies.</summary>
     public CheckList EnergyFilter { get; } = new("energies");
     public CheckList FieldFilter { get; } = new("field sizes");
+    /// <summary>The doses' algorithms (MP2): with AAA and AXB both ticked, a scan shows a row for each.</summary>
+    public CheckList AlgorithmFilter { get; } = new("algorithms");
     public ObservableCollection<string> Curves { get; } = new() { ScanRows.AnyCurve };
     [ObservableProperty] private string? _selectedCurve = ScanRows.AnyCurve;
     [ObservableProperty] private string _show = ScanRows.AllPairs;
@@ -226,6 +247,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         Unpaired.Clear();
         _refilling = true;
         EnergyFilter.SetChoices(Array.Empty<string>());
+        AlgorithmFilter.SetChoices(Array.Empty<string>());
         Refill(Curves, new[] { ScanRows.AnyCurve });
         SelectedCurve = ScanRows.AnyCurve;
         _refilling = false;
@@ -251,6 +273,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         string? curve = SelectedCurve;
         _refilling = true;
         EnergyFilter.SetChoices(ScanRows.Energies(_all).Skip(1));
+        AlgorithmFilter.SetChoices(ScanRows.Algorithms(_all));
         Refill(Curves, ScanRows.Curves(_all));
         SelectedCurve = Keep(Curves, curve, ScanRows.AnyCurve);
         _refilling = false;
@@ -294,7 +317,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 
     private void Refilter()
     {
-        var keep = ScanRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find);
+        var keep = ScanRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, AlgorithmFilter.Checked);
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);

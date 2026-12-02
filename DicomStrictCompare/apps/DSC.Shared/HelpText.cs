@@ -142,8 +142,8 @@ public static class HelpText
     public const string FixHeader =
         "Correct the selected scan's header: energy, FFF, field size, wedge or profile direction, for this scan or every "
         + "scan in its file. "
-        + "Saved in dsc-header-fixes.json in the scans folder; the scan file isn't changed. The next run pairs and checks "
-        + "the scan as fixed, and every row it gives says what was fixed. Also on a row's right-click menu.";
+        + "Saved in dsc-header-fixes.json in the scans folder; the scan file isn't changed. Saving recalculates the scans it "
+        + "touches, paired and checked as fixed, and every row they give says what was fixed. Also on a row's right-click menu.";
     public const string ScanHeader =
         "\"check\" when the scan's own curve disagrees with its file's header: the field measured between the penumbrae is "
         + "more than 15 % off the header's, or a photon field the header calls open slopes more than 3 % from side to side. "
@@ -187,6 +187,9 @@ public static class HelpText
     public const string ScanLocal = "Dose difference as a percentage of the reference point, not of the reference maximum.";
     public const string ScanCutoff = "Points below this percentage of the reference maximum aren't tested.";
     public const string ScanEnergyFilter = "List only the pairs at the ticked energies; All and None tick or clear them all.";
+    public const string ScanAlgorithmFilter =
+        "List only the pairs whose dose is from the ticked algorithms, read from the plan label and beam name. Each scan "
+        + "pairs with the finest-grid dose of each algorithm; the others are listed under Unpaired.";
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
     public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
     public const string ScanShow =
@@ -210,8 +213,8 @@ public static class HelpText
     public const string ExportPlots = "Which plots the export also writes: none, the failing pairs', or every listed pair's.";
 
     // Fix scan header
-    public const string FixHeaderA = "Correct the header of the chosen row's set A scan; saved in set A's folder, the scan file unchanged. Run again to apply.";
-    public const string FixHeaderB = "Correct the header of the chosen row's set B scan; saved in set B's folder, the scan file unchanged. Run again to apply.";
+    public const string FixHeaderA = "Correct the header of the chosen row's set A scan; saved in set A's folder, the scan file unchanged. Saving runs the comparison again.";
+    public const string FixHeaderB = "Correct the header of the chosen row's set B scan; saved in set B's folder, the scan file unchanged. Saving runs the comparison again.";
     public const string FixEnergy = "The beam's nominal energy: MV for photons, MeV for electrons.";
     public const string FixFff = "A flattening-filter-free photon beam.";
     public const string FixFieldCrossplane = "The field's size along the tank's crossplane axis, at the isocentre: 200 for a 20 cm field.";

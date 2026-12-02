@@ -46,7 +46,7 @@
 
     <TextBlock Text="{Binding Problem}" Foreground="#C0392B" TextWrapping="Wrap" IsVisible="{Binding HasProblem}"/>
     <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7">
-      <Run Text="Saved in "/><Run Text="{Binding FixesPath}"/><Run Text=". The scan file isn't changed. Run again to apply."/>
+      <Run Text="Saved in "/><Run Text="{Binding FixesPath}"/><Run Text=". The scan file isn't changed. Saving recalculates the scans it touches."/>
     </TextBlock>
 
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">

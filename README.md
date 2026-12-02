@@ -264,7 +264,7 @@ checked against the planning system's beam model:
 dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesDir> <outputDir> --dose 2 --distance 2
 ```
 
-- **Pairing.** Each scan is paired with every dose whose plan beam is the same field. They must agree on:
+- **Pairing.** Each scan is paired with a dose whose plan beam is the same field. They must agree on:
   - modality, energy and FFF;
   - the field's size and centre along the tank's two axes, within 0.5 mm. The plan's jaws are turned by its
     collimator; for electrons, the applicator is used (A10X6 is 10 cm along X by 6 cm along Y). **An electron dose
@@ -274,7 +274,11 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - the wedge angle and IN/OUT;
   - the SSD, where the plan states one.
 
-  Names aren't used, and a field calculated twice (two grid spacings, AAA and AXB) gives two rows, each labelled.
+  Names aren't used. **Of the doses that match, a scan pairs with the finest grid of each algorithm** (crcrewso,
+  2026-12-01): AAA and AXB give two rows, and the *Algorithm* filter lists either. A coarser grid, or a dose on the same
+  grid whose file name sorts later, is listed under *Unpaired* as not used. *Before 2026-12-01, every matching dose gave
+  a row.*
+  **A header fix takes effect when it's saved:** that scan, or every scan in its file, is recalculated at once.
 - **Header check.** Pairing trusts each scan's header, so each crossplane and inplane scan's curve is first checked
   against it (`ScanHeaderCheck`). A scan is flagged when:
   - its field, measured between the steepest points of its two penumbrae and projected to the SSD, is more than 15 %

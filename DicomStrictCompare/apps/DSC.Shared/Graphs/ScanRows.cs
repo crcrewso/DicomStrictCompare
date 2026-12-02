@@ -37,6 +37,8 @@ public sealed class ScanPairRow
     public required string OutcomeText { get; init; }
     /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), else blank.</summary>
     public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
+    /// <summary>The dose's algorithm, read from its plan label and beam name; <see cref="ScanRows.NoAlgorithm"/> when they name none.</summary>
+    public string Algorithm => Pair.Algorithm ?? ScanRows.NoAlgorithm;
 
     // Numbers to sort by, where the columns show text: as text, "100.00" sorts below "85.71" (crcrewso, 2026-11-30).
     public double? PassRateValue => Pair.Result is { } x && double.IsFinite(x.PassRate) ? x.PassRate : null;
@@ -154,7 +156,7 @@ public static class ScanRows
     /// Carries out the header-fix form's answer: saves the fix (a whole-file fix replaces the scan's own) or removes the
     /// scan's and its file's, in the form's fixes file. Returns the status line to show, or null for Cancel.
     /// </summary>
-    public static string? Answer(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
+    public static (string? Said, bool Changed) Answer(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
     {
         ArgumentNullException.ThrowIfNull(fixes);
         ArgumentNullException.ThrowIfNull(form);
@@ -167,22 +169,45 @@ public static class ScanRows
                     if (fix.Scan is null) fixes.Remove(fix.File, form.ScanNumber);
                     fixes.Set(fix);
                     fixes.Save(form.FixesPath);
-                    return $"Header fix saved for {(fix.Scan is null ? $"every scan in {fix.File}" : scanName)}: {fix.Describe()}, in {form.FixesPath}. "
-                        + "Run again to apply it.";
+                    return ($"Header fix saved for {(fix.Scan is null ? $"every scan in {fix.File}" : scanName)}: {fix.Describe()}, in {form.FixesPath}.", true);
                 case HeaderFixOutcome.Save:
-                    return $"The header fix wasn't saved: {form.Problem}";
+                    return ($"The header fix wasn't saved: {form.Problem}", false);
                 case HeaderFixOutcome.Remove:
                     bool removed = fixes.Remove(form.File, form.ScanNumber) | fixes.Remove(form.File, null);
                     fixes.Save(form.FixesPath);
-                    return removed ? $"Header fix removed for {scanName} (and its file's). Run again to use the file's header." : $"{scanName} had no fix.";
+                    return removed ? ($"Header fix removed for {scanName} (and its file's).", true) : ($"{scanName} had no fix.", false);
                 default:
-                    return null;
+                    return (null, false);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return $"The header fixes couldn't be saved in {form.FixesPath}: {ex.Message}";
+            return ($"The header fixes couldn't be saved in {form.FixesPath}: {ex.Message}", false);
         }
+    }
+
+    /// <summary>The scans a header fix touches (MP3): its scan, or every scan in its file when the fix is for the whole file
+    /// or was removed (a removal clears the file's fix too).</summary>
+    public static Func<ScanRef, bool> FixedScans(string scansFolder, HeaderFixViewModel form, HeaderFixOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        string file = form.File.Replace('\\', '/');
+        bool wholeFile = form.WholeFile || outcome == HeaderFixOutcome.Remove;
+        return s => Path.GetRelativePath(scansFolder, s.File).Replace('\\', '/') == file && (wholeFile || s.ScanNumber == form.ScanNumber);
+    }
+
+    /// <summary>Recalculates the scans a header fix touched, with the run's own inputs and the fixes as saved, and merges them
+    /// into the run's result (MP3: crcrewso, 2026-12-01, "when fixing a header, that profile should be recalculated").</summary>
+    public static ProfileBatchResult Recalculate(ProfileBatchResult whole, string doses, string scans, string? planFilter, string? exclude,
+        ProfileComparisonOptions options, Func<ScanRef, bool> affected, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(whole);
+        var (fixes, problem) = LoadFixes(scans);
+        if (fixes is null) throw new InvalidOperationException(problem);
+        var part = ProfileBatch.Run(scans, doses, new ProfileBatchOptions(options, planFilter, exclude, HeaderFixes: fixes, OnlyScans: affected),
+            null, token);
+        ReleaseGrids();
+        return ProfileBatch.Merge(whole, part, affected);
     }
 
     /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them.</summary>
@@ -250,9 +275,18 @@ public static class ScanRows
             .ToList();
         lines.AddRange(result.UnreadableScans.Select(u => $"{u.Path}: unreadable scan: {u.Reason}"));
         lines.AddRange(result.UnreadableDoses.Select(u => $"{u.Path}: unreadable dose: {u.Reason}"));
+        lines.AddRange(result.PassedOver.Select(u =>
+            $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: dose not used: {Path.GetFileName(u.DosePath)}: {u.Reason}"));
         lines.AddRange(result.SkippedDoses.Select(u => $"{u.Path}: skipped dose: {u.Reason}"));
         return lines;
     }
+
+    /// <summary>The Algorithm filter's entry for doses whose names give no algorithm.</summary>
+    public const string NoAlgorithm = "unknown";
+
+    /// <summary>The algorithms the rows' doses are from, in order (MP2).</summary>
+    public static IReadOnlyList<string> Algorithms(IEnumerable<ScanPairRow> rows) =>
+        rows.Select(r => r.Algorithm).Distinct().OrderBy(a => a == NoAlgorithm).ThenBy(a => a, StringComparer.OrdinalIgnoreCase).ToArray();
 
     public static IReadOnlyList<string> Energies(IEnumerable<ScanPairRow> rows) =>
         new[] { AnyEnergy }.Concat(rows.OrderBy(r => r.EnergyOrder).Select(r => r.Energy).Distinct()).ToArray();
@@ -285,10 +319,11 @@ public static class ScanRows
 
     /// <summary>The rows the filters keep, with several energies and field sizes allowed at once; a null set keeps every one.</summary>
     public static IReadOnlyList<ScanPairRow> Filter(IEnumerable<ScanPairRow> rows, IReadOnlySet<string>? energies, IReadOnlySet<string>? fields,
-        string? curve, string? show, string? find)
+        string? curve, string? show, string? find, IReadOnlySet<string>? algorithms = null)
     {
         var words = Words(find);
         return rows.Where(r => (energies is null || energies.Contains(r.Energy))
+                     && (algorithms is null || algorithms.Contains(r.Algorithm))
                      && (fields is null || fields.Contains(r.Field))
                      && (curve is null or AnyCurve || r.Curve == curve)
                      && (words.Length == 0 || Matches(r, words))
@@ -326,7 +361,7 @@ public static class ScanRows
     {
         ArgumentNullException.ThrowIfNull(row);
         string text = Squash(string.Join("|", row.Scan, row.Energy, row.Field, row.Curve, row.Depth + "mm", row.DoseFile, row.Plan, row.Beam,
-            row.OutcomeText, row.HeaderFlag));
+            row.OutcomeText, row.HeaderFlag, row.Algorithm));
         return words.All(w => Contains(text, w));
     }
 

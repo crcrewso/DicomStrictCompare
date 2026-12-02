@@ -353,12 +353,18 @@ public class ScanComparisonTests
             var saved = ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).For("sub/pretend.mcc", 1)!;
             Assert.AreEqual((200.0, 15.0, "OUT", "test"), (saved.FieldInplaneMm!.Value, saved.WedgeAngle!.Value, saved.WedgeDirection, saved.Note));
             Assert.AreEqual(CurveType.PositiveDiagonal, saved.Curve);
+            // Saving recalculates the fixed scan (MP3). This one is invented and has no file to read, so it drops out of
+            // the rows; the batch is put back to carry on.
+            StringAssert.Contains(vm.Status, "Recalculated: 0 pair(s).");
+            Assert.IsFalse(vm.Rows.Any(r => r.Scan.StartsWith("sub/pretend.mcc scan 1", StringComparison.Ordinal)), "recalculated without its file");
+            vm.SetResult(batch, folder, scansDir, null, null, gamma);
             vm.EditHeaderFix = form => { shown = form; return Task.FromResult(HeaderFixOutcome.Remove); };
             await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[0]);
             Assert.IsTrue(shown.HasFix, "the second time, the form knows there is a fix");
             Assert.AreEqual("test", shown.Note, "and is filled from it");
             Assert.AreEqual("Diagonal", shown.Curve);
             Assert.AreEqual(0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).Fixes.Count);
+            vm.SetResult(batch, folder, scansDir, null, null, gamma);   // the removal recalculated the file's scans too
             vm.EditHeaderFix = form => { shown = form; return Task.FromResult(HeaderFixOutcome.Cancel); };
             await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[1]);
             Assert.IsFalse(shown.CanSetCurve, "a depth dose's curve can't be set");

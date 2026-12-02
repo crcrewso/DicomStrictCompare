@@ -77,7 +77,7 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         rows.Add(new TableRow(null, wholeFile));
         layout.AddRow(new TableLayout(rows.ToArray()) { Spacing = new Size(8, 8) });
         layout.AddRow(problem);
-        layout.AddRow(new Label { Text = $"Saved in {form.FixesPath}. The scan file isn't changed. Run again to apply.", Wrap = WrapMode.Word, TextColor = Colors.Gray });
+        layout.AddRow(new Label { Text = $"Saved in {form.FixesPath}. The scan file isn't changed. Saving recalculates the scans it touches.", Wrap = WrapMode.Word, TextColor = Colors.Gray });
         layout.AddRow(new TableLayout(new TableRow(null, remove, cancel, save)) { Spacing = new Size(8, 0) });
         Content = layout;
     }

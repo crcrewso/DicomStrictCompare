@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using DSC.Library.Results.DICOM;
@@ -198,6 +199,56 @@ namespace DSC.Library.Profiles
             return (found, furthestWhat is null
                 ? $"no dose with a plan beam to pair with {setup}"
                 : $"no dose for {setup}; the closest differ in {furthestWhat}");
+        }
+
+        /// <summary>A dose's voxel spacing, x/y/z in mm, from its header; null when the header doesn't say.</summary>
+        public static (double X, double Y, double Z)? GridSpacing(RTDoseResult dose)
+        {
+            if (dose is null) throw new ArgumentNullException(nameof(dose));
+            var p = dose.PixelSpacing;
+            var f = dose.GridFrameOffsetVector;
+            if (p.Count < 2) return null;
+            double z = f.Count >= 2 ? Math.Abs(f[1] - f[0]) : double.NaN;
+            return (p[1], p[0], z);
+        }
+
+        /// <summary>
+        /// Which of a scan's matching doses it pairs with (crcrewso, 2026-12-01: "by default one profile should match to one
+        /// dose file, selected by highest resolution matching dose file", and one per algorithm: "if both aaa and axb are
+        /// selected then there would be 2 matches"). Per algorithm (<paramref name="algorithmOf"/>; none is a group of its
+        /// own), the dose with the smallest voxel, then the file name that sorts first. Every other dose is passed over,
+        /// with the reason.
+        /// </summary>
+        public static (IReadOnlyList<ScanDoseCandidate> Chosen, IReadOnlyList<(ScanDoseCandidate Dose, string Reason)> PassedOver)
+            ChooseFinest(IReadOnlyList<ScanDoseCandidate> candidates, Func<RTDoseWithPlan, string?> algorithmOf)
+        {
+            if (candidates is null) throw new ArgumentNullException(nameof(candidates));
+            if (algorithmOf is null) throw new ArgumentNullException(nameof(algorithmOf));
+            var chosen = new List<ScanDoseCandidate>();
+            var passed = new List<(ScanDoseCandidate, string)>();
+            foreach (var group in candidates.GroupBy(c => algorithmOf(c.Dose) ?? ""))
+            {
+                var ordered = group
+                    .Select(c => (Candidate: c, Grid: GridSpacing(c.Dose.Dose)))
+                    .OrderBy(c => c.Grid is { } g && double.IsFinite(g.Z) ? g.X * g.Y * g.Z : double.MaxValue)
+                    .ThenBy(c => Path.GetFileName(c.Candidate.Dose.Dose.SourcePath), StringComparer.Ordinal)
+                    .ToArray();
+                var best = ordered[0];
+                chosen.Add(best.Candidate);
+                string bestName = Path.GetFileName(best.Candidate.Dose.Dose.SourcePath);
+                foreach (var other in ordered.Skip(1))
+                {
+                    bool sameGrid = Describe(other.Grid) == Describe(best.Grid);
+                    passed.Add((other.Candidate, sameGrid
+                        ? $"the same {Describe(best.Grid)} grid as {bestName}, which sorts first"
+                        : $"its {Describe(other.Grid)} grid is coarser than {bestName}'s {Describe(best.Grid)}"));
+                }
+            }
+            return (chosen, passed);
+
+            static string Describe((double X, double Y, double Z)? g) => g is { } v
+                ? FormattableString.Invariant($"{v.X:0.##}/{v.Y:0.##}/{v.Z:0.##} mm")
+                : "unknown";
         }
 
         /// <summary>The start of every reason <see cref="CustomCutout"/> gives, so a batch can list those doses as skipped.</summary>

@@ -42,6 +42,7 @@ public sealed class ScanPage : Panel
 
     private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false };
     private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false };
+    private readonly CheckListButton _algorithm = new(new CheckList("algorithms")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanAlgorithmFilter };
     private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter, Width = 130, Enabled = false };
     private readonly DropDown _show = new() { ToolTip = DSC.Shared.HelpText.ScanShow, Width = 130, Enabled = false };
     private readonly TextBox _find = new() { Width = 200, Enabled = false, PlaceholderText = "e.g. 10FFF 6x6", ToolTip = HelpText.ScanFind };
@@ -95,6 +96,7 @@ public sealed class ScanPage : Panel
         _clear.Click += (_, _) => ClearResults();
         foreach (var d in new[] { _curve, _show }) d.SelectedIndexChanged += (_, _) => Refilter();
         _energy.List.Changed += (_, _) => { RefillFields(); Refilter(); };
+        _algorithm.List.Changed += (_, _) => Refilter();
         _field.List.Changed += (_, _) => Refilter();
         _find.TextChanged += (_, _) => Refilter();
         _grid.SelectionChanged += (_, _) => ShowSelected();
@@ -133,7 +135,7 @@ public sealed class ScanPage : Panel
             _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
+        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Algorithm"), _algorithm, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
         layout.EndVertical();
 
         var tables = new TabControl();
@@ -279,7 +281,33 @@ public sealed class ScanPage : Panel
         if (fixes is null) { _status.Text = problem!; return; }
         var form = HeaderFixViewModel.For(row, ran.Scans, fixes, ScanRows.ScansInFile(_result, row.Pair.Scan.File));
         var outcome = new HeaderFixDialog(form).ShowModal(this);
-        if (ScanRows.Answer(fixes, form, outcome) is { } said) _status.Text = said;
+        var (said, changed) = ScanRows.Answer(fixes, form, outcome);
+        if (said is not null) _status.Text = said;
+        if (changed) _ = RecalculateAsync(ScanRows.FixedScans(ran.Scans, form, outcome), said!);
+    }
+
+    /// <summary>The fix takes effect at once: the scans it touched are recalculated with the run's inputs and merged (MP3).</summary>
+    private async Task RecalculateAsync(Func<ScanRef, bool> affected, string said)
+    {
+        if (_ran is not { } ran || _result is not { } whole) return;
+        SetBusy(true);
+        try
+        {
+            var merged = await Task.Run(() => ScanRows.Recalculate(whole, ran.Doses, ran.Scans, ran.Plan, ran.Exclude, ran.Options, affected));
+            ShowResult(merged, ran);
+            // Stay on the scan just fixed.
+            if (_grid.DataStore is IList<ScanPairRow> shown && shown.ToList().FindIndex(r => affected(r.Pair.Scan)) is var at and >= 0)
+            {
+                _grid.SelectRow(at);
+                ShowSelected();
+            }
+            _status.Text = $"{said} Recalculated: {_all.Count(r => affected(r.Pair.Scan))} pair(s). " + _status.Text;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            _status.Text = $"{said} It couldn't be recalculated ({ex.Message}); run again to apply it.";
+        }
+        finally { SetBusy(false); }
     }
 
     private void SetBusy(bool busy)
@@ -302,10 +330,11 @@ public sealed class ScanPage : Panel
         _unpaired.Items.Clear();
         _refilling = true;
         _energy.List.SetChoices(Array.Empty<string>());
+        _algorithm.List.SetChoices(Array.Empty<string>());
         Refill(_curve, new[] { ScanRows.AnyCurve });
         _refilling = false;
         RefillFields();
-        _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = false;
+        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = false;
         Refilter();
         SetBusy(false);
         _status.Text = StartStatus;
@@ -321,10 +350,11 @@ public sealed class ScanPage : Panel
 
         _refilling = true;
         _energy.List.SetChoices(ScanRows.Energies(_all).Skip(1));
+        _algorithm.List.SetChoices(ScanRows.Algorithms(_all));
         Refill(_curve, ScanRows.Curves(_all));
         _refilling = false;
         RefillFields();
-        _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = true;
+        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = true;
         Refilter();
         _status.Text = ScanRows.Summary(result, _all, ran.Item5);
     }
@@ -347,7 +377,8 @@ public sealed class ScanPage : Panel
     private void Refilter()
     {
         if (_refilling) return;
-        var keep = ScanRows.Filter(_all, _energy.List.Checked, _field.List.Checked, _curve.SelectedValue as string, _show.SelectedValue as string, _find.Text);
+        var keep = ScanRows.Filter(_all, _energy.List.Checked, _field.List.Checked, _curve.SelectedValue as string, _show.SelectedValue as string, _find.Text,
+            _algorithm.List.Checked);
         var previous = _grid.SelectedItem as ScanPairRow;
         _grid.DataStore = keep;
         _listed.Text = _all.Count == 0 ? "" : $"{keep.Count} of {_all.Count} pair(s) listed";

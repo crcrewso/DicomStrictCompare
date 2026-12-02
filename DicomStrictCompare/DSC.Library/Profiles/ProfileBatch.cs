@@ -29,7 +29,8 @@ namespace DSC.Library.Profiles
         string? PlanLabelPattern = null,
         string? ExcludeFolderPattern = null,
         int? Threads = null,
-        ScanHeaderFixes? HeaderFixes = null);
+        ScanHeaderFixes? HeaderFixes = null,
+        Func<ScanRef, bool>? OnlyScans = null);
 
     /// <summary>One water-tank scan: its file, its number within the file and its profile as measured.</summary>
     public sealed record ScanRef(string File, string RelativeFolder, int ScanNumber, Profile Profile)
@@ -77,6 +78,8 @@ namespace DSC.Library.Profiles
         public required IReadOnlyList<UnmatchedScan> Unmatched { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableScans { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableDoses { get; init; }
+        /// <summary>Matching doses a scan didn't pair with because a finer grid of the same algorithm did (MP1).</summary>
+        public IReadOnlyList<(ScanRef Scan, string DosePath, string Reason)> PassedOver { get; init; } = Array.Empty<(ScanRef, string, string)>();
         /// <summary>Doses left out of pairing on purpose: electron fields with a custom cutout (FX1).</summary>
         public IReadOnlyList<(string Path, string Reason)> SkippedDoses { get; init; } = Array.Empty<(string, string)>();
         public required int ScanFiles { get; init; }
@@ -106,6 +109,8 @@ namespace DSC.Library.Profiles
             var clock = Stopwatch.StartNew();
 
             var (scans, scanFiles, unreadableScans) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes);
+            // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
+            if (options.OnlyScans is { } only) scans = scans.Where(only).ToArray();
             progress?.Invoke($"{scans.Count} scans in {scanFiles} files; reading dose headers");
 
             var folder = RTFolderReader.Read(dosesFolder, recursive: true, headersOnly: true);
@@ -122,6 +127,7 @@ namespace DSC.Library.Profiles
             // Pair, then group by dose so each grid is loaded once.
             var pairs = new List<(ScanRef Scan, ScanDoseCandidate Candidate)>();
             var unmatched = new List<UnmatchedScan>();
+            var passedOver = new List<(ScanRef, string, string)>();
             var checks = new Dictionary<ScanRef, ScanHeaderCheckResult>(ReferenceEqualityComparer.Instance);
             foreach (var scan in scans)
             {
@@ -136,7 +142,9 @@ namespace DSC.Library.Profiles
                 var (candidates, reason) = ScanDoseMatching.Match(scan.Profile, doses);
                 if (candidates.Count == 0)
                     unmatched.Add(new UnmatchedScan(scan, (reason ?? "no dose pairs with it") + (scan.HeaderFixNote is { } n ? "; " + n : "")) { HeaderCheck = check });
-                foreach (var c in candidates) pairs.Add((scan, c));
+                var (chosen, passed) = ScanDoseMatching.ChooseFinest(candidates, d => AlgorithmTokens.Default.Of(d));
+                foreach (var c in chosen) pairs.Add((scan, c));
+                foreach (var (c, why) in passed) passedOver.Add((scan, c.Dose.Dose.SourcePath, why));
             }
             var byDose = pairs.GroupBy(p => p.Candidate.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray();
             progress?.Invoke($"{pairs.Count} scan-dose pairs over {byDose.Length} doses; {unmatched.Count} scans unpaired");
@@ -194,12 +202,42 @@ namespace DSC.Library.Profiles
                 UnreadableScans = unreadableScans,
                 UnreadableDoses = folder.Unreadable,
                 SkippedDoses = skipped,
+                PassedOver = passedOver,
                 ScanFiles = scanFiles,
                 Scans = scans.Count,
                 Doses = doses.Length,
                 Threads = threads,
                 Elapsed = clock.Elapsed,
                 HeaderFixesPath = options.HeaderFixes is { Fixes.Count: > 0 } f ? f.SourcePath : null,
+            };
+        }
+
+        /// <summary>
+        /// A whole run's result with some scans recalculated (MP3: a saved header fix): the rows, unpaired scans and passed-over
+        /// doses of the <paramref name="affected"/> scans come from <paramref name="part"/>, everything else from
+        /// <paramref name="whole"/>.
+        /// </summary>
+        public static ProfileBatchResult Merge(ProfileBatchResult whole, ProfileBatchResult part, Func<ScanRef, bool> affected)
+        {
+            if (whole is null) throw new ArgumentNullException(nameof(whole));
+            if (part is null) throw new ArgumentNullException(nameof(part));
+            if (affected is null) throw new ArgumentNullException(nameof(affected));
+            return new ProfileBatchResult
+            {
+                Rows = whole.Rows.Where(r => !affected(r.Scan)).Concat(part.Rows)
+                    .OrderBy(r => r.Scan.File, StringComparer.Ordinal).ThenBy(r => r.Scan.ScanNumber)
+                    .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray(),
+                Unmatched = whole.Unmatched.Where(u => !affected(u.Scan)).Concat(part.Unmatched).ToArray(),
+                PassedOver = whole.PassedOver.Where(p => !affected(p.Scan)).Concat(part.PassedOver).ToArray(),
+                UnreadableScans = whole.UnreadableScans,
+                UnreadableDoses = whole.UnreadableDoses,
+                SkippedDoses = whole.SkippedDoses,
+                ScanFiles = whole.ScanFiles,
+                Scans = whole.Scans,
+                Doses = whole.Doses,
+                Threads = part.Threads,
+                Elapsed = part.Elapsed,
+                HeaderFixesPath = part.HeaderFixesPath ?? whole.HeaderFixesPath,
             };
         }
 

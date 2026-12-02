@@ -300,6 +300,8 @@
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
         <TextBlock Text="Field" VerticalAlignment="Center"/>
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
+        <TextBlock Text="Algorithm" VerticalAlignment="Center"/>
+        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding AlgorithmFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/></Panel>
         <TextBlock Text="Curve" VerticalAlignment="Center"/>
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
         <TextBlock Text="Show" VerticalAlignment="Center"/>

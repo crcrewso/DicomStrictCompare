@@ -97,7 +97,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private bool CanFixHeader(ScanSetRow? row) => (row ?? SelectedRow) is not null && !IsRunning && _ran is not null;
 
     /// <summary>The header-fix form for a row's set A scan; saved in set A's folder (crcrewso, 2026-12-01: "the profile v
-    /// profile comparison should also have header fix tooling"). The rows keep their old header until the next run.</summary>
+    /// profile comparison should also have header fix tooling"). Saving runs the comparison again with the fix (MP3).</summary>
     [RelayCommand(CanExecute = nameof(CanFixHeader))]
     private Task FixHeaderAAsync(ScanSetRow? row) => FixHeaderAsync(row, setA: true);
 
@@ -116,7 +116,13 @@ public sealed partial class ScanSetViewModel : ObservableObject
         var form = HeaderFixViewModel.For(scan, setA ? row.Pair.HeaderCheckA : row.Pair.HeaderCheckB, folder, fixes,
             ScanSetRows.ScansInFile(_result, scan.File, setA));
         var outcome = await EditHeaderFix(form);
-        if (ScanRows.Answer(fixes, form, outcome) is { } said) Status = said;
+        var (said, changed) = ScanRows.Answer(fixes, form, outcome);
+        if (said is not null) Status = said;
+        if (!changed) return;
+        // Scans vs scans runs in a moment and a fix to one set can change the other's pairs, so the whole comparison runs
+        // again with the fix (MP3).
+        await RunCommand.ExecuteAsync(null);
+        Status = $"{said} Ran again: " + Status;
     }
     [ObservableProperty] private ProfileComparisonResult? _selectedResult;
     [ObservableProperty] private ProfilePlotLabels? _selectedLabels;
