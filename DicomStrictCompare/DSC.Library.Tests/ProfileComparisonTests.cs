@@ -211,6 +211,20 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
+        public void TheDepthShiftIsFittedFromFiveToFiftyMillimetres()
+        {
+            // crcrewso, 2026-12-02: "the smallest mean square of the 5 mm to 50 mm range". Past 50 mm this measurement falls
+            // away from the calculation, which pulled the old fit (beyond dmax to the end); 5-50 mm still says 1.5 mm.
+            var grid = Grid((x, y, z) => Pdd(y), step: 1);
+            var scan = Scan(CurveType.Pdd, null, Range(0, 180, 1).Select(d => (d, Pdd(d - 1.5) * (d > 50 ? 1 - 0.003 * (d - 50) : 1))));
+            var options = TwoTwo with { DepthShift = new DepthShiftSearch() };
+            Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, options, gridInGray: false).DepthShiftMm!.Value, 1e-9);
+            var deep = options with { DepthShift = new DepthShiftSearch(FitFromMm: 60, FitToMm: 180) };
+            Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, deep, gridInGray: false).DepthShiftMm!.Value, 0.05,
+                "fitted where the curves part, the shift is pulled off");
+        }
+
+        [TestMethod]
         public void DepthDoseMetricsReadTheCurve()
         {
             // A straight fall from 100 % at 10 mm to 0 at 210 mm: D100 = 55 %, D200 = 5 %, R80 = 50 mm, R50 = 110 mm.

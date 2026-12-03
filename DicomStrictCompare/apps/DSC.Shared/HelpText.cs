@@ -252,10 +252,11 @@ public static class HelpText
     public const string ScanSetExclude =
         "Scan files under a folder whose name matches this regular expression are left out, in both sets.";
     public const string ScanDepthShift =
-        "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax.";
+        "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean "
+        + "square) from 5 to 50 mm deep.";
     public const string ScanSetDepthShift =
-        "Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit beyond dmax (detectors "
-        + "with different effective points).";
+        "Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean square) "
+        + "from 5 to 50 mm deep (detectors with different effective points).";
     public const string ScanSetAliasA = "What set A is called in the table, figure and export: Commissioning, say.";
     public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
     public const string ScanSetReference =

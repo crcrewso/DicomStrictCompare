@@ -92,7 +92,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--pdd-cutoff %` | 10 | The same, for depth doses |
 | `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
-| `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm) |
+| `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep |
 | `--plans REGEX` | all | Only doses whose plan label matches |
 | `--exclude REGEX` | none | Skip scan folders that match |
 | `--threads N` | physical cores | Doses loaded at once; fewer if the largest grids wouldn't fit in half the free memory |

@@ -14,7 +14,7 @@ using DSC.Plots;
 //   --reference measured|calculated                                      --local           local dose difference
 //   --cutoff 10            profile cutoff, % of the reference maximum    --pdd-cutoff 10   depth-dose cutoff, %
 //   --max-gamma inf        gamma search cap (pymedphys max_gamma)        --interp 10       gamma interp_fraction
-//   --depth-shift 3[,0.1]  search a depth-dose shift of +-3 mm in 0.1 mm steps
+//   --depth-shift 3[,0.1]  search a depth-dose shift of +-3 mm in 0.1 mm steps, fitted from 5 to 50 mm deep
 //   --plans <regex>        only doses whose plan label matches           --exclude <regex> skip scan folders matching
 //   --threads N            doses loaded at once                          --curves          also write every curve
 //   --stem name            output file stem (default "profiles")
