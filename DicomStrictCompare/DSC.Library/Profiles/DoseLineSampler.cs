@@ -17,8 +17,8 @@ namespace DSC.Library.Profiles
     /// <para>
     /// <b>The line.</b> A depth dose starts at the surface on the beam axis and runs along +y. A profile runs through
     /// the axis at its depth below the surface, along +x (crossplane) or -z (inplane, toward the feet). The scan's own off-axis
-    /// offsets (SCAN_OFFAXIS_CROSSPLANE and _INPLANE in a PTW file) move the line along x and z. Diagonals are refused,
-    /// as <see cref="ScanGeometry"/> refuses them.
+    /// offsets (SCAN_OFFAXIS_CROSSPLANE and _INPLANE in a PTW file) move the line along x and z. A diagonal runs
+    /// through the axis at its depth, 45° between x and z (<see cref="CurveType.PositiveDiagonal"/>).
     /// </para>
     /// <para>
     /// <b>Outside the grid</b> a position has no dose. It is left out of the sampled curve and counted, never
@@ -78,20 +78,23 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// The dose at the grid's own nodes along a scan's line, between two positions: evenly spaced, as the gamma
-        /// search needs its evaluation side, and exact, because along a grid axis the trilinear value at a node is the
-        /// line's own linear interpolation. Positions ascend. In the grid's own units.
+        /// search needs its evaluation side, and exact along a grid axis, where the trilinear value at a node is the
+        /// line's own linear interpolation. Along a diagonal, x's nodes, √2 × the x spacing apart. Positions ascend.
+        /// In the grid's own units.
         /// </summary>
         public static (double[] Positions, double[] Values) AtNodes(DoseMatrixOptimal grid, PhantomFrame frame, ScanKey scan,
             double fromMm, double toMm)
         {
             if (grid is null) throw new ArgumentNullException(nameof(grid));
             var (anchor, direction) = Line(frame, scan);
-            // The line runs along one grid axis; its nodes are that axis's, as positions along the line.
-            var (axis, sign, origin) = Math.Abs(direction.X) > 0.5 ? (GridAxis.X, Math.Sign(direction.X), anchor.X)
-                : Math.Abs(direction.Y) > 0.5 ? (GridAxis.Y, Math.Sign(direction.Y), anchor.Y)
-                : (GridAxis.Z, Math.Sign(direction.Z), anchor.Z);
+            // The line's nodes are where it crosses the nodes of the grid axis it runs most along. Along an axis they
+            // are that axis's own; along a diagonal, its x nodes, each read bilinearly in the other axis (MP6).
+            var (axis, along, origin) = Math.Abs(direction.X) >= Math.Max(Math.Abs(direction.Y), Math.Abs(direction.Z)) - 1e-9
+                    ? (GridAxis.X, direction.X, anchor.X)
+                : Math.Abs(direction.Y) >= Math.Abs(direction.Z) ? (GridAxis.Y, direction.Y, anchor.Y)
+                : (GridAxis.Z, direction.Z, anchor.Z);
             var positions = GridLines.Nodes(grid, axis)
-                .Select(node => (node - origin) * sign)
+                .Select(node => (node - origin) / along)
                 .Where(p => p >= fromMm - 1e-9 && p <= toMm + 1e-9)
                 .OrderBy(p => p)
                 .ToArray();

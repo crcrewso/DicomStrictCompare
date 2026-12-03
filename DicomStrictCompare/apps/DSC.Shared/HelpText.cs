@@ -286,8 +286,8 @@ public static class HelpText
         "The scan was taken with the tank, or its software, the other way round along this axis: its positions and "
         + "offsets change sign. For a scan flagged \"looks mirrored\".";
     public const string FixCurve =
-        "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say. A diagonal isn't "
-        + "compared with doses yet, so the scan moves to Unpaired.";
+        "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say. A diagonal is read "
+        + "from the dose 45° between crossplane and inplane, positions along the diagonal.";
     public const string ViewerDose = "Dose tolerance, % of the maximum (global) or of each point (local).";
     public const string ViewerDistance = "Distance to agreement, mm; 0 with the strict test: dose difference only.";
     public const string ViewerCutoff = "Points below this % of the maximum aren't evaluated.";

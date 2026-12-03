@@ -119,8 +119,8 @@ The maps are computed when the pair opens. A 1 mm grid with a gamma criterion ca
 
 Here, the repository's scan file is compared with a copy of itself, so every point passes with gamma 0.
 
-A scan whose header is wrong, a diagonal scan saved as crossplane for example, can be corrected with *Fix scan
-header…*. The fix is kept in `dsc-header-fixes.json` beside the scans; the scan file isn't changed.
+A diagonal scan (40 × 40 fields, usually) is read from the dose along its diagonal. A scan whose header is wrong, a
+diagonal scan saved as crossplane for example, can be corrected with *Fix scan header…*. The fix is kept in `dsc-header-fixes.json` beside the scans; the scan file isn't changed.
 
 ## Settings
 

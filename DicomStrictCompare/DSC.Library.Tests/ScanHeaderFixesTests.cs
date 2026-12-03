@@ -163,5 +163,25 @@ namespace DSC.Library.Tests
             Assert.AreEqual(true, back.MirrorInplane);
             Assert.AreEqual("mirrored inplane", back.Describe());
         }
+    
+        [TestMethod]
+        public void MirroringADiagonalOnOneAxisGivesTheOtherDiagonal()
+        {
+            // P runs toward (+cross, +in), N toward (-cross, +in). Mirror crossplane: P becomes N, positions kept.
+            // Mirror inplane: P becomes -N, so N with positions turned.
+            var beam = new BeamKey(Modality.Photon, 6, false, Distance.FromMillimetres(400), Distance.FromMillimetres(400), Distance.FromMillimetres(1000));
+            var p = new Profile(beam, new ScanKey(CurveType.PositiveDiagonal, Distance.FromMillimetres(50)),
+                new[] { new ProfilePoint(Distance.FromMillimetres(-10), 1, null), new ProfilePoint(Distance.FromMillimetres(20), 2, null) },
+                MeasurementConditions.Empty, new Provenance("a.mcc", "PTW", "test", 1), NormalizationType.AsMeasured,
+                DetectorGeometryCorrection.Unknown, null, ValueScale.ArbitraryUnits);
+            var cross = ScanHeaderFixes.Apply(p, new ScanHeaderFix("a.mcc", MirrorCrossplane: true));
+            Assert.AreEqual(CurveType.NegativeDiagonal, cross.Scan.CurveType);
+            CollectionAssert.AreEqual(new[] { -10.0, 20.0 }, cross.Points.Select(x => x.Position.Millimetres).ToArray());
+            var inplane = ScanHeaderFixes.Apply(p, new ScanHeaderFix("a.mcc", MirrorInplane: true));
+            Assert.AreEqual(CurveType.NegativeDiagonal, inplane.Scan.CurveType);
+            CollectionAssert.AreEqual(new[] { -20.0, 10.0 }, inplane.Points.Select(x => x.Position.Millimetres).OrderBy(x => x).ToArray());
+            var both = ScanHeaderFixes.Apply(p, new ScanHeaderFix("a.mcc", MirrorInplane: true, MirrorCrossplane: true));
+            Assert.AreEqual(CurveType.PositiveDiagonal, both.Scan.CurveType);
+        }
     }
 }

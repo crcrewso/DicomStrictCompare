@@ -210,7 +210,7 @@ public static class ScanRows
     /// <summary>
     /// After a fix, the scans it touched that now pair with nothing, and why, so a scan doesn't leave the table unsaid
     /// (crcrewso, 2026-12-02: "fixing a scan to diagonal removes the curve from the list"): " 1 scan is now under
-    /// Unpaired: diagonal scans aren't compared with doses yet." Empty when none.
+    /// Unpaired: no dose pairs with it." Empty when none.
     /// </summary>
     public static string UnpairedAfterFix(ProfileBatchResult merged, Func<ScanRef, bool> affected)
     {

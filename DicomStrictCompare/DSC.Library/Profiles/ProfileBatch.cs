@@ -132,11 +132,11 @@ namespace DSC.Library.Profiles
             foreach (var scan in scans)
             {
                 var check = checks[scan] = ScanHeaderCheck.Check(scan.Profile);
-                if (scan.Profile.Scan.CurveType is not (CurveType.Pdd or CurveType.Crossplane or CurveType.Inplane))
+                if (scan.Profile.Scan.CurveType == CurveType.Unknown)
                 {
-                    unmatched.Add(new UnmatchedScan(scan, scan.Profile.Scan.CurveType is CurveType.PositiveDiagonal or CurveType.NegativeDiagonal
-                        ? "diagonal scans aren't compared with doses yet"
-                        : $"{scan.Profile.Scan.CurveType} scans aren't compared yet") { HeaderCheck = check });
+                    unmatched.Add(new UnmatchedScan(scan, scan.Profile.Scan.ScanAngleDegrees is { } a && Math.Abs(a) > 0.01
+                        ? $"a scan angle of {a:0.#}° isn't compared; only 0 and ±45° (MP6)"
+                        : "the file doesn't say what kind of curve this is") { HeaderCheck = check });
                     continue;
                 }
                 var (candidates, reason) = ScanDoseMatching.Match(scan.Profile, doses);

@@ -21,6 +21,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   refused.
 - **The scans tabs pass a pair at *Pass rate %* of its points,** 95 % by default. DSC.Profiles still asks for every
   point.
+- **Diagonal scans are read along the diagonal.** A PTW file marks one with `SCAN_DIAGONAL` or a 45° `SCAN_ANGLE`;
+  earlier 2.0 builds read it as an axis profile, so it failed. See the README's *Geometry*.
 - **The windows start with three criteria:** 0.1 %/0 mm global, 3 %/2 mm local, and 3 %/2 mm global gamma, each with
   a 10 % threshold, and *Max* set to the central-axis maximum.
 

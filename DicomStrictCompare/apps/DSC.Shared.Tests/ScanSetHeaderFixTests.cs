@@ -43,7 +43,8 @@ public class ScanSetHeaderFixTests
             Assert.AreEqual("scan.mcc", shown!.File);
             Assert.IsTrue(shown.CanSetCurve);
             var saved = ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(a)).For("scan.mcc", profile.Pair.A.ScanNumber);
-            Assert.AreEqual(CurveType.PositiveDiagonal, saved!.Curve, "saved in set A's folder");
+            var diagonal = profile.Pair.A.Profile.Scan.CurveType == CurveType.Inplane ? CurveType.NegativeDiagonal : CurveType.PositiveDiagonal;
+            Assert.AreEqual(diagonal, saved!.Curve, "saved in set A's folder, the diagonal its label names");
             Assert.IsFalse(File.Exists(ScanHeaderFixes.DefaultPath(b)), "set B's folder is untouched");
 
             await vm.RunCommand.ExecuteAsync(null);

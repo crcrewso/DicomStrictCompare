@@ -218,5 +218,23 @@ namespace DSC.Library.Tests
             Assert.AreEqual(new System.DateTime(2018, 4, 6, 15, 36, 30), at!.Value);
             Assert.IsNull(MCCMeasurementMapper.MapMeasuredAt("not a date", ""));
         }
+    
+        [TestMethod]
+        public void BothWaysOfWritingADiagonalAreRead()
+        {
+            // MP6: FIRST_DIAGONAL at angle 0, or NOT_DIAGONAL at 45°; the label names which diagonal.
+            Assert.AreEqual(CurveType.PositiveDiagonal, MCCMeasurementMapper.Diagonal(CurveType.Crossplane, "FIRST_DIAGONAL", 0));
+            Assert.AreEqual(CurveType.NegativeDiagonal, MCCMeasurementMapper.Diagonal(CurveType.Inplane, "FIRST_DIAGONAL", 0));
+            Assert.AreEqual(CurveType.PositiveDiagonal, MCCMeasurementMapper.Diagonal(CurveType.Crossplane, "NOT_DIAGONAL", 45));
+            Assert.AreEqual(CurveType.NegativeDiagonal, MCCMeasurementMapper.Diagonal(CurveType.Inplane, "NOT_DIAGONAL", 45));
+            // The other diagonal: SECOND_DIAGONAL, or -45°.
+            Assert.AreEqual(CurveType.NegativeDiagonal, MCCMeasurementMapper.Diagonal(CurveType.Crossplane, "SECOND_DIAGONAL", 0));
+            Assert.AreEqual(CurveType.PositiveDiagonal, MCCMeasurementMapper.Diagonal(CurveType.Inplane, "NOT_DIAGONAL", -45));
+            // Unchanged, or refused rather than read along the wrong line.
+            Assert.AreEqual(CurveType.Crossplane, MCCMeasurementMapper.Diagonal(CurveType.Crossplane, "NOT_DIAGONAL", 0));
+            Assert.AreEqual(CurveType.Pdd, MCCMeasurementMapper.Diagonal(CurveType.Pdd, "FIRST_DIAGONAL", 45));
+            Assert.AreEqual(CurveType.Unknown, MCCMeasurementMapper.Diagonal(CurveType.Crossplane, "NOT_DIAGONAL", 30));
+            Assert.AreEqual(CurveType.Unknown, MCCMeasurementMapper.Diagonal(CurveType.Crossplane, "FIRST_DIAGONAL", 45));
+        }
     }
 }

@@ -200,10 +200,16 @@ namespace DSC.Library.Profiles
             if (mirrorIn || mirrorCross)
             {
                 // The line's own positions turn when its axis does; the offsets along a turned axis change sign.
-                if ((key.CurveType == CurveType.Inplane && mirrorIn) || (key.CurveType == CurveType.Crossplane && mirrorCross))
+                // A diagonal mirrored on one axis is the other diagonal; on inplane, its positions turn too (MP6).
+                bool diagonal = key.CurveType is CurveType.PositiveDiagonal or CurveType.NegativeDiagonal;
+                if ((key.CurveType == CurveType.Inplane && mirrorIn) || (key.CurveType == CurveType.Crossplane && mirrorCross)
+                    || (diagonal && mirrorIn))
                     points = points.Select(p => p with { Position = Distance.FromMillimetres(-p.Position.Millimetres) }).ToArray();
+                var curveNow = diagonal && mirrorIn != mirrorCross
+                    ? (key.CurveType == CurveType.PositiveDiagonal ? CurveType.NegativeDiagonal : CurveType.PositiveDiagonal)
+                    : key.CurveType;
                 static Distance? Turn(Distance? d) => d is { } v ? Distance.FromMillimetres(-v.Millimetres) : null;
-                key = new ScanKey(key.CurveType, key.Depth, mirrorIn ? Turn(key.OffAxisInplane) : key.OffAxisInplane,
+                key = new ScanKey(curveNow, key.Depth, mirrorIn ? Turn(key.OffAxisInplane) : key.OffAxisInplane,
                     mirrorCross ? Turn(key.OffAxisCrossplane) : key.OffAxisCrossplane, key.ScanAngleDegrees);
                 void Negate(string header)
                 {

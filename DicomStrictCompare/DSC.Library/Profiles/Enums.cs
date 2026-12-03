@@ -21,7 +21,15 @@ namespace DSC.Library.Profiles
         Crossplane,
         /// <summary>Across the beam, in the direction the vendor calls inplane (gun-target).</summary>
         Inplane,
+        /// <summary>
+        /// Along a 45° diagonal through the axis, + toward +crossplane and +inplane: the crossplane axis turned 45°
+        /// toward +inplane. A PTW file's diagonal labelled crossplane (MP6, 2026-12-02). Positions are along the diagonal.
+        /// </summary>
         PositiveDiagonal,
+        /// <summary>
+        /// The other diagonal, + toward -crossplane and +inplane: the inplane axis turned the same 45°. A PTW file's
+        /// diagonal labelled inplane.
+        /// </summary>
         NegativeDiagonal
     }
 

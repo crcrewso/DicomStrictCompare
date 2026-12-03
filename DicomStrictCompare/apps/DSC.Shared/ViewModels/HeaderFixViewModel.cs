@@ -32,6 +32,8 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     public required string FileSays { get; init; }
     /// <summary>What the header check found, or blank.</summary>
     public required string CheckSays { get; init; }
+    /// <summary>The curve as the file says it, which names the diagonal a "Diagonal" fix means.</summary>
+    public CurveType OriginalCurve { get; init; }
     /// <summary>Whether a fix is saved for this scan (or its file) already: Remove is offered then.</summary>
     public required bool HasFix { get; init; }
     /// <summary>The fixes file the form saves to.</summary>
@@ -114,6 +116,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             WedgeAngle = angle is > 0 ? angle.Value.ToString("0.#", ci) : "open",
             WedgeDirection = angle is > 0 ? direction ?? "IN" : null,
             CanSetCurve = originalCurve != CurveType.Pdd,
+            OriginalCurve = originalCurve,
             Curve = fix?.Curve switch
             {
                 CurveType.Inplane => "Inplane",
@@ -142,12 +145,12 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         if (Number(FieldCrossplaneMm, "The crossplane field") is not { } cross) return null;
         if (Number(FieldInplaneMm, "The inplane field") is not { } inplane) return null;
         double wedge = WedgeAngle == "open" ? 0 : double.Parse(WedgeAngle, ci);
-        // A diagonal is saved as PositiveDiagonal, which is how a PTW file's own DIAGONAL_PROFILE reads.
+        // A diagonal keeps the file's label: crossplane is the positive diagonal, inplane the negative (MP6).
         CurveType? curve = !CanSetCurve ? null : Curve switch
         {
             "Inplane" => CurveType.Inplane,
             "Crossplane" => CurveType.Crossplane,
-            "Diagonal" => CurveType.PositiveDiagonal,
+            "Diagonal" => OriginalCurve is CurveType.Inplane or CurveType.NegativeDiagonal ? CurveType.NegativeDiagonal : CurveType.PositiveDiagonal,
             _ => null,
         };
         var fix = new ScanHeaderFix(File, WholeFile ? null : ScanNumber, energy, IsElectron ? null : Fff, inplane, cross, wedge,

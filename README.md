@@ -299,7 +299,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     IN and OUT swapped). This one is per pair, so it shows only in Doses vs scans.
 
 - **Header fixes.** A wrong header can be corrected per scan, or for every scan in a file: energy, FFF, field size,
-  wedge, a profile's direction (inplane, crossplane or diagonal; a diagonal scan isn't compared with doses yet), and
+  wedge, a profile's direction (inplane, crossplane or diagonal), and
   *Mirrored* inplane or crossplane, for a scan taken with the tank or its software the other way round along that axis
   (its positions and that axis's offsets change sign).
   Fixes are kept in `dsc-header-fixes.json` in the scans folder (`ScanHeaderFixes`); the scan files are never
@@ -315,8 +315,9 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 
   A header-check flag changes nothing else: the scan is still paired and compared as its header says. It is written in the results'
   `header_check` column (with `header_field_mm`, `scan_field_mm` and `scan_slope_percent`) and the unpaired file. On the
-  TrueBeamA scans it flags every "low res wedges" scan (wedged, headers say open 10 x 10), every 40 x 40 scan (about
-  50 cm wide), and one 15 MV scan whose header says 8 x 8 but which is 6 x 6.
+  TrueBeamA scans it flags every "low res wedges" scan (wedged, headers say open 10 x 10) and one 15 MV scan whose header
+  says 8 x 8 but which is 6 x 6. (It also flagged every 40 x 40 scan as about 50 cm wide: those are diagonals, which
+  2.0 read as axis profiles until MP6. A diagonal isn't field-checked.)
 - **Geometry.** Only head-first supine at gantry and couch 0. The beam axis is the isocentre's x and z, and the beam
   runs along +y.
   - The water surface is the plan's surface entry point, else its SSD, else the scan's SSD, placed from the source at
@@ -329,6 +330,16 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     can't settle either: it pairs by its header's offset, which follows the tank's axes, so it matches whichever way
     round the tank is. *Before 2026-12-01 inplane ran along +z, so every wedge and asymmetric inplane comparison was
     mirrored; a symmetric field's results don't change.*
+  - **Diagonals** (MP6, 2026-12-02) run through the axis at the scan's depth, 45° between crossplane and inplane, with
+    positions along the diagonal. PTW writes one as `SCAN_DIAGONAL=FIRST_DIAGONAL` or as `SCAN_ANGLE=45`, the curve
+    type still saying crossplane or inplane. A crossplane label is read as the crossplane axis turned 45° toward
+    +inplane, an inplane label as the inplane axis turned the same way, so the two labels are the two diagonals.
+    `SECOND_DIAGONAL` or -45° swaps them, and any other angle goes unpaired. Which label is which diagonal is
+    unconfirmed: an open square field reads the same along either (to 0.01 % on TrueBeamA 40 x 40). The field-size,
+    wedge-slope and mirror checks are for axis profiles and skip a diagonal; a diagonal's field size is its own 50 %
+    width along the diagonal. *Mirrored* on one axis turns a diagonal into the other one.
+    - **Measured:** the TrueBeamA 40 x 40 diagonals (5 energies, 3 to 4 depths, both diagonals) pass 92.9 to 100 % at
+      2 %/2 mm gamma against E18V15 `STBjawAAA`; read as axis profiles, as 2.0 did before, 10 MV passed 55 to 74 %.
 - **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
   side's central-axis value is under 80 % of its maximum (an off-axis field).
 - **Tests:**

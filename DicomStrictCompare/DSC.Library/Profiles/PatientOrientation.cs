@@ -135,14 +135,19 @@ namespace DSC.Library.Profiles
                 CurveType.Crossplane => PatientDirection.PatientLeft,
                 CurveType.Inplane => PatientDirection.TowardFeet,
                 CurveType.Pdd => PatientDirection.Posterior,
-                CurveType.PositiveDiagonal or CurveType.NegativeDiagonal =>
-                    throw new NotSupportedException(
-                        "A diagonal scan's direction is not yet defined. Whether diagonals are "
-                        + "first-class is an open question (D17's list), and the angle convention has "
-                        + "not been settled."),
+                // MP6 (2026-12-02): the two axes turned 45° toward +inplane. Which label is which diagonal is
+                // unconfirmed; an open square field reads the same along either.
+                CurveType.PositiveDiagonal => Diagonal(PatientDirection.PatientLeft, PatientDirection.TowardFeet),
+                CurveType.NegativeDiagonal => Diagonal(PatientDirection.PatientRight, PatientDirection.TowardFeet),
                 _ => throw new ArgumentOutOfRangeException(nameof(curveType),
                         $"No direction is defined for {curveType}.")
             };
+        }
+
+        private static PatientDirection Diagonal(PatientDirection a, PatientDirection b)
+        {
+            double h = Math.Sqrt(0.5);
+            return new PatientDirection((a.X + b.X) * h, (a.Y + b.Y) * h, (a.Z + b.Z) * h);
         }
 
         public override string ToString() =>

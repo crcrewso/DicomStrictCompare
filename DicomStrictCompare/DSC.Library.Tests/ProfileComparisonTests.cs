@@ -114,11 +114,29 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void DiagonalsAreRefused()
+        public void ADiagonalIsReadAlongTheDiagonal()
         {
-            var grid = Grid((x, y, z) => 1);
+            // Linear in x and z, so the trilinear read is exact anywhere: f = x + 3z, at the scan's depth.
+            var grid = Grid((x, y, z) => x + 3 * z);
+            double h = Math.Sqrt(0.5);
+            var pos = Scan(CurveType.PositiveDiagonal, 50, Range(-60, 60, 15).Select(p => (p, 1.0)));
+            var neg = Scan(CurveType.NegativeDiagonal, 50, Range(-60, 60, 15).Select(p => (p, 1.0)));
+            foreach (var pt in DoseLineSampler.Sample(grid, Frame, pos, "s", false).Calculated.Points)
+                Assert.AreEqual(pt.Position.Millimetres * h - 3 * pt.Position.Millimetres * h, pt.Value, 1e-9);   // x = p h, z = -p h
+            foreach (var pt in DoseLineSampler.Sample(grid, Frame, neg, "s", false).Calculated.Points)
+                Assert.AreEqual(-pt.Position.Millimetres * h - 3 * pt.Position.Millimetres * h, pt.Value, 1e-9);  // x = -p h, z = -p h
+        }
+
+        [TestMethod]
+        public void NodesAlongADiagonalAreEvenAtRootTwoTimesTheSpacing()
+        {
+            var grid = Grid((x, y, z) => x + 3 * z);
             var scan = Scan(CurveType.PositiveDiagonal, 50, new[] { (0.0, 1.0) });
-            Assert.ThrowsExactly<NotSupportedException>(() => DoseLineSampler.Sample(grid, Frame, scan, "s"));
+            var (positions, values) = DoseLineSampler.AtNodes(grid, Frame, scan.Scan, -10, 10);
+            double step = 2 * Math.Sqrt(2), h = Math.Sqrt(0.5);
+            Assert.AreEqual(7, positions.Length);   // -3 to 3 steps of 2.83 mm
+            for (int i = 1; i < positions.Length; i++) Assert.AreEqual(step, positions[i] - positions[i - 1], 1e-9);
+            for (int i = 0; i < positions.Length; i++) Assert.AreEqual(positions[i] * h - 3 * positions[i] * h, values[i], 1e-9);
         }
 
         // ---- the comparison ----

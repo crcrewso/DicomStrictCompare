@@ -72,10 +72,15 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void DiagonalsHaveNoDirectionYet()
+        public void DiagonalsRunAt45DegreesTowardInplane()
         {
-            Assert.ThrowsExactly<NotSupportedException>(
-                () => ScanGeometry.HeadFirstSupineGantryZero.DirectionFor(CurveType.PositiveDiagonal));
+            // MP6: the crossplane-labelled diagonal toward +x and the feet, the inplane-labelled one toward -x and the feet.
+            double h = Math.Sqrt(0.5);
+            var geometry = ScanGeometry.HeadFirstSupineGantryZero;
+            var p = geometry.DirectionFor(CurveType.PositiveDiagonal);
+            var n = geometry.DirectionFor(CurveType.NegativeDiagonal);
+            Assert.AreEqual(h, p.X, 1e-12); Assert.AreEqual(0, p.Y, 1e-12); Assert.AreEqual(-h, p.Z, 1e-12);
+            Assert.AreEqual(-h, n.X, 1e-12); Assert.AreEqual(0, n.Y, 1e-12); Assert.AreEqual(-h, n.Z, 1e-12);
         }
 
         [TestMethod]

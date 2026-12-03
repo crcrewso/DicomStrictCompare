@@ -233,7 +233,8 @@ public static class ScanSetRows
     {
         ArgumentNullException.ThrowIfNull(row);
         var scan = row.Pair.A.Profile.Scan;
-        string curve = scan.CurveType switch { CurveType.Pdd => "pdd", CurveType.Crossplane => "crossplane", CurveType.Inplane => "inplane", _ => "scan" };
+        string curve = scan.CurveType switch { CurveType.Pdd => "pdd", CurveType.Crossplane => "crossplane", CurveType.Inplane => "inplane",
+            CurveType.PositiveDiagonal or CurveType.NegativeDiagonal => "diagonal", _ => "scan" };
         string depth = row.Depth.Length > 0 ? $" {row.Depth}mm" : "";
         string stem = Path.GetFileNameWithoutExtension(row.Pair.A.File);
         if (stem.Length > 60) stem = stem[..60];

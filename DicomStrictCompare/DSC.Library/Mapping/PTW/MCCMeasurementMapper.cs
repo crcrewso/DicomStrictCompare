@@ -60,7 +60,7 @@ namespace DSC.Library.Mapping.PTW
                 collimatorAngleDegrees: scan.CollAngle,
                 wedgeAngleDegrees: scan.WedgeAngle);
 
-            CurveType curve = MapCurveType(scan.ScanCurvetype);
+            CurveType curve = Diagonal(MapCurveType(scan.ScanCurvetype), scan.ScanDiagonal, scan.ScanAngle);
 
             var key = new ScanKey(
                 curveType: curve,
@@ -159,6 +159,34 @@ namespace DSC.Library.Mapping.PTW
                 "DIAGONAL_PROFILE" => CurveType.PositiveDiagonal,
                 _ => CurveType.Unknown
             };
+
+        /// <summary>
+        /// A profile on a diagonal (MP6, 2026-12-02). PTW writes it two ways, both seen in our scans and both 40 × 40
+        /// open fields: SCAN_DIAGONAL=FIRST_DIAGONAL with SCAN_ANGLE 0, or SCAN_ANGLE=45 with NOT_DIAGONAL. Either way
+        /// the curve type still says crossplane or inplane, and the positions run along the diagonal. A crossplane label
+        /// is <see cref="CurveType.PositiveDiagonal"/>, an inplane one the other; SECOND_DIAGONAL or an angle of -45°
+        /// swaps them. Another angle is Unknown, so the scan goes unpaired rather than compared along the wrong line.
+        /// </summary>
+        internal static CurveType Diagonal(CurveType curve, string? diagonal, double? angleDegrees)
+        {
+            if (curve is not (CurveType.Crossplane or CurveType.Inplane)) return curve;
+            string named = (diagonal ?? "").Trim().ToUpperInvariant();
+            bool first = named == "FIRST_DIAGONAL", second = named == "SECOND_DIAGONAL";
+            double angle = (((angleDegrees ?? 0) % 360) + 360) % 360;
+            bool turned;
+            if (Near(angle, 0) || Near(angle, 360))
+            {
+                if (!first && !second) return curve;
+                turned = second;
+            }
+            else if (first || second) return CurveType.Unknown;   // both ways at once: no file seen does this
+            else if (Near(angle, 45)) turned = false;
+            else if (Near(angle, 315)) turned = true;
+            else return CurveType.Unknown;
+            return (curve == CurveType.Crossplane) != turned ? CurveType.PositiveDiagonal : CurveType.NegativeDiagonal;
+
+            static bool Near(double a, double b) => Math.Abs(a - b) < 0.01;
+        }
 
         /// <summary>
         /// A depth dose's direction of travel (crcrewso, 2026-12-01: "flag if a pdd was scanned surface down vs depth up"):
