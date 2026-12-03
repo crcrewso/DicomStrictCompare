@@ -13,7 +13,7 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
     public HeaderFixDialog(HeaderFixViewModel form)
     {
         Title = "Fix a scan's header";
-        Resizable = false;
+        Resizable = true;   // a person can still give it room if a platform measures it short
         Result = HeaderFixOutcome.Cancel;
 
         var energy = new TextBox { ToolTip = DSC.Shared.HelpText.FixEnergy, Text = form.Energy, Width = 80 };
@@ -89,5 +89,12 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         layout.AddRow(problem);
         layout.AddRow(new Label { Text = $"Saved in {form.FixesPath}. The scan file isn't changed. Saving recalculates the scans it touches.", Wrap = WrapMode.Word, TextColor = Colors.Gray });
         Content = layout;
+        // WPF sized the dialog before its wrapped lines grew, cutting the "Saved in" line (RL30 at ecc2061): once
+        // loaded, it's made as tall as the content wants, plus the button bar.
+        LoadComplete += (_, _) =>
+        {
+            var wanted = layout.GetPreferredSize(new SizeF(560, float.PositiveInfinity));
+            if (ClientSize.Height < wanted.Height + 56) ClientSize = new Size(ClientSize.Width, (int)Math.Ceiling(wanted.Height) + 56);
+        };
     }
 }

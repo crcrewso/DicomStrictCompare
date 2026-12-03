@@ -45,6 +45,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Settings** saved in the user's own folder: theme, engine, threads and reading, with *Reset all settings to
   default*.
 - **Hover text** on every control and column.
+- **This guide inside the program:** *Help (F1)* on every tab, or F1, opens it in the browser at the part for the tab
+  you're on. It's served from your own computer, so it works offline.
 - **Every export names the build** that wrote it.
 
 ### Removed

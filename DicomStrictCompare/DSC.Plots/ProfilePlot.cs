@@ -90,7 +90,10 @@ public static class ProfilePlot
 
         // The beam the pairs share, if they share one, titles the figure; each pair is then named by its curve alone.
         var beams = pairs.Select(p => p.Labels.Title.Split(": ", 2)[0]).Distinct().ToArray();
-        string Tag(ProfilePlotLabels l) => beams.Length == 1 && l.Title.Contains(": ", StringComparison.Ordinal) ? l.Title.Split(": ", 2)[1] : l.Title;
+        string Curve(ProfilePlotLabels l) => beams.Length == 1 && l.Title.Contains(": ", StringComparison.Ordinal) ? l.Title.Split(": ", 2)[1] : l.Title;
+        // One scan against two doses would read the same twice (RL28): those entries name the dose too.
+        var repeated = pairs.GroupBy(p => Curve(p.Labels)).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        string Tag(ProfilePlotLabels l) => repeated.Contains(Curve(l)) ? $"{Curve(l)} ({l.CalculatedName})" : Curve(l);
         var first = pairs[0];
         bool gamma = first.Result.Options.Test == ProfileTest.Gamma;
         double left = double.PositiveInfinity, right = double.NegativeInfinity;
@@ -136,12 +139,15 @@ public static class ProfilePlot
         int passing = pairs.Count(p => p.Result.Passes);
         string key = $"{first.Labels.MeasuredSide} solid, {first.Labels.CalculatedSide} dashed";
         curves.Title(beams.Length == 1 ? $"{beams[0]}: {pairs.Count} pairs ({key})" : $"{pairs.Count} pairs ({key})");
-        curves.XLabel(sideBySide ? AxisLabel(first.Result.Measured.Scan) : "");
+        // Inplane and crossplane together run along no one axis (RL28).
+        bool oneCurve = pairs.Select(p => p.Result.Measured.Scan.CurveType).Distinct().Count() == 1;
+        string axis = oneCurve ? AxisLabel(first.Result.Measured.Scan) : "Position along the scan (mm)";
+        curves.XLabel(sideBySide ? axis : "");
         curves.YLabel("Dose (%)");
         string verdict = $"{Criterion(first.Result.Options, first.Labels)}: {passing} of {pairs.Count} pairs pass (crossed: failing points)";
         int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
         points.Title(colon > 0 && (sideBySide || verdict.Length > 80) ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
-        points.XLabel(AxisLabel(first.Result.Measured.Scan));
+        points.XLabel(axis);
         points.YLabel(gamma ? "Gamma" : first.Result.Options.Local ? "Eval. - ref. (% of point)" : "Eval. - ref. (% of max)");
         points.Legend.IsVisible = false;
 
@@ -155,7 +161,17 @@ public static class ProfilePlot
             curves.Legend.Padding = new PixelPadding(4, 4, 2, 2);
             curves.Legend.Margin = new PixelPadding(2);
         }
-        else curves.Legend.IsVisible = false;
+        else
+        {
+            // Too short for the panel, the legend goes inside, small: with several colours it's the only key, and this
+            // figure has no metrics box to cover (RL28 at a medium Avalonia window).
+            curves.Legend.IsVisible = true;
+            curves.Legend.FontSize = 9;
+            curves.Legend.Alignment = Alignment.LowerCenter;
+            curves.Legend.Orientation = Orientation.Horizontal;
+            curves.Legend.TightHorizontalWrapping = true;
+            curves.Legend.Padding = new PixelPadding(3, 3, 1, 1);
+        }
         curves.Axes.SetLimitsX(left, right);
         points.Axes.SetLimitsX(left, right);
         curves.Axes.AutoScaleY();
@@ -345,6 +361,28 @@ public static class ProfilePlot
     }
 
     /// <summary>
+    /// A short figure's box (no room for the legend): three lines, the ones that matter for the curve, the first saying
+    /// which side is which. A profile keeps field size, flatness and symmetry; a photon depth dose dmax, D100 and D200; an
+    /// electron one dmax, R50 and D100. Above at 1900 x 1250 px on a 150 % monitor left the curves plot about 70 px, and five
+    /// lines at font 9 didn't fit (RL38 at 485549f). The export and a larger figure keep every line.
+    /// </summary>
+    public static IReadOnlyList<string> ShortSummary(IReadOnlyList<string> lines, ProfileComparisonResult r, ProfilePlotLabels labels)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(r);
+        ArgumentNullException.ThrowIfNull(labels);
+        bool pdd = r.MeasuredDepthDose is not null || r.CalculatedDepthDose is not null;
+        bool electron = r.Measured.Beam.Modality == Modality.Electron;
+        string[] keep = !pdd ? new[] { "field size", "flatness", "symmetry" }
+            : electron ? new[] { "dmax", "R50", "D100" } : new[] { "dmax", "D100", "D200" };
+        var values = keep.Select(k => lines.Select(l => l.TrimStart()).FirstOrDefault(l => l.StartsWith(k, StringComparison.Ordinal)))
+            .Where(l => l is not null).Select(l => l!).ToList();
+        if (values.Count == 0) return Array.Empty<string>();
+        values[0] += $" ({labels.MeasuredSide} / {labels.CalculatedSide})";
+        return values;
+    }
+
+    /// <summary>
     /// The usual labels for a scan against a dose: the title is the scan's beam and curve ("6 MV 10 x 10 cm, wedge 15 IN:
     /// crossplane at 100 mm"), the measured side the scan's name, the calculated side the dose file with its plan and beam.
     /// </summary>
@@ -431,8 +469,12 @@ public static class ProfilePlot
             line.LegendText = F($"cutoff {cutoff:0.#}% of reference max");
         }
 
-        var box = plot.Add.Annotation(string.Join("\n", Summary(r, labels)), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
-        box.LabelFontSize = 10;   // 4-5 lines in a medium window's curves plot (RL25)
+        // A short figure (no room for the legend) gets the box without its normalisation and "measured / calculated:"
+        // lines, which the axis title and the row's details give, at font 9: Above at 1267 x 833 cut it (RL32).
+        var lines = Summary(r, labels);
+        if (!legend) lines = ShortSummary(lines, r, labels);
+        var box = plot.Add.Annotation(string.Join("\n", lines), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
+        box.LabelFontSize = legend ? 10 : 8;   // 4-5 lines in a medium window's curves plot (RL25)
         box.LabelBackgroundColor = Colors.White.WithAlpha(0.85);
         box.LabelBorderColor = Colors.Gray;
         box.LabelShadowColor = Colors.Transparent;

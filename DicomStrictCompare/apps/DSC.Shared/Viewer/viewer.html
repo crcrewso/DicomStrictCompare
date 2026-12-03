@@ -179,7 +179,9 @@ function printPdf() {
   const names = { gamma: $("overlay").options[0].textContent, percent: "% difference", none: "Dose only" };
   const pages = [];
   for (const show of shows) {
-    if (show !== kept.overlay) { $("overlay").value = show; $("top").value = show === "percent" ? 10 : 3; }
+    // Each page sets its own view: comparing with the view the person started on skipped the switch back to it, so
+    // "both" from % difference printed the failures twice (crcrewso, 2026-12-02).
+    if ($("overlay").value !== show) { $("overlay").value = show; $("top").value = show === kept.overlay ? kept.top : show === "percent" ? 10 : 3; }
     apply();
     nv.drawScene();
     const shot = $("gl").toDataURL("image/png");

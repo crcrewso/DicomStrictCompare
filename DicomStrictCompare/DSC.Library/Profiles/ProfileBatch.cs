@@ -191,7 +191,7 @@ namespace DSC.Library.Profiles
 
             return new ProfileBatchResult
             {
-                Rows = rows.OrderBy(r => r.Scan.File, StringComparer.Ordinal).ThenBy(r => r.Scan.ScanNumber)
+                Rows = rows.OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.ScanNumber)
                     .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal)
                     .Select(r => r with
                     {
@@ -231,7 +231,7 @@ namespace DSC.Library.Profiles
             return new ProfileBatchResult
             {
                 Rows = whole.Rows.Where(r => !affected(r.Scan)).Concat(part.Rows)
-                    .OrderBy(r => r.Scan.File, StringComparer.Ordinal).ThenBy(r => r.Scan.ScanNumber)
+                    .OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.ScanNumber)
                     .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray(),
                 Unmatched = whole.Unmatched.Where(u => !affected(u.Scan)).Concat(part.Unmatched).ToArray(),
                 PassedOver = whole.PassedOver.Where(p => !affected(p.Scan)).Concat(part.PassedOver).ToArray(),
@@ -259,7 +259,7 @@ namespace DSC.Library.Profiles
             var scans = new List<ScanRef>();
             var unreadable = new List<(string, string)>();
             int files = 0;
-            foreach (string file in Directory.EnumerateFiles(folder, "*.mcc", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+            foreach (string file in Directory.EnumerateFiles(folder, "*.mcc", SearchOption.AllDirectories).OrderBy(f => f, NaturalOrder.Comparer))
             {
                 string relative = Path.GetRelativePath(folder, Path.GetDirectoryName(file)!);
                 if (exclude is not null && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(exclude.IsMatch)) continue;

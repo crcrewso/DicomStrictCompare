@@ -8,6 +8,7 @@
       2026-12-02); the version is inside each program.
     - On Linux: DSC-v2-Beta.AppImage and DSC-v2-Beta-Alt.AppImage, when appimagetool is found (-AppImageTool, or on
       PATH); otherwise the AppDir folders, ready for it.
+    The user guide (docs/) is built first with uv, or Python's Sphinx, and the programs carry it (RD13).
     Each program is self-contained and single-file, never trimmed (Directory.Build.props says why). A publish that leaves
     anything beside the program stops the script, since the release promises one file. SHA256SUMS.txt lists what was
     written. Nothing is uploaded, signed or tagged here.
@@ -38,6 +39,23 @@ $Output = Resolve-Path $Output
 $work = Join-Path ([IO.Path]::GetTempPath()) ("dsc-release-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 Write-Host "DicomStrictCompare $version for $rid, into $Output"
+
+# ---- RD13: the user guide, built first so the programs carry it (DSC.Shared embeds docs/_build/html) ----
+$docs = Join-Path $root '..' 'docs'
+$guide = Join-Path $docs '_build' 'html'
+$uv = (Get-Command uv -ErrorAction SilentlyContinue)?.Source
+$python = (Get-Command python3, python -ErrorAction SilentlyContinue | Select-Object -First 1)?.Source
+$sphinx = $false
+if (-not $uv -and $python) { & $python -c "import sphinx, myst_parser" 2>$null; $sphinx = $LASTEXITCODE -eq 0 }
+if ($uv) {
+    & $uv run -q --with-requirements (Join-Path $docs 'requirements.txt') sphinx-build -q -W $docs $guide
+    if ($LASTEXITCODE -ne 0) { throw "the user guide didn't build" }
+} elseif ($sphinx) {
+    & $python -m sphinx -q -W $docs $guide
+    if ($LASTEXITCODE -ne 0) { throw "the user guide didn't build" }
+} else {
+    Write-Warning "neither uv nor Sphinx found: the programs are built without the user guide (Help shows how to add it)"
+}
 
 # ---- PK14: the licence texts travel with the programs ----
 $licences = Join-Path $PSScriptRoot 'licenses'

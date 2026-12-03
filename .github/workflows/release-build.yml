@@ -49,6 +49,8 @@ jobs:
           chmod +x appimagetool
           echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      - name: The user guide's tools (Sphinx), so the programs carry the guide
+        run: python -m pip install -r docs/requirements.txt
       - name: Build the release files
         shell: pwsh
         env:

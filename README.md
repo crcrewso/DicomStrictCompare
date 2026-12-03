@@ -425,7 +425,7 @@ dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
 
 # The two windows (any OS), at parity since 2026-11-18
 dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
-dotnet run --project DicomStrictCompare/apps/DSC.EtoApp -f net10.0   # net10.0-windows for WPF on Windows
+dotnet run --project DicomStrictCompare/apps/DSC.EtoApp   # WPF on Windows, GTK elsewhere
 ```
 
 Both take the same command line, so a run can be repeated from a script: `--source DIR --target DIR`, `--run`,
@@ -440,7 +440,10 @@ tests at 2.0's start).
 
 **User documentation** is in `docs/` (Sphinx with MyST Markdown, for Read the Docs): the results and command-line
 references, and the release notes. Build it with
-`uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html`.
+`uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html`. **The programs carry it**
+(RD13): a build after that embeds `docs/_build/html` in `DSC.Shared`, and *Help (F1)* (top right of every tab, and on
+Settings) or F1 opens it in the browser at the current tab's part, served from 127.0.0.1 (`Help/HelpServer`). The release script builds the guide
+first; a build without it serves a page saying how to add it.
 
 **Release files** (2.0 on): `pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1` writes a
 single-file exe for each window on Windows, or an AppImage for each on Linux (with `appimagetool` installed; without it,

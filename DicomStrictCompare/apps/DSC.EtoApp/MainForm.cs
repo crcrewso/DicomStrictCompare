@@ -92,6 +92,19 @@ public sealed class MainForm : Form
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
     private readonly ListBox _unmatched = new() { ToolTip = DSC.Shared.HelpText.Unmatched };
+    private readonly CheckBox _unmatchedTargets = new() { Text = "Also target doses with no source", ToolTip = DSC.Shared.HelpText.UnmatchedTargets };
+    private readonly Label _unmatchedNote = new() { TextColor = Colors.Gray, VerticalAlignment = VerticalAlignment.Center };
+    private DSC.Library.Matching.DoseMatchResult? _lastMatch;
+
+    /// <summary>The source doses with no target, and with the tick the target's too (crcrewso, 2026-12-02).</summary>
+    private void FillUnmatched(DSC.Library.Matching.DoseMatchResult? match)
+    {
+        _lastMatch = match;
+        _unmatched.Items.Clear();
+        bool all = _unmatchedTargets.Checked == true;
+        foreach (var line in UnmatchedList.Lines(match, all, _sourceAlias.Text, _targetAlias.Text)) _unmatched.Items.Add(line);
+        _unmatchedNote.Text = UnmatchedList.HiddenNote(match, all, _targetAlias.Text) ?? "";
+    }
     private readonly ListBox _planFindings = new() { ToolTip = DSC.Shared.HelpText.PlanFindings };
     private readonly TextArea _log = new() { ToolTip = DSC.Shared.HelpText.Log, ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
     private readonly Label _status = new() { Text = "Choose two folders of RT Dose and RT Plan files." };
@@ -131,6 +144,8 @@ public sealed class MainForm : Form
     private readonly DropDown _theme = new() { ToolTip = HelpText.Theme, Width = 160 };
     private readonly DropDown _scansLayout = new() { ToolTip = HelpText.ScansLayout, Width = 160 };
     private readonly Button _resetSettings = new() { Text = "Reset all settings to default", ToolTip = HelpText.ResetSettings };
+    private readonly Button _help = new() { Text = "Help (F1)", ToolTip = HelpText.OpenHelp };
+    private readonly Button _helpTop = new() { Text = "Help (F1)", ToolTip = HelpText.OpenHelp };
     private readonly int[] _threadCounts = MachineSettings.ThreadCounts(CpuTopology.MaxThreads, CpuTopology.PhysicalCores).ToArray();
     private bool _loadingSettings;
 
@@ -151,8 +166,9 @@ public sealed class MainForm : Form
 
         foreach (var d in DtaSpec.Defaults) _criteria.Add(CriterionRow.From(d));
         BuildResultsGrid();
-        GridCopy.Attach(_resultsGrid);
-        AttachViewer();
+        // One right-click menu: copying, then View difference. A second menu on the grid's ContextMenu never showed on
+        // WPF, where the copy menu took the click (crcrewso, 2026-12-02: "does not have the option").
+        GridCopy.Attach(_resultsGrid, ViewDifferenceItems);
         WireEvents();
         BuildSettings();
 
@@ -192,7 +208,10 @@ public sealed class MainForm : Form
         results.AddRow(_onlyFlagged, null);
         results.Add(_resultsGrid, yscale: true);
         tabs.Pages.Add(new TabPage(results) { Text = "Results" });
-        tabs.Pages.Add(new TabPage(_unmatched) { Text = "Unmatched" });
+        _unmatchedTargets.CheckedChanged += (_, _) => FillUnmatched(_lastMatch);
+        tabs.Pages.Add(new TabPage(new TableLayout(
+            new TableRow(new TableLayout(new TableRow(_unmatchedTargets, _unmatchedNote, null)) { Spacing = new Size(12, 0) }),
+            new TableRow(_unmatched) { ScaleHeight = true }) { Spacing = new Size(0, 6), Padding = new Padding(0, 4, 0, 0) }) { Text = "Unmatched" });
         tabs.Pages.Add(new TabPage(_planFindings) { Text = "Plans" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
         tabs.Pages.Add(_graphsTab = new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });
@@ -234,7 +253,14 @@ public sealed class MainForm : Form
         _workflows.Pages.Add(new TabPage(_scanSets) { Text = "Scans vs scans" });
         // This machine's settings serve every tab that compares doses, so they have a top tab of their own (2026-11-17).
         _workflows.Pages.Add(SettingsPage());
-        Content = _workflows;
+        // A Help button on every tab, at the right of the tab headers (crcrewso, 2026-12-02: "inline with the tabs, but on
+        // the right"), as Avalonia has it. Eto has no slot there, so each platform's own control gets it; anywhere else
+        // it goes in a row above the tabs.
+        Content = HelpBesideTabs()
+            ? _workflows
+            : new TableLayout(
+                new TableRow(new TableLayout(new TableRow(new TableCell(null, true), _helpTop))),
+                new TableRow(_workflows) { ScaleHeight = true }) { Padding = new Padding(0, 2, 6, 0), Spacing = new Size(0, 2) };
 
         // Command-line pre-fill and scripted run, the same path a click takes.
         var options = LaunchOptions.FromCommandLine();
@@ -321,19 +347,19 @@ public sealed class MainForm : Form
     }
 
     /// <summary>"View difference" on a result row opens its pair in the 3D viewer, with the row's criterion and maximum.</summary>
-    private void AttachViewer()
+    /// <summary>The right-clicked result row's View difference, opening its pair in the 3D viewer.</summary>
+    private IEnumerable<MenuItem> ViewDifferenceItems(object item)
     {
+        // The row carries its pair's paths and maximum, so this works while the run goes on (crcrewso, 2026-11-30).
+        if (item is not ResultRow { SourcePath: not null, TargetPath: not null } row) yield break;
         var view = new ButtonMenuItem { Text = "View difference" };
         view.Click += (_, _) =>
         {
-            // The row carries its pair's paths and maximum, so this works while the run goes on (crcrewso, 2026-11-30).
-            if (_resultsGrid.SelectedItem is not ResultRow { SourcePath: not null, TargetPath: not null } row) return;
             ShowViewer();
             _ = _viewer.ShowAsync(row);
         };
-        var menu = _resultsGrid.ContextMenu ?? new ContextMenu();
-        menu.Items.Add(view);
-        _resultsGrid.ContextMenu = menu;
+        yield return new SeparatorMenuItem();
+        yield return view;
     }
 
     /// <summary>
@@ -524,6 +550,10 @@ public sealed class MainForm : Form
         _theme.SelectedIndexChanged += (_, _) => { ApplyTheme(SelectedTheme()); SaveSettings(); };
         _scansLayout.SelectedIndexChanged += (_, _) => { ApplyScansLayout(); SaveSettings(); };
         _gpuFloat.CheckedChanged += (_, _) => SaveSettings();
+        _help.Click += (_, _) => OpenHelp();
+        _helpTop.Click += (_, _) => OpenHelp();
+        // F1 anywhere opens the user guide (RD13).
+        KeyDown += (_, e) => { if (e.Key == Keys.F1) { e.Handled = true; OpenHelp(); } };
         _resetSettings.Click += (_, _) =>
         {
             ShowSettings(MachineSettings.Defaults);
@@ -566,6 +596,70 @@ public sealed class MainForm : Form
     }
 
     private AppTheme SelectedTheme() => Enum.GetValues<AppTheme>()[Math.Max(0, _theme.SelectedIndex)];
+
+    /// <summary>
+    /// Puts a native Help button at the right end of the main tabs' header strip: GTK's notebook has a slot for it (its
+    /// action widget); WPF's tab control has none, so the button is drawn over its top-right corner by an adorner, which
+    /// leaves Eto's layout alone. False where neither applies.
+    /// </summary>
+    private bool HelpBesideTabs()
+    {
+#if WINDOWS
+        if (_workflows.ControlObject is not System.Windows.Controls.TabControl tabs) return false;
+        var button = new System.Windows.Controls.Button
+        {
+            Content = "Help (F1)", ToolTip = HelpText.OpenHelp, Padding = new System.Windows.Thickness(8, 1, 8, 1),
+        };
+        button.Click += (_, _) => OpenHelp();
+        bool added = false;
+        tabs.Loaded += (_, _) =>
+        {
+            if (added || System.Windows.Documents.AdornerLayer.GetAdornerLayer(tabs) is not { } layer) return;
+            layer.Add(new HelpAdorner(tabs, button));
+            added = true;
+        };
+        return true;
+#else
+        if (_workflows.ControlObject is not Gtk.Notebook notebook) return false;
+        var button = new Gtk.Button("Help (F1)") { TooltipText = HelpText.OpenHelp };
+        button.Clicked += (_, _) => OpenHelp();
+        button.ShowAll();
+        notebook.SetActionWidget(button, Gtk.PackType.End);
+        return true;
+#endif
+    }
+
+#if WINDOWS
+    /// <summary>Holds the Help button at the top right of the tab control, over the end of its header strip.</summary>
+    private sealed class HelpAdorner : System.Windows.Documents.Adorner
+    {
+        private readonly System.Windows.Controls.Button _button;
+        private readonly System.Windows.Media.VisualCollection _children;
+
+        public HelpAdorner(System.Windows.UIElement tabs, System.Windows.Controls.Button button) : base(tabs)
+        {
+            _button = button;
+            _children = new System.Windows.Media.VisualCollection(this) { button };
+        }
+
+        protected override int VisualChildrenCount => _children.Count;
+
+        protected override System.Windows.Media.Visual GetVisualChild(int index) => _children[index];
+
+        protected override System.Windows.Size MeasureOverride(System.Windows.Size constraint)
+        {
+            _button.Measure(constraint);
+            return AdornedElement.RenderSize;
+        }
+
+        protected override System.Windows.Size ArrangeOverride(System.Windows.Size finalSize)
+        {
+            var size = _button.DesiredSize;
+            _button.Arrange(new System.Windows.Rect(Math.Max(0, finalSize.Width - size.Width - 4), 2, size.Width, size.Height));
+            return finalSize;
+        }
+    }
+#endif
 
 #if !WINDOWS
     private static (string Name, bool PreferDark)? s_systemTheme;
@@ -649,17 +743,18 @@ public sealed class MainForm : Form
 
     private TabPage SettingsPage()
     {
-        Label L(string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };
+        // A label shows its setting's hover text too (crcrewso, 2026-12-02).
+        Label L(string text, Control setting) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center, ToolTip = setting.ToolTip };
         var table = new TableLayout { Spacing = new Size(12, 8) };
-        table.Rows.Add(new TableRow(L("Engine"), _engine, null));
+        table.Rows.Add(new TableRow(L("Engine", _engine), _engine, null));
         table.Rows.Add(new TableRow(null, _engineDescription, null));
-        table.Rows.Add(new TableRow(L("Threads"), _threads, null));
-        table.Rows.Add(new TableRow(L("Pairs at once"), _pairsAtOnce, null));
-        table.Rows.Add(new TableRow(L("Target box only"), _partialTargetReads, null));
-        table.Rows.Add(new TableRow(L("Readers"), _readers, null));
-        table.Rows.Add(new TableRow(L("Held"), _pairsHeld, null));
-        table.Rows.Add(new TableRow(L("Theme"), _theme, null));
-        table.Rows.Add(new TableRow(L("Scans tabs' table"), _scansLayout, null));
+        table.Rows.Add(new TableRow(L("Threads", _threads), _threads, null));
+        table.Rows.Add(new TableRow(L("Pairs at once", _pairsAtOnce), _pairsAtOnce, null));
+        table.Rows.Add(new TableRow(L("Target box only", _partialTargetReads), _partialTargetReads, null));
+        table.Rows.Add(new TableRow(L("Readers", _readers), _readers, null));
+        table.Rows.Add(new TableRow(L("Held", _pairsHeld), _pairsHeld, null));
+        table.Rows.Add(new TableRow(L("Theme", _theme), _theme, null));
+        table.Rows.Add(new TableRow(L("Scans tabs' table", _scansLayout), _scansLayout, null));
         if (OperatingSystem.IsWindows())
             table.Rows.Add(new TableRow(null, new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray }, null));
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };
@@ -671,9 +766,9 @@ public sealed class MainForm : Form
         layout.AddRow(new TableLayout(new TableRow(_gpuFloat, null)));
         layout.AddRow(new Label { Text = "Pairing", Font = SystemFonts.Bold() });
         layout.AddRow(new Label { Text = "Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none.", Wrap = WrapMode.Word });
-        layout.AddRow(new TableLayout(new TableRow(L("Algorithm names"), _algorithmNames, null)) { Spacing = new Size(12, 8) });
+        layout.AddRow(new TableLayout(new TableRow(L("Algorithm names", _algorithmNames), _algorithmNames, null)) { Spacing = new Size(12, 8) });
         layout.AddRow(new Label { Text = "Kept in " + MachineSettings.DefaultPath, Wrap = WrapMode.Word });
-        layout.AddRow(new TableLayout(new TableRow(_resetSettings, null)));
+        layout.AddRow(new TableLayout(new TableRow(_resetSettings, _help, null)) { Spacing = new Size(8, 0) });
         layout.Add(null, yscale: true);
         return new TabPage(layout) { Text = "Settings" };
     }
@@ -685,9 +780,12 @@ public sealed class MainForm : Form
         if (_sortColumn is not null && _sortKeys.TryGetValue(_sortColumn, out var sort))
         {
             // Empty cells last either way; ties keep the run's order.
-            var withKey = rows.Select(r => (Row: r, Key: sort.Key(r))).ToList();
+            // Text as shown, numbers within it as numbers (crcrewso, 2026-12-02: "sortable by the display string").
+            var withKey = rows.Select(r => (Row: r, Key: sort.Key(r) is string s ? DSC.Library.Profiles.NaturalOrder.Key(s) : sort.Key(r))).ToList();
             var keyed = withKey.Where(p => p.Key is not null);
-            rows = (_sortDescending ? keyed.OrderByDescending(p => p.Key) : keyed.OrderBy(p => p.Key))
+            var order = Comparer<IComparable?>.Create((a, b) => a is string x && b is string y
+                ? StringComparer.OrdinalIgnoreCase.Compare(x, y) : Comparer<IComparable?>.Default.Compare(a, b));
+            rows = (_sortDescending ? keyed.OrderByDescending(p => p.Key, order) : keyed.OrderBy(p => p.Key, order))
                 .Concat(withKey.Where(p => p.Key is null)).Select(p => p.Row);
         }
         _resultsGrid.DataStore = _sortColumn is null && _onlyFlagged.Checked != true ? _rows : rows.ToList();
@@ -724,9 +822,7 @@ public sealed class MainForm : Form
             var request = BuildRequest();
             var progress = new Progress<string>(line => Application.Instance.AsyncInvoke(() => _status.Text = line));
             var preview = await Task.Run(() => ComparisonRunner.Preview(request, progress, token), token);
-            _unmatched.Items.Clear();
-            foreach (var u in preview.Unmatched) _unmatched.Items.Add(u.ToString());
-            foreach (var a in preview.Match.AmbiguousKeys) _unmatched.Items.Add(a);
+            FillUnmatched(preview.Match);
             _status.Text = preview.Summary;
         }
         catch (OperationCanceledException) { _status.Text = "Cancelled."; }
@@ -755,7 +851,7 @@ public sealed class MainForm : Form
         SetRunning(true);
         _rows.Clear();
         _onlyFlagged.Checked = false;
-        _unmatched.Items.Clear();
+        FillUnmatched(null);
         _planFindings.Items.Clear();
         _log.Text = "";
         _session = null;
@@ -781,8 +877,7 @@ public sealed class MainForm : Form
             live.Stop();
             _rows.Clear();
             foreach (var row in session.Rows) _rows.Add(row);
-            foreach (var u in session.Unmatched) _unmatched.Items.Add(u.ToString());
-            foreach (var a in session.Match.AmbiguousKeys) _unmatched.Items.Add(a);
+            FillUnmatched(session.Match);
             foreach (var line in session.PlanFindings) _planFindings.Items.Add(line);
             _session = session;
             _graphs.SetSession(session);
@@ -824,5 +919,16 @@ public sealed class MainForm : Form
         _cancel.Enabled = running;
         _export.Enabled = !running && _session is not null;
         _progress.Visible = running;
+    }
+
+    /// <summary>The user guide in the browser, at the part for the tab shown (RD13).</summary>
+    private void OpenHelp()
+    {
+        try
+        {
+            var url = DSC.Shared.Help.HelpServer.Shared.UrlFor(DSC.Shared.Help.HelpServer.SectionFor(_workflows.SelectedPage?.Text, _tabs.SelectedPage?.Text));
+            Application.Instance.Open(url.AbsoluteUri);
+        }
+        catch (Exception ex) when (ex is System.Net.HttpListenerException or InvalidOperationException) { }
     }
 }

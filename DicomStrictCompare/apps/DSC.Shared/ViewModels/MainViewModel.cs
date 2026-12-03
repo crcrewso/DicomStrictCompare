@@ -309,6 +309,24 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _onlyFlagged;
     public ObservableCollection<string> Unmatched { get; } = new();
 
+    /// <summary>
+    /// Also list target doses with no source; off by default, so the list is the source doses missing a target
+    /// (crcrewso, 2026-12-02). <see cref="UnmatchedNote"/> says how many are left out.
+    /// </summary>
+    [ObservableProperty] private bool _showUnmatchedTargets;
+    [ObservableProperty] private string _unmatchedNote = "";
+    private DSC.Library.Matching.DoseMatchResult? _lastMatch;
+
+    partial void OnShowUnmatchedTargetsChanged(bool value) => FillUnmatched(_lastMatch);
+
+    private void FillUnmatched(DSC.Library.Matching.DoseMatchResult? match)
+    {
+        _lastMatch = match;
+        Unmatched.Clear();
+        foreach (var line in UnmatchedList.Lines(match, ShowUnmatchedTargets, SourceAlias, TargetAlias)) Unmatched.Add(line);
+        UnmatchedNote = UnmatchedList.HiddenNote(match, ShowUnmatchedTargets, TargetAlias) ?? "";
+    }
+
     /// <summary>One line per plan pair with plan-level differences (grid, heterogeneity correction), from the last run (D46).</summary>
     public ObservableCollection<string> PlanFindings { get; } = new();
 
@@ -398,9 +416,7 @@ public sealed partial class MainViewModel : ObservableObject
             var request = BuildRequest();
             var progress = new Progress<string>(line => Status = line);
             var preview = await Task.Run(() => ComparisonRunner.Preview(request, progress, _cancel.Token), _cancel.Token);
-            Unmatched.Clear();
-            foreach (var u in preview.Unmatched) Unmatched.Add(u.ToString());
-            foreach (var a in preview.Match.AmbiguousKeys) Unmatched.Add(a);
+            FillUnmatched(preview.Match);
             Status = preview.Summary;
         }
         catch (OperationCanceledException) { Status = "Cancelled."; }
@@ -429,7 +445,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         IsRunning = true;
         Rows.Clear();
-        Unmatched.Clear();
+        FillUnmatched(null);
         PlanFindings.Clear();
         Log = "";
         Session = null;
@@ -449,8 +465,7 @@ public sealed partial class MainViewModel : ObservableObject
             live.Stop();
             Rows.Clear();
             foreach (var row in session.Rows) Rows.Add(row);
-            foreach (var u in session.Unmatched) Unmatched.Add(u.ToString());
-            foreach (var a in session.Match.AmbiguousKeys) Unmatched.Add(a);
+            FillUnmatched(session.Match);
             foreach (var line in session.PlanFindings) PlanFindings.Add(line);
             Session = session;
             Graph.SetSession(session);

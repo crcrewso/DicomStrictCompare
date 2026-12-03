@@ -186,13 +186,26 @@ public sealed class ScanSetPage : Panel
         return layout;
     }
 
+    private GridSorter<ScanSetRow>? _sorter;
+
+    /// <summary>The listed rows in the table's sort order, the chosen row still chosen.</summary>
+    private void ShowRows()
+    {
+        var chosen = _vm.SelectedRow;
+        var rows = _sorter?.Apply(_vm.Rows) ?? _vm.Rows.ToList();
+        _grid.DataStore = rows;
+        if (chosen is not null && rows.IndexOf(chosen) is >= 0 and var i) _grid.SelectRow(i);
+    }
+
     private void BuildGrid()
     {
-        GridColumn Col(string header, Func<ScanSetRow, string> get, int width, string? tip = null) => new()
+        _sorter = new GridSorter<ScanSetRow>(_grid);
+        _sorter.Changed += ShowRows;
+        GridColumn Col(string header, Func<ScanSetRow, string> get, int width, string? tip = null) => _sorter.Add(new GridColumn
         {
             HeaderText = header, HeaderToolTip = tip, Width = width,
             DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
-        };
+        }, get);
         _grid.Columns.Add(Col("Row", r => r.Row.ToString(CultureInfo.InvariantCulture), 50, DSC.Shared.HelpText.ScanRow));
         _grid.Columns.Add(Col("Energy", r => r.Energy, 80, DSC.Shared.HelpText.ScanEnergy));
         _grid.Columns.Add(Col("Field", r => r.Field, 120, DSC.Shared.HelpText.ScanField));
@@ -251,7 +264,7 @@ public sealed class ScanSetPage : Panel
             if (all || name is nameof(ScanSetViewModel.Listed) or nameof(ScanSetViewModel.HasResult))
             {
                 _listed.Text = _vm.Listed;
-                _grid.DataStore = _vm.Rows.ToList();
+                ShowRows();
                 _unpaired.Items.Clear();
                 foreach (var line in _vm.Unpaired) _unpaired.Items.Add(line);
                 _curve.Items.Clear();
@@ -259,7 +272,8 @@ public sealed class ScanSetPage : Panel
                 _curve.SelectedIndex = _vm.SelectedCurve is { } sc ? _vm.Curves.IndexOf(sc) : -1;
             }
             if (all || name is nameof(ScanSetViewModel.SelectedRow) or nameof(ScanSetViewModel.Listed))
-                if (_vm.SelectedRow is { } row && !ReferenceEquals(_grid.SelectedItem, row) && _vm.Rows.IndexOf(row) is >= 0 and var i) _grid.SelectRow(i);
+                if (_vm.SelectedRow is { } row && !ReferenceEquals(_grid.SelectedItem, row)
+                    && (_grid.DataStore as IList<ScanSetRow>)?.IndexOf(row) is >= 0 and var i) _grid.SelectRow(i);
             if (all || name is nameof(ScanSetViewModel.SelectedResult) or nameof(ScanSetViewModel.HasResult))
             {
                 DrawPlot();

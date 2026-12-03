@@ -54,7 +54,7 @@ public sealed class ScanSetRow
     public double? ConstancyValue => Pair.Result?.ConstancyPercent;
     // Energy and field as the filter lists order them (ScanRows.EnergyKey), a 3 x 3 field before a 10 x 10.
     public double EnergyOrder => ScanRows.EnergyKey(EnergyValue, IsElectron, IsFff);
-    public double FieldOrder => FieldArea;
+    public string FieldOrder => ScanRows.NaturalKey(Field);   // as if zero-padded (crcrewso, 2026-12-02)
 
     internal double EnergyValue { get; init; }
     internal bool IsElectron { get; init; }

@@ -102,7 +102,10 @@ only when started by hand. -->
 DicomStrictCompare is maintained by [@crcrewso](https://github.com/crcrewso). Everyone who
 contributes code, data, validation or documentation will be listed here.
 
-<!-- TODO(crcrewso): decide whether to list AI agents (Copilot, Claude) here or only in commit trailers. -->
+### AI tools
+
+Much of 2.0 was written and tested with Claude Code (Anthropic's Opus and Fable models), on Linux and Windows, for
+crcrewso, who reviewed every change before it was pushed. A commit's `Co-Authored-By` trailer names the model.
 
 The project builds on others' work: [EvilDICOM](https://github.com/rexcardan/Evil-DICOM) by Rex Cardan, and the
 gamma implementation of [pymedphys](https://github.com/pymedphys/pymedphys). See

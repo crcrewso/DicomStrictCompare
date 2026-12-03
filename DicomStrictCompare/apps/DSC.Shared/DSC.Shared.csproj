@@ -23,6 +23,16 @@
     <EmbeddedResource Include="Viewer\assets\niivue.umd.js" LogicalName="DSC.Viewer.niivue.umd.js" />
   </ItemGroup>
 
+  <!-- The user guide (RD13): docs/ built to HTML, when it has been, served by Help/HelpServer. The release script builds
+       it first; a build without it serves a page saying how to add it. -->
+  <PropertyGroup>
+    <DocsHtml>$(MSBuildThisFileDirectory)..\..\..\docs\_build\html\</DocsHtml>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(DocsHtml)index.html')">
+    <EmbeddedResource Include="$(DocsHtml)**\*" Exclude="$(DocsHtml)_sources\**;$(DocsHtml).doctrees\**;$(DocsHtml).buildinfo;$(DocsHtml)objects.inv"
+                      LogicalName="DSC.Docs/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\DSC.Library\DSC.Library.csproj" />
     <!-- The profile figure, so the windows show and save the same one as DSC.Profiles. It draws only when asked. -->

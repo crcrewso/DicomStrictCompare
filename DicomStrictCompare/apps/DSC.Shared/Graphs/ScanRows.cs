@@ -48,9 +48,10 @@ public sealed class ScanPairRow
     public double? MaxGammaValue => Pair.Result?.MaxGammaFound is { } g && double.IsFinite(g) ? g : null;
     public double? DepthValue => double.TryParse(Depth, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
 
-    // Energy and field as the filter lists order them (ScanRows.EnergyKey), a 3 x 3 field before a 10 x 10.
+    // Energy as the filter lists order it (ScanRows.EnergyKey); the field as its text with every number zero-padded, so
+    // 5 x 20 before 10 x 10 before 20 x 5 (crcrewso, 2026-12-02: "field size sorts as if there were leading zeros").
     public double EnergyOrder => ScanRows.EnergyKey(EnergyValue, IsElectron, IsFff);
-    public double FieldOrder => FieldArea;
+    public string FieldOrder => ScanRows.NaturalKey(Field);
 
     // Sort keys for the filter lists.
     internal double EnergyValue { get; init; }
@@ -70,6 +71,9 @@ public static class ScanRows
 {
     public const string AnyEnergy = PairCatalog.AnyEnergy;
     public const string AnyField = PairCatalog.AnyFieldSize;
+
+    /// <summary>The text with every number zero-padded (<see cref="NaturalOrder"/>): "5 x 20 cm" before "10 x 10 cm".</summary>
+    public static string NaturalKey(string? text) => NaturalOrder.Key(text);
     public const string AnyCurve = "Any curve";
     public const string AllPairs = "All pairs";
     public const string FailingPairs = "Failing";
@@ -201,6 +205,22 @@ public static class ScanRows
         string file = form.File.Replace('\\', '/');
         bool wholeFile = form.WholeFile;
         return s => Path.GetRelativePath(scansFolder, s.File).Replace('\\', '/') == file && (wholeFile || s.ScanNumber == form.ScanNumber);
+    }
+
+    /// <summary>
+    /// After a fix, the scans it touched that now pair with nothing, and why, so a scan doesn't leave the table unsaid
+    /// (crcrewso, 2026-12-02: "fixing a scan to diagonal removes the curve from the list"): " 1 scan is now under
+    /// Unpaired: diagonal scans aren't compared with doses yet." Empty when none.
+    /// </summary>
+    public static string UnpairedAfterFix(ProfileBatchResult merged, Func<ScanRef, bool> affected)
+    {
+        ArgumentNullException.ThrowIfNull(merged);
+        ArgumentNullException.ThrowIfNull(affected);
+        var gone = merged.Unmatched.Where(u => affected(u.Scan)).ToArray();
+        if (gone.Length == 0) return "";
+        var reasons = gone.Select(u => u.Reason).Distinct().ToArray();
+        return $" {gone.Length} scan{(gone.Length == 1 ? " is" : "s are")} now under Unpaired: {string.Join("; ", reasons.Take(2))}"
+            + (reasons.Length > 2 ? "; …" : "") + ".";
     }
 
     /// <summary>Recalculates the scans a header fix touched, with the run's own inputs and the fixes as saved, and merges them
@@ -446,6 +466,17 @@ public static class ScanRows
 
     /// <summary>The file a row's plot is saved under: its row number, then the pair's name, as <c>DSC.Profiles --plots</c> names it.</summary>
     public static string PlotFileName(ScanPairRow row, string format) => ProfilePlotExport.FileName(row.Row, row.Pair, format);
+
+    /// <summary>
+    /// "4 rows chosen (17, 18, 19, 20), 2 drawn together: " for several chosen rows, counting those not compared, which
+    /// aren't drawn; both windows say it the same way (RL28 at ecc2061).
+    /// </summary>
+    public static string Chosen(IReadOnlyList<ScanPairRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        int drawn = rows.Count(r => r.Pair.Result is not null);
+        return $"{rows.Count} rows chosen ({string.Join(", ", rows.Select(r => r.Row))}), {drawn} drawn together; ";
+    }
 
     /// <summary>One row's plot name, or for several drawn together the first's with "+N" after its number: "0002+4 X06 ...".</summary>
     public static string PlotFileName(IReadOnlyList<ScanPairRow> rows, string format)

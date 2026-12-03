@@ -92,8 +92,8 @@ namespace DSC.Library.Profiles
 
             return new ScanSetResult
             {
-                Rows = rows.OrderBy(r => r.A.File, StringComparer.Ordinal).ThenBy(r => r.A.ScanNumber)
-                    .ThenBy(r => r.B.File, StringComparer.Ordinal).ThenBy(r => r.B.ScanNumber).ToArray(),
+                Rows = rows.OrderBy(r => r.A.File, NaturalOrder.Comparer).ThenBy(r => r.A.ScanNumber)
+                    .ThenBy(r => r.B.File, NaturalOrder.Comparer).ThenBy(r => r.B.ScanNumber).ToArray(),
                 UnmatchedA = unmatchedA.Select(u => u with { HeaderCheck = Check(u.Scan) }).ToArray(),
                 UnmatchedB = unmatchedB.Select(u => u with { HeaderCheck = Check(u.Scan) }).ToArray(),
                 UnreadableA = unreadableA,

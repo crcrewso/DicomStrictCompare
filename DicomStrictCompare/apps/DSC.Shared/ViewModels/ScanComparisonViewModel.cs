@@ -59,7 +59,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             SetResult(merged, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options);
             SelectedRow = Rows.FirstOrDefault(r => affected(r.Pair.Scan)) ?? SelectedRow;   // stay on the scan just fixed
             int n = _all.Count(r => affected(r.Pair.Scan));
-            Status = $"{said} Recalculated: {n} pair(s). " + Status;
+            Status = $"{said} Recalculated: {n} pair(s).{ScanRows.UnpairedAfterFix(merged, affected)} " + Status;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
@@ -165,10 +165,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             : _chosenRows.Where(r => r.Pair.Result is not null).Select(r => (r.Pair.Result!, ScanRows.Labels(r, _ran.Scans))).ToArray();
         CanSavePlot = ChosenPairs.Count > 0;
         Details = _chosenRows.Count > 1
-            ? $"{_chosenRows.Count} rows chosen ({string.Join(", ", _chosenRows.Select(r => r.Row))}), drawn together; "
-              + (SelectedRow is { } row ? ScanRows.Details(row) : "")
+            ? ScanRows.Chosen(_chosenRows) + (SelectedRow is { } row ? ScanRows.Details(row) : "")
             : SelectedRow is { } one ? ScanRows.Details(one) : "";
     }
+
+    /// <summary>How many rows the table has chosen, compared or not: more than one draws <see cref="ChosenPairs"/>.</summary>
+    public int ChosenCount => _chosenRows.Count;
 
     // ---- export ----
     [ObservableProperty] private string _plotFormat = "png";

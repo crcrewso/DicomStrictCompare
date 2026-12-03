@@ -18,6 +18,17 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // The results' text columns sort by the text shown, numbers as numbers (crcrewso, 2026-12-02); the number columns
+        // already sort by their numbers.
+        var byText = new Dictionary<string, Func<ResultRow, string?>>
+        {
+            ["Key"] = r => r.Key, ["Criterion"] = r => r.Criterion.Label, ["Ambiguous"] = r => r.WorstOf,
+            ["Max used"] = r => r.MaximumUsed, ["Edge check"] = r => r.EdgeCheck, ["Checks"] = r => r.ChecksDisplay,
+            ["Failure"] = r => r.Failure,
+        };
+        foreach (var column in ResultsGrid.Columns)
+            if (column.Header is TextBlock { Text: { } header } && byText.TryGetValue(header, out var text))
+                column.CustomSortComparer = new NaturalComparer<ResultRow>(text);
         Title = AppVersion.Title();
         GridCopy.Attach(this, ScanRowMenu);
         foreach (var grid in new[] { ResultsGrid, ScanPairsGrid, ScanSetPairsGrid }) BlanksLast.Attach(grid);
@@ -58,6 +69,9 @@ public partial class MainWindow : Window
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
         ScanSetPlot.UserInputProcessor.Disable();
+        // F1 anywhere opens the user guide (RD13); caught on the way down, before a control can take it.
+        AddHandler(KeyDownEvent, async (_, e) => { if (e.Key == Avalonia.Input.Key.F1) { e.Handled = true; await OpenHelp(); } },
+            Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // Ctrl or Shift click chooses several pairs, drawn together; a hidden tab's empty selection is ignored, as for one row.
         ScanPairsGrid.SelectionChanged += (_, e) =>
         {
@@ -322,6 +336,17 @@ public partial class MainWindow : Window
         if (source) viewer.SourcePath = path; else viewer.TargetPath = path;
     }
 
+    /// <summary>The user guide in the browser, at the part for the tab shown (RD13). F1 anywhere, or Settings' Help button.</summary>
+    private async void OnHelp(object? sender, RoutedEventArgs e) => await OpenHelp();
+
+    private async Task OpenHelp()
+    {
+        string? tab = (Workflows.SelectedItem as TabItem)?.Header as string;
+        string? inner = (Tabs.SelectedItem as TabItem)?.Header as string;
+        try { await Launcher.LaunchUriAsync(DSC.Shared.Help.HelpServer.Shared.UrlFor(DSC.Shared.Help.HelpServer.SectionFor(tab, inner))); }
+        catch (Exception ex) when (ex is System.Net.HttpListenerException or InvalidOperationException) { }
+    }
+
     private async void OnOpenViewerInBrowser(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel { Viewer.Url: { } url }) await Launcher.LaunchUriAsync(url);
@@ -420,9 +445,17 @@ public partial class MainWindow : Window
             if (Workflows.SelectedItem == ScansTab && _scans is { } scans && _heldScanRow is { } row
                 && scans.SelectedRow is null && scans.Rows.Contains(row))
             {
+                // Taken first: choosing the current row reports a one-row choice, which would replace the held one
+                // (RL28 at ecc2061: only the last row came back).
+                var held = _heldScanRows.Where(r => scans.Rows.Contains(r)).ToArray();
                 scans.SelectedRow = row;   // its change redraws the figure
-                foreach (var other in _heldScanRows.Where(r => !ReferenceEquals(r, row) && scans.Rows.Contains(r)))
+                foreach (var other in held.Where(r => !ReferenceEquals(r, row)))
                     ScanPairsGrid.SelectedItems.Add(other);   // the rest of a Ctrl-click choice
+                if (held.Length > 1)
+                {
+                    _heldScanRows = held;
+                    scans.Choose(held);
+                }
             }
             if (Workflows.SelectedItem == ScanSetsTab && _scanSets is { } sets && _heldScanSetRow is { } setRow
                 && sets.SelectedRow is null && sets.Rows.Contains(setRow))
@@ -473,7 +506,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void DrawScan()
     {
-        if (_scans?.ChosenPairs is { Count: > 1 } several)
+        if (_scans is { ChosenCount: > 1, ChosenPairs: { Count: > 0 } several })
             DSC.Plots.ProfilePlot.FillMany(ScanPlot.Multiplot, several, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
         else if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
             DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));

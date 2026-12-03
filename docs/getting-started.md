@@ -38,6 +38,11 @@ GitHub also records where each file was built: `gh attestation verify <file> --r
 - **Make the file runnable:** `chmod +x DSC-v2-Beta.AppImage`, then run it.
 - **If it won't start for want of FUSE,** run it with `--appimage-extract-and-run`.
 
+### Help
+
+*Help (F1)*, at the top right of every tab, or F1 where the system passes it on, opens this guide in your browser at the part for the tab
+you're on. It's carried inside the program and served from your own computer, so it works offline.
+
 ### Where it keeps things
 
 | | Windows | Linux |
@@ -58,7 +63,8 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 4. **Check the criteria.** The window starts with 0.1 %/0 mm global, 3 %/2 mm local and 3 %/2 mm global gamma, each
    with a 10 % threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
-   give. What doesn't pair is listed on the *Unmatched* tab, with the reason.
+   give. What doesn't pair is listed on the *Unmatched* tab, with the reason: the source doses with no target, and
+   with *Also target doses with no source* ticked, the target's too.
 6. **Run comparison.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second.
 7. **Export results (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
 
@@ -115,6 +121,35 @@ Here, the repository's scan file is compared with a copy of itself, so every poi
 
 A scan whose header is wrong, a diagonal scan saved as crossplane for example, can be corrected with *Fix scan
 header…*. The fix is kept in `dsc-header-fixes.json` beside the scans; the scan file isn't changed.
+
+## Settings
+
+The Settings tab holds what applies to this machine and this user. Each control has hover text with more.
+
+**Speed and memory.** These change how fast a comparison runs, never its counts.
+
+| Setting | What it does |
+|---|---|
+| **Engine** | How doses are compared: *Reference: every point, one thread*, *CPU, one thread*, *CPU, several threads*, or *Graphics card (OpenCL)*. Every engine gives the reference's counts; they differ in speed and in the hardware they use. |
+| **Threads** | CPU threads. The recommended count is one per full-speed core, leaving out hyper-threads and low-power cores. |
+| **Pairs at once** | Pairs compared at the same time; 0 chooses from free memory. |
+| **Target box only** | Reads each target dose only where the comparison looks, saving memory and time. A gamma criterion reads it whole. |
+| **Readers** and **Held** | Dose files read ahead while others are compared, and how many read pairs may wait. 0 readers has each comparison read its own pair. |
+| **Graphics-card precision** | Float on the graphics card, much faster on many cards, may differ from the reference on a few points in millions; unticked, double matches it exactly. |
+
+**How it looks.**
+
+| Setting | What it does |
+|---|---|
+| **Theme** | Light, dark, or the system's choice. |
+| **Scans tabs' table** | The scans tabs' table beside the figure, or above it with the curves and the points side by side. |
+
+**Pairing.** **Algorithm names** say which words in a plan label or beam name mark an algorithm, as
+`Algorithm = token, token; …`. This changes which doses pair, so it can change counts: AAA pairs only with AAA, and a
+dose with no algorithm only with others that have none.
+
+**Reset all settings to default** puts every setting back at once. Where the settings file is kept is under
+[Where it keeps things](#where-it-keeps-things).
 
 ## From the command line
 

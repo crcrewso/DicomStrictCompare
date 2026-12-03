@@ -165,7 +165,10 @@ public static class HelpText
     public const string MatchByPlanLabel =
         "The same plan label and field name under any patient: for two systems, whose UIDs differ (--match label).";
     public const string MatchByPatient = "The same patient, plan label and field name.";
-    public const string Unmatched = "Doses with no partner on the other side, and doses that share a key, each with the reason.";
+    public const string Unmatched =
+        "Source doses with no partner in the target (and, ticked, target doses with no source), and doses that share a key, "
+        + "each with the reason.";
+    public const string UnmatchedTargets = "Also list the target's doses that have no source; by default only the source's missing doses are listed.";
     public const string Log = "What the run did, step by step, including anything it skipped and why.";
     public const string RunComparison =
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
@@ -227,6 +230,9 @@ public static class HelpText
     public const string FixFieldInplane = "The field's size along the tank's inplane axis, at the isocentre: 200 for a 20 cm field.";
     public const string FixWedge = "The wedge angle, or open for none.";
     public const string FixWhy = "Why the header is wrong. Kept in the fixes file and shown with every row the fix touches.";
+    public const string OpenHelp =
+        "Opens the user guide in your browser, at the part for the tab you're on. F1 does the same where the system lets it. It's served "
+        + "from this computer; nothing leaves it.";
     public const string FixRemove =
         "Removes this scan's own fix, or with \"Every scan in this file\" ticked, the file's; the other stays.";
     public const string FixWholeFile = "Apply the fix to every scan in this file, not only this one.";
@@ -279,7 +285,9 @@ public static class HelpText
     public const string FixMirror =
         "The scan was taken with the tank, or its software, the other way round along this axis: its positions and "
         + "offsets change sign. For a scan flagged \"looks mirrored\".";
-    public const string FixCurve = "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say.";
+    public const string FixCurve =
+        "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say. A diagonal isn't "
+        + "compared with doses yet, so the scan moves to Unpaired.";
     public const string ViewerDose = "Dose tolerance, % of the maximum (global) or of each point (local).";
     public const string ViewerDistance = "Distance to agreement, mm; 0 with the strict test: dose difference only.";
     public const string ViewerCutoff = "Points below this % of the maximum aren't evaluated.";

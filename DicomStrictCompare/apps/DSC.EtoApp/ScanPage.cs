@@ -181,11 +181,13 @@ public sealed class ScanPage : Panel
 
     private void BuildGrid()
     {
-        GridColumn Col(string header, Func<ScanPairRow, string> get, int width, string? tip = null) => new()
+        _sorter = new GridSorter<ScanPairRow>(_grid);
+        _sorter.Changed += Refilter;
+        GridColumn Col(string header, Func<ScanPairRow, string> get, int width, string? tip = null) => _sorter.Add(new GridColumn
         {
             HeaderText = header, HeaderToolTip = tip, Width = width,
             DataCell = new TextBoxCell { Binding = Binding.Delegate(get) },
-        };
+        }, get);
         GridCopy.Attach(_grid, item =>
         {
             if (item is not ScanPairRow row) return Array.Empty<MenuItem>();
@@ -300,10 +302,13 @@ public sealed class ScanPage : Panel
             // Stay on the scan just fixed.
             if (_grid.DataStore is IList<ScanPairRow> shown && shown.ToList().FindIndex(r => affected(r.Pair.Scan)) is var at and >= 0)
             {
+                // With several rows allowed, SelectRow adds to what the new list kept selected (row 1): RL28.
+                _grid.UnselectAll();
                 _grid.SelectRow(at);
                 ShowSelected();
             }
-            _status.Text = $"{said} Recalculated: {_all.Count(r => affected(r.Pair.Scan))} pair(s). " + _status.Text;
+            _status.Text = $"{said} Recalculated: {_all.Count(r => affected(r.Pair.Scan))} pair(s).{ScanRows.UnpairedAfterFix(merged, affected)} "
+                + _status.Text;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
@@ -376,30 +381,38 @@ public sealed class ScanPage : Panel
         list.SelectedIndex = Math.Max(0, i);
     }
 
+    private GridSorter<ScanPairRow>? _sorter;
+
     private void Refilter()
     {
         if (_refilling) return;
         var keep = ScanRows.Filter(_all, _energy.List.Checked, _field.List.Checked, _curve.SelectedValue as string, _show.SelectedValue as string, _find.Text,
             _algorithm.List.Checked);
         var previous = _grid.SelectedItem as ScanPairRow;
+        keep = _sorter!.Apply(keep);
         _grid.DataStore = keep;
         _listed.Text = _all.Count == 0 ? "" : $"{keep.Count} of {_all.Count} pair(s) listed";
         int index = keep.ToList().FindIndex(r => ReferenceEquals(r, previous));
+        _grid.UnselectAll();
         if (keep.Count > 0) _grid.SelectRow(Math.Max(0, index));
         ShowSelected();
     }
 
     /// <summary>The chosen rows with a comparison, in row order.</summary>
-    private ScanPairRow[] Chosen() => _grid.SelectedItems.OfType<ScanPairRow>().Where(r => r.Pair.Result is not null).OrderBy(r => r.Row).ToArray();
+    /// <summary>Every chosen row, compared or not, in row order.</summary>
+    private ScanPairRow[] ChosenRows() => _grid.SelectedItems.OfType<ScanPairRow>().OrderBy(r => r.Row).ToArray();
+
+    /// <summary>The chosen rows with a comparison, in row order.</summary>
+    private ScanPairRow[] Chosen() => ChosenRows().Where(r => r.Pair.Result is not null).ToArray();
 
     private void ShowSelected()
     {
         var row = _grid.SelectedItem as ScanPairRow;
+        var all = ChosenRows();
         var chosen = Chosen();
-        if (chosen.Length > 1 && _ran is { } many)
+        if (all.Length > 1 && chosen.Length > 0 && _ran is { } many)
         {
-            _details.Text = $"{chosen.Length} rows chosen ({string.Join(", ", chosen.Select(r => r.Row))}), drawn together; "
-                + ScanRows.Details(row ?? chosen[^1]);
+            _details.Text = ScanRows.Chosen(all) + ScanRows.Details(row ?? all[^1]);
             _savePlot.Enabled = true;
             ProfilePlot.FillMany(_plot.Multiplot, chosen.Select(r => (r.Pair.Result!, ScanRows.Labels(r, many.Scans))).ToArray(), _tableAbove);
             _plot.Refresh();

@@ -258,7 +258,16 @@ public class ScanComparisonTests
             // Ctrl click: several rows drawn together, the ones not compared left out; one figure saved for them.
             vm.Choose(new[] { vm.Rows[1], vm.Rows[0], vm.Rows[2] });
             Assert.AreEqual(2, vm.ChosenPairs.Count, "row 3 has no comparison");
-            Assert.IsTrue(vm.Details.StartsWith("3 rows chosen (1, 2, 3), drawn together; Row 1: "), vm.Details);
+            Assert.IsTrue(vm.Details.StartsWith("3 rows chosen (1, 2, 3), 2 drawn together; Row 1: "), vm.Details);
+            // A short figure's box: three lines, the first naming the sides (RL38).
+            var crossLabels = ScanRows.Labels(vm.Rows[0], scansDir);
+            var shortBox = ProfilePlot.ShortSummary(ProfilePlot.Summary(vm.Rows[0].Pair.Result!, crossLabels), vm.Rows[0].Pair.Result!, crossLabels);
+            Assert.AreEqual(3, shortBox.Count, string.Join(" | ", shortBox));
+            StringAssert.StartsWith(shortBox[0], "field size");
+            StringAssert.EndsWith(shortBox[0], "(measured / calculated)");
+            var pddLabels = ScanRows.Labels(vm.Rows[1], scansDir);
+            var pddBox = ProfilePlot.ShortSummary(ProfilePlot.Summary(vm.Rows[1].Pair.Result!, pddLabels), vm.Rows[1].Pair.Result!, pddLabels);
+            CollectionAssert.AreEqual(new[] { "dmax", "D100", "D200" }, pddBox.Select(l => l.Split(' ')[0]).ToArray());
             var several = new ScottPlot.Multiplot();
             ProfilePlot.FillMany(several, vm.ChosenPairs);
             Assert.AreEqual(2, ScottPlot.IMultiplotExtensions.Count(several));

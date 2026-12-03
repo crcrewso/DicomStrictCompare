@@ -6,13 +6,14 @@
     GTK on Linux, Cocoa on macOS - so the application looks native everywhere. No XAML, no markup
     dialect, no view-model framework: the form is the controller. Added 2026-11-08.
 
-    Multi-targeted so one project builds a WPF-backed exe on Windows and a GTK-backed one elsewhere.
+    One project builds a WPF-backed exe on Windows and a GTK-backed one elsewhere.
   -->
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- WPF on Windows and GTK elsewhere. The Windows target only on Windows, so a build elsewhere is clean (SR2). -->
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows;net10.0</TargetFrameworks>
+    <!-- WPF on Windows and GTK elsewhere (SR2). One target each, so dotnet run doesn't ask which (crcrewso, 2026-12-02:
+         "WPF only"); GTK on Windows was never shipped. -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows</TargetFramework>
     <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
     <RootNamespace>DSC.EtoApp</RootNamespace>
     <!-- Named for the product; the suffix while both windows ship (release to-do SR8, PK3). -->

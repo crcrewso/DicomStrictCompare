@@ -42,6 +42,7 @@
        dose, with two dose folders and the 3D criteria; and
        doses against water-tank scans, with a doses folder, a scans folder and a 1D criterion. -->
   <!-- Last, Settings: this machine's engine, threads and reading, for every tab that compares doses. -->
+  <Grid>
   <TabControl x:Name="Workflows" Margin="6,6,6,0">
   <TabItem Header="Doses vs doses" x:Name="DosesTab">
   <Grid RowDefinitions="Auto,*,Auto" Margin="6,12,6,12">
@@ -140,7 +141,14 @@
           </DockPanel>
         </TabItem>
         <TabItem Header="Unmatched">
-          <ListBox ItemsSource="{Binding Unmatched}" ToolTip.Tip="{x:Static shared:HelpText.Unmatched}"/>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,6">
+              <CheckBox Content="Also target doses with no source" IsChecked="{Binding ShowUnmatchedTargets}"
+                        ToolTip.Tip="{x:Static shared:HelpText.UnmatchedTargets}"/>
+              <TextBlock Text="{Binding UnmatchedNote}" VerticalAlignment="Center" Opacity="0.7"/>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Unmatched}" ToolTip.Tip="{x:Static shared:HelpText.Unmatched}"/>
+          </DockPanel>
         </TabItem>
         <!-- Plan-level differences, once per plan pair; the rows only name them (D46). -->
         <TabItem Header="Plans" ToolTip.Tip="{x:Static shared:HelpText.PlanFindings}">
@@ -550,8 +558,9 @@
   <TabItem Header="Settings">
     <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
+      <!-- A label shows its setting's hover text too (crcrewso, 2026-12-02). -->
       <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-        <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Engine}"/>
         <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SelectedEngine}" MinWidth="280"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Engine}">
           <ComboBox.ItemTemplate>
@@ -562,25 +571,25 @@
         </ComboBox>
         <!-- What the chosen engine does, in plain words (crcrewso, 2026-11-17). -->
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding EngineDescription}" TextWrapping="Wrap" FontSize="12" Opacity="0.75"/>
-        <TextBlock Grid.Row="2" Text="Threads" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="2" Text="Threads" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Threads}"/>
         <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ThreadChoices}" SelectedItem="{Binding Threads}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Threads}"/>
-        <TextBlock Grid.Row="3" Text="Pairs at once" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="3" Text="Pairs at once" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PairsAtOnce}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
-        <TextBlock Grid.Row="4" Text="Target box only" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="4" Text="Target box only" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>
         <CheckBox Grid.Row="4" Grid.Column="1" IsChecked="{Binding PartialTargetReads}"
                   ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>
-        <TextBlock Grid.Row="5" Text="Readers" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="5" Text="Readers" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Readers}"/>
         <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Readers}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.Readers}"/>
-        <TextBlock Grid.Row="6" Text="Held" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="6" Text="Held" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Held}"/>
         <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PairsHeld}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.Held}"/>
-        <TextBlock Grid.Row="7" Text="Theme" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="7" Text="Theme" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
         <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
-        <TextBlock Grid.Row="8" Text="Scans tabs' table" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="8" Text="Scans tabs' table" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
         <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding ScansLayoutChoices}" SelectedItem="{Binding ScansLayout}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
       </Grid>
@@ -591,13 +600,20 @@
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Pairing"/>
       <TextBlock TextWrapping="Wrap" Text="Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none."/>
       <Grid ColumnDefinitions="160,*" ColumnSpacing="0">
-        <TextBlock Text="Algorithm names" VerticalAlignment="Center"/>
+        <TextBlock Text="Algorithm names" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
         <TextBox Grid.Column="1" Text="{Binding AlgorithmNames}"
                  ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
       </Grid>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
-      <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>
+        <Button Content="Help (F1)" Click="OnHelp" ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
+      </StackPanel>
     </StackPanel>
   </TabItem>
   </TabControl>
+  <!-- On every tab, beside the tab headers: F1 needn't work everywhere (crcrewso, 2026-12-02). -->
+  <Button Content="Help (F1)" Click="OnHelp" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,14,0"
+          ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
+  </Grid>
 </Window>
