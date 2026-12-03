@@ -24,7 +24,8 @@ namespace DSC.Library.Profiles
         double? CollimatorDegrees,
         double? WedgeAngleDegrees,
         string? WedgeDirection,
-        double? SsdMm)
+        double? SsdMm,
+        string? WedgeDirectionSource = null)
     {
         public override string ToString()
         {
@@ -79,8 +80,10 @@ namespace DSC.Library.Profiles
             double offCross = Number(headers, "COLL_OFFSET_CROSSPLANE") ?? 0;
             double offIn = Number(headers, "COLL_OFFSET_INPLANE") ?? 0;
             var (angle, direction) = ScanWedge(b.WedgeAngleDegrees, Text(headers, "WEDGE"));
+            string? source = null;
+            if (angle is > 0 && direction is null) (direction, source) = InferredWedgeDirection(scan);
             return (new BeamSetup(b.Modality, energy, b.IsFff == true, cross.Millimetres, inplane.Millimetres, offCross, offIn,
-                b.CollimatorAngleDegrees, angle, direction, b.Ssd?.Millimetres), null);
+                b.CollimatorAngleDegrees, angle, direction, b.Ssd?.Millimetres, source), null);
         }
 
         /// <summary>The plan beam's field in tank axes. Null, with a reason, for a beam this can't describe.</summary>
@@ -168,6 +171,8 @@ namespace DSC.Library.Profiles
             if (scan.SsdMm is { } a && plan.SsdMm is { } b && Math.Abs(a - b) > FieldToleranceMm) return (false, "SSD", Array.Empty<string>());
 
             var notes = new List<string>();
+            if (sw > 0 && scan.WedgeDirectionSource is { } from)
+                notes.Add($"wedge direction {scan.WedgeDirection} from {from}; the header gives none");
             if (scan.CollimatorDegrees is { } sc && plan.CollimatorDegrees is { } pc && AngleApart(sc, pc) > 0.1)
                 notes.Add($"collimator differs: scan {sc.ToString("0.#", ci)}, plan {pc.ToString("0.#", ci)} (the same field in the tank, made by other jaws)");
             if (scan.SsdMm is not null && plan.SsdMm is null) notes.Add("the plan states no SSD; the scan's is used");
@@ -288,6 +293,30 @@ namespace DSC.Library.Profiles
                 return (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
                         m.Groups[2].Success ? m.Groups[2].Value.ToUpperInvariant() : null);
             return (wedgeAngle is > 0 ? wedgeAngle : null, null);
+        }
+
+        /// <summary>
+        /// A wedged scan's IN or OUT when its header gives the angle alone (MP5: crcrewso, 2026-12-01, "automatic … wedge
+        /// direction matching"): the COMMENT's word, as PTW's EDW scans write "Y1 IN" there; else, for an inplane profile at
+        /// collimator 0, the measured slope over the central 80 % of the field, IN falling toward +inplane (away from the
+        /// gantry) and OUT rising, by more than <see cref="ScanHeaderCheck.SlopeTolerancePercent"/>. Null, with no source,
+        /// when neither says. A slope can't tell a mirrored session from the other direction (FX9), which is why the
+        /// header's own direction, and then the comment, come first.
+        /// </summary>
+        public static (string? Direction, string? Source) InferredWedgeDirection(Profile scan)
+        {
+            if (scan is null) throw new ArgumentNullException(nameof(scan));
+            var said = Regex.Match(Text(scan.Conditions.RawHeaders, "COMMENT") ?? "", @"\b(IN|OUT)\b", RegexOptions.IgnoreCase);
+            if (said.Success) return (said.Groups[1].Value.ToUpperInvariant(), "the scan's comment");
+            if (scan.Scan.CurveType != CurveType.Inplane || scan.Points.Count < 5
+                || scan.Beam.CollimatorAngleDegrees is { } c && AngleApart(c, 0) > 0.1) return (null, null);
+            var line = ProfileLine.From(scan);
+            if (line.Positions[0] > 0 || line.Positions[^1] < 0) return (null, null);
+            var (left, right) = ScanHeaderCheck.SteepestEdges(line);
+            if (left is not { } l || right is not { } r || r <= l) return (null, null);
+            if (ScanHeaderCheck.Slope(line, (l + r) / 2, (r - l) / 2 * 0.8) is not { } slope
+                || Math.Abs(slope) <= ScanHeaderCheck.SlopeTolerancePercent) return (null, null);
+            return (slope < 0 ? "IN" : "OUT", "the measured slope");
         }
 
         /// <summary>An Eclipse electron applicator's size in mm: A10 is 100 x 100, A10X6 is 100 along X by 60 along Y.</summary>

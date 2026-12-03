@@ -85,8 +85,8 @@ public static class ScanRows
     public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees };
 
     public const string ConventionNote =
-        "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW, and SSD when "
-        + "the plan has one), the finest grid of each algorithm; the other matches are listed under Unpaired. The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
+        "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW with its "
+        + "direction from the header, else the scan's comment or slope, and SSD when the plan has one), the finest grid of each algorithm; the other matches are listed under Unpaired. The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
         + "normalised to their maximum, profiles at the central axis. The same comparison as DSC.Profiles.";
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>

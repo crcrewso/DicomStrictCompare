@@ -277,7 +277,10 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     with a custom cutout is skipped:** any block other than an aperture the applicator's own size. The unpaired list
     names each one with its cutout's size (crcrewso, 2026-12-01; before, an open-applicator scan paired with every
     cutout on its applicator);
-  - the wedge angle and IN/OUT;
+  - the wedge angle and IN/OUT. When a scan's header gives the angle but no direction, the direction is taken from
+    its `COMMENT` ("Y1 IN", as PTW's EDW scans write it), else, for an inplane profile at collimator 0, from its slope
+    (IN falls toward +inplane), and the row's notes say which (MP5, crcrewso, 2026-12-01; *before, such a scan didn't
+    pair*). A slope can't tell a mirrored session from the other direction, so a header fix wins over both;
   - the SSD, where the plan states one.
 
   Names aren't used. **Of the doses that match, a scan pairs with the finest grid of each algorithm** (crcrewso,
