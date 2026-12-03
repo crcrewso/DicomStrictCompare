@@ -372,7 +372,9 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
       beam or outcome, ignoring case and spaces; numbers match whole. "10FFF 6x6" lists the 10FFF folder's 6 x 6 scans.
 
     *Unpaired* lists the scans no dose pairs with, and why. The chosen pair's figure is drawn beside the table.
-  - *Save plot* writes the figure shown as PNG or SVG. *Save plots of listed pairs* writes one for every pair the
+    Ctrl or Shift click chooses several pairs, drawn together as the Graphs tab draws depths: one colour each, measured
+    solid and calculated dashed, and below, each pair's tested points, a failing one crossed (crcrewso, 2026-12-02).
+  - *Save plot* writes the figure shown as PNG or SVG; for several pairs, the file is named after the first, with "+N". *Save plots of listed pairs* writes one for every pair the
     filters list.
   - *Export results (CSV)* writes the files `DSC.Profiles` writes (stem `profiles`), with no plots, the failing pairs'
     plots or all of them.
@@ -431,7 +433,8 @@ references, and the release notes. Build it with
 
 **Release files** (2.0 on): `pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1` writes a
 single-file exe for each window on Windows, or an AppImage for each on Linux (with `appimagetool` installed; without it,
-the AppDir folders), and `SHA256SUMS.txt`. Beside them go `LICENSE.txt`, `THIRD-PARTY-NOTICES.md` and
+the AppDir folders), and `SHA256SUMS.txt`. They're named `DSC-v2-Beta` (Avalonia) and `DSC-v2-Beta-Alt` (Eto), set
+by `-ReleaseName`; the version is inside each program. Beside them go `LICENSE.txt`, `THIRD-PARTY-NOTICES.md` and
 `THIRD-PARTY-LICENSES.txt`: every package's licence as the programs carry it, from the NuGet cache, with the standard
 texts kept in `packaging/licenses/`; each AppImage carries its own in `usr/share/doc`. The *Release build* workflow does the same on GitHub's machines, run by hand,
 and attaches build provenance. Neither publishes a release or creates a tag. The old Windows Forms GUI, `DSCcore`, was

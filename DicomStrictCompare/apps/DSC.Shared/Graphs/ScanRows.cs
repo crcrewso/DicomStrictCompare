@@ -442,6 +442,17 @@ public static class ScanRows
     /// <summary>The file a row's plot is saved under: its row number, then the pair's name, as <c>DSC.Profiles --plots</c> names it.</summary>
     public static string PlotFileName(ScanPairRow row, string format) => ProfilePlotExport.FileName(row.Row, row.Pair, format);
 
+    /// <summary>One row's plot name, or for several drawn together the first's with "+N" after its number: "0002+4 X06 ...".</summary>
+    public static string PlotFileName(IReadOnlyList<ScanPairRow> rows, string format)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rows.Count == 0) throw new ArgumentException("no rows", nameof(rows));
+        string first = PlotFileName(rows[0], format);
+        if (rows.Count == 1) return first;
+        int space = first.IndexOf(' ');
+        return first[..space] + "+" + (rows.Count - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + first[space..];
+    }
+
     /// <summary>
     /// Writes what <c>DSC.Profiles</c> writes for this run into one folder: the results, unpaired and settings files, and the
     /// chosen plots in <c>profiles-plots/</c>, named in the results' plot column. Returns a line saying what was written.

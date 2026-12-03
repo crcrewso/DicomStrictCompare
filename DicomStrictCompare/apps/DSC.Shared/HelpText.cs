@@ -270,6 +270,9 @@ public static class HelpText
         + "plots in scans-plots.";
     public const string FixWedgeDirection =
         "As PTW writes it on the scan (WEDGE=15 out); pairing reads Eclipse's orientation 0 as IN and 180 as OUT.";
+    public const string ScanChooseSeveral =
+        "Ctrl or Shift click to choose several pairs: their curves are drawn together, one colour each, and Save plot saves "
+        + "that figure.";
     public const string FixMirror =
         "The scan was taken with the tank, or its software, the other way round along this axis: its positions and "
         + "offsets change sign. For a scan flagged \"looks mirrored\".";

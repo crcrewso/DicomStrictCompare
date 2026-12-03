@@ -58,6 +58,17 @@ public partial class MainWindow : Window
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
         ScanSetPlot.UserInputProcessor.Disable();
+        // Ctrl or Shift click chooses several pairs, drawn together; a hidden tab's empty selection is ignored, as for one row.
+        ScanPairsGrid.SelectionChanged += (_, e) =>
+        {
+            if (!ReferenceEquals(e.Source, ScanPairsGrid) || _scans is not { } scans || Workflows.SelectedItem != ScansTab) return;
+            var chosen = ScanPairsGrid.SelectedItems.OfType<ScanPairRow>().ToArray();
+            if (chosen.Length > 0) _heldScanRows = chosen;
+            scans.Choose(chosen);
+        };
+        // A figure that grows past, or shrinks under, the legend's minimum height is drawn again with or without it (FX11).
+        ScanPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScan(); };
+        ScanSetPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScanSet(); };
         // On the way down (tunnel), before the plot control's own handling marks the events handled.
         ScanSetPlot.AddHandler(PointerWheelChangedEvent, OnScanSetWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         ScanSetPlot.AddHandler(DoubleTappedEvent, (_, e) =>
@@ -397,6 +408,7 @@ public partial class MainWindow : Window
     }
 
     private ScanPairRow? _heldScanRow;
+    private IReadOnlyList<ScanPairRow> _heldScanRows = Array.Empty<ScanPairRow>();
     private ScanSetRow? _heldScanSetRow;
 
     /// <summary>A scans tab shown again gets its last chosen row back, once its table has settled, if the row is still listed.</summary>
@@ -407,7 +419,11 @@ public partial class MainWindow : Window
         {
             if (Workflows.SelectedItem == ScansTab && _scans is { } scans && _heldScanRow is { } row
                 && scans.SelectedRow is null && scans.Rows.Contains(row))
+            {
                 scans.SelectedRow = row;   // its change redraws the figure
+                foreach (var other in _heldScanRows.Where(r => !ReferenceEquals(r, row) && scans.Rows.Contains(r)))
+                    ScanPairsGrid.SelectedItems.Add(other);   // the rest of a Ctrl-click choice
+            }
             if (Workflows.SelectedItem == ScanSetsTab && _scanSets is { } sets && _heldScanSetRow is { } setRow
                 && sets.SelectedRow is null && sets.Rows.Contains(setRow))
                 sets.SelectedRow = setRow;
@@ -424,7 +440,7 @@ public partial class MainWindow : Window
     private void DrawScanSet()
     {
         if (_scanSets?.SelectedResult is { } result && _scanSets.SelectedLabels is { } labels)
-            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels, TableAbove);
+            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanSetPlot.Bounds.Height));
         else
             DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair", TableAbove);
         ScanSetPlot.Refresh();
@@ -438,8 +454,17 @@ public partial class MainWindow : Window
     private void OnScansChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ScanComparisonViewModel.SelectedRow) && _scans?.SelectedRow is { } row) _heldScanRow = row;
-        if (e.PropertyName is nameof(ScanComparisonViewModel.SelectedResult) or nameof(ScanComparisonViewModel.HasResult)) DrawScan();
+        if (e.PropertyName is nameof(ScanComparisonViewModel.SelectedResult) or nameof(ScanComparisonViewModel.HasResult)
+            or nameof(ScanComparisonViewModel.ChosenPairs)) DrawScan();
     }
+
+    /// <summary>
+    /// Whether a figure this tall (layout units) has room for the curves' legend below them. Under it the legend left the
+    /// curves a sliver: 40 px at 1267 x 833 (RL20; FX11). The row's details name both sides.
+    /// </summary>
+    private static bool RoomForLegend(double height) => height <= 0 || height >= LegendMinimumHeight;
+
+    private const double LegendMinimumHeight = 300;
 
     /// <summary>
     /// Doses vs scans: the chosen pair's figure, drawn by the same code that saves it (DSC.Plots.ProfilePlot), into this
@@ -447,8 +472,10 @@ public partial class MainWindow : Window
     /// </summary>
     private void DrawScan()
     {
-        if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
-            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove);
+        if (_scans?.ChosenPairs is { Count: > 1 } several)
+            DSC.Plots.ProfilePlot.FillMany(ScanPlot.Multiplot, several, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
+        else if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
+            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
         else
             DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair", TableAbove);
         ScanPlot.Refresh();

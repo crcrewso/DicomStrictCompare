@@ -142,6 +142,34 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private ProfilePlotLabels? _selectedLabels;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SavePlotCommand))] private bool _canSavePlot;
 
+    /// <summary>
+    /// Every chosen row with a comparison, in row order, and its figure's labels: more than one draws them together
+    /// (crcrewso, 2026-12-02: "selectable with ctrl click so we can generate the same multi view as we can in dose v
+    /// dose"). The view reports its chosen rows through <see cref="Choose"/>.
+    /// </summary>
+    [ObservableProperty] private IReadOnlyList<(ProfileComparisonResult Result, ProfilePlotLabels Labels)> _chosenPairs =
+        Array.Empty<(ProfileComparisonResult, ProfilePlotLabels)>();
+    private IReadOnlyList<ScanPairRow> _chosenRows = Array.Empty<ScanPairRow>();
+
+    /// <summary>The rows the table has chosen (Ctrl or Shift click); <see cref="SelectedRow"/> stays the current one.</summary>
+    public void Choose(IEnumerable<ScanPairRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        _chosenRows = rows.Distinct().OrderBy(r => r.Row).ToArray();
+        RefreshChosen();
+    }
+
+    private void RefreshChosen()
+    {
+        ChosenPairs = _ran is null ? Array.Empty<(ProfileComparisonResult, ProfilePlotLabels)>()
+            : _chosenRows.Where(r => r.Pair.Result is not null).Select(r => (r.Pair.Result!, ScanRows.Labels(r, _ran.Scans))).ToArray();
+        CanSavePlot = ChosenPairs.Count > 0;
+        Details = _chosenRows.Count > 1
+            ? $"{_chosenRows.Count} rows chosen ({string.Join(", ", _chosenRows.Select(r => r.Row))}), drawn together; "
+              + (SelectedRow is { } row ? ScanRows.Details(row) : "")
+            : SelectedRow is { } one ? ScanRows.Details(one) : "";
+    }
+
     // ---- export ----
     [ObservableProperty] private string _plotFormat = "png";
     [ObservableProperty] private PlotSelection _exportPlots = PlotSelection.Failing;
@@ -337,8 +365,9 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             SelectedLabels = null;
             SelectedResult = null;
         }
-        CanSavePlot = SelectedResult is not null;
-        Details = value is null ? "" : ScanRows.Details(value);
+        if (value is null) _chosenRows = Array.Empty<ScanPairRow>();
+        else if (!_chosenRows.Contains(value)) _chosenRows = new[] { value };
+        RefreshChosen();
     }
 
     private void NoteCriterionChanged()
@@ -351,14 +380,15 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanSavePlot))]
     private async Task SavePlotAsync()
     {
-        if (SelectedRow is not { } row || SelectedResult is not { } result || SelectedLabels is not { } labels) return;
+        var rows = _chosenRows.Where(r => r.Pair.Result is not null).ToArray();
+        if (rows.Length == 0 || ChosenPairs.Count == 0) return;
         var folder = await _pickFolder("Folder for the plot", _plotFolder ?? MainViewModel.ParentOf(ScansFolder));
         if (folder is null) return;
         _plotFolder = folder;
-        string path = Path.Combine(folder, ScanRows.PlotFileName(row, PlotFormat));
+        string path = Path.Combine(folder, ScanRows.PlotFileName(rows, PlotFormat));
         try
         {
-            ProfilePlot.Save(result, labels, path);
+            ProfilePlot.SaveMany(ChosenPairs, path);
             Status = $"Saved {path}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)

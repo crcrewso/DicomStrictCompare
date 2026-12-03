@@ -4,9 +4,10 @@
 
 .DESCRIPTION
     Release to-do PK5 and PK9 (crcrewso, 2026-12-01: "a single file exe/app image").
-    - On Windows: DicomStrictCompare-<version>-win-x64.exe and DicomStrictCompare-Eto-<version>-win-x64.exe.
-    - On Linux: DicomStrictCompare-<version>-x86_64.AppImage and the Eto one, when appimagetool is found
-      (-AppImageTool, or on PATH); otherwise the AppDir folders, ready for it.
+    - On Windows: DSC-v2-Beta.exe (Avalonia) and DSC-v2-Beta-Alt.exe (Eto), named by -ReleaseName (crcrewso,
+      2026-12-02); the version is inside each program.
+    - On Linux: DSC-v2-Beta.AppImage and DSC-v2-Beta-Alt.AppImage, when appimagetool is found (-AppImageTool, or on
+      PATH); otherwise the AppDir folders, ready for it.
     Each program is self-contained and single-file, never trimmed (Directory.Build.props says why). A publish that leaves
     anything beside the program stops the script, since the release promises one file. SHA256SUMS.txt lists what was
     written. Nothing is uploaded, signed or tagged here.
@@ -18,6 +19,7 @@
 #>
 param(
     [string] $VersionSuffix = '',
+    [string] $ReleaseName = 'DSC-v2-Beta',
     [string] $Output = (Join-Path $PSScriptRoot '..' 'artifacts'),
     [string] $AppImageTool = ''
 )
@@ -124,8 +126,8 @@ function Write-Licences($packages, [string] $folder) {
 }
 
 $apps = @(
-    @{ Project = 'apps/DSC.AvaloniaApp'; Name = 'DicomStrictCompare'; Framework = 'net10.0'; Window = '' },
-    @{ Project = 'apps/DSC.EtoApp'; Name = 'DicomStrictCompare-Eto'; Framework = $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }); Window = ' (Eto)' }
+    @{ Project = 'apps/DSC.AvaloniaApp'; Name = 'DicomStrictCompare'; File = $ReleaseName; Framework = 'net10.0'; Window = '' },
+    @{ Project = 'apps/DSC.EtoApp'; Name = 'DicomStrictCompare-Eto'; File = "$ReleaseName-Alt"; Framework = $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }); Window = ' (Eto)' }
 )
 $written = @()
 $allPackages = @()
@@ -147,7 +149,7 @@ try {
         $allPackages += $packages
 
         if ($onWindows) {
-            $target = Join-Path $Output "$($app.Name)-$version-win-x64.exe"
+            $target = Join-Path $Output "$($app.File).exe"
             Copy-Item (Join-Path $out $exe) $target -Force
             $written += $target
             continue
@@ -155,7 +157,7 @@ try {
 
         # Linux: an AppDir, then an AppImage. The host provides GTK 3 and WebKitGTK (the viewer) and, for the GPU engine,
         # its vendor's OpenCL package; the AppImage doesn't carry them.
-        $appDir = Join-Path $Output "$($app.Name)-$version.AppDir"
+        $appDir = Join-Path $Output "$($app.File).AppDir"
         if (Test-Path $appDir) { Remove-Item $appDir -Recurse -Force }
         New-Item -ItemType Directory -Force -Path (Join-Path $appDir 'usr/bin') | Out-Null
         Copy-Item (Join-Path $out $exe) (Join-Path $appDir "usr/bin/$exe")
@@ -186,7 +188,7 @@ try {
             Write-Warning "appimagetool not found: $appDir is ready for it, no AppImage made"
             continue
         }
-        $image = Join-Path $Output "$($app.Name)-$version-x86_64.AppImage"
+        $image = Join-Path $Output "$($app.File).AppImage"
         $env:ARCH = 'x86_64'
         & $tool $appDir $image
         if ($LASTEXITCODE -ne 0) { throw "appimagetool failed for $($app.Name)" }

@@ -316,7 +316,8 @@
         <TabControl Grid.Column="0">
           <TabItem Header="Pairs">
             <DataGrid x:Name="ScanPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
-                      AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Single">
+                      AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Extended"
+                      ToolTip.Tip="{x:Static shared:HelpText.ScanChooseSeveral}">
               <DataGrid.Columns>
                 <DataGridTextColumn Binding="{Binding Row}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Row" ToolTip.Tip="{x:Static shared:HelpText.ScanRow}"/></DataGridTextColumn.Header>

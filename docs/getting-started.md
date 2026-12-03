@@ -7,8 +7,8 @@ run it.
 
 | | Windows | Linux |
 |---|---|---|
-| **Avalonia window** | `DicomStrictCompare-<version>-win-x64.exe` | `DicomStrictCompare-<version>-x86_64.AppImage` |
-| **Eto window** (the system's own controls) | `DicomStrictCompare-Eto-<version>-win-x64.exe` | `DicomStrictCompare-Eto-<version>-x86_64.AppImage` |
+| **Avalonia window** | `DSC-v2-Beta.exe` | `DSC-v2-Beta.AppImage` |
+| **Eto window** (the system's own controls) | `DSC-v2-Beta-Alt.exe` | `DSC-v2-Beta-Alt.AppImage` |
 
 The two windows do the same things. 2.0's beta ships both, and the release candidate will choose one.
 
@@ -17,7 +17,7 @@ PolyForm Shield License 1.0.0), `THIRD-PARTY-NOTICES.md` and `THIRD-PARTY-LICENS
 
 **Check the download** against `SHA256SUMS.txt`, published beside the files:
 
-- Windows (PowerShell): `Get-FileHash .\DicomStrictCompare-<version>-win-x64.exe`
+- Windows (PowerShell): `Get-FileHash .\DSC-v2-Beta.exe`
 - Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`
 
 GitHub also records where each file was built: `gh attestation verify <file> --repo crcrewso/DicomStrictCompare`.
@@ -35,7 +35,7 @@ GitHub also records where each file was built: `gh attestation verify <file> --r
 - **x86-64,** with GTK 3.
 - **The difference viewer** needs WebKitGTK (for example `libwebkit2gtk-4.0` or `-4.1`, from the distribution).
 - **The graphics-card engine** needs the vendor's OpenCL package, for example `intel-opencl-icd`.
-- **Make the file runnable:** `chmod +x DicomStrictCompare-<version>-x86_64.AppImage`, then run it.
+- **Make the file runnable:** `chmod +x DSC-v2-Beta.AppImage`, then run it.
 - **If it won't start for want of FUSE,** run it with `--appimage-extract-and-run`.
 
 ### Where it keeps things
@@ -101,7 +101,8 @@ The maps are computed when the pair opens. A 1 mm grid with a gamma criterion ca
 ## Water-tank scans
 
 - **Doses vs scans** compares PTW `.mcc` scans with the calculated doses of the same beams: choose a folder of doses
-  (and plans) and a folder of scans, then *Run*. Choose a row to see its curves and gamma.
+  (and plans) and a folder of scans, then *Run*. Choose a row to see its curves and gamma; Ctrl or Shift click several
+  rows, for example one field's profiles at every depth, to draw them together.
 - **Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against
   another.
 

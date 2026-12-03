@@ -56,8 +56,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 
 ### Release files
 
-- **Windows:** `DicomStrictCompare-2.0.0-win-x64.exe` and `DicomStrictCompare-Eto-2.0.0-win-x64.exe`.
-- **Linux:** an AppImage for each window.
+- **Windows:** `DSC-v2-Beta.exe` (the Avalonia window) and `DSC-v2-Beta-Alt.exe` (the Eto window).
+- **Linux:** `DSC-v2-Beta.AppImage` and `DSC-v2-Beta-Alt.AppImage`.
 - **`SHA256SUMS.txt`** beside them, and build provenance from GitHub.
 
 Each is one file that runs where it is, without installing. Settings and the viewer's browser data go in the user's

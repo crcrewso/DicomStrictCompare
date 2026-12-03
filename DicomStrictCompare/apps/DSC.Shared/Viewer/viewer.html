@@ -122,6 +122,13 @@ async function main() {
   for (const id of ["threshold", "top", "view", "cut", "side"]) if (q.has(id)) $(id).value = q.get(id);
   if (q.has("at")) nv.scene.crosshairPos = nv.mm2frac(q.get("at").split(",").map(Number));
   if (q.has("azimuth")) nv.setRenderAzimuthElevation(+q.get("azimuth"), +(q.get("elevation") ?? 15));
+  // The address keeps the 3D angle as it's turned, so the view can be copied and linked (crcrewso, 2026-12-02, UX9).
+  nv.onAzimuthElevationChange = (azimuth, elevation) => {
+    const u = new URL(location.href);
+    u.searchParams.set("azimuth", Math.round(azimuth));
+    u.searchParams.set("elevation", Math.round(elevation));
+    history.replaceState(null, "", u);
+  };
   for (const id of ["overlay", "threshold", "top", "view", "cut", "side"]) $(id).addEventListener("change", apply);
   $("overlay").addEventListener("change", () => { $("top").value = $("overlay").value === "percent" ? 10 : 3; apply(); });
   apply();

@@ -222,6 +222,7 @@ public static class ScanSetRows
         string sa = ScanRows.Scanned(pair.A.Profile), sb = ScanRows.Scanned(pair.B.Profile);
         if (sa != sb) parts.Add($"SCANNED DIFFERENTLY: {aliasA} {(sa.Length > 0 ? sa : "not recorded")}, {aliasB} {(sb.Length > 0 ? sb : "not recorded")}");
         else if (sa == "surface down") parts.Add("both scanned surface down, not the usual depth up");
+        else if (sa.Length > 0) parts.Add("both scanned " + sa);   // FX10: as Doses vs scans says it (RL21)
         if (pair.Result is { } x) { parts.Add(ProfilePlot.Verdict(x, Sides(aliasA, aliasB))); parts.AddRange(x.Notes); }
         if (pair.Failure is { } f) parts.Add("not compared: " + f);
         return string.Join("; ", parts);

@@ -48,29 +48,128 @@ public static class ProfilePlot
 
     /// <summary>Draws the comparison into a multiplot, making it two plots (curves above, points below) if it isn't.</summary>
     /// <param name="sideBySide">Curves on the left and points on the right, for a window whose table is above (UX6).</param>
-    public static void Fill(IMultiplot multiplot, ProfileComparisonResult result, ProfilePlotLabels labels, bool sideBySide = false)
+    /// <param name="legend">The curves' legend panel; false for a figure too short to give it room (FX11), whose window
+    /// names both sides elsewhere. The colours stay: measured blue, calculated orange.</param>
+    public static void Fill(IMultiplot multiplot, ProfileComparisonResult result, ProfilePlotLabels labels, bool sideBySide = false,
+        bool legend = true)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(labels);
         var (curves, points) = TwoPlots(multiplot, sideBySide);
 
         double[] xs = Positions(result.Measured);
-        DrawCurves(curves, result, labels);
+        DrawCurves(curves, result, labels, legend);
         DrawPoints(points, result, labels);
-        if (sideBySide)
-        {
-            // Side by side, each plot carries its own position axis, and the verdict breaks after the criterion to fit half
-            // the width.
-            curves.XLabel(AxisLabel(result.Measured.Scan));
-            string verdict = Verdict(result, labels);
-            int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
-            points.Title(colon > 0 ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
-        }
+        if (sideBySide) curves.XLabel(AxisLabel(result.Measured.Scan));   // side by side, each plot has its own axis
+        // Side by side, or a long verdict stacked, breaks after the criterion: in one line it ran off both edges of a
+        // medium Avalonia window (FX11).
+        string verdict = Verdict(result, labels);
+        int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
+        if (colon > 0 && (sideBySide || verdict.Length > 80)) points.Title(verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..]);
 
         // The same span on both, so a point lines up with the curve above it.
         var (left, right) = FullX(result);
         curves.Axes.SetLimitsX(left, right);
         points.Axes.SetLimitsX(left, right);
+    }
+
+    /// <summary>
+    /// Several pairs in one figure, as the Graphs tab draws several depths (crcrewso, 2026-12-02: "multiple profiles in the
+    /// dose vs scan selection should be selectable with ctrl click so we can generate the same multi view as we can in
+    /// dose v dose"). Each pair has one colour: measured solid with its points, calculated dashed. Below, each pair's
+    /// tested points in its colour, a failing point larger and crossed. One pair is <see cref="Fill"/>'s figure.
+    /// </summary>
+    public static void FillMany(IMultiplot multiplot, IReadOnlyList<(ProfileComparisonResult Result, ProfilePlotLabels Labels)> pairs,
+        bool sideBySide = false, bool legend = true)
+    {
+        ArgumentNullException.ThrowIfNull(pairs);
+        if (pairs.Count == 0) { Empty(multiplot, "Choose a pair", sideBySide); return; }
+        if (pairs.Count == 1) { Fill(multiplot, pairs[0].Result, pairs[0].Labels, sideBySide, legend); return; }
+        var (curves, points) = TwoPlots(multiplot, sideBySide);
+        var palette = new ScottPlot.Palettes.Category10();
+
+        // The beam the pairs share, if they share one, titles the figure; each pair is then named by its curve alone.
+        var beams = pairs.Select(p => p.Labels.Title.Split(": ", 2)[0]).Distinct().ToArray();
+        string Tag(ProfilePlotLabels l) => beams.Length == 1 && l.Title.Contains(": ", StringComparison.Ordinal) ? l.Title.Split(": ", 2)[1] : l.Title;
+        var first = pairs[0];
+        bool gamma = first.Result.Options.Test == ProfileTest.Gamma;
+        double left = double.PositiveInfinity, right = double.NegativeInfinity;
+        for (int i = 0; i < pairs.Count; i++)
+        {
+            var (r, labels) = pairs[i];
+            var colour = palette.GetColor(i);
+            string tag = Tag(labels);
+            var m = curves.Add.Scatter(Positions(r.Measured), Percent(r.Measured));
+            m.LegendText = tag;   // one entry per pair; the title says which line is which side
+            m.Color = colour;
+            m.LineWidth = 1;
+            m.MarkerSize = 3;
+            var c = curves.Add.ScatterLine(Positions(r.Calculated), Percent(r.Calculated));
+            c.Color = colour;
+            c.LineWidth = 2;
+            c.LinePattern = LinePattern.Dashed;
+
+            double[] y = r.Options.Test == ProfileTest.Gamma ? r.PointValues : Differences(r);
+            var passX = new List<double>(); var passY = new List<double>(); var failX = new List<double>(); var failY = new List<double>();
+            for (int k = 0; k < r.PointPositionsMm.Length; k++)
+            {
+                double v = r.PointValues[k];
+                if (!double.IsFinite(v) || !double.IsFinite(y[k])) continue;
+                bool pass = r.Options.Test == ProfileTest.Gamma ? v <= 1 : v == 0;
+                (pass ? passX : failX).Add(r.PointPositionsMm[k]);
+                (pass ? passY : failY).Add(y[k]);
+            }
+            if (passX.Count > 0) { var sp = points.Add.ScatterPoints(passX.ToArray(), passY.ToArray(), colour); sp.MarkerSize = 3; }
+            if (failX.Count > 0)
+            {
+                var sf = points.Add.ScatterPoints(failX.ToArray(), failY.ToArray(), colour);
+                sf.MarkerSize = 7;
+                sf.MarkerShape = MarkerShape.Cross;
+            }
+            var (l, rr) = FullX(r);
+            left = Math.Min(left, l);
+            right = Math.Max(right, rr);
+        }
+
+        if (gamma) points.Add.HorizontalLine(1, 1, Colors.Gray, LinePattern.Dashed);
+        else points.Add.VerticalSpan(-first.Result.Options.DosePercent, first.Result.Options.DosePercent, Colors.Gray.WithAlpha(0.2));
+        int passing = pairs.Count(p => p.Result.Passes);
+        string key = $"{first.Labels.MeasuredSide} solid, {first.Labels.CalculatedSide} dashed";
+        curves.Title(beams.Length == 1 ? $"{beams[0]}: {pairs.Count} pairs ({key})" : $"{pairs.Count} pairs ({key})");
+        curves.XLabel(sideBySide ? AxisLabel(first.Result.Measured.Scan) : "");
+        curves.YLabel("Relative dose (%)");
+        string verdict = $"{Criterion(first.Result.Options, first.Labels)}: {passing} of {pairs.Count} pairs pass (crossed: failing points)";
+        int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
+        points.Title(colon > 0 && (sideBySide || verdict.Length > 80) ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
+        points.XLabel(AxisLabel(first.Result.Measured.Scan));
+        points.YLabel(gamma ? "Gamma" : first.Result.Options.Local ? "Eval. - ref. (% of point)" : "Eval. - ref. (% of max)");
+        points.Legend.IsVisible = false;
+
+        RemoveLegendPanels(curves);
+        if (legend)
+        {
+            curves.ShowLegend(Edge.Bottom);
+            curves.Legend.Orientation = Orientation.Horizontal;
+            curves.Legend.TightHorizontalWrapping = true;
+            curves.Legend.FontSize = 11;
+            curves.Legend.Padding = new PixelPadding(4, 4, 2, 2);
+            curves.Legend.Margin = new PixelPadding(2);
+        }
+        else curves.Legend.IsVisible = false;
+        curves.Axes.SetLimitsX(left, right);
+        points.Axes.SetLimitsX(left, right);
+        curves.Axes.AutoScaleY();
+        points.Axes.AutoScaleY();
+        if (gamma) points.Axes.SetLimitsY(0, Math.Max(1.5, pairs.SelectMany(p => p.Result.PointValues).Where(double.IsFinite).DefaultIfEmpty(0).Max() * 1.1));
+    }
+
+    /// <summary>Several pairs' figure, saved as <see cref="Save(IMultiplot, string, int, int)"/> saves one.</summary>
+    public static void SaveMany(IReadOnlyList<(ProfileComparisonResult Result, ProfilePlotLabels Labels)> pairs, string path,
+        int width = DefaultWidth, int height = DefaultHeight)
+    {
+        var multiplot = new Multiplot();
+        FillMany(multiplot, pairs);
+        Save(multiplot, path, width, height);
     }
 
     /// <summary>The whole scan along the position axis, with a little room at each end.</summary>
@@ -255,7 +354,11 @@ public static class ProfilePlot
         ArgumentNullException.ThrowIfNull(dose);
         string beam = ScanDoseMatching.FromScan(scan).Setup?.ToString() ?? scan.Beam.ToString();
         string plan = string.Join(" / ", new[] { dose.Plan?.RTPlanLabel, dose.Beam?.BeamName }.Where(s => s is { Length: > 0 }));
-        string calculated = Path.GetFileName(dose.Dose.SourcePath) + (plan.Length > 0 ? $" ({plan})" : "");
+        string file = Path.GetFileName(dose.Dose.SourcePath);
+        // Eclipse's own names (RD.<patient>.<plan>.<beam>.dcm) already say the plan and beam (FX11: a shorter legend).
+        bool named = dose.Plan?.RTPlanLabel is { Length: > 0 } l && dose.Beam?.BeamName is { Length: > 0 } b
+            && file.Contains(l, StringComparison.Ordinal) && file.Contains(b, StringComparison.Ordinal);
+        string calculated = file + (plan.Length > 0 && !named ? $" ({plan})" : "");
         return new ProfilePlotLabels($"{beam}: {Describe(scan.Scan)}", scanName, calculated);
     }
 
@@ -303,7 +406,7 @@ public static class ProfilePlot
         _ => "Position along the scan (mm)"
     };
 
-    private static void DrawCurves(Plot plot, ProfileComparisonResult r, ProfilePlotLabels labels)
+    private static void DrawCurves(Plot plot, ProfileComparisonResult r, ProfilePlotLabels labels, bool legend = true)
     {
         double[] mx = Positions(r.Measured), my = Percent(r.Measured);
         double[] cx = Positions(r.Calculated), cy = Percent(r.Calculated);
@@ -325,7 +428,7 @@ public static class ProfilePlot
         {
             var reference = r.Options.Reference == ProfileReference.Measured ? my : cy;
             var line = plot.Add.HorizontalLine(reference.Max() * cutoff / 100, 1, Colors.Gray, LinePattern.Dotted);
-            line.LegendText = F($"cutoff, {cutoff:0.#}% of the reference maximum");
+            line.LegendText = F($"cutoff {cutoff:0.#}% of reference max");
         }
 
         var box = plot.Add.Annotation(string.Join("\n", Summary(r, labels)), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
@@ -340,7 +443,15 @@ public static class ProfilePlot
         // The legend goes below the plot, outside the data: inside, its file names overlapped the metrics box on a narrow
         // plot (crcrewso, 2026-12-01: "the legend and the metrics overlapped").
         RemoveLegendPanels(plot);
+        if (!legend) { plot.Legend.IsVisible = false; plot.Axes.AutoScaleY(); return; }
         plot.ShowLegend(Edge.Bottom);
+        // Side by side and wrapped, so the panel is a line or two, not one per item: stacked, it left a 40 px plot in a
+        // medium Avalonia window (RL20, FX11).
+        plot.Legend.Orientation = Orientation.Horizontal;
+        plot.Legend.TightHorizontalWrapping = true;
+        plot.Legend.FontSize = 11;
+        plot.Legend.Padding = new PixelPadding(4, 4, 2, 2);
+        plot.Legend.Margin = new PixelPadding(2);
         plot.Axes.AutoScaleY();
     }
 

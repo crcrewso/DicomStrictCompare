@@ -255,6 +255,21 @@ public class ScanComparisonTests
             ProfilePlot.Fill(multiplot, vm.Rows[1].Pair.Result!, ScanRows.Labels(vm.Rows[1], scansDir));
             Assert.AreEqual(2, ScottPlot.IMultiplotExtensions.Count(multiplot), "curves above, points below");
 
+            // Ctrl click: several rows drawn together, the ones not compared left out; one figure saved for them.
+            vm.Choose(new[] { vm.Rows[1], vm.Rows[0], vm.Rows[2] });
+            Assert.AreEqual(2, vm.ChosenPairs.Count, "row 3 has no comparison");
+            Assert.IsTrue(vm.Details.StartsWith("3 rows chosen (1, 2, 3), drawn together; Row 1: "), vm.Details);
+            var several = new ScottPlot.Multiplot();
+            ProfilePlot.FillMany(several, vm.ChosenPairs);
+            Assert.AreEqual(2, ScottPlot.IMultiplotExtensions.Count(several));
+            StringAssert.StartsWith(ScanRows.PlotFileName(vm.Rows.Take(2).ToArray(), "png"), "0001+1 ");
+            Directory.CreateDirectory(outDir);   // the folder picker gives an existing folder
+            await vm.SavePlotCommand.ExecuteAsync(null);
+            Assert.IsTrue(File.Exists(Path.Combine(outDir, ScanRows.PlotFileName(vm.Rows.Take(2).ToArray(), "png"))), vm.Status);
+            vm.Choose(new[] { vm.Rows[0] });
+            Assert.AreEqual(1, vm.ChosenPairs.Count);
+            Assert.IsTrue(vm.Details.StartsWith("Row 1: "), vm.Details);
+
             vm.SelectedRow = vm.Rows[2];
             Assert.IsNull(vm.SelectedResult);
             Assert.IsFalse(vm.CanSavePlot);

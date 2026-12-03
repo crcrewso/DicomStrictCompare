@@ -48,7 +48,8 @@ public sealed class ScanPage : Panel
     private readonly TextBox _find = new() { Width = 200, Enabled = false, PlaceholderText = "e.g. 10FFF 6x6", ToolTip = HelpText.ScanFind };
     private readonly Label _listed = new() { VerticalAlignment = VerticalAlignment.Center };
 
-    private readonly GridView _grid = new() { AllowMultipleSelection = false };
+    // Ctrl or Shift click chooses several pairs, drawn together (crcrewso, 2026-12-02).
+    private readonly GridView _grid = new() { AllowMultipleSelection = true, ToolTip = DSC.Shared.HelpText.ScanChooseSeveral };
     private readonly ListBox _unpaired = new() { ToolTip = DSC.Shared.HelpText.Unpaired };
     private readonly ScottPlot.Eto.EtoPlot _plot = new();
 
@@ -388,9 +389,22 @@ public sealed class ScanPage : Panel
         ShowSelected();
     }
 
+    /// <summary>The chosen rows with a comparison, in row order.</summary>
+    private ScanPairRow[] Chosen() => _grid.SelectedItems.OfType<ScanPairRow>().Where(r => r.Pair.Result is not null).OrderBy(r => r.Row).ToArray();
+
     private void ShowSelected()
     {
         var row = _grid.SelectedItem as ScanPairRow;
+        var chosen = Chosen();
+        if (chosen.Length > 1 && _ran is { } many)
+        {
+            _details.Text = $"{chosen.Length} rows chosen ({string.Join(", ", chosen.Select(r => r.Row))}), drawn together; "
+                + ScanRows.Details(row ?? chosen[^1]);
+            _savePlot.Enabled = true;
+            ProfilePlot.FillMany(_plot.Multiplot, chosen.Select(r => (r.Pair.Result!, ScanRows.Labels(r, many.Scans))).ToArray(), _tableAbove);
+            _plot.Refresh();
+            return;
+        }
         var result = row?.Pair.Result;
         var labels = row is not null && result is not null && _ran is { } ran ? ScanRows.Labels(row, ran.Scans) : null;
         _details.Text = row is null ? "" : ScanRows.Details(row);
@@ -430,14 +444,16 @@ public sealed class ScanPage : Panel
 
     private void SavePlot()
     {
-        if (_grid.SelectedItem is not ScanPairRow row || row.Pair.Result is not { } result || _ran is not { } ran) return;
+        var rows = Chosen();
+        if (rows.Length == 0 && _grid.SelectedItem is ScanPairRow one && one.Pair.Result is not null) rows = new[] { one };
+        if (rows.Length == 0 || _ran is not { } ran) return;
         var folder = _pickFolder("Folder for the plot", _plotFolder ?? MainViewModel.ParentOf(_scans.Text));
         if (folder is null) return;
         _plotFolder = folder;
-        string path = Path.Combine(folder, ScanRows.PlotFileName(row, Format));
+        string path = Path.Combine(folder, ScanRows.PlotFileName(rows, Format));
         try
         {
-            ProfilePlot.Save(result, ScanRows.Labels(row, ran.Scans), path);
+            ProfilePlot.SaveMany(rows.Select(r => (r.Pair.Result!, ScanRows.Labels(r, ran.Scans))).ToArray(), path);
             _status.Text = $"Saved {path}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)

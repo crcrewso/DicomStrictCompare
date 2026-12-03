@@ -30,4 +30,20 @@ public class ScanSetExportTests
         }
         finally { if (Directory.Exists(outDir)) Directory.Delete(outDir, true); }
     }
+
+    /// <summary>FX10 (RL21): a depth dose's row details give its scan direction even when both agree.</summary>
+    [TestMethod]
+    public void ADepthDosesDetailsSayHowItWasScanned()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "ptw scans"))) dir = dir.Parent;
+        if (dir is null) Assert.Inconclusive("resources/ptw scans not found above " + AppContext.BaseDirectory);
+        string scans = Path.Combine(dir!.FullName, "resources", "ptw scans");
+        var result = ScanSetBatch.Run(scans, scans, new ScanSetOptions(new ProfileComparisonOptions(1, 1)));
+        var rows = ScanSetRows.Build(result, scans, scans);
+        var pdd = rows.First(r => r.Pair.A.Profile.Scan.CurveType == CurveType.Pdd);
+        StringAssert.Contains(ScanSetRows.Details(pdd, "A", "B"), "both scanned depth up");
+        var profile = rows.First(r => r.Pair.A.Profile.Scan.CurveType != CurveType.Pdd);
+        Assert.IsFalse(ScanSetRows.Details(profile, "A", "B").Contains("scanned"), "a profile has no scan direction");
+    }
 }
