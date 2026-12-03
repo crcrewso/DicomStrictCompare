@@ -175,9 +175,14 @@ public static class ScanRows
                 case HeaderFixOutcome.Save:
                     return ($"The header fix wasn't saved: {form.Problem}", false);
                 case HeaderFixOutcome.Remove:
-                    bool removed = fixes.Remove(form.File, form.ScanNumber) | fixes.Remove(form.File, null);
+                    // Only what the form is for: the file's fix with "Every scan in this file" ticked, else the scan's own. It
+                    // used to clear both, so a scan's mirror removed took the file's energy and field fix with it (FX13).
+                    bool removed = form.WholeFile ? fixes.Remove(form.File, null) : fixes.Remove(form.File, form.ScanNumber);
+                    if (!removed)
+                        return (form.WholeFile ? $"{form.File} had no fix for every scan." : $"{scanName} had no fix of its own; its file's stays "
+                            + "(tick \"Every scan in this file\" to remove that).", false);
                     fixes.Save(form.FixesPath);
-                    return removed ? ($"Header fix removed for {scanName} (and its file's).", true) : ($"{scanName} had no fix.", false);
+                    return (form.WholeFile ? $"Header fix removed for every scan in {form.File}." : $"Header fix removed for {scanName}.", true);
                 default:
                     return (null, false);
             }
@@ -188,13 +193,13 @@ public static class ScanRows
         }
     }
 
-    /// <summary>The scans a header fix touches (MP3): its scan, or every scan in its file when the fix is for the whole file
-    /// or was removed (a removal clears the file's fix too).</summary>
+    /// <summary>The scans a header fix touches (MP3): its scan, or every scan in its file when the fix, saved or removed, is
+    /// for the whole file.</summary>
     public static Func<ScanRef, bool> FixedScans(string scansFolder, HeaderFixViewModel form, HeaderFixOutcome outcome)
     {
         ArgumentNullException.ThrowIfNull(form);
         string file = form.File.Replace('\\', '/');
-        bool wholeFile = form.WholeFile || outcome == HeaderFixOutcome.Remove;
+        bool wholeFile = form.WholeFile;
         return s => Path.GetRelativePath(scansFolder, s.File).Replace('\\', '/') == file && (wholeFile || s.ScanNumber == form.ScanNumber);
     }
 

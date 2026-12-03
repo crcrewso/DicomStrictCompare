@@ -93,6 +93,7 @@ namespace DSC.Library.Results.DICOM
         public static readonly DicomTag BeamLimitingDeviceSequence = new(0x300A, 0x00B6);
         public static readonly DicomTag RTBeamLimitingDeviceType = new(0x300A, 0x00B8);
         public static readonly DicomTag NumberOfLeafJawPairs = new(0x300A, 0x00BC);
+        public static readonly DicomTag LeafPositionBoundaries = new(0x300A, 0x00BE);
         public static readonly DicomTag BeamNumber = new(0x300A, 0x00C0);
 
         // Electron applicator. Measured 2026-11-09: every electron beam in resources/ carries one

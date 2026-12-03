@@ -224,7 +224,13 @@ the command line.
   and a 3D render. Each slice fills its quarter of the pane, outlined at the edge of the dose grid, so the slices
   don't share one mm scale. **Threshold** hides values whose size is below it (at 1: gamma under 1, and differences between
   −1 % and +1 %). **Cut** removes everything on one side of a plane through the crosshair. A click reads out the
-  position, dose, gamma and difference. **Open in browser** shows the same page in the system browser.
+  position, dose, gamma and difference. **Open in browser** shows the same page in the system browser; its address
+  keeps the settings and the 3D angle (`?show=&threshold=&top=&view=&azimuth=&elevation=`), so a view can be linked.
+  The 3D view opens at azimuth 225°, elevation 20° (crcrewso, 2026-12-02) unless the address gives an angle.
+- **Print / PDF** (UX8, crcrewso, 2026-12-02): *PDF of* this view, the failures (gamma or the strict test), the %
+  difference, or both, each drawn at the current view and angle, captured from the canvas and printed as its own
+  landscape page with the pair's files, criterion, counts and view settings; the browser's *Save as PDF* writes the
+  file. `?print=both` (or `current`, `gamma`, `percent`) in the address opens it.
 - The page is served from this computer only (127.0.0.1); nothing leaves it.
 - Details and checks: `design/difference-viewer.md`.
 

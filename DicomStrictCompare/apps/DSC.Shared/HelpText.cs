@@ -143,7 +143,7 @@ public static class HelpText
         + "curve, depth, dose file, plan, beam or outcome. Case and spaces are ignored: \"10FFF 6x6\" keeps the 10FFF folder's "
         + "6 x 6 scans, and a number matches only whole, so 6x6 doesn't find 16x16. Works with the other filters.";
     public const string FixHeader =
-        "Correct the selected scan's header: energy, FFF, field size, wedge or profile direction, for this scan or every "
+        "Correct the selected scan's header: energy, FFF, field size, wedge, profile direction or a mirrored axis, for this scan or every "
         + "scan in its file. "
         + "Saved in dsc-header-fixes.json in the scans folder; the scan file isn't changed. Saving recalculates the scans it "
         + "touches, paired and checked as fixed, and every row they give says what was fixed. Also on a row's right-click menu.";
@@ -227,6 +227,8 @@ public static class HelpText
     public const string FixFieldInplane = "The field's size along the tank's inplane axis, at the isocentre: 200 for a 20 cm field.";
     public const string FixWedge = "The wedge angle, or open for none.";
     public const string FixWhy = "Why the header is wrong. Kept in the fixes file and shown with every row the fix touches.";
+    public const string FixRemove =
+        "Removes this scan's own fix, or with \"Every scan in this file\" ticked, the file's; the other stays.";
     public const string FixWholeFile = "Apply the fix to every scan in this file, not only this one.";
 
     // Viewer

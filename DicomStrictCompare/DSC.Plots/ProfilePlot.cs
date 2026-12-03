@@ -59,7 +59,7 @@ public static class ProfilePlot
 
         double[] xs = Positions(result.Measured);
         DrawCurves(curves, result, labels, legend);
-        DrawPoints(points, result, labels);
+        DrawPoints(points, result, labels, legend);
         if (sideBySide) curves.XLabel(AxisLabel(result.Measured.Scan));   // side by side, each plot has its own axis
         // Side by side, or a long verdict stacked, breaks after the criterion: in one line it ran off both edges of a
         // medium Avalonia window (FX11).
@@ -137,7 +137,7 @@ public static class ProfilePlot
         string key = $"{first.Labels.MeasuredSide} solid, {first.Labels.CalculatedSide} dashed";
         curves.Title(beams.Length == 1 ? $"{beams[0]}: {pairs.Count} pairs ({key})" : $"{pairs.Count} pairs ({key})");
         curves.XLabel(sideBySide ? AxisLabel(first.Result.Measured.Scan) : "");
-        curves.YLabel("Relative dose (%)");
+        curves.YLabel("Dose (%)");
         string verdict = $"{Criterion(first.Result.Options, first.Labels)}: {passing} of {pairs.Count} pairs pass (crossed: failing points)";
         int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
         points.Title(colon > 0 && (sideBySide || verdict.Length > 80) ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
@@ -432,14 +432,15 @@ public static class ProfilePlot
         }
 
         var box = plot.Add.Annotation(string.Join("\n", Summary(r, labels)), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
-        box.LabelFontSize = 11;
+        box.LabelFontSize = 10;   // 4-5 lines in a medium window's curves plot (RL25)
         box.LabelBackgroundColor = Colors.White.WithAlpha(0.85);
         box.LabelBorderColor = Colors.Gray;
         box.LabelShadowColor = Colors.Transparent;
 
         plot.Title(labels.Title);
         plot.XLabel("");   // the plot below carries the axis label
-        plot.YLabel(r.Normalization == NormalizationType.CentralAxis ? "Relative dose (% of central axis)" : "Relative dose (% of maximum)");
+        // Short enough not to be clipped in a medium window (RL25); the metrics box says how it's normalised.
+        plot.YLabel(r.Normalization == NormalizationType.CentralAxis ? "Dose (% of CAX)" : "Dose (% of max)");
         // The legend goes below the plot, outside the data: inside, its file names overlapped the metrics box on a narrow
         // plot (crcrewso, 2026-12-01: "the legend and the metrics overlapped").
         RemoveLegendPanels(plot);
@@ -455,7 +456,7 @@ public static class ProfilePlot
         plot.Axes.AutoScaleY();
     }
 
-    private static void DrawPoints(Plot plot, ProfileComparisonResult r, ProfilePlotLabels labels)
+    private static void DrawPoints(Plot plot, ProfileComparisonResult r, ProfilePlotLabels labels, bool legend = true)
     {
         bool gamma = r.Options.Test == ProfileTest.Gamma;
         var passX = new List<double>();
@@ -497,7 +498,10 @@ public static class ProfilePlot
         plot.Title(Verdict(r, labels));
         plot.XLabel(AxisLabel(r.Measured.Scan));
         plot.YLabel(gamma ? "Gamma" : r.Options.Local ? "Eval. - ref. (% of point)" : "Eval. - ref. (% of max)");
-        plot.Legend.IsVisible = true;
+        // A short figure's points plot is too small for its legend box, which covered most of it (RL25); the title
+        // gives the counts.
+        plot.Legend.IsVisible = legend;
+        plot.Legend.FontSize = 10;
         plot.Legend.Alignment = Alignment.UpperRight;
         plot.Axes.AutoScaleY();
         if (gamma)

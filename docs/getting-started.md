@@ -94,7 +94,10 @@ criterion, and shows where its points fail: linked slices and a 3D view, in the 
 - **Threshold** hides values smaller than it: at 1, every passing point.
 - **Cut** removes everything on one side of a plane through the crosshair.
 - **A click** reads out the position, dose, gamma and difference.
-- **Open in browser** shows the same page in the system's browser.
+- **Open in browser** shows the same page in the system's browser. Each pair opens in its own tab, so several views
+  can sit side by side. The address keeps the view's settings and 3D angle, so a view can be linked.
+- **Print / PDF** prints this view, the failures, the % difference, or both (*PDF of*), each on its own page with the
+  pair's details. Choose *Save as PDF* in the print dialog. It's most reliable in the browser (*Open in browser*).
 
 The maps are computed when the pair opens. A 1 mm grid with a gamma criterion can take several minutes.
 

@@ -379,7 +379,7 @@ public class ScanComparisonTests
             Assert.AreEqual("test", shown.Note, "and is filled from it");
             Assert.AreEqual("Diagonal", shown.Curve);
             Assert.AreEqual(0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).Fixes.Count);
-            vm.SetResult(batch, folder, scansDir, null, null, gamma);   // the removal recalculated the file's scans too
+            vm.SetResult(batch, folder, scansDir, null, null, gamma);   // the removal recalculated what it touched
             vm.EditHeaderFix = form => { shown = form; return Task.FromResult(HeaderFixOutcome.Cancel); };
             await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[1]);
             Assert.IsFalse(shown.CanSetCurve, "a depth dose's curve can't be set");

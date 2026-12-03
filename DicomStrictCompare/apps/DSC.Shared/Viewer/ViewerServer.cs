@@ -10,7 +10,7 @@ namespace DSC.Shared.Viewer;
 /// </summary>
 public sealed class ViewerServer : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private HttpListener _listener = new();
     private readonly string _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
     private volatile string _maps;
 
@@ -22,18 +22,21 @@ public sealed class ViewerServer : IDisposable
     {
         _maps = maps;
         if (Embedded(PageResource) is null) throw new FileNotFoundException("The viewer page isn't built into the program", PageResource);
+        // A listener that fails to start disposes itself, so each port gets a new one: on Windows about 1 random port in
+        // 70 is reserved (2026-12-02, FX15), and the old single listener couldn't try a second.
         for (int attempt = 0; ; attempt++)
         {
             int port = RandomNumberGenerator.GetInt32(20000, 60000);
+            var listener = new HttpListener();
             try
             {
-                _listener.Prefixes.Clear();
-                _listener.Prefixes.Add($"http://127.0.0.1:{port}/{_token}/");
-                _listener.Start();
+                listener.Prefixes.Add($"http://127.0.0.1:{port}/{_token}/");
+                listener.Start();
+                _listener = listener;
                 Url = $"http://127.0.0.1:{port}/{_token}/";
                 break;
             }
-            catch (HttpListenerException) when (attempt < 10) { }
+            catch (HttpListenerException) when (attempt < 10) { listener.Close(); }
         }
         _ = Task.Run(Serve);
     }

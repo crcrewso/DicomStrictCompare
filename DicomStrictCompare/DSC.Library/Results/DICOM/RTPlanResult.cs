@@ -376,6 +376,40 @@ namespace DSC.Library.Results.DICOM
             }
         }
 
+        /// <summary>
+        /// The field an X MLC leaves open at the isocentre, inside the jaws: crossplane from the open leaves' tips,
+        /// inplane from their boundaries, each clipped to its jaws. Null without an MLCX at the first control point or its
+        /// leaf boundaries, or with no leaf pair open. For the Graphs tab's field size (FX12: crcrewso, 2026-12-02, "why
+        /// aren't the mlc defined fields visible"), where the jaws, 1 cm back, filed a 10 cm MLC field as 12 x 10.
+        /// </summary>
+        public (double CrossplaneMm, double InplaneMm)? MlcOpeningAtIsocentre =>
+            MlcOpening(LeafJawPositions, _beam.GetSequence(DicomTags.BeamLimitingDeviceSequence)
+                .FirstOrDefault(d => string.Equals(d.GetString(DicomTags.RTBeamLimitingDeviceType), "MLCX", StringComparison.OrdinalIgnoreCase))
+                ?.GetDecimals(DicomTags.LeafPositionBoundaries));
+
+        /// <summary><see cref="MlcOpeningAtIsocentre"/> from the positions by device type and the MLCX leaf boundaries.</summary>
+        public static (double CrossplaneMm, double InplaneMm)? MlcOpening(IReadOnlyDictionary<string, IReadOnlyList<double>> positions,
+            IReadOnlyList<double>? boundaries)
+        {
+            if (positions is null || !positions.TryGetValue("MLCX", out var leaves) || leaves.Count < 2 || leaves.Count % 2 != 0) return null;
+            int pairs = leaves.Count / 2;
+            if (boundaries is null || boundaries.Count != pairs + 1) return null;
+            var (x1, x2) = Pair(positions, "ASYMX") ?? Pair(positions, "X") ?? (double.NegativeInfinity, double.PositiveInfinity);
+            var (y1, y2) = Pair(positions, "ASYMY") ?? Pair(positions, "Y") ?? (double.NegativeInfinity, double.PositiveInfinity);
+            double left = double.PositiveInfinity, right = double.NegativeInfinity, low = double.PositiveInfinity, high = double.NegativeInfinity;
+            for (int i = 0; i < pairs; i++)
+            {
+                double a = Math.Max(leaves[i], x1), b = Math.Min(leaves[pairs + i], x2);
+                double lo = Math.Max(Math.Min(boundaries[i], boundaries[i + 1]), y1), hi = Math.Min(Math.Max(boundaries[i], boundaries[i + 1]), y2);
+                if (b - a <= 0.1 || hi - lo <= 0.1) continue;   // closed, or behind a jaw
+                left = Math.Min(left, a); right = Math.Max(right, b); low = Math.Min(low, lo); high = Math.Max(high, hi);
+            }
+            return right > left ? (right - left, high - low) : null;
+
+            static (double, double)? Pair(IReadOnlyDictionary<string, IReadOnlyList<double>> jaws, string type) =>
+                jaws.TryGetValue(type, out var p) && p.Count == 2 ? (Math.Min(p[0], p[1]), Math.Max(p[0], p[1])) : null;
+        }
+
         public override string ToString() => $"#{BeamNumber} {BeamName} ({RadiationType})";
     }
 }

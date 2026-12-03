@@ -58,10 +58,15 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         };
         var cancel = new Button { Text = "Cancel" };
         cancel.Click += (_, _) => Close(HeaderFixOutcome.Cancel);
-        var remove = new Button { Text = "Remove fix", Visible = form.HasFix };
+        var remove = new Button { Text = "Remove fix", Visible = form.HasFix, ToolTip = DSC.Shared.HelpText.FixRemove };
         remove.Click += (_, _) => Close(HeaderFixOutcome.Remove);
         DefaultButton = save;
         AbortButton = cancel;
+        // The dialog's own button bar, which each platform lays out: as the content's last row, WPF sized the dialog before
+        // the wrapped lines grew and left the three buttons off screen (RL23, FX14).
+        if (form.HasFix) NegativeButtons.Add(remove);
+        NegativeButtons.Add(cancel);
+        PositiveButtons.Add(save);
 
         Label L(string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center, Width = 170 };
         var layout = new DynamicLayout { Padding = new Padding(16), DefaultSpacing = new Size(8, 10), Width = 560 };
@@ -83,7 +88,6 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         layout.AddRow(new TableLayout(rows.ToArray()) { Spacing = new Size(8, 8) });
         layout.AddRow(problem);
         layout.AddRow(new Label { Text = $"Saved in {form.FixesPath}. The scan file isn't changed. Saving recalculates the scans it touches.", Wrap = WrapMode.Word, TextColor = Colors.Gray });
-        layout.AddRow(new TableLayout(new TableRow(null, remove, cancel, save)) { Spacing = new Size(8, 0) });
         Content = layout;
     }
 }

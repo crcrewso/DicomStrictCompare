@@ -55,7 +55,7 @@
     </TextBlock>
 
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-      <Button Content="Remove fix" Click="OnRemove" IsVisible="{Binding HasFix}"/>
+      <Button Content="Remove fix" Click="OnRemove" IsVisible="{Binding HasFix}" ToolTip.Tip="{x:Static shared:HelpText.FixRemove}"/>
       <Button Content="Cancel" Click="OnCancel" IsCancel="True"/>
       <Button Content="Save" Click="OnSave" Classes="accent" IsDefault="True"/>
     </StackPanel>

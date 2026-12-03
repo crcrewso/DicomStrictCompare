@@ -69,11 +69,13 @@ public static class PairCatalog
         return applicator is { Length: > 0 } ? $"{size} ({applicator})" : size;
     }
 
-    /// <summary>The applicator's size when the beam has one that states it, else the jaw opening.</summary>
+    /// <summary>The applicator's size when the beam has one that states it, else the MLC's opening inside the jaws (FX12),
+    /// else the jaw opening.</summary>
     public static (double? CrossplaneMm, double? InplaneMm) EffectiveFieldSizeMm(RTPlanBeam beam)
     {
         var applicator = beam.ApplicatorSizeMm;
         if (applicator.CrossplaneMm is not null && applicator.InplaneMm is not null) return applicator;
+        if (beam.MlcOpeningAtIsocentre is { } mlc) return (mlc.CrossplaneMm, mlc.InplaneMm);
         return beam.FieldSizeAtIsocentre;
     }
 

@@ -25,7 +25,21 @@
   #outlines div { box-sizing: border-box; border: 1px solid #6a707c; }
   footer { background: var(--panel); padding: 5px 10px; font-variant-numeric: tabular-nums; min-height: 1.4em; }
   #status { color: var(--accent); }
-  body.message header label, body.message #axes { display: none; }
+  body.message header label, body.message #axes, body.message #print { display: none; }
+  button { background: #2b2e36; color: var(--text); border: 1px solid #3a3e48; border-radius: 4px; padding: 2px 8px; font: inherit; cursor: pointer; }
+  #printout { display: none; }
+  /* The PDF (UX8): one page per chosen view, the views as captured images, the pair's details in dark text on white. */
+  @media print {
+    @page { size: landscape; margin: 12mm; }
+    html, body { height: auto; background: #fff; color: #000; }
+    header, main, footer { display: none !important; }
+    #printout { display: block; }
+    #printout section { break-after: page; }
+    #printout section:last-child { break-after: auto; }
+    #printout h2 { font-size: 15px; margin: 0 0 2px; }
+    #printout p { margin: 0 0 4px; font-size: 11px; }
+    #printout img { display: block; width: 100%; max-height: 150mm; object-fit: contain; margin: 4px 0; }
+  }
 </style>
 </head>
 <body>
@@ -56,8 +70,17 @@
     <option value="low">− side</option>
     <option value="high">+ side</option>
   </select></label>
+  <label title="What the PDF holds: the view as it is now, or the criterion's failures and the % difference, each on its own page at this view and angle">
+    PDF of <select id="pdfWhat">
+    <option value="current">this view</option>
+    <option value="gamma">failures</option>
+    <option value="percent">% difference</option>
+    <option value="both">failures and % difference</option>
+  </select></label>
+  <button id="print" title="Opens the browser's print dialog; choose Save as PDF there">Print / PDF</button>
   <span class="muted" id="axes">x: X jaws (coll 0) · y: Y jaws, toward the gantry · z: beam axis, toward the source</span>
 </header>
+<div id="printout"></div>
 <main><canvas id="gl"></canvas><div id="outlines"></div></main>
 <footer><span id="status">Loading…</span> <span id="where"></span> <span class="muted" id="frame"></span></footer>
 <script src="niivue.umd.js"></script>
@@ -116,12 +139,14 @@ async function main() {
   nv.setVolumeRenderIllumination(0.6);
   nv.setSliceType(nv.sliceTypeMultiplanar);
   nv.onLocationChange = where;
-  // Settings from the address, so a view can be linked: ?show=percent&threshold=1&top=10&view=render
+  // Settings from the address, so a view can be linked: ?show=percent&threshold=1&top=10&view=render&azimuth=&print=
   const q = new URLSearchParams(location.search);
   if (q.has("show")) { $("overlay").value = q.get("show"); $("top").value = $("overlay").value === "percent" ? 10 : 3; }
   for (const id of ["threshold", "top", "view", "cut", "side"]) if (q.has(id)) $(id).value = q.get(id);
   if (q.has("at")) nv.scene.crosshairPos = nv.mm2frac(q.get("at").split(",").map(Number));
-  if (q.has("azimuth")) nv.setRenderAzimuthElevation(+q.get("azimuth"), +(q.get("elevation") ?? 15));
+  // The 3D view opens at azimuth 225, elevation 20 unless the address says otherwise (crcrewso, 2026-12-02, UX9: the side
+  // of the field and, with Cut at y removing the + side, the cut face, from a little above).
+  nv.setRenderAzimuthElevation(q.has("azimuth") ? +q.get("azimuth") : 225, q.has("elevation") ? +q.get("elevation") : 20);
   // The address keeps the 3D angle as it's turned, so the view can be copied and linked (crcrewso, 2026-12-02, UX9).
   nv.onAzimuthElevationChange = (azimuth, elevation) => {
     const u = new URL(location.href);
@@ -130,13 +155,56 @@ async function main() {
     history.replaceState(null, "", u);
   };
   for (const id of ["overlay", "threshold", "top", "view", "cut", "side"]) $(id).addEventListener("change", apply);
+  $("print").addEventListener("click", printPdf);
   $("overlay").addEventListener("change", () => { $("top").value = $("overlay").value === "percent" ? 10 : 3; apply(); });
   apply();
+  // ?print=current|gamma|percent|both opens the print dialog with those pages, so a PDF can be linked.
+  if (q.has("print") && [...$("pdfWhat").options].some(o => o.value === q.get("print"))) {
+    $("pdfWhat").value = q.get("print");
+    setTimeout(printPdf, 500);
+  }
   $("status").textContent = `Reference ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), source max ${fmt(max, 3)} Gy, `
     + `difference as a % of ${info.Local ? "each source point" : "the reference"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
 }
 
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }
+
+// UX8 (crcrewso, 2026-12-02: "print a pdf from the 3d dose viewer … able to show the strict failures and/or % dose
+// difference"). Each chosen overlay is drawn at the current view and angle and captured from the canvas, then the
+// browser prints those pages; its print dialog's "Save as PDF" makes the file. The page is put back as it was.
+function printPdf() {
+  const what = $("pdfWhat").value;
+  const shows = what === "both" ? ["gamma", "percent"] : what === "current" ? [$("overlay").value] : [what];
+  const kept = { overlay: $("overlay").value, top: $("top").value };
+  const names = { gamma: $("overlay").options[0].textContent, percent: "% difference", none: "Dose only" };
+  const pages = [];
+  for (const show of shows) {
+    if (show !== kept.overlay) { $("overlay").value = show; $("top").value = show === "percent" ? 10 : 3; }
+    apply();
+    nv.drawScene();
+    const shot = $("gl").toDataURL("image/png");
+    const section = document.createElement("section");
+    const line = (tag, text) => { const e = document.createElement(tag); e.textContent = text; section.append(e); };
+    line("h2", `${$("title").textContent}: ${names[show]}`);
+    line("p", $("criterion").textContent);
+    line("p", $("params").textContent);
+    const img = document.createElement("img");
+    img.src = shot;
+    img.alt = names[show];
+    section.append(img);
+    line("p", `Shown: ${names[show]}, threshold ${$("threshold").value}, scale to ${$("top").value} · view ${$("view").selectedOptions[0].textContent}`
+      + `, cut ${$("cut").selectedOptions[0].textContent} · azimuth ${Math.round(nv.scene.renderAzimuth)}°, elevation ${Math.round(nv.scene.renderElevation)}°`);
+    line("p", `${$("status").textContent} ${$("frame").textContent}`);
+    line("p", `${$("axes").textContent} · DicomStrictCompare, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`);
+    pages.push(section);
+  }
+  $("overlay").value = kept.overlay;
+  $("top").value = kept.top;
+  apply();
+  $("printout").replaceChildren(...pages);
+  // Printing waits for the captured images to decode.
+  Promise.all(pages.flatMap(p => [...p.querySelectorAll("img")]).map(i => i.decode().catch(() => {}))).then(() => window.print());
+}
 
 function apply() {
   const show = $("overlay").value, t = Math.max(0, +$("threshold").value || 0), top = Math.max(t + 0.01, +$("top").value || 1);

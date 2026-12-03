@@ -464,7 +464,8 @@ public partial class MainWindow : Window
     /// </summary>
     private static bool RoomForLegend(double height) => height <= 0 || height >= LegendMinimumHeight;
 
-    private const double LegendMinimumHeight = 300;
+    // 450, not 300: at 1267 x 833 a Beside figure kept its legend and the metrics box still didn't fit (RL25).
+    private const double LegendMinimumHeight = 450;
 
     /// <summary>
     /// Doses vs scans: the chosen pair's figure, drawn by the same code that saves it (DSC.Plots.ProfilePlot), into this
