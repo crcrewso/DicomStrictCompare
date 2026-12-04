@@ -7,7 +7,9 @@
     - On Windows: DSC-v2-Beta.exe (Avalonia) and DSC-v2-Beta-Alt.exe (Eto), named by -ReleaseName (crcrewso,
       2026-12-02); the version is inside each program.
     - On Linux: DSC-v2-Beta.AppImage and DSC-v2-Beta-Alt.AppImage, when appimagetool is found (-AppImageTool, or on
-      PATH); otherwise the AppDir folders, ready for it.
+      PATH); otherwise the AppDir folders, ready for it. The AppImage runtime, which goes inside each AppImage, is a
+      pinned file (-AppImageRuntime; crcrewso, 2026-12-04: "pin it, but it gets re-pinned with new dependencies/each
+      release prep"); without one, appimagetool downloads the newest, and the script says so.
     The user guide (docs/) is built first with uv, or Python's Sphinx, and the programs carry it (RD13).
     Each program is self-contained and single-file, never trimmed (Directory.Build.props says why). A publish that leaves
     anything beside the program stops the script, since the release promises one file. SHA256SUMS.txt lists what was
@@ -22,7 +24,8 @@ param(
     [string] $VersionSuffix = '',
     [string] $ReleaseName = 'DSC-v2-Beta',
     [string] $Output = (Join-Path $PSScriptRoot '..' 'artifacts'),
-    [string] $AppImageTool = ''
+    [string] $AppImageTool = '',
+    [string] $AppImageRuntime = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -205,6 +208,13 @@ try {
         if (-not $tool) {
             Write-Warning "appimagetool not found: $appDir is ready for it, no AppImage made"
             continue
+        }
+        if ($AppImageRuntime) {
+            if (-not (Test-Path $AppImageRuntime)) { throw "AppImage runtime not found: $AppImageRuntime" }
+            $env:APPIMAGETOOL_RUNTIME_FILE = (Resolve-Path $AppImageRuntime).Path
+        }
+        elseif (-not $env:APPIMAGETOOL_RUNTIME_FILE) {
+            Write-Warning "no pinned AppImage runtime (-AppImageRuntime): appimagetool downloads the newest"
         }
         $image = Join-Path $Output "$($app.File).AppImage"
         $env:ARCH = 'x86_64'

@@ -488,7 +488,8 @@ first; a build without it serves a page saying how to add it.
 
 **Release files** (2.0 on): `pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1` writes a
 single-file exe for each window on Windows, or an AppImage for each on Linux (with `appimagetool` installed; without it,
-the AppDir folders), and `SHA256SUMS.txt`. They're named `DSC-v2-Beta` (Avalonia) and `DSC-v2-Beta-Alt` (Eto), set
+the AppDir folders), and `SHA256SUMS.txt`. Each AppImage carries the AppImage runtime, pinned: pass the file with
+`-AppImageRuntime`, and re-pin it at each release prep (the workflow checks the same file's SHA-256). They're named `DSC-v2-Beta` (Avalonia) and `DSC-v2-Beta-Alt` (Eto), set
 by `-ReleaseName`; the version is inside each program. Beside them go `LICENSE.txt`, `THIRD-PARTY-NOTICES.md` and
 `THIRD-PARTY-LICENSES.txt`: every package's licence as the programs carry it, from the NuGet cache, with the standard
 texts kept in `packaging/licenses/`; each AppImage carries its own in `usr/share/doc`. The *Release build* workflow does the same on GitHub's machines, run by hand,
