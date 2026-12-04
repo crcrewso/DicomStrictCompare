@@ -100,4 +100,28 @@ public class ColumnLayoutTests
             DSC.Library.Profiles.ProfileMetricChoice.Current = before;
         }
     }
+
+    /// <summary>The Columns… pop-up's list (UX21, crcrewso 2026-12-04).</summary>
+    [TestMethod]
+    public void AColumnDraggedDownTheListMovesAndIsSaved()
+    {
+        var list = new ColumnChooserList(ColumnLayout.Results, null, null);
+        int changes = 0;
+        list.Changed += () => changes++;
+        Assert.IsNull(list.OrderToSave, "the default order saves as null");
+        Assert.IsTrue(list.Move("Criterion", 3));
+        Assert.AreEqual("Criterion", list.Order[3]);
+        CollectionAssert.AreEqual(list.Order.ToArray(), list.OrderToSave);
+        Assert.IsFalse(list.Move("Criterion", 3), "no move, no change");
+        Assert.IsTrue(list.Move("Error", -5));
+        Assert.AreEqual("Error", list.Order[0], "clamped to the top");
+        list.SetShown("s", false);
+        CollectionAssert.AreEqual(new[] { "s" }, list.HiddenToSave);
+        list.SetShown("Key", false);
+        Assert.IsTrue(list.Shown("Key"), "Key is always shown");
+        list.Reset();
+        Assert.IsNull(list.OrderToSave);
+        Assert.IsNull(list.HiddenToSave);
+        Assert.AreEqual(4, changes, "hiding Key changes nothing");
+    }
 }

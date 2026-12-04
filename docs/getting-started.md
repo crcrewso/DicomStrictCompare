@@ -76,8 +76,9 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 Every heading has hover text. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
 3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
 none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
-counts the rows listed, as every table does: "12 of 78 rows listed". In either window, *Columns…* chooses which columns show and *Default columns* puts them back;
-drag a column's header to move it. Both are kept with the settings, and the export always has every column. Scroll
+counts the rows listed, as every table does: "12 of 78 rows listed". In either window, *Columns…* lists the columns: tick
+the ones to show, and drag a row by its ≡ (or use ↑ and ↓) to move it; *Default columns* puts them back. Dragging a
+column's header moves it too. Both are kept with the settings, and the export always has every column. Scroll
 right for the counts:
 
 ![The same results scrolled right: the Checks column, points evaluated, failed, the pass rate, and each side's monitor units](images/doses-counts.png)

@@ -75,3 +75,60 @@ public sealed class ColumnLayout
         return HiddenToSave(set);
     }
 }
+
+/// <summary>
+/// The Columns… pop-up's list (UX21, crcrewso 2026-12-04): every column in display order with its tick, reordered by
+/// dragging a row. Each change is applied at once through <see cref="Changed"/>.
+/// </summary>
+public sealed class ColumnChooserList
+{
+    private readonly ColumnLayout _layout;
+    private readonly List<string> _order;
+    private readonly HashSet<string> _hidden;
+
+    public ColumnChooserList(ColumnLayout layout, IReadOnlyList<string>? order, IReadOnlyCollection<string>? hidden)
+    {
+        _layout = layout;
+        _order = layout.Order(order).ToList();
+        _hidden = new HashSet<string>(hidden ?? Array.Empty<string>());
+    }
+
+    public IReadOnlyList<string> Order => _order;
+    public bool Shown(string column) => _layout.Shown(column, _hidden);
+    public bool IsAlwaysShown(string column) => column == _layout.AlwaysShown;
+    public string Label(string column) => IsAlwaysShown(column) ? column + " (always shown)" : column;
+
+    /// <summary>The order to save, null at the default; and the hidden set to save, null when none.</summary>
+    public string[]? OrderToSave => _layout.OrderToSave(_order);
+    public string[]? HiddenToSave => _layout.HiddenToSave(_hidden);
+
+    public event Action? Changed;
+
+    /// <summary>Moves a column to a position in the list; true when it moved.</summary>
+    public bool Move(string column, int index)
+    {
+        int from = _order.IndexOf(column);
+        index = Math.Clamp(index, 0, _order.Count - 1);
+        if (from < 0 || from == index) return false;
+        _order.RemoveAt(from);
+        _order.Insert(index, column);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public void SetShown(string column, bool shown)
+    {
+        if (IsAlwaysShown(column)) return;
+        if (shown ? !_hidden.Remove(column) : !_hidden.Add(column)) return;
+        Changed?.Invoke();
+    }
+
+    /// <summary>The default order, every column shown.</summary>
+    public void Reset()
+    {
+        _order.Clear();
+        _order.AddRange(_layout.Default);
+        _hidden.Clear();
+        Changed?.Invoke();
+    }
+}

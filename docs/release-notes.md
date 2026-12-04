@@ -37,6 +37,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   highlighted, and plan-level findings are listed once on the *Plans* tab.
 - **A field-edge check** of each dose against its plan's jaws.
 - **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
+- **Columns…** on every results table: tick the columns to show and drag them into order.
 - **Rows appear as pairs finish,** and a run can be cancelled within a second.
 - **Doses vs scans:** PTW water-tank scans against calculated doses, with profile and depth-dose metrics, plots,
   header checks, and header fixes saved beside the scans. Also on the command line, as DSC.Profiles.

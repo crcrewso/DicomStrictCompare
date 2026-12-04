@@ -4,7 +4,7 @@ using Eto.Forms;
 namespace DSC.EtoApp;
 
 /// <summary>
-/// A results table's <i>Columns…</i> button and header drag: which columns show and in what order, kept with the settings
+/// A results table's <i>Columns…</i> pop-up and header drag: which columns show and in what order, kept with the settings
 /// (crcrewso, 2026-12-02 and 2026-12-03). The window saves on <see cref="Changed"/>.
 /// </summary>
 internal sealed class ColumnChooser
@@ -13,8 +13,6 @@ internal sealed class ColumnChooser
     private readonly ColumnLayout _layout;
     private readonly Func<GridColumn, string> _name;
     private bool _applying, _loaded;
-    /// <summary>The menu shown: held, or it can be collected while open and its clicks do nothing (seen 2026-12-03).</summary>
-    private ContextMenu? _menu;
 
     public ColumnChooser(GridView grid, ColumnLayout layout, Func<GridColumn, string> name, string tip)
     {
@@ -70,27 +68,16 @@ internal sealed class ColumnChooser
         finally { _applying = false; }
     }
 
-    /// <summary>A tick per column, in the order shown, and the defaults back.</summary>
+    /// <summary>The Columns… pop-up (UX21): ticks and a draggable order, applied as they change.</summary>
     private void ShowMenu()
     {
-        var menu = _menu = new ContextMenu();
-        foreach (var column in _grid.Columns.OrderBy(c => c.DisplayIndex))
+        var list = new ColumnChooserList(_layout, _grid.Columns.OrderBy(c => c.DisplayIndex).Select(_name).ToList(), Hidden);
+        list.Changed += () =>
         {
-            string name = _name(column);
-            bool always = name == _layout.AlwaysShown;
-            var item = new CheckMenuItem { Text = always ? name + " (always shown)" : name, Checked = column.Visible, Enabled = !always };
-            item.Click += (_, _) =>
-            {
-                Hidden = _layout.Toggle(Hidden, name, item.Checked == true);
-                Apply();
-                Changed?.Invoke();
-            };
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new SeparatorMenuItem());
-        var reset = new ButtonMenuItem { Text = "Default columns" };
-        reset.Click += (_, _) => { Load(null, null); Changed?.Invoke(); };
-        menu.Items.Add(reset);
-        menu.Show(Button);
+            (Order, Hidden) = (list.OrderToSave, list.HiddenToSave);
+            Apply();
+            Changed?.Invoke();
+        };
+        new ColumnChooserDialog(list, "Columns").ShowModal(Button);
     }
 }

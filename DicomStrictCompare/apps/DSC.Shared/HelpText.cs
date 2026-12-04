@@ -356,11 +356,12 @@ public static class HelpText
     public const string ResultFind =
         "Words to find in the key, files, plans, criterion or failure; every word must match. 6x6 isn't found in 16x16.";
     public const string ResultColumns =
-        "Which columns the Results table shows. Drag a column's header to move it. Both are kept with the settings; the "
-        + "export always has every column.";
+        "Which columns the Results table shows, and their order: tick them and drag them in the list, or drag a column's "
+        + "header. Kept with the settings; the export always has every column.";
     public const string ScanColumns =
-        "Which columns the Pairs table shows. Drag a column's header to move it. Both are kept with the settings; the "
-        + "export always has every column.";
+        "Which columns the Pairs table shows, and their order: tick them and drag them in the list, or drag a column's "
+        + "header. Kept with the settings; the export always has every column.";
+    public const string ColumnChooserIntro = "Tick the columns to show. Drag a row by its ≡, or use ↑ and ↓, to move it. Changes show at once.";
     public const string FixCurve =
         "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say. A diagonal is read "
         + "from the dose 45° between crossplane and inplane, positions along the diagonal.";

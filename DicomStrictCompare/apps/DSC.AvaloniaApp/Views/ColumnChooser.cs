@@ -5,7 +5,7 @@ using DSC.Shared.ViewModels;
 namespace DSC.AvaloniaApp.Views;
 
 /// <summary>
-/// A results table's <i>Columns…</i> button and header drag: which columns show and in what order, kept in two of the
+/// A results table's <i>Columns…</i> pop-up and header drag: which columns show and in what order, kept in two of the
 /// window's settings (crcrewso, 2026-12-02 and 2026-12-03).
 /// </summary>
 internal sealed class ColumnChooser
@@ -54,27 +54,12 @@ internal sealed class ColumnChooser
         finally { _applying = false; }
     }
 
-    /// <summary>A tick per column, in the order shown, and the defaults back.</summary>
-    private void ShowMenu()
+    /// <summary>The Columns… pop-up (UX21): ticks and a draggable order, applied as they change.</summary>
+    private async void ShowMenu()
     {
-        if (_vm() is not { } vm) return;
-        var menu = new MenuFlyout();
-        foreach (var column in _grid.Columns.OrderBy(c => c.DisplayIndex))
-        {
-            string name = HeaderOf(column);
-            bool always = name == _layout.AlwaysShown;
-            var item = new MenuItem
-            {
-                Header = always ? name + " (always shown)" : name, ToggleType = MenuItemToggleType.CheckBox, IsChecked = column.IsVisible,
-                IsEnabled = !always, StaysOpenOnClick = true,
-            };
-            item.Click += (_, _) => _setHidden(vm, _layout.Toggle(_hidden(vm), name, item.IsChecked));
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new Separator());
-        var reset = new MenuItem { Header = "Default columns" };
-        reset.Click += (_, _) => { _setOrder(vm, null); _setHidden(vm, null); };
-        menu.Items.Add(reset);
-        menu.ShowAt(_button);
+        if (_vm() is not { } vm || TopLevel.GetTopLevel(_button) is not Window owner) return;
+        var list = new ColumnChooserList(_layout, _grid.Columns.OrderBy(c => c.DisplayIndex).Select(HeaderOf).ToList(), _hidden(vm));
+        list.Changed += () => { _setOrder(vm, list.OrderToSave); _setHidden(vm, list.HiddenToSave); };
+        await new ColumnChooserWindow(list, "Columns") { Icon = owner.Icon }.ShowDialog(owner);
     }
 }
