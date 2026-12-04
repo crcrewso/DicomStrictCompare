@@ -177,7 +177,7 @@ public sealed class ScanSetPage : Panel
         layout.EndVertical();
         layout.BeginVertical();
         layout.Add(new WrapRow(8, new Control[] { Caption("Energy", _energy), _energy }, new Control[] { Caption("Field", _field), _field },
-            new Control[] { Caption("Chamber", _chamber), _chamber }, new Control[] { Caption("Curve", _curve), _curve }, new Control[] { Caption("Show", _show), _show },
+            new Control[] { Caption("Detector", _chamber), _chamber }, new Control[] { Caption("Curve", _curve), _curve }, new Control[] { Caption("Show", _show), _show },
             new Control[] { Caption("Find", _find), _find }, new Control[] { _listed }, null,
             new Control[] { Caption("Table", _tableChoice), _tableChoice, Columns.Button }), xscale: true);
         layout.EndVertical();
@@ -244,7 +244,7 @@ public sealed class ScanSetPage : Panel
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
         _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
-        _grid.Columns.Add(Col("Chamber", r => r.Chamber, 150, DSC.Shared.HelpText.ScanSetChamber));
+        _grid.Columns.Add(Col("Detector", r => r.Chamber, 150, DSC.Shared.HelpText.ScanSetChamber));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, DSC.Shared.HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, DSC.Shared.HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, DSC.Shared.HelpText.ScanMaxGamma));

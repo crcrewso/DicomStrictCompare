@@ -23,6 +23,9 @@ to use now.
 | Doses vs doses results CSV | `PercentFailed` (% of points that failed) | `PassRatePercent` (% that passed: 100 less the old value) |
 | Doses vs scans `<stem>-results.csv` | `analysed`, `pass_rate` | `evaluated`, `pass_rate_percent` |
 | Scans vs scans results CSV | `Analysed` | `Evaluated` |
+| Doses vs scans `<stem>-results.csv` | `d100_*`, `d200_*` | `pdd_10cm_*`, `pdd_20cm_*` |
+| Scans vs scans results CSV | `{alias} chamber` | `{alias} detector` |
+| Scans vs scans results CSV | `D100%`, `D200%` groups | `PDD(10 cm) %`, `PDD(20 cm) %` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
 | Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
 
@@ -57,4 +60,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Compared* and *% failed* columns (Doses vs doses) | *Evaluated* and *Pass %* (the pass rate, as on the scans tabs) |
 | *Pass rate %*, the setting on the scans tabs | *Pass rate limit %* (the result stays *Pass %*) |
 | "tested", "analysed" points | "evaluated" points |
+| *Chamber* column and filter | *Detector* (chambers, diodes and arrays alike) |
+| *D100*, *D200* in the figures' box | *PDD(10 cm)*, *PDD(20 cm)*; the settings line's D20/D10 is *PDD20,10* |
+| *Dmax* in the Graphs depth list and `--depth "Dmax"` | *dmax* (a depth, lower case as the reports write it) |
 | 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |

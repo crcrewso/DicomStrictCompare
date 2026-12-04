@@ -64,6 +64,6 @@ namespace DSC.Library.Profiles
         }
 
         public override string ToString() =>
-            FormattableString.Invariant($"dmax {DmaxMm:0.0} mm, D100 {D100Percent:0.00}%, D200 {D200Percent:0.00}%, D20/D10 {D20OverD10:0.0000}, R80 {R80Mm:0.0} mm, R50 {R50Mm:0.0} mm");
+            FormattableString.Invariant($"dmax {DmaxMm:0.0} mm, PDD(10 cm) {D100Percent:0.00}%, PDD(20 cm) {D200Percent:0.00}%, PDD20,10 {D20OverD10:0.0000}, R80 {R80Mm:0.0} mm, R50 {R50Mm:0.0} mm");
     }
 }

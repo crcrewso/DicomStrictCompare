@@ -267,7 +267,7 @@ public class ScanComparisonTests
             StringAssert.EndsWith(shortBox[0], "(measured / calculated)");
             var pddLabels = ScanRows.Labels(vm.Rows[1], scansDir);
             var pddBox = ProfilePlot.ShortSummary(ProfilePlot.Summary(vm.Rows[1].Pair.Result!, pddLabels), vm.Rows[1].Pair.Result!, pddLabels);
-            CollectionAssert.AreEqual(new[] { "dmax", "D100", "D200" }, pddBox.Select(l => l.Split(' ')[0]).ToArray());
+            CollectionAssert.AreEqual(new[] { "dmax", "PDD(10", "PDD(20" }, pddBox.Select(l => l.Split(' ')[0]).ToArray());
             var several = new ScottPlot.Multiplot();
             ProfilePlot.FillMany(several, vm.ChosenPairs);
             Assert.AreEqual(2, ScottPlot.IMultiplotExtensions.Count(several));
@@ -431,7 +431,7 @@ public class ScanComparisonTests
     [TestMethod]
     public void TheFixedDepthsAreDmaxFiveTenAndTwentyCentimetres()
     {
-        CollectionAssert.AreEqual(new[] { "Dmax", "5 cm", "10 cm", "20 cm" }, BeamLines.FixedDepths.Select(d => d.Label).ToArray());
+        CollectionAssert.AreEqual(new[] { "dmax", "5 cm", "10 cm", "20 cm" }, BeamLines.FixedDepths.Select(d => d.Label).ToArray());
         CollectionAssert.AreEqual(new double?[] { null, 50, 100, 200 }, BeamLines.FixedDepths.Select(d => d.Mm).ToArray());
 
         string folder = Resources();
@@ -450,7 +450,7 @@ public class ScanComparisonTests
         Assert.AreEqual(1, BeamLines.ProfilesAtAllDepths(loaded, CurveKind.DepthDose).Count, "a depth dose has no depths to run through");
 
         var vm = new GraphViewModel(ComparisonRunner.LoadWithEvilDicom);
-        Assert.AreEqual("Dmax", vm.Depth!.Label, "dmax is the default");
+        Assert.AreEqual("dmax", vm.Depth!.Label, "dmax is the default");
         Assert.AreEqual("All depths", vm.DepthChoices[^1].Label);
     }
 }

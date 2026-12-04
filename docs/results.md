@@ -154,7 +154,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   tables show it as *Scanned*.
 
 `beam`, `detector`
-: The beam the scan's header describes, and the detector (the tables' *Chamber*: the header's detector name, else its
+: The beam the scan's header describes, and the detector (the tables' *Detector*: the header's detector name, else its
   kind).
 
 `dose_file`, `plan_label`, `beam_name`, `algorithm`
@@ -219,9 +219,11 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 | Symmetry by point ratio (IEC 60976) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
 | Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field |
 
-`dmax_*`, `d100_*`, `d200_*`, `r50_*`
-: Depth doses: the depth of maximum; the dose at 100 and 200 mm, in % of the maximum; and the depth beyond the maximum
-  where the dose falls to 50%.
+`dmax_*`, `pdd_10cm_*`, `pdd_20cm_*`, `r50_*`
+: Depth doses: the depth of maximum; the percentage depth dose at 10 and 20 cm (PDD(10 cm), PDD(20 cm), of the
+  maximum); and the depth beyond the maximum where the dose falls to 50%. A "depth dose" on screen is the reports'
+  percentage depth dose (PDD); `Pdd` in the exports is the same curve, and TG-53 calls it FDD. R50 is the reports'
+  electron beam quality index; on a photon curve R50 and R80 are given for convenience and aren't report quantities.
 
 `notes`
 : Metrics that couldn't be taken, and fallbacks.
@@ -275,7 +277,7 @@ sets' names; below, A and B.
 `A scanned`, `B scanned`
 : Each depth dose's scan direction, as `pdd_direction` above. The row's details say when the two differ.
 
-`A chamber`, `B chamber`
+`A detector`, `B detector`
 : Each scan's detector, as `detector` above.
 
 `Criterion`
@@ -301,7 +303,7 @@ For each metric, three columns: A's, B's, and B − A:
 |---|---|
 | The ticked profile metrics | As in the Doses vs scans table above, named as on the Settings tab ("field width mm", "flatness IEC %") |
 | dmax mm | The depth of maximum |
-| D100%, D200% | The dose at 100 and 200 mm, in % of the maximum |
+| PDD(10 cm) %, PDD(20 cm) % | The percentage depth dose at 10 and 20 cm, of the maximum |
 | R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50% and 80% |
 
 `A header check`, `B header check`

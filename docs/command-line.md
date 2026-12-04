@@ -44,7 +44,7 @@ An option the window doesn't know is ignored, so the window still opens.
 `--show-graphs`
 : With `--run`, opens the Graphs tab once the run finishes.
 
-`--curve DepthDose|Crossplane|Inplane`, `--depth "Dmax"|"5 cm"|"10 cm"|"20 cm"|"All depths"`
+`--curve DepthDose|Crossplane|Inplane`, `--depth "dmax"|"5 cm"|"10 cm"|"20 cm"|"All depths"`
 : The curve and depth the Graphs tab draws.
 
 ### Doses vs scans

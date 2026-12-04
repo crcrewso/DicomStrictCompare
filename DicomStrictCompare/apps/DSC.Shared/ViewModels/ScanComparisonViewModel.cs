@@ -133,7 +133,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     /// <summary>The doses' algorithms (MP2): with AAA and AXB both ticked, a scan shows a row for each.</summary>
     public CheckList AlgorithmFilter { get; } = new("algorithms");
     /// <summary>The scans' detectors (crcrewso, 2026-12-03).</summary>
-    public CheckList ChamberFilter { get; } = new("chambers");
+    public CheckList ChamberFilter { get; } = new("detectors");
     public ObservableCollection<string> Curves { get; } = new() { ScanRows.AnyCurve };
     [ObservableProperty] private string? _selectedCurve = ScanRows.AnyCurve;
     [ObservableProperty] private string _show = ScanRows.AllPairs;

@@ -118,7 +118,7 @@ public sealed class GraphPage : Panel
         catch (FormatException ex) { _status.Text = ex.Message; return; }
 
         var list = new List<(string Label, double? Mm)>();
-        if (settings.IncludeDmax) list.Add(("Dmax", null));
+        if (settings.IncludeDmax) list.Add(("dmax", null));
         // Whole centimetres keep the labels the tab has always shown ("10 cm"); anything else is in mm.
         list.AddRange(settings.DepthsMm.Select(d => (d % 10 == 0 ? $"{d / 10:0} cm" : $"{d:0.#} mm", (double?)d)));
         _depthList = list;

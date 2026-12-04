@@ -183,7 +183,7 @@ public static class HelpText
     public const string ScanOutcome =
         "pass: at least Pass rate limit % of the evaluated points passed. fail: fewer did, or none could be evaluated. not compared: and why.";
     public const string ScanFind =
-        "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, chamber, energy, field, "
+        "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, detector, energy, field, "
         + "curve, depth, dose file, plan, beam or outcome. Case and spaces are ignored: \"10FFF 6x6\" keeps the 10FFF folder's "
         + "6 x 6 scans, and a number matches only whole, so 6x6 doesn't find 16x16. Works with the other filters.";
     public const string FixHeader =
@@ -245,8 +245,8 @@ public static class HelpText
         + "pairs with the finest-grid dose of each algorithm; the others are listed under Unpaired.";
     public const string ScanChamber = "The detector the scan was measured with, as its header names it; else its kind (thimble chamber, diode).";
     public const string ScanSetChamber = "Each scan's detector; one name when both sets used the same, A's / B's when not.";
-    public const string ScanChamberFilter = "List only the pairs measured with the ticked chambers (any detector: chamber, diode or array).";
-    public const string ScanSetChamberFilter = "List only the pairs whose two scans were both measured with ticked chambers.";
+    public const string ScanChamberFilter = "List only the pairs measured with the ticked detectors (chamber, diode or array).";
+    public const string ScanSetChamberFilter = "List only the pairs whose two scans were both measured with ticked detectors.";
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
     public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
     public const string ScanShow =

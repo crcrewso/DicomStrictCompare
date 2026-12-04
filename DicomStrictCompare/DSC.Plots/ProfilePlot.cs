@@ -362,8 +362,8 @@ public static class ProfilePlot
             var c = r.CalculatedDepthDose;
             lines.Add($"{ms} / {cs}:");
             lines.Add($"  dmax {Pair(m?.DmaxMm, c?.DmaxMm, "0.0")} mm");
-            lines.Add($"  D100 {Pair(m?.D100Percent, c?.D100Percent, "0.00")}%");
-            lines.Add($"  D200 {Pair(m?.D200Percent, c?.D200Percent, "0.00")}%");
+            lines.Add($"  PDD(10 cm) {Pair(m?.D100Percent, c?.D100Percent, "0.00")}%");
+            lines.Add($"  PDD(20 cm) {Pair(m?.D200Percent, c?.D200Percent, "0.00")}%");
             if (m?.R50Mm is not null || c?.R50Mm is not null) lines.Add($"  R50 {Pair(m?.R50Mm, c?.R50Mm, "0.0")} mm");
         }
         if (r.MeasuredMetrics is not null || r.CalculatedMetrics is not null)
@@ -399,7 +399,7 @@ public static class ProfilePlot
         bool pdd = r.MeasuredDepthDose is not null || r.CalculatedDepthDose is not null;
         bool electron = r.Measured.Beam.Modality == Modality.Electron;
         string[] keep = !pdd ? new[] { "field ", "flatness", "symmetry" }
-            : electron ? new[] { "dmax", "R50", "D100" } : new[] { "dmax", "D100", "D200" };
+            : electron ? new[] { "dmax", "R50", "PDD(10 cm)" } : new[] { "dmax", "PDD(10 cm)", "PDD(20 cm)" };
         var values = keep.Select(k => lines.Select(l => l.TrimStart()).FirstOrDefault(l => l.StartsWith(k, StringComparison.Ordinal)))
             .Where(l => l is not null).Select(l => l!).ToList();
         if (values.Count == 0) return Array.Empty<string>();

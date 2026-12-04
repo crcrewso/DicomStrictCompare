@@ -87,7 +87,7 @@ namespace DSC.Library.Profiles
             "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_slope_percent",
             "normalisation", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
             "depth_shift_mm", "constancy_percent",
-            "dmax_measured_mm", "dmax_calculated_mm", "d100_measured", "d100_calculated", "d200_measured", "d200_calculated",
+            "dmax_measured_mm", "dmax_calculated_mm", "pdd_10cm_measured", "pdd_10cm_calculated", "pdd_20cm_measured", "pdd_20cm_calculated",
             "r50_measured_mm", "r50_calculated_mm", "notes", "failure", "plot"
         };
 

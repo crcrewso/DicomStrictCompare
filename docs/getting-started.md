@@ -127,8 +127,8 @@ following the data in view; a double click shows the whole scan again.
 
 Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) and *Skip folders* on the right; the
 criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
-*Export results (CSV)* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Chamber** filters by the detector each scan was measured with (a chamber, diode or array, as its
-header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' chambers
+*Export results (CSV)* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
+header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' detectors
 are ticked. **Table** puts the table beside the figure, or above it with the curves and the points side by side, to
 see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
 in Doses vs doses.

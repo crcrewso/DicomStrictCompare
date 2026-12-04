@@ -88,7 +88,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     public CheckList EnergyFilter { get; } = new("energies");
     public CheckList FieldFilter { get; } = new("field sizes");
     /// <summary>The detectors either set used (crcrewso, 2026-12-03); a pair stays while both of its are ticked.</summary>
-    public CheckList ChamberFilter { get; } = new("chambers");
+    public CheckList ChamberFilter { get; } = new("detectors");
     public ObservableCollection<string> Curves { get; } = new() { ScanRows.AnyCurve };
     [ObservableProperty] private string? _selectedCurve = ScanRows.AnyCurve;
     [ObservableProperty] private string _show = ScanRows.AllPairs;

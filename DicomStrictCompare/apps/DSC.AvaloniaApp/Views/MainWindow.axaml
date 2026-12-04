@@ -336,7 +336,7 @@
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
         <TextBlock Text="Algorithm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/>
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding AlgorithmFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/></Panel>
-        <TextBlock Text="Chamber" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/>
+        <TextBlock Text="Detector" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/>
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/></Panel>
         <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}"/>
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
@@ -375,7 +375,7 @@
                   <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Chamber" ToolTip.Tip="{x:Static shared:HelpText.ScanChamber}"/></DataGridTextColumn.Header>
+                  <DataGridTextColumn.Header><TextBlock Text="Detector" ToolTip.Tip="{x:Static shared:HelpText.ScanChamber}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
@@ -496,7 +496,7 @@
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
         <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/>
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
-        <TextBlock Text="Chamber" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/>
+        <TextBlock Text="Detector" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/>
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/></Panel>
         <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}"/>
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
@@ -534,7 +534,7 @@
                   <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Chamber" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamber}"/></DataGridTextColumn.Header>
+                  <DataGridTextColumn.Header><TextBlock Text="Detector" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamber}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>

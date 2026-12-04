@@ -48,7 +48,7 @@ public sealed class ScanPage : Panel
     private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanEnergyFilter };
     private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanFieldFilter };
     private readonly CheckListButton _algorithm = new(new CheckList("algorithms")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanAlgorithmFilter };
-    private readonly CheckListButton _chamber = new(new CheckList("chambers")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanChamberFilter };
+    private readonly CheckListButton _chamber = new(new CheckList("detectors")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanChamberFilter };
     private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter, Width = 130, Enabled = false };
     private readonly DropDown _show = new() { ToolTip = DSC.Shared.HelpText.ScanShow, Width = 130, Enabled = false };
     private readonly TextBox _find = new() { Width = 200, Enabled = false, PlaceholderText = "e.g. 10FFF 6x6", ToolTip = HelpText.ScanFind };
@@ -159,7 +159,7 @@ public sealed class ScanPage : Panel
         layout.EndVertical();
         layout.BeginVertical();
         layout.Add(new WrapRow(8, new Control[] { Caption("Energy", _energy), _energy }, new Control[] { Caption("Field", _field), _field },
-            new Control[] { Caption("Algorithm", _algorithm), _algorithm }, new Control[] { Caption("Chamber", _chamber), _chamber }, new Control[] { Caption("Curve", _curve), _curve },
+            new Control[] { Caption("Algorithm", _algorithm), _algorithm }, new Control[] { Caption("Detector", _chamber), _chamber }, new Control[] { Caption("Curve", _curve), _curve },
             new Control[] { Caption("Show", _show), _show }, new Control[] { Caption("Find", _find), _find }, new Control[] { _listed }, null,
             new Control[] { Caption("Table", _tableChoice), _tableChoice, Columns.Button }), xscale: true);
         layout.EndVertical();
@@ -274,7 +274,7 @@ public sealed class ScanPage : Panel
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
         _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
-        _grid.Columns.Add(Col("Chamber", r => r.Chamber, 150, DSC.Shared.HelpText.ScanChamber));
+        _grid.Columns.Add(Col("Detector", r => r.Chamber, 150, DSC.Shared.HelpText.ScanChamber));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, HelpText.ScanMaxGamma));
