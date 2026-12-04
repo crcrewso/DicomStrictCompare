@@ -57,8 +57,8 @@ public sealed partial class GraphViewModel : ObservableObject
 
         var list = new List<(string Label, double? Mm)>();
         if (settings.IncludeDmax) list.Add(("dmax", null));
-        // Whole centimetres keep the labels the tab has always shown ("10 cm"); anything else is in mm.
-        list.AddRange(settings.DepthsMm.Select(d => (d % 10 == 0 ? $"{d / 10:0} cm" : $"{d:0.#} mm", (double?)d)));
+        // Depths in mm, as field sizes (crcrewso, 2026-12-04: "By default depths and Field sizes should be mm").
+        list.AddRange(settings.DepthsMm.Select(d => (FormattableString.Invariant($"{d:0.#} mm"), (double?)d)));
         _depthList = list;
 
         string? previous = Depth?.Label;
@@ -95,7 +95,7 @@ public sealed partial class GraphViewModel : ObservableObject
     public Task ApplyAsync(LaunchOptions options)
     {
         if (options.Curve is { } c && Enum.TryParse<CurveKind>(c, ignoreCase: true, out var kind)) Kind = kind;
-        // "All depths" and "5 cm" contain a space, which a launcher may split; the first word is enough.
+        // "All depths" and "50 mm" contain a space, which a launcher may split; the first word is enough.
         if (options.Depth is { } d && DepthChoices.FirstOrDefault(x => x.Label.StartsWith(d.Trim(), StringComparison.OrdinalIgnoreCase)) is { } choice) Depth = choice;
         return Task.CompletedTask;
     }

@@ -64,8 +64,8 @@ public static class PairCatalog
         string? applicator = beam.ApplicatorID?.Trim();
         if (cross is null || inplane is null)
             return applicator is { Length: > 0 } ? $"applicator {applicator}" : Unknown;
-        string size = (cross.Value / 10).ToString("0.#", CultureInfo.InvariantCulture) + " x "
-                    + (inplane.Value / 10).ToString("0.#", CultureInfo.InvariantCulture) + " cm";
+        string size = cross.Value.ToString("0.#", CultureInfo.InvariantCulture) + " x "
+                    + inplane.Value.ToString("0.#", CultureInfo.InvariantCulture) + " mm";
         return applicator is { Length: > 0 } ? $"{size} ({applicator})" : size;
     }
 

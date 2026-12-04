@@ -119,8 +119,8 @@ public sealed class GraphPage : Panel
 
         var list = new List<(string Label, double? Mm)>();
         if (settings.IncludeDmax) list.Add(("dmax", null));
-        // Whole centimetres keep the labels the tab has always shown ("10 cm"); anything else is in mm.
-        list.AddRange(settings.DepthsMm.Select(d => (d % 10 == 0 ? $"{d / 10:0} cm" : $"{d:0.#} mm", (double?)d)));
+        // Depths in mm, as field sizes (crcrewso, 2026-12-04: "By default depths and Field sizes should be mm").
+        list.AddRange(settings.DepthsMm.Select(d => (FormattableString.Invariant($"{d:0.#} mm"), (double?)d)));
         _depthList = list;
 
         string? previous = (_depth.SelectedValue as DepthChoice)?.Label;

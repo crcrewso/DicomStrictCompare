@@ -42,6 +42,7 @@ to use now.
 
 | Program | Was | Now |
 |---|---|---|
+| Both windows | `--depth "5 cm"`, `"10 cm"`, `"20 cm"` | `--depth "50 mm"`, `"100 mm"`, `"200 mm"` |
 | Both windows | `--source`, `--target` | `--reference`, `--evaluated` |
 | Both windows | `--source-alias`, `--target-alias` | `--reference-alias`, `--evaluated-alias` |
 | DSC.Profiles | `--metrics aapm` | `--metrics default` |
@@ -77,6 +78,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Field size (FauxPID, to the sample)*, *Field width (interpolated)* | *Field width, to the sample (FauxPID)*, *Field width (FWHM)* |
 | *Failure* column | *Error* (a pair that couldn't be compared; *Failed* counts points) |
 | *Applies to: Both*, *Photon*, *Electron* | *Photons and electrons*, *Photons*, *Electrons* |
+| Field sizes and Graphs depths in cm (*10 x 10 cm*, *5 cm*) | mm (*100 x 100 mm*, *50 mm*), as everywhere else |
 | British -ise spelling (*normalised*, *analysed*) | IAEA's -ize (*normalized*, *analyzed*), with *isocentre* and *colour* kept |
 | Graphs axes "Crossplane x from the axis", "Inplane z from the axis" | "Crossplane position", "Inplane position" (the 3D viewer's x, y, z are the beam's frame) |
 | 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |

@@ -6,7 +6,7 @@ namespace DSC.Shared;
 /// What a window can be told on its command line, so a run is repeatable from a script and
 /// can be checked by its exported CSV rather than by watching the window:
 /// <code>--reference DIR --evaluated DIR [--reference-alias A] [--evaluated-alias B] [--export DIR] [--run] [--show-graphs]
-/// [--scans DIR] [--doses DIR] [--exclude REGEX] [--curve DepthDose|Crossplane|Inplane] [--depth "dmax"|"5 cm"|"10 cm"|"20 cm"|"All depths"]</code>
+/// [--scans DIR] [--doses DIR] [--exclude REGEX] [--curve DepthDose|Crossplane|Inplane] [--depth "dmax"|"50 mm"|"100 mm"|"200 mm"|"All depths"]</code>
 /// Unknown arguments are ignored rather than fatal; a GUI should still open. <c>--show-graphs</c>
 /// switches to the Graphs tab once a scripted run has finished, so a capture shows a curve;
 /// <c>--scans</c> opens the Doses vs scans tab with that scans folder, and runs it when there is a doses folder too

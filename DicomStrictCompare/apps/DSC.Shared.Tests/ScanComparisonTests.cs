@@ -340,7 +340,7 @@ public class ScanComparisonTests
             var dated = new ScanPairRow
             {
                 Row = 10, Pair = r0.Pair, Scan = @"10x\low res wedges\X10 OPEN 20X20 Y IMR 260616 14'16'17.mcc scan 1", Energy = "10 MV",
-                Field = "10 x 10 cm", Curve = r0.Curve, Depth = "100", DoseFile = "", Plan = "", Beam = "", PassRate = "", Points = "",
+                Field = "100 x 100 mm", Curve = r0.Curve, Depth = "100", DoseFile = "", Plan = "", Beam = "", PassRate = "", Points = "",
                 MaxGamma = "", Outcome = r0.Outcome, OutcomeText = r0.OutcomeText,
             };
             vm.Find = "low res 14'16'17";
@@ -431,7 +431,7 @@ public class ScanComparisonTests
     [TestMethod]
     public void TheFixedDepthsAreDmaxFiveTenAndTwentyCentimetres()
     {
-        CollectionAssert.AreEqual(new[] { "dmax", "5 cm", "10 cm", "20 cm" }, BeamLines.FixedDepths.Select(d => d.Label).ToArray());
+        CollectionAssert.AreEqual(new[] { "dmax", "50 mm", "100 mm", "200 mm" }, BeamLines.FixedDepths.Select(d => d.Label).ToArray());
         CollectionAssert.AreEqual(new double?[] { null, 50, 100, 200 }, BeamLines.FixedDepths.Select(d => d.Mm).ToArray());
 
         string folder = Resources();
@@ -445,7 +445,7 @@ public class ScanComparisonTests
         var all = BeamLines.ProfilesAtAllDepths(loaded, CurveKind.Crossplane);
         Assert.AreEqual(4, all.Count);
         Assert.IsTrue(all[0].Tag.StartsWith("dmax "), all[0].Tag);
-        CollectionAssert.AreEqual(new[] { "5 cm", "10 cm", "20 cm" }, all.Skip(1).Select(c => c.Tag).ToArray());
+        CollectionAssert.AreEqual(new[] { "50 mm", "100 mm", "200 mm" }, all.Skip(1).Select(c => c.Tag).ToArray());
         Assert.IsTrue(all[2].Title.Contains("at 100 mm depth"), all[2].Title);
         Assert.AreEqual(1, BeamLines.ProfilesAtAllDepths(loaded, CurveKind.DepthDose).Count, "a depth dose has no depths to run through");
 

@@ -89,10 +89,10 @@ public static class BeamLines
         + "isocentre plane, and the line above says so. Both sides are sampled at the coarser grid's nodes where the "
         + "grids overlap. Values are Gy as stored.";
 
-    /// <summary>The depths crcrewso asked the dose-to-dose plots to show (2026-11-09): dmax, then 5, 10 and 20 cm.</summary>
+    /// <summary>The depths crcrewso asked the dose-to-dose plots to show (2026-11-09): dmax, then 50, 100 and 200 mm.</summary>
     public static readonly IReadOnlyList<(string Label, double? Mm)> FixedDepths = new (string, double?)[]
     {
-        ("dmax", null), ("5 cm", 50), ("10 cm", 100), ("20 cm", 200)
+        ("dmax", null), ("50 mm", 50), ("100 mm", 100), ("200 mm", 200)
     };
 
     public static LoadedPair Load(MatchedDosePair pair, Func<string, DoseMatrixOptimal> loader)

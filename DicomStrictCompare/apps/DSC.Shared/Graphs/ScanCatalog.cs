@@ -25,10 +25,10 @@ public static class ScanCatalog
             : PairCatalog.Unknown;
 
     public static string FieldSizeLabel(double crossMm, double inplaneMm) =>
-        (crossMm / 10).ToString("0.#", CultureInfo.InvariantCulture) + " x " + (inplaneMm / 10).ToString("0.#", CultureInfo.InvariantCulture) + " cm";
+        crossMm.ToString("0.#", CultureInfo.InvariantCulture) + " x " + inplaneMm.ToString("0.#", CultureInfo.InvariantCulture) + " mm";
 
-    /// <summary>"10 x 10 cm", with the centre when the field is off the axis and the wedge when there is one:
-    /// "10 x 10 cm centred (0, 50) mm", "20 x 20 cm, wedge 25 OUT".</summary>
+    /// <summary>"100 x 100 mm" (mm by default, crcrewso 2026-12-04), with the centre when the field is off the axis and the
+    /// wedge when there is one: "100 x 100 mm centred (0, 50) mm", "200 x 200 mm, wedge 25 OUT".</summary>
     public static string FieldLabel(BeamSetup setup)
     {
         ArgumentNullException.ThrowIfNull(setup);

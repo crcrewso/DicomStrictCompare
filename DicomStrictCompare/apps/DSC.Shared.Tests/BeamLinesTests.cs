@@ -48,18 +48,18 @@ public class BeamLinesTests
         var fields = PairCatalog.FieldSizes(beams);
         Assert.IsTrue(energies.Count >= 2, "the reference set has photons and electrons: " + string.Join(", ", energies));
         Assert.IsTrue(energies.Any(e => e.EndsWith("MV")) && energies.Any(e => e.EndsWith("MeV")), string.Join(", ", energies));
-        Assert.IsTrue(fields.Contains("10 x 10 cm"), string.Join(", ", fields));
+        Assert.IsTrue(fields.Contains("100 x 100 mm"), string.Join(", ", fields));
         // Photons sort before electrons, so the first label is an MV one.
         Assert.IsTrue(energies[0].EndsWith("MV"), energies[0]);
 
         // Electrons: the applicator, not the jaws. Measured 2026-11-09: every electron beam in
         // resources/ has applicator A10 with the jaws at +-70 mm, and the first version of this
-        // label called them "14 x 14 cm" (crcrewso: "some confusion with the field size").
+        // label called them "140 x 140 mm" (crcrewso: "some confusion with the field size").
         var electrons = beams.Where(b => b.IsElectron).ToArray();
         Assert.IsTrue(electrons.Length > 0);
-        Assert.IsTrue(electrons.All(b => b.FieldSize == "10 x 10 cm (A10)"), string.Join(", ", electrons.Select(b => b.FieldSize).Distinct()));
+        Assert.IsTrue(electrons.All(b => b.FieldSize == "100 x 100 mm (A10)"), string.Join(", ", electrons.Select(b => b.FieldSize).Distinct()));
         Assert.IsTrue(electrons.All(b => b.Pair.Source.Beam!.FieldSizeAtIsocentre.CrossplaneMm == 140), "the jaws really are at 14 cm");
-        Assert.IsFalse(fields.Contains("14 x 14 cm"), string.Join(", ", fields));
+        Assert.IsFalse(fields.Contains("140 x 140 mm"), string.Join(", ", fields));
     }
 
     /// <summary>
@@ -140,9 +140,9 @@ public class BeamLinesTests
         Assert.IsTrue(vm.Status.Contains("8 electron beam(s) not shown"), vm.Status);
         Assert.AreEqual(PairCatalog.AnyEnergy, vm.SelectedEnergy);
 
-        vm.SelectedFieldSize = "10 x 10 cm";
+        vm.SelectedFieldSize = "100 x 100 mm";
         Assert.IsTrue(vm.Beams.Count > 0 && vm.Beams.Count < 26, $"{vm.Beams.Count} beams at 10 x 10");
-        Assert.IsTrue(vm.Beams.All(b => b.FieldSize == "10 x 10 cm"));
+        Assert.IsTrue(vm.Beams.All(b => b.FieldSize == "100 x 100 mm"));
 
         vm.SelectedEnergy = vm.Energies[1];
         Assert.IsTrue(vm.Beams.All(b => b.Energy == vm.Energies[1]));
@@ -159,7 +159,7 @@ public class BeamLinesTests
         Assert.IsTrue(vm.DepthText.StartsWith("dmax = ") && vm.DepthText.EndsWith(" mm"), vm.DepthText);
 
         // The fixed depths crcrewso asked for: dmax, 5, 10 and 20 cm.
-        vm.Depth = vm.DepthChoices.First(d => d.Label == "10 cm");
+        vm.Depth = vm.DepthChoices.First(d => d.Label == "100 mm");
         Assert.IsTrue(vm.Curve.Title.Contains("at 100 mm depth"), vm.Curve.Title);
         Assert.AreEqual("100 mm", vm.DepthText);
 
