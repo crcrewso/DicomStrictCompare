@@ -94,7 +94,35 @@ dotnet test DSC.Library.Tests --settings coverage.runsettings --results-director
 dotnet reportgenerator -reports:"coverage/profiles/*/coverage.cobertura.xml" -targetdir:coverage/profiles-report -reporttypes:"Html;TextSummary"
 ```
 
-The same pattern works for any area: a test filter, and an `Include` naming its classes (`[DSC.Library]DSC.Library.Gamma.*`). The `coverage/` folder isn't committed. A new test
+The same pattern works for any area: a test filter, and an `Include` naming its classes (`[DSC.Library]DSC.Library.Gamma.*`).
+
+**Several areas at once** go side by side, each in its own test run, merged at the end. Two rules:
+
+- **Give each run its own copy of the test build.** Coverlet rewrites the DLLs it measures, so two runs from one `bin`
+  folder spoil each other.
+- **Run the copied DLL with `--test-adapter-path`** set to coverlet's collector in the NuGet cache
+  (`~/.nuget/packages/coverlet.collector/<version>/build/net10.0`, or `%USERPROFILE%\.nuget\...` on Windows).
+  Without it the tests pass and no coverage file is written.
+
+For example, the profile metrics and the matching together, from `DicomStrictCompare/` after a build:
+
+```bash
+collector=~/.nuget/packages/coverlet.collector/10.1.1/build/net10.0
+area() {  # name, test filter, Include
+  cp -r DSC.Library.Tests/bin/Debug/net10.0 "coverage/bin-$1"
+  dotnet test "coverage/bin-$1/DSC.Library.Tests.dll" --settings coverage.runsettings --test-adapter-path "$collector" \
+    --results-directory "coverage/raw-$1" --filter "$2" -- "DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=$3"
+}
+mkdir -p coverage
+area profiles "FullyQualifiedName~FauxPid|FullyQualifiedName~ProfileMetric" "[DSC.Library]DSC.Library.Profiles.*" &
+area matching "FullyQualifiedName~DoseMatching|FullyQualifiedName~BeamMatchSettings" "[DSC.Library]DSC.Library.Matching.*" &
+wait
+dotnet reportgenerator -reports:"coverage/raw-*/*/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:"Html;TextSummary"
+```
+
+ReportGenerator merges the runs. On a many-core machine all the areas, and the `WholeGrid` tests too, can run at once.
+
+The `coverage/` folder isn't committed. A new test
 that covers what wasn't covered is welcome; a test of numbers should check them against an independent source (a
 hand calculation, the Python a method was ported from), as `FauxPidProfileTests` does with FauxPID's.
 
