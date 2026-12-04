@@ -13,7 +13,8 @@ run it.
 The two windows do the same things. 2.0's beta ships both, and the release candidate will choose one.
 
 The licences of what the programs carry are published beside them: `LICENSE.txt` (DicomStrictCompare's own, the
-PolyForm Shield License 1.0.0), `THIRD-PARTY-NOTICES.md` and `THIRD-PARTY-LICENSES.txt`.
+PolyForm Shield License 1.0.0), `LICENSE-AGPL-FALLBACK.md` and `LICENSE-AGPL-3.0.txt` (its fallback to the AGPL),
+`THIRD-PARTY-NOTICES.md` and `THIRD-PARTY-LICENSES.txt`.
 
 **Check the download** against `SHA256SUMS.txt`, published beside the files:
 

@@ -14,8 +14,9 @@
     Each program is self-contained and single-file, never trimmed (Directory.Build.props says why). A publish that leaves
     anything beside the program stops the script, since the release promises one file. SHA256SUMS.txt lists what was
     written. Nothing is uploaded, signed or tagged here.
-    Beside the programs go LICENSE.txt, THIRD-PARTY-NOTICES.md and THIRD-PARTY-LICENSES.txt, every package's licence as
-    the program carries it (PK14); each AppImage carries its own in usr/share/doc.
+    Beside the programs go LICENSE.txt (PolyForm Shield), LICENSE-AGPL-FALLBACK.md and LICENSE-AGPL-3.0.txt (its
+    fallback), THIRD-PARTY-NOTICES.md and THIRD-PARTY-LICENSES.txt, every package's licence as the program carries it
+    (PK14); each AppImage carries its own in usr/share/doc.
 
 .EXAMPLE
     pwsh packaging/Publish-Release.ps1 -VersionSuffix beta.1
@@ -143,6 +144,8 @@ function Write-Licences($packages, [string] $folder) {
     }
     $text | Set-Content -Path (Join-Path $folder 'THIRD-PARTY-LICENSES.txt') -Encoding utf8NoBOM
     Copy-Item (Join-Path $root '..' 'LICENSE') (Join-Path $folder 'LICENSE.txt') -Force
+    Copy-Item (Join-Path $root '..' 'LICENSE-AGPL-FALLBACK.md') (Join-Path $folder 'LICENSE-AGPL-FALLBACK.md') -Force
+    Copy-Item (Join-Path $root '..' 'LICENSE-AGPL-3.0.txt') (Join-Path $folder 'LICENSE-AGPL-3.0.txt') -Force
     Copy-Item (Join-Path $root '..' 'THIRD-PARTY-NOTICES.md') (Join-Path $folder 'THIRD-PARTY-NOTICES.md') -Force
 }
 
@@ -261,7 +264,7 @@ try {
 
     if ($written) {
         Write-Licences $allPackages $Output
-        $texts = @('LICENSE.txt', 'THIRD-PARTY-NOTICES.md', 'THIRD-PARTY-LICENSES.txt') | ForEach-Object { Join-Path $Output $_ }
+        $texts = @('LICENSE.txt', 'LICENSE-AGPL-FALLBACK.md', 'LICENSE-AGPL-3.0.txt', 'THIRD-PARTY-NOTICES.md', 'THIRD-PARTY-LICENSES.txt') | ForEach-Object { Join-Path $Output $_ }
         $sums = Join-Path $Output 'SHA256SUMS.txt'
         @($written) + $texts | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path $_ -Leaf)" } |
             Set-Content -Path $sums -Encoding utf8NoBOM   # this run's files only, so a second run doesn't list them twice

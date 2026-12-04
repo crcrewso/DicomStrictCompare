@@ -57,6 +57,13 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   you're on. It's served from your own computer, so it works offline.
 - **Every export names the build** that wrote it.
 
+### Licence
+
+2.0 is licensed under the **PolyForm Shield License 1.0.0**: free to use, change and share for any purpose, paid
+clinical work included, but not to sell or offer as a competing product. If the project goes 36 months with no new
+commit or release, every version is also licensed under the AGPL-3.0 or later (`LICENSE-AGPL-FALLBACK.md`). 0.3 and the
+rest of 0.x, up to commit `aefe49a`, stay under the LGPL-3.0.
+
 ### Removed
 
 - **The Windows Forms program, `DSCcore`.** The `v0.3` tag keeps it.
@@ -68,6 +75,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 
 - **Windows:** `DSC-v2-Beta.exe` (the Avalonia window) and `DSC-v2-Beta-Alt.exe` (the Eto window).
 - **Linux:** `DSC-v2-Beta.AppImage` and `DSC-v2-Beta-Alt.AppImage`.
+- **Licences:** `LICENSE.txt`, `LICENSE-AGPL-FALLBACK.md`, `LICENSE-AGPL-3.0.txt`, `THIRD-PARTY-NOTICES.md` and
+  `THIRD-PARTY-LICENSES.txt`.
 - **`SHA256SUMS.txt`** beside them, and build provenance from GitHub.
 
 Each is one file that runs where it is, without installing. Settings and the viewer's browser data go in the user's
