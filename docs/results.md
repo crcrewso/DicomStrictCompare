@@ -34,12 +34,13 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 
 ### The criterion
 
-`TolerancePercent`, `DistanceMm`, `ThresholdPercent`
-: The dose criterion in %, the distance to agreement in mm (0: dose difference only), and the threshold: points
-  below this % of the maximum aren't compared.
+`DoseDifferencePercent`, `DtaMm`, `ThresholdPercent`
+: The dose-difference criterion in % (*Dose difference %* in the windows), the
+  distance-to-agreement criterion in mm (0: dose difference only), and the low-dose threshold: points below this %
+  of the maximum aren't compared.
 
 `Scope`
-: `global`: the tolerance is a % of the maximum. `local`: of each source point.
+: `global`: the dose difference is a % of the maximum. `local`: of each source point.
 
 `Algorithm`
 : `dta`: the strict test, dose difference or else distance to agreement. `gamma`: the gamma index.
@@ -48,7 +49,7 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 : `Both`, `Photon` or `Electron`: the beams the criterion compares, by the source plan's radiation type.
 
 `MaximumUsed`, `MaximumDose`
-: The maximum the threshold and a global tolerance are percentages of, and why (*Max used* in the table). For example
+: The maximum the threshold and a global dose difference are percentages of, and why (*Max used* in the table). For example
   `CAX maximum, 3 x 3 average`, or `CAX not used (FFF); volume maximum`. `MaximumDose` is its value, in the dose
   files' units (usually Gy).
 
@@ -183,7 +184,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 : How both curves were normalised: `Maximum`, or `CentralAxis` (the value at position 0).
 
 `points`, `outside_grid`, `analysed`, `passed`
-: The scan's points; those outside the dose grid, left out; those tested (at or above the cutoff); and those that
+: The scan's points; those outside the dose grid, left out; those tested (at or above the threshold); and those that
   passed.
 
 `pass_rate`
@@ -276,7 +277,7 @@ sets' names; below, A and B.
 : Each scan's detector, as `detector` above.
 
 `Criterion`
-: The test, dose and distance criteria, cutoff, reference set and pass rate.
+: The test, dose-difference and DTA criteria, threshold, reference set and pass rate.
 
 `Analysed`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`
 : As for doses vs scans.

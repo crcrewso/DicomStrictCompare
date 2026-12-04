@@ -67,7 +67,7 @@ public sealed class ViewerPage : Panel
             },
         });
         layout.BeginVertical();
-        layout.AddRow(Caption("Tolerance", _dose), _dose, Caption("% /", _distance), _distance, Caption("mm, threshold", _cutoff), _cutoff, Caption("%", _cutoff),
+        layout.AddRow(Caption("Dose difference %", _dose), _dose, Caption("DTA mm", _distance), _distance, Caption("Threshold %", _cutoff), _cutoff,
             _gamma, _global, Caption("Max", _maximum), _maximum, _compute, _busy, _browser, null);
         layout.EndVertical();
         layout.BeginVertical(yscale: true);

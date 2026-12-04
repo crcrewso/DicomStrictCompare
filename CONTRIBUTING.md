@@ -41,7 +41,7 @@ You don't need to write C# to help.
 2. Open an issue with:
    - the DicomStrictCompare version or commit, and your operating system;
    - the TPS and version that produced the files, and how they were exported (per field or per plan);
-   - the criteria you used (tolerance, DTA, threshold, global or local, trim);
+   - the criteria you used (dose difference, DTA, threshold, global or local, trim);
    - what happened, and what you expected;
    - the CSV and `-errors.txt` output, if there is any.
 3. **Don't attach DICOM unless it is phantom data.** If a bug only shows on clinical data, say so, and we'll work

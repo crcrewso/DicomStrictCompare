@@ -93,10 +93,10 @@ namespace DSC.Library.Profiles
             DepthShift?.Validate();
         }
 
-        /// <summary>The criterion as text: "2%/2 mm gamma, measured reference, 10% cutoff".</summary>
+        /// <summary>The criterion as text: "2%/2 mm gamma, measured reference, 10% threshold".</summary>
         public override string ToString() =>
             FormattableString.Invariant($"{DosePercent:0.###}%/{DistanceMm:0.###} mm {(Test == ProfileTest.Gamma ? "gamma" : "strict")}{(Local ? " local" : "")}, ")
-            + FormattableString.Invariant($"{Reference.ToString().ToLowerInvariant()} reference, cutoff {ProfileCutoffPercent:0.#}% profile / {DepthDoseCutoffPercent:0.#}% depth dose")
+            + FormattableString.Invariant($"{Reference.ToString().ToLowerInvariant()} reference, threshold {ProfileCutoffPercent:0.#}% profile / {DepthDoseCutoffPercent:0.#}% depth dose")
             + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search +-{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
     }

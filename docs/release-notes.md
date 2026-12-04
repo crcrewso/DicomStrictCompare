@@ -31,7 +31,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Two windows, Avalonia and Eto,** with the same tabs, on Windows and Linux.
 - **Gamma as a criterion,** a port of pymedphys' gamma index, beside the strict test.
 - **Applies to:** a criterion can compare photon beams only, electron beams only, or both.
-- **Max:** the threshold and a global tolerance can be a percentage of the central-axis maximum, not only the volume
+- **Max:** the threshold and a global dose difference can be a percentage of the central-axis maximum, not only the volume
   maximum. Every row says which was used and why.
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
   highlighted, and plan-level findings are listed once on the *Plans* tab.

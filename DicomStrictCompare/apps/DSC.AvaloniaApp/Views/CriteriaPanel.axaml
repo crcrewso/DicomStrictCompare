@@ -27,7 +27,7 @@
             IsVisible="{Binding SelectedCriterion, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Grid DataContext="{Binding SelectedCriterion}" x:DataType="vm:CriterionViewModel"
             ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
-        <TextBlock Grid.Row="0" Text="Tolerance %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
+        <TextBlock Grid.Row="0" Text="Dose difference %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding TolerancePercent}" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
         <TextBlock Grid.Row="1" Text="DTA mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Distance}"/>
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DistanceMm}" ToolTip.Tip="{x:Static shared:HelpText.Distance}"/>

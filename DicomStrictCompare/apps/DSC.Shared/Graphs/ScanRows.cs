@@ -129,9 +129,9 @@ public static class ScanRows
     {
         string box = ex.ParamName switch
         {
-            nameof(ProfileComparisonOptions.DosePercent) => "Dose %",
-            nameof(ProfileComparisonOptions.DistanceMm) => "Distance mm",
-            nameof(ProfileComparisonOptions.ProfileCutoffPercent) or nameof(ProfileComparisonOptions.DepthDoseCutoffPercent) => "Cutoff %",
+            nameof(ProfileComparisonOptions.DosePercent) => "Dose difference %",
+            nameof(ProfileComparisonOptions.DistanceMm) => "DTA mm",
+            nameof(ProfileComparisonOptions.ProfileCutoffPercent) or nameof(ProfileComparisonOptions.DepthDoseCutoffPercent) => "Threshold %",
             nameof(ProfileComparisonOptions.PassRatePercent) => "Pass rate %",
             { } other => other,
             null => "A value",

@@ -9,10 +9,11 @@ using DSC.Plots;
 //   Every PTW mcc scan under scansDir is paired with every RT Dose under dosesDir whose plan beam is the same field
 //   (DSC.Library.Profiles.ScanDoseMatching), the dose is sampled along the scan's line, and the two are compared.
 //
-//   --dose 2               dose criterion, %                             --distance 2      distance criterion, mm
+//   --dose 2               dose-difference criterion, %                  --distance 2      DTA criterion, mm
 //   --test gamma|strict    gamma, or the strict DTA rule (distance 0: dose difference only)
 //   --reference measured|calculated                                      --local           local dose difference
-//   --cutoff 10            profile cutoff, % of the reference maximum    --pdd-cutoff 10   depth-dose cutoff, %
+//   --threshold 10         low-dose threshold for profiles, % of the reference maximum
+//   --pdd-threshold 10     the same for depth doses
 //   --max-gamma inf        gamma search cap (pymedphys max_gamma)        --interp 10       gamma interp_fraction
 //   --depth-shift 3[,0.1]  search a depth-dose shift of +-3 mm in 0.1 mm steps, fitted from 5 to 50 mm deep
 //   --plans <regex>        only doses whose plan label matches           --exclude <regex> skip scan folders matching
@@ -29,7 +30,7 @@ using DSC.Plots;
 if (args.Length < 3)
 {
     Console.Error.WriteLine("usage: DSC.Profiles <scansDir> <dosesDir> <outputDir> [--dose 2] [--distance 2] [--test gamma|strict]");
-    Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--cutoff 10] [--pdd-cutoff 10] [--max-gamma inf]");
+    Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--threshold 10] [--pdd-threshold 10] [--max-gamma inf]");
     Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
     Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes]");
     Console.Error.WriteLine("       [--metrics aapm|all|name,name] [--iec-banding full|half]");
@@ -59,8 +60,8 @@ for (int i = 3; i < args.Length; i++)
         case "--test": test = Enum.Parse<ProfileTest>(args[++i], ignoreCase: true); break;
         case "--reference": reference = Enum.Parse<ProfileReference>(args[++i], ignoreCase: true); break;
         case "--local": local = true; break;
-        case "--cutoff": cutoff = double.Parse(args[++i], ci); break;
-        case "--pdd-cutoff": pddCutoff = double.Parse(args[++i], ci); break;
+        case "--threshold": cutoff = double.Parse(args[++i], ci); break;
+        case "--pdd-threshold": pddCutoff = double.Parse(args[++i], ci); break;
         case "--max-gamma": maxGamma = args[++i] is "inf" ? double.PositiveInfinity : double.Parse(args[i], ci); break;
         case "--interp": interp = double.Parse(args[++i], ci); break;
         case "--depth-shift":

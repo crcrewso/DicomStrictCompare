@@ -33,9 +33,9 @@ public sealed class MainForm : Form
             set => AppliesTo = Enum.TryParse<BeamsCompared>(value, out var b) ? b : BeamsCompared.Both;
         }
         // The grid edits text: invariant culture, and a number that doesn't parse keeps the old value (RV25).
-        public string ToleranceText { get => Say(TolerancePercent); set => TolerancePercent = Read(value, TolerancePercent, "Tol %"); }
+        public string ToleranceText { get => Say(TolerancePercent); set => TolerancePercent = Read(value, TolerancePercent, "Dose difference %"); }
         public string DistanceText { get => Say(DistanceMm); set => DistanceMm = Read(value, DistanceMm, "DTA mm"); }
-        public string ThresholdText { get => Say(ThresholdPercent); set => ThresholdPercent = Read(value, ThresholdPercent, "Thr %"); }
+        public string ThresholdText { get => Say(ThresholdPercent); set => ThresholdPercent = Read(value, ThresholdPercent, "Threshold %"); }
 
         /// <summary>Why the last edit was refused, for the status line; null when it was taken.</summary>
         public string? Rejected { get; set; }
@@ -433,7 +433,7 @@ public sealed class MainForm : Form
             Spacing = new Size(8, 6),
             Rows =
             {
-                new TableRow(Caption("Tolerance %", HelpText.Tolerance), new TableCell(tolerance, true)),
+                new TableRow(Caption("Dose difference %", HelpText.Tolerance), new TableCell(tolerance, true)),
                 new TableRow(Caption("DTA mm", HelpText.Distance), new TableCell(distance, true)),
                 new TableRow(Caption("Threshold %", HelpText.Threshold), new TableCell(threshold, true)),
                 new TableRow(null, global),

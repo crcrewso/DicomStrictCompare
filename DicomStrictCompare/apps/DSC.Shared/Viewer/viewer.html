@@ -53,7 +53,7 @@
     <option value="none">Dose only</option>
   </select></label>
   <label title="Values whose size is below this are transparent: 1 hides gamma under 1, and % differences between -1 and +1">
-    Threshold <input id="threshold" type="number" value="1" min="0" step="0.1"></label>
+    Hide below <input id="threshold" type="number" value="1" min="0" step="0.1"></label>
   <label title="The top of the colour scale">Scale to <input id="top" type="number" value="3" min="0.1" step="0.5"></label>
   <label title="Linked slices with a 3D render, the 3D render alone, or the slices alone">View <select id="view">
     <option value="multi">Slices and 3D</option>
@@ -194,7 +194,7 @@ function printPdf() {
     img.src = shot;
     img.alt = names[show];
     section.append(img);
-    line("p", `Shown: ${names[show]}, threshold ${$("threshold").value}, scale to ${$("top").value} · view ${$("view").selectedOptions[0].textContent}`
+    line("p", `Shown: ${names[show]}, hidden below ${$("threshold").value}, scale to ${$("top").value} · view ${$("view").selectedOptions[0].textContent}`
       + `, cut ${$("cut").selectedOptions[0].textContent} · azimuth ${Math.round(nv.scene.renderAzimuth)}°, elevation ${Math.round(nv.scene.renderElevation)}°`);
     line("p", `${$("status").textContent} ${$("frame").textContent}`);
     line("p", `${$("axes").textContent} · DicomStrictCompare, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`);

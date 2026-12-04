@@ -54,7 +54,7 @@ namespace DSC.Library.Gamma
 
         public override string ToString() =>
             $"{DosePercentThreshold:0.##}% / {DistanceThreshold:0.##} mm, {(LocalGamma ? "local" : "global")}, "
-            + $"cutoff {LowerPercentDoseCutoff:0.#}%, step 1/{InterpFraction:0.#}"
+            + $"threshold {LowerPercentDoseCutoff:0.#}%, step 1/{InterpFraction:0.#}"
             + (double.IsPositiveInfinity(MaxGamma) ? "" : $", max gamma {MaxGamma:0.##}")
             + (SkipOncePassed ? ", skip once passed" : "");
     }

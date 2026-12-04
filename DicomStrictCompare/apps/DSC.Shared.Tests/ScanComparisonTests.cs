@@ -129,7 +129,7 @@ public class ScanComparisonTests
         vm.PlanFilter = "";
         vm.DistanceMm = 0;   // gamma needs a distance
         await vm.RunCommand.ExecuteAsync(null);
-        Assert.AreEqual("Invalid criterion: Distance mm must be above 0 for gamma.", vm.Status);
+        Assert.AreEqual("Invalid criterion: DTA mm must be above 0 for gamma.", vm.Status);
         Assert.IsFalse(vm.HasResult);
 
         // In the box's own words, not .NET's "(Parameter 'PassRatePercent')" (crcrewso, 2026-11-30).
@@ -140,7 +140,7 @@ public class ScanComparisonTests
         vm.PassRatePercent = 95;
         vm.CutoffPercent = 100;
         await vm.RunCommand.ExecuteAsync(null);
-        Assert.AreEqual("Invalid criterion: Cutoff % must be 0 or more and below 100.", vm.Status);
+        Assert.AreEqual("Invalid criterion: Threshold % must be 0 or more and below 100.", vm.Status);
     }
 
     /// <summary>The dose-versus-dose source folder fills the doses box until one is chosen there.</summary>

@@ -59,13 +59,13 @@ Export doses **per field** if you want each field analysed separately.
 Source and target are compared point by point over the region where their dose grids overlap, sampled
 on the coarser of the two grids.
 
-1. **Threshold.** A point is evaluated only if the **source** dose is at least *Threshold* % of the
+1. **Low-dose threshold.** A point is evaluated only if the **source** dose is at least *Threshold* % of the
    source maximum. The target dose plays no part in this, so a target that drops far below the
    reference is counted as a failure, not skipped.
 2. **Dose difference.** The point passes if |target − source| is within the allowed difference:
-   - **Global** (Global? ticked): *Tolerance* % of the **source maximum**. With a 100 Gy maximum and 3 %,
+   - **Global** (Global? ticked): *Dose difference* % of the **source maximum**. With a 100 Gy maximum and 3 %,
      a point of 12.1 Gy in the source and 15.0 Gy in the target passes (2.9 Gy ≤ 3 Gy).
-   - **Local**: *Tolerance* % of the **source dose at that point**. The same point fails
+   - **Local**: *Dose difference* % of the **source dose at that point**. The same point fails
      (2.9 Gy > 0.363 Gy).
 3. **Distance to agreement (DTA).** If the dose test fails and a DTA distance in mm is set, the point
    still passes when the target dose lies between the lowest and highest source doses found that
@@ -138,7 +138,7 @@ change results, belong to the comparison and aren't kept there.
 **Pairs at once.** Several pairs can run side by side as well. Left at 0, the number is chosen from free memory:
 as many as half of it holds, up to the physical core count, or 2 for the multi-thread and GPU engines.
 
-**Max.** The threshold and the global tolerance are fractions of a maximum: the source's volume maximum (Global
+**Max.** The threshold and the global dose difference are fractions of a maximum: the source's volume maximum (Global
 Max, the default), or the central-axis maximum (CAX), used only when the plan's jaws are on axis. Global gamma uses
 the same maximum; local gamma uses each reference voxel's dose. Each result says which maximum it used.
 
@@ -189,11 +189,11 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 
 | Field | Meaning |
 |---|---|
-| Tolerance (%) | Allowed dose difference at each point |
-| DTA | Distance to agreement in mm; 0 means dose difference only |
-| Threshold (%) | Percentage of the source maximum below which voxels are not compared |
-| Global? | Tolerance measured against the source maximum (global) instead of the local dose |
-| Gamma | Gamma (pymedphys' method) in place of the strict test, with the same tolerance, distance and threshold |
+| Dose difference % | The dose-difference criterion at each point |
+| DTA mm | The distance-to-agreement criterion in mm; 0 means dose difference only |
+| Threshold % | The low-dose threshold: percentage of the source maximum below which voxels are not compared |
+| Global? | Dose difference measured against the source maximum (global) instead of the local dose |
+| Gamma | Gamma (pymedphys' method) in place of the strict test, with the same dose difference, DTA and threshold |
 | Applies to | Photon, Electron or Both: which beams the criterion compares |
 
 The criteria list shows one line per criterion; choosing a line shows its settings below it, and every setting has
@@ -209,7 +209,7 @@ Shows where two doses disagree, in 3D. It's in both windows: the **3D viewer** t
 of its own until 2026-12-01), **View difference** on a result row's right-click menu, or `--viewer SOURCE TARGET` on
 the command line.
 
-- **The row's own comparison:** View difference fills in the row's tolerance, distance, threshold, gamma or strict
+- **The row's own comparison:** View difference fills in the row's dose difference, DTA, threshold, gamma or strict
   test, global or local, and Max, and computes with them, so the viewer's counts are the row's. It works while a
   run is still going. The page's header lists every parameter. Both windows share the viewer's state and code
   (`ViewerViewModel`).
@@ -224,7 +224,7 @@ the command line.
   supine and the frame's note says so; anything else is refused. The Doses vs scans tab does the same.
 - **Shown by [NiiVue](https://github.com/niivue/niivue)** (BSD-2, bundled) in the window's web view: linked slices
   and a 3D render. Each slice fills its quarter of the pane, outlined at the edge of the dose grid, so the slices
-  don't share one mm scale. **Threshold** hides values whose size is below it (at 1: gamma under 1, and differences between
+  don't share one mm scale. **Hide below** hides values whose size is below it (at 1: gamma under 1, and differences between
   −1 % and +1 %). **Cut** removes everything on one side of a plane through the crosshair. A click reads out the
   position, dose, gamma and difference. **Open in browser** shows the same page in the system browser; its address
   keeps the settings and the 3D angle (`?show=&threshold=&top=&view=&azimuth=&elevation=`), so a view can be linked.
@@ -350,8 +350,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     exactly, and two identical scans give gamma 0. *Before 2026-12-01 the step was the scan's finest, which could
     miss points where the tank's steps change, and gamma rose to about 0.4 at a steep penumbra (release to-do FX6).*
   - **or the strict rule** of the dose comparison above, along the scan. A distance of 0 makes it a dose difference.
-  - The measurement is the reference by default (`--reference calculated` swaps them). The cutoff is a percentage of
-    the reference maximum.
+  - The measurement is the reference by default (`--reference calculated` swaps them). The low-dose threshold is a
+    percentage of the reference maximum.
   - **A pair passes** when every tested point passes. In the windows, it passes when at least *Pass rate %* of its
     tested points pass: 95 % by default (crcrewso, 2026-11-30). A pair with no tested point fails either way.
 - **Also reported:**
@@ -371,10 +371,10 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     failed point. Each is named after its results row (`0012 ...png`), which its `plot` column also gives.
     `--plot-format svg` and `--plot-size 1600x1200` change the format and size (PNG, 1200 x 900 by default).
 - **Plots.** The figure (`DSC.Plots/ProfilePlot`) has two parts:
-  - **above,** the measured and calculated curves as compared, normalised, with the cutoff line and a box of both
+  - **above,** the measured and calculated curves as compared, normalised, with the threshold line and a box of both
     sides' metrics;
   - **below,** each tested point: gamma with its pass line at 1, or for the strict test the dose difference with the
-    tolerance band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
+    dose-difference band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
 - **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
   results: **Doses vs doses**, the comparison above, with the difference viewer as its **3D viewer** tab; **Doses vs
   scans**, which runs this same batch; and **Scans vs scans**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
@@ -386,7 +386,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
     doses folder is chosen there, it takes the Doses vs doses source folder.
   - Its criterion is 1 %/1 mm gamma with the measurement as reference by default. The test, the reference, local
-    dose difference, the cutoff, the pass rate (95 %) and the depth-dose shift search can be changed. A change
+    dose difference, the threshold, the pass rate (95 %) and the depth-dose shift search can be changed. A change
     shows only after *Run*.
   - The table lists every pair by its results row. Filters:
     - *Energy* and *Field*: dropdowns of check boxes with All and None, any number ticked. *Field* offers only the

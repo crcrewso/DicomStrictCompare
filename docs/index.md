@@ -27,4 +27,5 @@ getting-started
 results
 command-line
 release-notes
+changed-names
 ```

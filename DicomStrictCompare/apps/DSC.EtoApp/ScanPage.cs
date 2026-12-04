@@ -153,8 +153,8 @@ public sealed class ScanPage : Panel
         layout.BeginVertical();
         // Wrapping rows, as Avalonia's (UX15 S4): at the 900 px minimum neither row fits on one line.
         layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
-            new Control[] { Caption("Dose %", _dosePercent), _dosePercent }, new Control[] { Caption("Distance mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
-            new Control[] { Caption("Reference", _reference), _reference }, new Control[] { _local }, new Control[] { Caption("Cutoff %", _cutoff), _cutoff },
+            new Control[] { Caption("Dose difference %", _dosePercent), _dosePercent }, new Control[] { Caption("DTA mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
+            new Control[] { Caption("Reference", _reference), _reference }, new Control[] { _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
             new Control[] { Caption("Pass rate %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();

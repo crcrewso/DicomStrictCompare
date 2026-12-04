@@ -493,7 +493,7 @@ public static class ProfilePlot
         {
             var reference = r.Options.Reference == ProfileReference.Measured ? my : cy;
             var line = plot.Add.HorizontalLine(reference.Max() * cutoff / 100, 1, Colors.Gray, LinePattern.Dotted);
-            line.LegendText = F($"cutoff {cutoff:0.#}% of reference max");
+            line.LegendText = F($"threshold {cutoff:0.#}% of reference max");
         }
 
         // A short figure (no room for the legend) gets the box without its normalisation and "measured / calculated:"
@@ -549,7 +549,7 @@ public static class ProfilePlot
         {
             // ScottPlot names a span by the axis it runs along: a vertical span covers a range of y.
             var band = plot.Add.VerticalSpan(-r.Options.DosePercent, r.Options.DosePercent, Colors.Gray.WithAlpha(0.2));
-            band.LegendText = F($"+-{r.Options.DosePercent:0.###}% dose tolerance");
+            band.LegendText = F($"+-{r.Options.DosePercent:0.###}% dose difference");
         }
         if (passX.Count > 0)
         {

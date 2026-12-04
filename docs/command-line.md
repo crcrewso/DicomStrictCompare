@@ -84,13 +84,13 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--dose %` | 2 | Dose criterion, % of the reference maximum (of each reference point with `--local`) |
-| `--distance mm` | 2 | Distance criterion |
+| `--dose %` | 2 | Dose-difference criterion, % of the reference maximum (of each reference point with `--local`) |
+| `--distance mm` | 2 | Distance-to-agreement (DTA) criterion |
 | `--test gamma\|strict` | gamma | Gamma (pymedphys' method), or the strict test: dose difference, else agreement within the distance. With distance 0, dose difference only |
 | `--reference measured\|calculated` | measured | The curve whose points are tested, and whose maximum the percentages are of |
 | `--local` | off | Dose difference as a % of each reference point |
-| `--cutoff %` | 10 | Profile points below this % of the reference maximum aren't tested |
-| `--pdd-cutoff %` | 10 | The same, for depth doses |
+| `--threshold %` | 10 | Low-dose threshold: profile points below this % of the reference maximum aren't tested |
+| `--pdd-threshold %` | 10 | The same, for depth doses |
 | `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
 | `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep |

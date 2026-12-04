@@ -104,7 +104,7 @@ criterion, and shows where its points fail: linked slices and a 3D view, in the 
 
 - **Show:** gamma (or the strict test's failures), the signed % difference, or the dose alone.
 - **View:** slices and 3D, either alone, or both.
-- **Threshold** hides values smaller than it: at 1, every passing point.
+- **Hide below** hides values smaller than it: at 1, every passing point.
 - **Cut** removes everything on one side of a plane through the crosshair.
 - **A click** reads out the position, dose, gamma and difference.
 - **Open in browser** shows the same page in the system's browser. Each pair opens in its own tab, so several views
