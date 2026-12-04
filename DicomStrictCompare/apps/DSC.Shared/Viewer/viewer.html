@@ -164,7 +164,7 @@ async function main() {
     setTimeout(printPdf, 500);
   }
   $("status").textContent = `Normalization dose ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), volume maximum ${fmt(max, 3)} Gy, `
-    + `difference as a % of ${info.Local ? "each source point" : "the normalization dose"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
+    + `difference as a % of ${info.Local ? "each reference point" : "the normalization dose"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
 }
 
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }

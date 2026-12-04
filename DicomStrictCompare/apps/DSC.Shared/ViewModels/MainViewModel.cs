@@ -128,7 +128,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _sourceFolder = "";
     [ObservableProperty] private string _targetFolder = "";
     [ObservableProperty] private string _sourceAlias = "Reference";
-    [ObservableProperty] private string _targetAlias = "Target";
+    [ObservableProperty] private string _targetAlias = "Evaluated";
 
     /// <summary>Each folder's algorithm, for doses whose plan label and beam name name none (crcrewso, 2026-11-16).</summary>
     [ObservableProperty] private string _sourceAlgorithm = "";
@@ -470,14 +470,14 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseSourceAsync()
     {
-        var picked = await PickAsync("Source (reference) folder", StartFor(SourceFolder, TargetFolder));
+        var picked = await PickAsync("Reference folder", StartFor(SourceFolder, TargetFolder));
         if (picked is not null) SourceFolder = picked;
     }
 
     [RelayCommand]
     private async Task BrowseTargetAsync()
     {
-        var picked = await PickAsync("Target folder", StartFor(TargetFolder, SourceFolder));
+        var picked = await PickAsync("Evaluated folder", StartFor(TargetFolder, SourceFolder));
         if (picked is not null) TargetFolder = picked;
     }
 

@@ -16,8 +16,8 @@ namespace DSC.EtoApp;
 public sealed class ViewerPage : Panel
 {
     private readonly ViewerViewModel _vm = new();
-    private readonly TextBox _source = new() { ToolTip = DSC.Shared.HelpText.ViewerSource, PlaceholderText = "Source (reference) RT Dose" };
-    private readonly TextBox _target = new() { ToolTip = DSC.Shared.HelpText.ViewerTarget, PlaceholderText = "Target RT Dose" };
+    private readonly TextBox _source = new() { ToolTip = DSC.Shared.HelpText.ViewerSource, PlaceholderText = "Reference RT Dose" };
+    private readonly TextBox _target = new() { ToolTip = DSC.Shared.HelpText.ViewerTarget, PlaceholderText = "Evaluated RT Dose" };
     private readonly TextBox _dose = new() { Width = 50 };
     private readonly TextBox _distance = new() { Width = 50 };
     private readonly TextBox _cutoff = new() { Width = 50 };
@@ -61,8 +61,8 @@ public sealed class ViewerPage : Panel
             Spacing = new Size(8, 6),
             Rows =
             {
-                new TableRow(Caption("Source dose", _source), new TableCell(_source, true), Browse(_source)),
-                new TableRow(Caption("Target dose", _target), new TableCell(_target, true), Browse(_target)),
+                new TableRow(Caption("Reference dose", _source), new TableCell(_source, true), Browse(_source)),
+                new TableRow(Caption("Evaluated dose", _target), new TableCell(_target, true), Browse(_target)),
             },
         });
         layout.BeginVertical();

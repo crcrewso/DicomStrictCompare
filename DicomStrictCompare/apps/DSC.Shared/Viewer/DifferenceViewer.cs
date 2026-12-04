@@ -64,11 +64,11 @@ public static class DifferenceViewer
     {
         Directory.CreateDirectory(folder);
         var volumes = new List<string> { DoseFile };
-        NiftiWriter.Write(Path.Combine(folder, DoseFile), map.SourceDose, map.Grid, frame, "source dose, Gy");
+        NiftiWriter.Write(Path.Combine(folder, DoseFile), map.SourceDose, map.Grid, frame, "reference dose, Gy");
         if (map.Gamma is { } g) { NiftiWriter.Write(Path.Combine(folder, GammaFile), g, map.Grid, frame, "gamma, capped at 3"); volumes.Add(GammaFile); }
         if (map.DtaFailures is { } f) { NiftiWriter.Write(Path.Combine(folder, DtaFile), f, map.Grid, frame, "strict test: 0 passed, 1 failed"); volumes.Add(DtaFile); }
         NiftiWriter.Write(Path.Combine(folder, PercentFile), map.PercentDifference, map.Grid, frame,
-            map.LocalPercent ? "target - source, % of source voxel" : "target - source, % of reference max");
+            map.LocalPercent ? "evaluated - reference, % of reference voxel" : "evaluated - reference, % of reference max");
         volumes.Add(PercentFile);
         string criterion = map.Criterion is { } c ? Describe(c, map.Reference, map.CutoffPercent) : "the % difference only";
         string test = map.Gamma is not null ? "gamma" : map.DtaFailures is not null ? "dta" : "none";

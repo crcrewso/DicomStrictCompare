@@ -18,8 +18,8 @@ public sealed record EngineChoice(ComparerKind Kind, string Label, string Descri
             + "CPU thread. The slowest engine, and the one every other engine is tested against. Several pairs can still run "
             + "at once (Threads)."),
         new EngineChoice(ComparerKind.SingleThread, "CPU, one thread",
-            "The reference's rules on one CPU thread, skipping the points that can't reach the threshold: only the box "
-            + "around the source dose above it is visited. Gives the reference's counts exactly."),
+            "The reference engine's rules on one CPU thread, skipping the points that can't reach the threshold: only the box "
+            + "around the reference dose above it is visited. Gives the reference engine's counts exactly."),
         new EngineChoice(ComparerKind.MultiThread, "CPU, several threads",
             "As CPU, one thread, with each pair split across several CPU threads (Threads). Gives the reference's counts exactly."),
         new EngineChoice(ComparerKind.OpenCl, "Graphics card (OpenCL)",
@@ -39,24 +39,24 @@ public static class HelpText
 {
     // ---- criteria ----
     public const string Tolerance =
-        "The dose-difference criterion, in percent: of the normalization dose (global), or of the source dose at each point (local).";
+        "The dose-difference criterion, in percent: of the normalization dose (global), or of the reference dose at each point (local).";
     public const string Distance =
-        "The distance-to-agreement (DTA) criterion, in mm. A point outside the dose difference still passes if the target dose lies between "
-        + "the lowest and highest source doses found this far away along each axis. For gamma, the distance criterion.";
+        "The distance-to-agreement (DTA) criterion, in mm. A point outside the dose difference still passes if the evaluated dose lies between "
+        + "the lowest and highest reference doses found this far away along each axis. For gamma, the distance criterion.";
     public const string Threshold =
-        "The low-dose threshold: points where the source dose is below this percentage of the normalization dose aren't compared.";
+        "The low-dose threshold: points where the reference dose is below this percentage of the normalization dose aren't compared.";
     public const string Global =
-        "What the dose difference is a percentage of: the normalization dose (global, TG-218's recommendation), or the source dose at each point (local).";
+        "What the dose difference is a percentage of: the normalization dose (global, TG-218's recommendation), or the reference dose at each point (local).";
     public const string Gamma =
         "Ticked: a gamma index at this dose and distance (the pymedphys method); a point passes when gamma is 1 or less. "
         + "Not ticked: the strict test, dose difference first, then distance to agreement.";
     public const string AppliesTo =
-        "Which beams this criterion compares, by the source plan's radiation type. A pair with no source plan is compared only by Both.";
+        "Which beams this criterion compares, by the reference plan's radiation type. A pair with no reference plan is compared only by Both.";
     public const string Maximum =
         "The dose the threshold and a global dose difference are percentages of. Volume maximum: the highest dose in the "
-        + "source grid. Central-axis maximum: the highest dose on the central axis (for an arc, the dose about the "
+        + "reference grid. Central-axis maximum: the highest dose on the central axis (for an arc, the dose about the "
         + "isocentre), averaged over 3 × 3 "
-        + "voxels; used only when the source plan's jaws put the central axis inside a roughly centred field, and a static "
+        + "voxels; used only when the reference plan's jaws put the central axis inside a roughly centred field, and a static "
         + "beam is at gantry and couch 0, otherwise the volume maximum. TG-218 recommends a point in a low-gradient region near the "
         + "maximum; the central-axis maximum of an open field is one. Each result row says which was used.";
     public const string GpuFloat =
@@ -71,7 +71,7 @@ public static class HelpText
         + "few points in millions, so it can change counts. It is kept with this tab's other settings.";
 
     // ---- dose versus dose results ----
-    public const string Key = "The source and target doses this row compares, by the key they were matched on.";
+    public const string Key = "The reference and evaluated doses this row compares, by the key they were matched on.";
     public const string Criterion = "This row's criterion: dose / distance / threshold, global or local, and gamma.";
     public const string Ambiguous =
         "\"worst of N\" when N doses on the other side matched this key: every pairing was compared and this row is the "
@@ -145,8 +145,8 @@ public static class HelpText
     public const string MaxGammaDoses =
         "The largest gamma index found (gamma criteria only). To save time the search stops at 1.1, so 1.1 means 1.1 or "
         + "more, and stops at a point once it passes, so a value of 1 or less is an upper bound.";
-    public const string SourceMu = "Monitor units of the source plan's beam.";
-    public const string TargetMu = "Monitor units of the target plan's beam. A difference from the source suggests the doses weren't planned alike.";
+    public const string SourceMu = "Monitor units of the reference plan's beam.";
+    public const string TargetMu = "Monitor units of the evaluated plan's beam. A difference from the reference suggests the doses weren't planned alike.";
     public const string Seconds = "Seconds this pair took. Each pair is loaded once for all its criteria, so its rows share the time.";
     public const string Failure = "Why the pair couldn't be compared, when it couldn't.";
 
@@ -161,7 +161,7 @@ public static class HelpText
         "Pairs compared at the same time. 0 chooses from free memory: as many as half of it holds, leaving room for one reader "
         + "and the held pairs, up to the thread count (2 for the CPU, several threads engine and the graphics card).";
     public const string TargetBoxOnly =
-        "Read each target dose only where the comparison and the field-edge check look, not the whole grid. A pair with a "
+        "Read each evaluated dose only where the comparison and the field-edge check look, not the whole grid. A pair with a "
         + "gamma criterion is read whole. The counts are the same either way; it saves memory and time.";
     public const string Readers =
         "Dose files read ahead, at once, while others are being compared; fewer if memory is short. 0 has each comparison read its own pair.";
@@ -202,7 +202,7 @@ public static class HelpText
         "The reference doses: a folder of RT Dose files and the RT Plans they came from, sub-folders included.";
     public const string TargetFolder =
         "The doses under test: a folder of RT Dose files and their RT Plans, sub-folders included.";
-    public const string Alias = "A short name for this side, used in the results and plots: Reference and Target unless changed.";
+    public const string Alias = "A short name for this side, used in the results and plots: Reference and Evaluated unless changed.";
     public const string MatchByPlanUid =
         "The same plan by its UID, ignoring Eclipse's save time, and the same field by name: for one system's recalculations.";
     public const string MatchByPlanLabel =
@@ -212,9 +212,9 @@ public static class HelpText
         "A prototype: the same beam, whatever its names: the image set it was planned on, machine, energy, angles, jaws, "
         + "every leaf position, wedge, applicator, blocks, isocentre and MU. Names and UIDs are ignored.";
     public const string Unmatched =
-        "Source doses with no partner in the target (and, ticked, target doses with no source), and doses that share a key, "
+        "Reference doses with no partner in the evaluated set (and, ticked, evaluated doses with no reference), and doses that share a key, "
         + "each with the reason.";
-    public const string UnmatchedTargets = "Also list the target's doses that have no source; by default only the source's missing doses are listed.";
+    public const string UnmatchedTargets = "Also list the evaluated set's doses that have no reference; by default only the reference set's missing doses are listed.";
     public const string Log = "What the run did, step by step, including anything it skipped and why.";
     public const string RunComparison =
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
@@ -304,7 +304,7 @@ public static class HelpText
     public const string PlanFindings =
         "Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them.";
     public const string GraphDepths = "For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted).";
-    public const string ScanDosesFolder = "Filled in from the Doses vs doses source folder until you choose a folder here.";
+    public const string ScanDosesFolder = "Filled in from the Doses vs doses reference folder until you choose a folder here.";
     public const string ScanPlanFilter = "Only doses whose plan label matches this regular expression, ignoring case.";
     public const string ScanExclude = "Scan files under a folder whose name matches this regular expression are left out.";
     public const string ScanSetExclude =
@@ -338,7 +338,7 @@ public static class HelpText
     public const string FixMirror =
         "The scan was taken with the tank, or its software, the other way round along this axis: its positions and "
         + "offsets change sign. For a scan flagged \"looks mirrored\".";
-    public const string ResultPlanFilter = "Show only the ticked source plans. Filled when a run ends.";
+    public const string ResultPlanFilter = "Show only the ticked reference plans. Filled when a run ends.";
     public const string ResultCriterionFilter = "Show only the ticked criteria.";
     public const string ResultShow =
         "All rows; only rows with failed points; only rows with none; or only pairs that couldn't be compared (Errors).";

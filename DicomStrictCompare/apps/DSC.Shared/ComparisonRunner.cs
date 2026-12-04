@@ -207,7 +207,7 @@ public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Mat
     public string Summary =>
         $"Matched, not compared: {Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
         + (Request.Dtas.Count > 1 ? $" ({string.Join(", ", Request.Dtas.Select((d, i) => $"{d.Label}: {RowsPerCriterion[i]}"))})" : "")
-        + $"; {Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
+        + $"; {Match.UnmatchedSource.Count} reference and {Match.UnmatchedTarget.Count} evaluated doses unmatched"
         // Up to: a pair that turns out byte identical isn't flagged, and only a run reads the grids to know.
         + (FlaggedPairs > 0 ? $"; up to {FlaggedPairs} pair(s) flagged by header checks" : "")
         + $"; {Elapsed.TotalSeconds:0.0} s";
@@ -230,7 +230,7 @@ public sealed class ComparisonSession
     public string Summary =>
         $"{Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)}, {Request.Dtas.Count} criteria, "
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
-        + $"{Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
+        + $"{Match.UnmatchedSource.Count} reference and {Match.UnmatchedTarget.Count} evaluated doses unmatched"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
         + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "")
         + (PlanFindings.Count > 0 ? $"; {PlanFindings.Count} plan pair(s) differ at plan level (Plans tab)" : "");
@@ -294,12 +294,12 @@ public static class ComparisonRunner
         // Subfolders included (crcrewso, 2026-11-08: "all guis should scan subfolders"). A TPS export is
         // usually one folder per plan or per patient, and the matching is by UID, so where a file
         // sits does not matter to it.
-        progress?.Report($"Reading source folder {request.SourceFolder} and its subfolders");
+        progress?.Report($"Reading reference folder {request.SourceFolder} and its subfolders");
         var source = RTFolderReader.Read(request.SourceFolder, recursive: true, headersOnly: true);
         progress?.Report(source.ToString());
         cancellation.ThrowIfCancellationRequested();
 
-        progress?.Report($"Reading target folder {request.TargetFolder} and its subfolders");
+        progress?.Report($"Reading evaluated folder {request.TargetFolder} and its subfolders");
         var target = RTFolderReader.Read(request.TargetFolder, recursive: true, headersOnly: true);
         progress?.Report(target.ToString());
         cancellation.ThrowIfCancellationRequested();

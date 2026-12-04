@@ -49,7 +49,7 @@
 
     <!-- Inputs: two folders, two aliases, the matching strategy -->
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,180,Auto,140" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
-      <TextBlock Grid.Row="0" Grid.Column="0" Text="Source (reference)" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}"/>
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}"/>
       <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SourceFolder}" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
       <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseSourceCommand}" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}"/>
       <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
@@ -58,7 +58,7 @@
       <TextBox Grid.Row="0" Grid.Column="6" Text="{Binding SourceAlgorithm}" PlaceholderText="if names lack it"
                ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
 
-      <TextBlock Grid.Row="1" Grid.Column="0" Text="Target" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}"/>
+      <TextBlock Grid.Row="1" Grid.Column="0" Text="Evaluated" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}"/>
       <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TargetFolder}" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
       <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseTargetCommand}" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}"/>
       <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
@@ -144,10 +144,10 @@
                 <DataGridTextColumn.Header><TextBlock Text="Max γ" ToolTip.Tip="{x:Static shared:HelpText.MaxGammaDoses}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding SourceMonitorUnits}" Width="Auto">
-                <DataGridTextColumn.Header><TextBlock Text="Src MU" ToolTip.Tip="{x:Static shared:HelpText.SourceMu}"/></DataGridTextColumn.Header>
+                <DataGridTextColumn.Header><TextBlock Text="Ref. MU" ToolTip.Tip="{x:Static shared:HelpText.SourceMu}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding TargetMonitorUnits}" Width="Auto">
-                <DataGridTextColumn.Header><TextBlock Text="Tgt MU" ToolTip.Tip="{x:Static shared:HelpText.TargetMu}"/></DataGridTextColumn.Header>
+                <DataGridTextColumn.Header><TextBlock Text="Eval. MU" ToolTip.Tip="{x:Static shared:HelpText.TargetMu}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding ElapsedSeconds, StringFormat=0.0}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="s" ToolTip.Tip="{x:Static shared:HelpText.Seconds}"/></DataGridTextColumn.Header>
@@ -162,7 +162,7 @@
         <TabItem Header="Unmatched">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,6">
-              <CheckBox Content="Also target doses with no source" IsChecked="{Binding ShowUnmatchedTargets}"
+              <CheckBox Content="Also evaluated doses with no reference" IsChecked="{Binding ShowUnmatchedTargets}"
                         ToolTip.Tip="{x:Static shared:HelpText.UnmatchedTargets}"/>
               <TextBlock Text="{Binding UnmatchedNote}" VerticalAlignment="Center" Opacity="0.7"/>
             </StackPanel>
@@ -220,13 +220,13 @@
         <TabItem Header="3D viewer" x:Name="ViewerTab">
           <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" Margin="0,6,0,0">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-              <TextBlock Text="Source dose" VerticalAlignment="Center" Width="90" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}"/>
-              <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}" PlaceholderText="Source (reference) RT Dose"/>
+              <TextBlock Text="Reference dose" VerticalAlignment="Center" Width="115" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}"/>
+              <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}" PlaceholderText="Reference RT Dose"/>
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerSource" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}"/>
             </Grid>
             <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-              <TextBlock Text="Target dose" VerticalAlignment="Center" Width="90" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}"/>
-              <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}" PlaceholderText="Target RT Dose"/>
+              <TextBlock Text="Evaluated dose" VerticalAlignment="Center" Width="115" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}"/>
+              <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}" PlaceholderText="Evaluated RT Dose"/>
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerTarget" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}"/>
             </Grid>
             <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
@@ -633,7 +633,7 @@
         <!-- Text boxes here, steppers in Eto's Settings: each toolkit's own number control, kept on purpose (UX15 P6). -->
         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PairsAtOnce}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
-        <TextBlock Grid.Row="4" Text="Target box only" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>
+        <TextBlock Grid.Row="4" Text="Evaluated box only" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>
         <CheckBox Grid.Row="4" Grid.Column="1" IsChecked="{Binding PartialTargetReads}"
                   ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>
         <TextBlock Grid.Row="5" Text="Readers" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Readers}"/>

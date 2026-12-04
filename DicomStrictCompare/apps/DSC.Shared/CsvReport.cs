@@ -13,11 +13,11 @@ public static class CsvReport
 {
     public static readonly string[] ResultColumns =
     {
-        "SourceAlias", "TargetAlias", "Key", "SourceFile", "TargetFile",
+        "ReferenceAlias", "EvaluatedAlias", "Key", "ReferenceFile", "EvaluatedFile",
         "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Algorithm", "AppliesTo", "NormalizationDoseUsed", "NormalizationDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Compared", "Failed", "PercentFailed", "MaxGamma",
-        "SourceMU", "TargetMU", "ElapsedSeconds", "Failure", "Candidates", "SourcePlan", "TargetPlan",
+        "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Failure", "Candidates", "ReferencePlan", "EvaluatedPlan",
         // Which build wrote the row, version and commit, so a row copied elsewhere keeps it (release to-do PK7).
         "DscVersion",
     };
@@ -67,9 +67,9 @@ public static class CsvReport
         var sb = new StringBuilder();
         sb.AppendLine(Join(UnmatchedColumns));
         foreach (var u in session.Match.UnmatchedSource)
-            sb.AppendLine(Join("source", Path.GetFileName(u.Dose.Dose.SourcePath), u.Reason));
+            sb.AppendLine(Join("reference", Path.GetFileName(u.Dose.Dose.SourcePath), u.Reason));
         foreach (var u in session.Match.UnmatchedTarget)
-            sb.AppendLine(Join("target", Path.GetFileName(u.Dose.Dose.SourcePath), u.Reason));
+            sb.AppendLine(Join("evaluated", Path.GetFileName(u.Dose.Dose.SourcePath), u.Reason));
         foreach (var a in session.Match.AmbiguousKeys)
             sb.AppendLine(Join("ambiguous", "", a));
         return sb.ToString();

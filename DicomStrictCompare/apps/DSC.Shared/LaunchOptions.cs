@@ -5,12 +5,12 @@ namespace DSC.Shared;
 /// <summary>
 /// What a window can be told on its command line, so a run is repeatable from a script and
 /// can be checked by its exported CSV rather than by watching the window:
-/// <code>--source DIR --target DIR [--source-alias A] [--target-alias B] [--export DIR] [--run] [--show-graphs]
+/// <code>--reference DIR --evaluated DIR [--reference-alias A] [--evaluated-alias B] [--export DIR] [--run] [--show-graphs]
 /// [--scans DIR] [--doses DIR] [--exclude REGEX] [--curve DepthDose|Crossplane|Inplane] [--depth "Dmax"|"5 cm"|"10 cm"|"20 cm"|"All depths"]</code>
 /// Unknown arguments are ignored rather than fatal; a GUI should still open. <c>--show-graphs</c>
 /// switches to the Graphs tab once a scripted run has finished, so a capture shows a curve;
 /// <c>--scans</c> opens the Doses vs scans tab with that scans folder, and runs it when there is a doses folder too
-/// (<c>--doses</c>, else <c>--source</c>, which that tab offers as its doses folder), leaving out the scan folders that
+/// (<c>--doses</c>, else <c>--reference</c>, which that tab offers as its doses folder), leaving out the scan folders that
 /// <c>--exclude</c> matches, as DSC.Profiles' <c>--exclude</c> does; <c>--curve</c> and
 /// <c>--depth</c> pick the dose-versus-dose curve, so each of crcrewso's five plots can be captured;
 /// <c>--gamma</c> adds a 3%/3 mm gamma criterion to the default three, so a scripted run exercises
@@ -57,10 +57,10 @@ public sealed record LaunchOptions(
             string? Next() => i + 1 < list.Count ? list[++i] : null;
             switch (a.ToLowerInvariant())
             {
-                case "--source": source = Next(); break;
-                case "--target": target = Next(); break;
-                case "--source-alias": sourceAlias = Next(); break;
-                case "--target-alias": targetAlias = Next(); break;
+                case "--reference": source = Next(); break;
+                case "--evaluated": target = Next(); break;
+                case "--reference-alias": sourceAlias = Next(); break;
+                case "--evaluated-alias": targetAlias = Next(); break;
                 case "--export": export = Next(); break;
                 case "--run": run = true; break;
                 case "--show-graphs": showGraphs = true; break;

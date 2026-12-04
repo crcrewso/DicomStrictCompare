@@ -68,7 +68,7 @@ public sealed class MainForm : Form
     private readonly TextBox _sourceFolder = new() { ToolTip = DSC.Shared.HelpText.SourceFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
     private readonly TextBox _targetFolder = new() { ToolTip = DSC.Shared.HelpText.TargetFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
     private readonly TextBox _sourceAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Reference", Width = 160 };
-    private readonly TextBox _targetAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Target", Width = 160 };
+    private readonly TextBox _targetAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Evaluated", Width = 160 };
     // Each folder's algorithm, for doses whose plan label and beam name name none (crcrewso, 2026-11-16).
     private readonly TextBox _sourceAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
     private readonly TextBox _targetAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
@@ -101,7 +101,7 @@ public sealed class MainForm : Form
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
     private readonly ListBox _unmatched = new() { ToolTip = DSC.Shared.HelpText.Unmatched };
-    private readonly CheckBox _unmatchedTargets = new() { Text = "Also target doses with no source", ToolTip = DSC.Shared.HelpText.UnmatchedTargets };
+    private readonly CheckBox _unmatchedTargets = new() { Text = "Also evaluated doses with no reference", ToolTip = DSC.Shared.HelpText.UnmatchedTargets };
     private readonly Label _unmatchedNote = new() { TextColor = Colors.Gray, VerticalAlignment = VerticalAlignment.Center };
     private DSC.Library.Matching.DoseMatchResult? _lastMatch;
 
@@ -215,8 +215,8 @@ public sealed class MainForm : Form
             layout.Add(algorithm);
             layout.EndHorizontal();
         }
-        FolderRow("Source (reference)", _sourceFolder, "Source (reference) folder", _sourceAlias, _sourceAlgorithm);
-        FolderRow("Target", _targetFolder, "Target folder", _targetAlias, _targetAlgorithm);
+        FolderRow("Reference", _sourceFolder, "Reference folder", _sourceAlias, _sourceAlgorithm);
+        FolderRow("Evaluated", _targetFolder, "Evaluated folder", _targetAlias, _targetAlgorithm);
         layout.BeginHorizontal();
         layout.Add(new Label { Text = "Match doses by", Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = _strategy.ToolTip });
         layout.Add(_strategy, xscale: true);
@@ -534,8 +534,8 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Failed", HelpText.Failed, r => r.Failed.ToString("N0"), key: r => r.Failed));
         _resultsGrid.Columns.Add(Col("% failed", HelpText.PercentFailed, r => r.PercentFailed is { } p ? p.ToString("0.000") : "", key: r => r.PercentFailed));
         _resultsGrid.Columns.Add(Col("Max γ", HelpText.MaxGammaDoses, r => r.MaxGamma is { } g ? g.ToString("0.00") : "", 60, r => r.MaxGamma));
-        _resultsGrid.Columns.Add(Col("Src MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.SourceMonitorUnits));
-        _resultsGrid.Columns.Add(Col("Tgt MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70, r => r.TargetMonitorUnits));
+        _resultsGrid.Columns.Add(Col("Ref. MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.SourceMonitorUnits));
+        _resultsGrid.Columns.Add(Col("Eval. MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70, r => r.TargetMonitorUnits));
         _resultsGrid.Columns.Add(Col("s", HelpText.Seconds, r => r.ElapsedSeconds.ToString("0.0"), 50, r => r.ElapsedSeconds));
         _resultsGrid.Columns.Add(Col("Failure", HelpText.Failure, r => r.Failure ?? "", 240));
 
@@ -831,7 +831,7 @@ public sealed class MainForm : Form
         Row(W(new Label()), _engineDescription);
         Row(W(L("Threads", _threads)), _threads);
         Row(W(L("Pairs at once", _pairsAtOnce)), _pairsAtOnce);
-        Row(W(L("Target box only", _partialTargetReads)), _partialTargetReads);
+        Row(W(L("Evaluated box only", _partialTargetReads)), _partialTargetReads);
         Row(W(L("Readers", _readers)), _readers);
         Row(W(L("Held", _pairsHeld)), _pairsHeld);
         Row(W(L("Theme", _theme)), _theme);

@@ -12,8 +12,8 @@ public static class UnmatchedList
     public static IReadOnlyList<string> Lines(DoseMatchResult? match, bool withTargets, string? sourceAlias, string? targetAlias)
     {
         if (match is null) return Array.Empty<string>();
-        string source = string.IsNullOrWhiteSpace(sourceAlias) ? "Source" : sourceAlias.Trim();
-        string target = string.IsNullOrWhiteSpace(targetAlias) ? "Target" : targetAlias.Trim();
+        string source = string.IsNullOrWhiteSpace(sourceAlias) ? "Reference" : sourceAlias.Trim();
+        string target = string.IsNullOrWhiteSpace(targetAlias) ? "Evaluated" : targetAlias.Trim();
         var lines = match.UnmatchedSource.Select(u => $"{source}: {u}").ToList();
         if (withTargets) lines.AddRange(match.UnmatchedTarget.Select(u => $"{target}: {u}"));
         lines.AddRange(match.AmbiguousKeys);
@@ -23,5 +23,5 @@ public static class UnmatchedList
     /// <summary>"3 target dose(s) with no source aren't listed", or null when there are none or they're listed.</summary>
     public static string? HiddenNote(DoseMatchResult? match, bool withTargets, string? targetAlias) =>
         match is null || withTargets || match.UnmatchedTarget.Count == 0 ? null
-            : $"{match.UnmatchedTarget.Count} {(string.IsNullOrWhiteSpace(targetAlias) ? "target" : targetAlias.Trim())} dose(s) with no source aren't listed";
+            : $"{match.UnmatchedTarget.Count} {(string.IsNullOrWhiteSpace(targetAlias) ? "evaluated" : targetAlias.Trim())} dose(s) with no reference aren't listed";
 }

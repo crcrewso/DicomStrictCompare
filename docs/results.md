@@ -6,22 +6,22 @@ computer's language, so they read the same everywhere. Each results file names t
 
 ## Doses vs doses
 
-*Export* writes `<source>-vs-<target>-<date>Z.csv`, one row per pair and criterion. When doses go unmatched, it also
+*Export* writes `<reference>-vs-<evaluated>-<date>Z.csv`, one row per pair and criterion. When doses go unmatched, it also
 writes `…-unmatched.csv` beside it. The table shows the same rows; hover over a heading for its meaning.
 
 ### The pair
 
-`SourceAlias`, `TargetAlias`
+`ReferenceAlias`, `EvaluatedAlias`
 : The two sides' names (*Alias*).
 
 `Key`
 : What the two doses were paired on: the plan (by UID, label, or patient and label, as *Match doses by* says), the
   beam name and the algorithm.
 
-`SourceFile`, `TargetFile`
+`ReferenceFile`, `EvaluatedFile`
 : The two RT Dose files.
 
-`SourcePlan`, `TargetPlan`
+`ReferencePlan`, `EvaluatedPlan`
 : Each dose's plan label.
 
 `Candidates`
@@ -29,7 +29,7 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
   the key. Every pairing was compared, and the row is the worst: a pairing that failed to load or compare first, then
   the highest % failed, then the most failed points.
 
-`SourceMU`, `TargetMU`
+`ReferenceMU`, `EvaluatedMU`
 : Each plan beam's monitor units. A difference suggests the doses weren't planned alike.
 
 ### The criterion
@@ -40,13 +40,13 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
   of the maximum aren't compared.
 
 `Scope`
-: `global`: the dose difference is a % of the maximum. `local`: of each source point.
+: `global`: the dose difference is a % of the maximum. `local`: of each reference point.
 
 `Algorithm`
 : `dta`: the strict test, dose difference or else distance to agreement. `gamma`: the gamma index.
 
 `AppliesTo`
-: `Both`, `Photon` or `Electron`: the beams the criterion compares, by the source plan's radiation type.
+: `Both`, `Photon` or `Electron`: the beams the criterion compares, by the reference plan's radiation type.
 
 `NormalizationDoseUsed`, `NormalizationDose`
 : The normalization dose the threshold and a global dose difference are percentages of, and why (*Norm. dose* in
@@ -57,7 +57,7 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 
 `EdgeCheck`
 : Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50% points within 2 mm of the jaws.
-  `agree`; `source:` or `target:` with each jaw that disagrees; or `not checked` and why. Only static open photon
+  `agree`; `reference:` or `evaluated:` with each jaw that disagrees; or `not checked` and why. Only static open photon
   fields at gantry and couch 0 are checked, not FFF, wedged or MLC-shaped ones. It's a warning; the pair is still
   compared.
 
@@ -112,7 +112,7 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `…-unmatched.csv` has three columns:
 
 `Side`
-: `source` or `target`: a dose with no partner on the other side. `ambiguous`: a key that several doses share.
+: `reference` or `evaluated`: a dose with no partner on the other side. `ambiguous`: a key that several doses share.
 
 `File`
 : The dose file; empty for an ambiguous key.

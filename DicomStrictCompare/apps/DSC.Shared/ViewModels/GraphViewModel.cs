@@ -171,7 +171,7 @@ public sealed partial class GraphViewModel : ObservableObject
             string iso = loaded.FrameNote;
             Status = $"{beam.Energy}, {beam.FieldSize}; {loaded.Source.DimensionX}x{loaded.Source.DimensionY}x{loaded.Source.DimensionZ} "
                    + $"@ {loaded.Source.XRes:0.##} mm vs {loaded.Target.DimensionX}x{loaded.Target.DimensionY}x{loaded.Target.DimensionZ} "
-                   + $"@ {loaded.Target.XRes:0.##} mm; {iso}; dmax on the source axis {BeamLines.DepthOfMaximum(loaded):0.#} mm";
+                   + $"@ {loaded.Target.XRes:0.##} mm; {iso}; dmax on the reference axis {BeamLines.DepthOfMaximum(loaded):0.#} mm";
             Redraw();
         }
         catch (Exception ex)

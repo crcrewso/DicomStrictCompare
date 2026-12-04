@@ -56,7 +56,7 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 
 1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
    for the reference calculation, one for the calculation under test.
-2. **Choose the folders:** *Source (reference)* and *Target*, on the *Doses vs doses* tab. Give each a short *Alias*;
+2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
    *Beam parameters (prototype)* ignores names: two doses pair when their beams match in the image set they were
@@ -65,8 +65,8 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
    with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
-   give. What doesn't pair is listed on the *Unmatched* tab, with the reason: the source doses with no target, and
-   with *Also target doses with no source* ticked, the target's too.
+   give. What doesn't pair is listed on the *Unmatched* tab, with the reason: the reference doses with no evaluated partner, and
+   with *Also evaluated doses with no reference* ticked, the evaluated set's too.
 6. **Run.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second, and *Clear*
    empties the results, keeping the folders and criteria.
 7. **Export results (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
@@ -84,14 +84,14 @@ right for the counts:
 
 The {doc}`results` page describes every column.
 
-**Graphs** draws a pair's depth dose, or its profiles at the depths offered, source over target. Depth is from the
+**Graphs** draws a pair's depth dose, or its profiles at the depths offered, reference over evaluated. Depth is from the
 water surface, placed as on the scans tabs; the line under the plot says where it came from.
 
 ![The Graphs tab: a pair's depth dose, both sides, against depth below the water surface](images/graphs.png)
 
 ```{note}
 **The pictures use the repository's own test phantom,** in `DicomStrictCompare/resources/`, as the reference. The
-target is the same doses resampled to 3 mm with `DSC.Resample resample --mm 3`. The 3 mm nodes fall on the 1 mm
+evaluated is the same doses resampled to 3 mm with `DSC.Resample resample --mm 3`. The 3 mm nodes fall on the 1 mm
 grid, so the doses agree there and nothing fails. The *Checks* column flags the grid instead.
 ```
 
@@ -151,7 +151,7 @@ The Settings tab holds what applies to this machine and this user. Each control 
 | **Engine** | How doses are compared: *Reference: every point, one thread*, *CPU, one thread*, *CPU, several threads*, or *Graphics card (OpenCL)*. Every engine gives the reference's counts; they differ in speed and in the hardware they use. |
 | **Threads** | CPU threads. The recommended count is one per full-speed core, leaving out hyper-threads and low-power cores. |
 | **Pairs at once** | Pairs compared at the same time; 0 chooses from free memory. |
-| **Target box only** | Reads each target dose only where the comparison looks, saving memory and time. A gamma criterion reads it whole. |
+| **Evaluated box only** | Reads each evaluated dose only where the comparison looks, saving memory and time. A gamma criterion reads it whole. |
 | **Readers** and **Held** | Dose files read ahead while others are compared, and how many read pairs may wait. 0 readers has each comparison read its own pair. |
 | **Graphics-card precision** | Float on the graphics card, much faster on many cards, may differ from the reference on a few points in millions; unticked, double matches it exactly. |
 
@@ -179,7 +179,7 @@ dose with no algorithm only with others that have none.
 Both windows take options, so a run can be repeated from a script:
 
 ```text
-DicomStrictCompare --source old --target new --match label --run --export results
+DicomStrictCompare --reference old --evaluated new --match label --run --export results
 ```
 
 {doc}`command-line` lists every option.

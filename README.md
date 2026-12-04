@@ -13,8 +13,8 @@ like to see.
 
 You give it two folders:
 
-- **Source** (reference / known good) and
-- **Target** (test / unknown status).
+- **Reference** (the measured data, or the earlier calculation: known good) and
+- **Evaluated** (the calculation being checked).
 
 Each folder holds RT Dose (`RD`) files **and** the RT Plan (`RP`) files they came from. The plan is
 needed because a dose file on its own does not say which field it belongs to: the tool reads the plan
@@ -23,7 +23,7 @@ to turn each dose file's referenced beam number into a plan label and field name
 The tool then:
 
 1. Finds every DICOM file in each folder (sub-folders included) and sorts them into dose and plan files.
-2. Pairs each target dose with the source dose that has the same key. You choose the key:
+2. Pairs each evaluated dose with the reference dose that has the same key. You choose the key:
    - **plan label and beam name** (the default): the same plan and field names under any patient;
    - **patient, plan label and beam name**;
    - **beam parameters** (a prototype, `--match params`): what each beam delivers (image set, machine, energy,
@@ -43,7 +43,7 @@ The tool then:
    library's pairing rules that rewrite to `{algorithm}` pair across algorithms and leave it out of the key.
 
    **When several doses share a key** on either side (two copies of a plan, or a recalculation kept beside the
-   original), none is picked. Every source x target pairing of that key is compared, and for each criterion only
+   original), none is picked. Every reference x evaluated pairing of that key is compared, and for each criterion only
    the **worst** is kept: a pairing that fails to load or compare first, then the highest % failed, then the most
    failed points. The row names the two files that gave it, and *Ambiguous* (CSV column `Candidates`) says how
    many pairings it was chosen from. The doses are also listed as ambiguous. *Before 2026-11-16 such a key was
@@ -56,19 +56,19 @@ Export doses **per field** if you want each field analysed separately.
 
 ### The comparison
 
-Source and target are compared point by point over the region where their dose grids overlap, sampled
+Reference and evaluated are compared point by point over the region where their dose grids overlap, sampled
 on the coarser of the two grids.
 
-1. **Low-dose threshold.** A point is evaluated only if the **source** dose is at least *Threshold* % of the
-   source maximum. The target dose plays no part in this, so a target that drops far below the
+1. **Low-dose threshold.** A point is evaluated only if the **reference** dose is at least *Threshold* % of the
+   reference maximum. The evaluated dose plays no part in this, so an evaluated dose that drops far below the
    reference is counted as a failure, not skipped.
-2. **Dose difference.** The point passes if |target − source| is within the allowed difference:
+2. **Dose difference.** The point passes if |evaluated − reference| is within the allowed difference:
    - **Global** (*% of* Normalization dose): *Dose difference* % of the **normalization dose**. With a 100 Gy maximum and 3%,
-     a point of 12.1 Gy in the source and 15.0 Gy in the target passes (2.9 Gy ≤ 3 Gy).
-   - **Local** (*% of* Each point): *Dose difference* % of the **source dose at that point**. The same point fails
+     a point of 12.1 Gy in the reference and 15.0 Gy in the evaluated dose passes (2.9 Gy ≤ 3 Gy).
+   - **Local** (*% of* Each point): *Dose difference* % of the **reference dose at that point**. The same point fails
      (2.9 Gy > 0.363 Gy).
 3. **Distance to agreement (DTA).** If the dose test fails and a DTA distance in mm is set, the point
-   still passes when the target dose lies between the lowest and highest source doses found that
+   still passes when the evaluated dose lies between the lowest and highest reference doses found that
    distance away along ±x, ±y and ±z. Neighbours outside the compared region are ignored. This is a
    deliberately fast approximation, not a full search of the sphere around the point.
 4. Otherwise the point fails.
@@ -82,7 +82,7 @@ agree everywhere under your criteria, 100% means no point agreed.
 **Byte-identical pairs skip the comparison.** As each pair is read, before it is queued for comparison, its two grids
 are compared byte for byte: the same geometry and every dose the same bits. An identical pair passes every
 criterion, gamma included, with *every voxel* counted as compared and none failed, and no engine runs; its Checks
-cell says "identical, byte for byte". With *Target box only*, a target that matches wherever it was read is then read
+cell says "identical, byte for byte". With *Evaluated box only*, an evaluated dose that matches wherever it was read is then read
 whole and checked again, so only pairs that look identical pay for the full read. The CSV's `Identical` column says
 which rows these are.
 
@@ -113,8 +113,8 @@ millions, where a point sits within rounding of a tolerance or the threshold.
 check. A GPU engine also uploads the pair once for all its criteria: the part of each grid that any of them needs.
 A result's elapsed time is therefore the pair's, shared by all its rows.
 
-**Applies to.** Each criterion can be limited to photon or electron beams, by the source plan's RadiationType, or
-left at Both. A dose with no source plan is compared only by Both criteria. The CSVs have an `AppliesTo` column.
+**Applies to.** Each criterion can be limited to photon or electron beams, by the reference plan's RadiationType, or
+left at Both. A dose with no reference plan is compared only by Both criteria. The CSVs have an `AppliesTo` column.
 
 **Threads use physical cores only.** Every default thread count is one per physical core: SMT siblings are ignored,
 and so are Intel's low-power E-cores (a core with no L3 cache when other cores have one). The operating system
@@ -124,8 +124,8 @@ every logical processor, in steps of 1 to 4, then 2 to 12, then 4, and defaults 
 [design/core-selection.md](design/core-selection.md).
 
 **Reading, neither changes a count** (on in the apps by default, agreed 2026-11-15; off in the library unless set):
-- **Target box only:** each target is read only where the criteria and the edge check use it, which is the box at
-  the lowest threshold among the criteria. A pair with a gamma criterion reads its target whole.
+- **Evaluated box only:** each evaluated dose is read only where the criteria and the edge check use it, which is the box at
+  the lowest threshold among the criteria. A pair with a gamma criterion reads its evaluated dose whole.
 - **Read queue:** *Readers* files (4 by default) are read at once into a queue of *Held* loaded pairs while the
   workers compare. Fewer readers run if the queued pairs wouldn't fit in half the free memory. 0 readers has each
   worker read its own pair.
@@ -139,7 +139,7 @@ change results, belong to the comparison and aren't kept there.
 as many as half of it holds, up to the physical core count, or 2 for the multi-thread and GPU engines.
 
 **Normalization dose.** The threshold and the global dose difference are percentages of a normalization dose: the
-source's volume maximum, or the central-axis maximum (the highest axis dose, averaged over 3 × 3 voxels; for an arc,
+reference's volume maximum, or the central-axis maximum (the highest axis dose, averaged over 3 × 3 voxels; for an arc,
 about the isocentre), used only when the plan's jaws are on axis. Global gamma uses the same dose; local gamma uses
 each reference voxel's. Each result says which it used (*Norm. dose*). TG-218 recommends global normalization to a
 point in a low-gradient region near the maximum; the central-axis maximum of an open field is such a point, and the
@@ -168,7 +168,7 @@ the status line counts the flagged pairs by check. The CSV has `Checks`, `Checks
 
 **Points that cannot reach the threshold are skipped.** An interpolated dose is a weighted average of the voxels
 around it, so a point can only reach the threshold if one of those voxels does. The faster engines therefore look
-only inside the bounding box of source voxels at or above the threshold (plus a margin). This changes no result:
+only inside the bounding box of reference voxels at or above the threshold (plus a margin). This changes no result:
 every point is still counted.
 
 This strict test is a dose-difference / distance-to-agreement (DTA) test, applied point by point; it is not gamma.
@@ -209,15 +209,15 @@ maximum where the jaws aren't on the axis.
 ### The difference viewer
 
 Shows where two doses disagree, in 3D. It's in both windows: the **3D viewer** tab inside Doses vs doses (a top tab
-of its own until 2026-12-01), **View difference** on a result row's right-click menu, or `--viewer SOURCE TARGET` on
+of its own until 2026-12-01), **View difference** on a result row's right-click menu, or `--viewer REFERENCE EVALUATED` on
 the command line.
 
 - **The row's own comparison:** View difference fills in the row's dose difference, DTA, threshold, gamma or strict
   test, global or local, and normalization dose, and computes with them, so the viewer's counts are the row's. It works while a
   run is still going. The page's header lists every parameter. Both windows share the viewer's state and code
   (`ViewerViewModel`).
-- **The maps:** gamma (capped at 3) or the strict test's failures, and the signed difference (target minus source,
-  as a % of the maximum used, or of each source point for a local criterion), on the source grid, with the source
+- **The maps:** gamma (capped at 3) or the strict test's failures, and the signed difference (evaluated minus reference,
+  as a % of the maximum used, or of each reference point for a local criterion), on the reference grid, with the reference
   dose underneath. The strict test runs on the comparison's own sample points, so each voxel shows its nearest one.
   Written as NIfTI, a format most medical imaging tools read.
 - **Byte-identical pairs** count every voxel in the comparison and only those above the threshold in the viewer.
@@ -387,7 +387,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   default* puts the whole tab back. Eto on Windows saves the theme but follows Windows' own.
   Every table has a right-click menu to copy a value or a row; in the Avalonia window, columns resize by dragging.
   - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
-    doses folder is chosen there, it takes the Doses vs doses source folder.
+    doses folder is chosen there, it takes the Doses vs doses reference folder.
   - Its criterion is 1%/1 mm gamma with the measurement as reference by default. The test, the reference, local
     dose difference, the threshold, the pass rate (95%) and the depth-dose shift search can be changed. A change
     shows only after *Run*.
@@ -406,7 +406,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     filters list.
   - *Export results (CSV)* writes the files `DSC.Profiles` writes (stem `profiles`), with no plots, the failing pairs'
     plots or all of them.
-  - `--scans DIR` (and `--doses DIR`, else `--source`) on a window's command line opens this tab and runs it;
+  - `--scans DIR` (and `--doses DIR`, else `--reference`) on a window's command line opens this tab and runs it;
     `--exclude REGEX` fills its folders to skip.
 
 ## Assumptions and limitations
@@ -415,7 +415,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   have not been tested.
 - The code assumes the dose volume is a phantom used in TPS commissioning. Nothing in the method should
   stop it working on patient datasets, but that is not its tested purpose.
-- Source and target are compared only over the region where their dose grids overlap, at the coarser of
+- Reference and evaluated are compared only over the region where their dose grids overlap, at the coarser of
   the two grid resolutions.
 
 ## Requirements
@@ -445,8 +445,8 @@ dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
 dotnet run --project DicomStrictCompare/apps/DSC.EtoApp   # WPF on Windows, GTK elsewhere
 ```
 
-Both take the same command line, so a run can be repeated from a script: `--source DIR --target DIR`, `--run`,
-`--export DIR`, `--gamma`, `--gpu-float`, `--scans DIR`, `--viewer SOURCE TARGET` and others
+Both take the same command line, so a run can be repeated from a script: `--reference DIR --evaluated DIR`, `--run`,
+`--export DIR`, `--gamma`, `--gpu-float`, `--scans DIR`, `--viewer REFERENCE EVALUATED` and others
 (`apps/DSC.Shared/LaunchOptions.cs` lists them).
 
 `DSC.Library.Tests/ComparisonRulesTests.cs` checks each comparison rule above on small synthetic grids.
@@ -478,7 +478,7 @@ The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, 
 
 The Avalonia and Eto windows have the same tabs:
 
-- **Doses vs doses:** choose the **Source** and **Target** folders, edit the criteria, and **Run**. Results,
+- **Doses vs doses:** choose the **Reference** and **Evaluated** folders, edit the criteria, and **Run**. Results,
   unmatched doses, a log and graphs appear in the tabs beside them. **Export results** writes them as CSV.
   **Match** first, if you like: it reads only the headers and pairs the doses as a run would, and says how many
   pairs and result rows the run will give, and what doesn't pair. Seconds, where a run can take hours.

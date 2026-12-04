@@ -48,8 +48,8 @@ namespace DSC.Library.Checks
         public static string Describe(JawEdgeResult? source, JawEdgeResult? target)
         {
             var parts = new List<string>();
-            if (source is { Checked: true, Agrees: false }) parts.Add("source: " + source.Summary);
-            if (target is { Checked: true, Agrees: false }) parts.Add("target: " + target.Summary);
+            if (source is { Checked: true, Agrees: false }) parts.Add("reference: " + source.Summary);
+            if (target is { Checked: true, Agrees: false }) parts.Add("evaluated: " + target.Summary);
             if (parts.Count > 0) return string.Join("; ", parts);
             if (source is { Agrees: true } && target is { Agrees: true }) return "agree";
             return "not checked" + (source?.NotCheckedReason is { } r ? $" ({r})" : "");

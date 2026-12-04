@@ -243,7 +243,7 @@ namespace DSC.Library.Matching
         public override string ToString() =>
             $"{Strategy}: {Pairs.Count} pair(s)"
             + (PairedKeys < Pairs.Count ? $" for {PairedKeys} key(s), every pairing of an ambiguous key compared and the worst kept" : "")
-            + $", {UnmatchedSource.Count} source and {UnmatchedTarget.Count} target unmatched, {AmbiguousKeys.Count} ambiguous";
+            + $", {UnmatchedSource.Count} reference and {UnmatchedTarget.Count} evaluated unmatched, {AmbiguousKeys.Count} ambiguous";
     }
 
     /// <summary>
@@ -293,8 +293,8 @@ namespace DSC.Library.Matching
             // Algorithms apart unless the rules pair across them ({algorithm}): unknown pairs only with unknown.
             Func<RTDoseWithPlan, string?>? sourceAlg = rules.KeysAlgorithm ? d => rules.Algorithms!.Of(d, sourceAlgorithm) : null;
             Func<RTDoseWithPlan, string?>? targetAlg = rules.KeysAlgorithm ? d => rules.Algorithms!.Of(d, targetAlgorithm) : null;
-            var sourceByKey = Index(source, strategy, sourceLabel, field, sourceAlg, unmatchedSource, ambiguous, "source");
-            var targetByKey = Index(target, strategy, targetLabel, field, targetAlg, unmatchedTarget, ambiguous, "target");
+            var sourceByKey = Index(source, strategy, sourceLabel, field, sourceAlg, unmatchedSource, ambiguous, "reference");
+            var targetByKey = Index(target, strategy, targetLabel, field, targetAlg, unmatchedTarget, ambiguous, "evaluated");
 
             var pairs = new List<MatchedDosePair>();
             foreach (var (key, sources) in sourceByKey)
@@ -307,12 +307,12 @@ namespace DSC.Library.Matching
                             pairs.Add(new MatchedDosePair(key, s, t) { Candidates = sources.Count * targets.Count });
                 }
                 else
-                    foreach (var s in sources) unmatchedSource.Add(new UnmatchedDose(s, $"no target has {key}"));
+                    foreach (var s in sources) unmatchedSource.Add(new UnmatchedDose(s, $"no evaluated dose has {key}"));
             }
 
             foreach (var (key, targets) in targetByKey)
                 if (!sourceByKey.ContainsKey(key))
-                    foreach (var t in targets) unmatchedTarget.Add(new UnmatchedDose(t, $"no source has {key}"));
+                    foreach (var t in targets) unmatchedTarget.Add(new UnmatchedDose(t, $"no reference dose has {key}"));
 
             return new DoseMatchResult(strategy, pairs, unmatchedSource, unmatchedTarget, ambiguous);
         }

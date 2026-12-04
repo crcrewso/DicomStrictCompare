@@ -59,8 +59,8 @@ namespace DSC.Library.Checks
             string? missing = (source.Beam, target.Beam) switch
             {
                 (null, null) => "neither dose's plan and beam were found",
-                (null, _) => "the source dose's plan and beam were not found",
-                (_, null) => "the target dose's plan and beam were not found",
+                (null, _) => "the reference dose's plan and beam were not found",
+                (_, null) => "the evaluated dose's plan and beam were not found",
                 _ => null
             };
             if (missing is not null) return new PlanCheckResult(false, Array.Empty<PlanDifference>(), missing);

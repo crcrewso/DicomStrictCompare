@@ -14,13 +14,13 @@ An option the window doesn't know is ignored, so the window still opens.
 
 ### Doses vs doses
 
-`--source DIR`
+`--reference DIR`
 : The reference folder of RT Doses and their RT Plans, sub-folders included.
 
-`--target DIR`
+`--evaluated DIR`
 : The folder under test.
 
-`--source-alias NAME`, `--target-alias NAME`
+`--reference-alias NAME`, `--evaluated-alias NAME`
 : Short names for the two sides, used in the results and the export's file name.
 
 `--match uid|label|patient|params`
@@ -36,7 +36,7 @@ An option the window doesn't know is ignored, so the window still opens.
 : Ticks *Float on the graphics card*, for the GPU engines.
 
 `--run`
-: With `--source` and `--target`, runs the comparison as the window opens.
+: With `--reference` and `--evaluated`, runs the comparison as the window opens.
 
 `--export DIR`
 : With `--run`, writes the results as CSV into `DIR` when the run finishes (see {doc}`results`).
@@ -53,21 +53,21 @@ An option the window doesn't know is ignored, so the window still opens.
 : Opens the Doses vs scans tab with this folder of PTW `.mcc` scans. With a doses folder too, it runs.
 
 `--doses DIR`
-: The doses folder for that tab. Without it, `--source` is used.
+: The doses folder for that tab. Without it, `--reference` is used.
 
 `--exclude REGEX`
 : Scan folders to skip, as DSC.Profiles' `--exclude`.
 
 ### 3D viewer
 
-`--viewer SOURCE TARGET`
+`--viewer REFERENCE EVALUATED`
 : Opens these two RT Dose files in the difference viewer: the Avalonia window on its *3D viewer* tab (inside Doses vs
   doses), the Eto window as the viewer alone, in a window of its own.
 
 ### Example
 
 ```text
-DicomStrictCompare --source old --target new --source-alias AAA15 --target-alias AAA18 --match label --run --export results
+DicomStrictCompare --reference old --evaluated new --reference-alias AAA15 --evaluated-alias AAA18 --match label --run --export results
 ```
 
 ## DSC.Profiles

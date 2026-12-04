@@ -161,7 +161,7 @@ namespace DSC.Library.Tests
             var result = DoseMatcher.Match(one.Concat(one).ToArray(), Array.Empty<RTDoseWithPlan>(), DoseMatchStrategy.PlanAndBeamUid);
             Assert.AreEqual(0, result.Pairs.Count);
             Assert.AreEqual(2, result.UnmatchedSource.Count, "both doses, not only the first");
-            Assert.IsTrue(result.UnmatchedSource.All(u => u.Reason.StartsWith("no target has")));
+            Assert.IsTrue(result.UnmatchedSource.All(u => u.Reason.StartsWith("no evaluated dose has")));
         }
 
         [TestMethod]

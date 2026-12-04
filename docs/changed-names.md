@@ -13,6 +13,12 @@ to use now.
 | Doses vs doses results CSV | `DistanceMm` | `DtaMm` |
 | Doses vs doses results CSV | `MaximumUsed` | `NormalizationDoseUsed` |
 | Doses vs doses results CSV | `MaximumDose` | `NormalizationDose` |
+| Doses vs doses results CSV | `SourceAlias`, `TargetAlias` | `ReferenceAlias`, `EvaluatedAlias` |
+| Doses vs doses results CSV | `SourceFile`, `TargetFile` | `ReferenceFile`, `EvaluatedFile` |
+| Doses vs doses results CSV | `SourceMU`, `TargetMU` | `ReferenceMU`, `EvaluatedMU` |
+| Doses vs doses results CSV | `SourcePlan`, `TargetPlan` | `ReferencePlan`, `EvaluatedPlan` |
+| Doses vs doses results CSV | `EdgeCheck` cells `source:`, `target:` | `reference:`, `evaluated:` |
+| Doses vs doses unmatched CSV | `Side` values `source`, `target` | `reference`, `evaluated` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
 | Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
 
@@ -20,6 +26,8 @@ to use now.
 
 | Program | Was | Now |
 |---|---|---|
+| Both windows | `--source`, `--target` | `--reference`, `--evaluated` |
+| Both windows | `--source-alias`, `--target-alias` | `--reference-alias`, `--evaluated-alias` |
 | DSC.Profiles | `--cutoff` | `--threshold` |
 | DSC.Profiles | `--pdd-cutoff` | `--pdd-threshold` |
 
@@ -39,4 +47,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Global* and *Local* tick boxes | *% of*: *Normalization dose (global)* or *Each point (local)*, the same on every tab |
 | *Max*: *Global maximum*, *CAX maximum* | *Normalization dose*: *Volume maximum*, *Central-axis maximum (3 × 3 mean)* |
 | *Max used* column | *Norm. dose* |
+| *Source (reference)* and *Target* (folders, viewer doses, aliases) | *Reference* and *Evaluated*, TG-218's words |
+| *Src MU*, *Tgt MU* | *Ref. MU*, *Eval. MU* |
+| *Target box only* | *Evaluated box only* |
 | 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |

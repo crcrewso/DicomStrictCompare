@@ -27,7 +27,7 @@ public class UnmatchedListTests
             "the target's own are left out by default");
         Assert.AreEqual(reverse.UnmatchedTarget.Count,
             UnmatchedList.Lines(reverse, true, "AAA15", "AAA18").Count(l => l.StartsWith("AAA18: ", StringComparison.Ordinal)));
-        StringAssert.StartsWith(UnmatchedList.HiddenNote(reverse, false, "AAA18"), $"{reverse.UnmatchedTarget.Count} AAA18 dose(s) with no source");
+        StringAssert.StartsWith(UnmatchedList.HiddenNote(reverse, false, "AAA18"), $"{reverse.UnmatchedTarget.Count} AAA18 dose(s) with no reference");
         Assert.IsNull(UnmatchedList.HiddenNote(reverse, true, "AAA18"));
         Assert.AreEqual(0, UnmatchedList.Lines(null, true, null, null).Count);
     }
