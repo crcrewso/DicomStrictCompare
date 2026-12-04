@@ -94,7 +94,7 @@ namespace DSC.Library.Mapping.PTW
         /// file does not carry.
         /// </para>
         /// <para>
-        /// <b>Absolute requires positive evidence.</b> A recognised dose unit is not enough on its own:
+        /// <b>Absolute requires positive evidence.</b> A recognized dose unit is not enough on its own:
         /// if <c>DETECTOR_IS_CALIBRATED</c> says 0 the reading is uncalibrated whatever unit it is
         /// nominally in, so the result is arbitrary units. Claiming absolute wrongly is the dangerous
         /// direction - it would let an uncalibrated 1.7474 be compared against 101.78 cGy - so
@@ -227,7 +227,7 @@ namespace DSC.Library.Mapping.PTW
             Environment: new EnvironmentConditions(
                 TemperatureCelsius: scan.Temperature,
                 PressureHectopascal: scan.Pressure,
-                NormalisationTemperatureCelsius: scan.NormTemperature),
+                NormalizationTemperatureCelsius: scan.NormTemperature),
             Acquisition: new AcquisitionConditions(
                 Mode: AcquisitionMode.Sequential,
                 ScanDevice: scan.ScanDevice,

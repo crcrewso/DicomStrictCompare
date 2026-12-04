@@ -48,7 +48,7 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void TheAnonymisedReferencePlansAreLeftAlone()
+        public void TheAnonymizedReferencePlansAreLeftAlone()
         {
             if (!TestData.Found) Assert.Inconclusive("resources/ not found");
             var plans = RTFolderReader.Read(TestData.ResourcesDirectory!).Plans.ToArray();

@@ -182,10 +182,10 @@ namespace DSC.Library.Tests
             Assert.AreEqual(100.0, ProfileComparison.Compare(scan, grid, Frame, strict, gridInGray: false).PassRate, 1e-12);
             var doseOnly = ProfileComparison.Compare(scan, grid, Frame, strict with { DistanceMm = 0 }, gridInGray: false);
             // Each penumbra point is off by 0.98/5 per mm = 19.6%: the 10 points of each 5 mm penumbra fail, less those below the cutoff.
-            Assert.IsTrue(doseOnly.Passed < doseOnly.Analysed);
+            Assert.IsTrue(doseOnly.Passed < doseOnly.Analyzed);
             int expectedFailures = doseOnly.PointPositionsMm.Select((p, i) => (p, v: doseOnly.PointValues[i]))
                 .Count(t => !double.IsNaN(t.v) && Math.Abs(Field(t.p - 1) - Field(t.p)) > 0.01);
-            Assert.AreEqual(expectedFailures, doseOnly.Analysed - doseOnly.Passed);
+            Assert.AreEqual(expectedFailures, doseOnly.Analyzed - doseOnly.Passed);
         }
 
         [TestMethod]
@@ -201,7 +201,7 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void AnOffAxisFieldIsNormalisedToItsMaximum()
+        public void AnOffAxisFieldIsNormalizedToItsMaximum()
         {
             // A half-beam field: the axis sits on the edge, at half the in-field dose.
             var grid = Grid((x, y, z) => Field(x - 50), step: 1);

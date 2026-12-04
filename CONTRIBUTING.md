@@ -28,7 +28,7 @@ You don't need to write C# to help.
 - **Validate it against something else.** Compare a result here with SNC Patient, PTW VeriSoft, pymedphys or
   another tool, and tell us whether they agree. Agreement and disagreement are both useful.
 - **Share test data.** Phantom or test-patient RT Plan and RT Dose files from your TPS let us test against more
-  than one vendor's exports. **Never real patient data, even anonymised.**
+  than one vendor's exports. **Never real patient data, even anonymized.**
 - **Port an algorithm.** Much of the maths here is ported from Python. See
   [AGENTS.md](AGENTS.md#python-as-the-reference-implementation) for how ports are done and credited.
 - **Improve the documentation.** If the README left you guessing, the fix helps the next person.

@@ -38,7 +38,7 @@ namespace DSC.Library.Tests
         {
             // Read straight out of the file's (0020,0032): -99.50\-99.51\-100.00. This is the link
             // that was inference until now - that EvilDICOM's RTDose.X0 is that value and not some
-            // shifted or normalised origin.
+            // shifted or normalized origin.
             var dose = Reference();
             Assert.AreEqual(-99.50, dose.X0, 0.01);
             Assert.AreEqual(-99.51, dose.Y0, 0.01);

@@ -18,7 +18,7 @@ namespace DSC.Library.Matching
     /// </para>
     /// <para>
     /// Only a final component that is a plausible date and time (14 digits, month 1-12, day 1-31,
-    /// hour under 24, minute and second under 60) is dropped. The anonymised plans in
+    /// hour under 24, minute and second under 60) is dropped. The anonymized plans in
     /// <c>resources/</c> are <c>1.2.246.352.221.&lt;big integer&gt;</c> and are left as they are, as
     /// is any UID with fewer than three components.
     /// </para>

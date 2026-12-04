@@ -45,8 +45,8 @@ namespace DSC.Library.Tests
             foreach (var test in new[] { ProfileTest.Gamma, ProfileTest.Strict })
             {
                 var r = ProfileComparison.Compare(a, b, Options(test));
-                Assert.IsTrue(r.Analysed > 50, test.ToString());
-                Assert.AreEqual(r.Analysed, r.Passed, test.ToString());
+                Assert.IsTrue(r.Analyzed > 50, test.ToString());
+                Assert.AreEqual(r.Analyzed, r.Passed, test.ToString());
                 Assert.AreEqual(0, r.ConstancyPercent!.Value, 1e-9);
             }
         }
@@ -66,7 +66,7 @@ namespace DSC.Library.Tests
             Profile Make() => new(SixMv, new ScanKey(CurveType.Crossplane, Distance.FromMillimetres(100)),
                 positions.Select(p => new ProfilePoint(Distance.FromMillimetres(p), steep(p), null)));
             var r = ProfileComparison.Compare(Make(), Make(), Options(ProfileTest.Gamma));
-            Assert.AreEqual(r.Analysed, r.Passed);
+            Assert.AreEqual(r.Analyzed, r.Passed);
             Assert.AreEqual(0, r.MaxGammaFound!.Value, 0.02, "an identical scan's gamma");
         }
 
@@ -88,7 +88,7 @@ namespace DSC.Library.Tests
             var a = Curve(CurveType.Crossplane, 100, Field(50), -80, 80);
             var b = Curve(CurveType.Crossplane, 100, Field(52), -80, 80);
             var r = ProfileComparison.Compare(a, b, Options(ProfileTest.Strict, 1, 0));
-            Assert.IsTrue(r.Passed < r.Analysed, "a 2 mm wider field passed a strict 1% test");
+            Assert.IsTrue(r.Passed < r.Analyzed, "a 2 mm wider field passed a strict 1% test");
             var failing = r.PointPositionsMm.Where((x, i) => r.PointValues[i] == 1).ToArray();
             Assert.IsTrue(failing.All(x => Math.Abs(x) > 45), "only the penumbrae should fail: " + string.Join(", ", failing));
             Assert.IsTrue(r.MeasuredMetrics!.FieldSizeMm < r.CalculatedMetrics!.FieldSizeMm, "A's field is the narrower");
@@ -100,10 +100,10 @@ namespace DSC.Library.Tests
             var a = Curve(CurveType.Pdd, null, DepthDose, 0, 250, 0.5);
             var b = Curve(CurveType.Pdd, null, d => DepthDose(d - 1.5), 0, 250, 0.5);   // the same curve 1.5 mm deeper
             var plain = ProfileComparison.Compare(a, b, Options(ProfileTest.Strict, 0.5, 0));
-            Assert.IsTrue(plain.Passed < plain.Analysed, "1.5 mm apart should fail a strict 0.5% test without a shift");
+            Assert.IsTrue(plain.Passed < plain.Analyzed, "1.5 mm apart should fail a strict 0.5% test without a shift");
             var shifted = ProfileComparison.Compare(a, b, Options(ProfileTest.Strict, 0.5, 0, shift: true));
             Assert.AreEqual(-1.5, shifted.DepthShiftMm!.Value, 0.051);
-            Assert.IsTrue(shifted.Passed >= 0.99 * shifted.Analysed, $"{shifted.Passed} of {shifted.Analysed} after the shift");
+            Assert.IsTrue(shifted.Passed >= 0.99 * shifted.Analyzed, $"{shifted.Passed} of {shifted.Analyzed} after the shift");
         }
 
         [TestMethod]

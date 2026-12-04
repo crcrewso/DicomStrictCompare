@@ -9,7 +9,7 @@ namespace DSC.Plots;
 public enum PlotSelection
 {
     None,
-    /// <summary>Pairs with a point that failed, or none that could be analysed (<see cref="ProfileBatchReport.IsFailing"/>).</summary>
+    /// <summary>Pairs with a point that failed, or none that could be analyzed (<see cref="ProfileBatchReport.IsFailing"/>).</summary>
     Failing,
     All
 }

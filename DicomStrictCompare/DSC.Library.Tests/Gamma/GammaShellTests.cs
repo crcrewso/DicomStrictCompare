@@ -67,7 +67,7 @@ namespace DSC.Library.Tests.Gamma
                 new GammaOptions(3, 0.3, LowDoseThresholdPercent: 0));
 
             CollectionAssert.AreEqual(set.Shape, result.Shape);
-            Assert.AreEqual(set.Reference.Length, result.Analysed, "cutoff 0 analyses every point");
+            Assert.AreEqual(set.Reference.Length, result.Analyzed, "threshold 0 analyzes every point");
             double[] gamma = RoundedToOneDecimal(result.Gamma);
             int mismatches = Enumerable.Range(0, gamma.Length).Count(i => gamma[i] != set.Expected[i]);
             Assert.AreEqual(0, mismatches, "points whose rounded gamma differs from pymedphys' expected set: "
@@ -120,7 +120,7 @@ namespace DSC.Library.Tests.Gamma
         }
 
         [TestMethod]
-        public void TheLowerDoseCutoffLeavesPointsUnanalysed()
+        public void TheLowerDoseCutoffLeavesPointsUnanalyzed()
         {
             // test_lower_dose_threshold: NaN exactly where the reference is below 20% of its maximum.
             double[] reference = { 0, 1, 1.9, 2, 2.1, 3, 4, 5, 10, 10 };
@@ -133,7 +133,7 @@ namespace DSC.Library.Tests.Gamma
 
             bool[] expectedNan = reference.Select(r => r < 0.2 * 10).ToArray();
             CollectionAssert.AreEqual(expectedNan, result.Gamma.Select(double.IsNaN).ToArray());
-            Assert.AreEqual(7, result.Analysed);
+            Assert.AreEqual(7, result.Analyzed);
             Assert.AreEqual(2.0, result.LowDoseThreshold);
         }
 
@@ -178,7 +178,7 @@ namespace DSC.Library.Tests.Gamma
         {
             // A 2D ramp on a 1 mm grid, the evaluation the same ramp shifted by 1 mm in x. Gamma trades
             // dose against distance: along the gradient g = (1, 0.5) Gy/mm the dose difference at
-            // displacement u is 1 - |g| u, so gamma at 3%/3 mm (normalised to the maximum, 105 Gy) is
+            // displacement u is 1 - |g| u, so gamma at 3%/3 mm (normalized to the maximum, 105 Gy) is
             // the minimum over u of sqrt(((1 - |g| u) / 105 / 0.03)^2 + (u / 3)^2). The shells sample
             // displacements every 0.3 mm in all directions, so the found value sits at or a little
             // above that minimum, and is the same at every interior point. (A first draft of this
@@ -192,10 +192,10 @@ namespace DSC.Library.Tests.Gamma
             var result = GammaShell.Compute(new GammaGrid(new[] { ys, xs }, reference), new GammaGrid(new[] { ys, xs }, evaluation),
                 new GammaOptions(3, 3, LowDoseThresholdPercent: 0));
 
-            double normalisation = Ramp(40, 30);
+            double normalization = Ramp(40, 30);
             double gradient = Math.Sqrt(1 + 0.25);
             double predicted = Enumerable.Range(0, 2001).Select(k => k * 0.001)
-                .Min(u => Math.Sqrt(Sq((1 - gradient * u) / normalisation / 0.03) + Sq(u / 3)));
+                .Min(u => Math.Sqrt(Sq((1 - gradient * u) / normalization / 0.03) + Sq(u / 3)));
 
             var interior = new System.Collections.Generic.List<double>();
             for (int j = 2; j < ys.Length - 2; j++)
@@ -223,7 +223,7 @@ namespace DSC.Library.Tests.Gamma
         }
 
         [TestMethod]
-        public void ADoseAgainstItselfIsZeroEverywhereAnalysed()
+        public void ADoseAgainstItselfIsZeroEverywhereAnalyzed()
         {
             if (!TestData.Found) Assert.Inconclusive("resources/ not found");
             string path = TestData.DoseFiles.First(f => f.Contains("P1 5 mm.X", StringComparison.Ordinal));
@@ -232,22 +232,22 @@ namespace DSC.Library.Tests.Gamma
 
             Assert.AreEqual(dose.DoseValues.Length, result.Gamma.Length);
             CollectionAssert.AreEqual(new[] { dose.DimensionZ, dose.DimensionY, dose.DimensionX }, result.Shape);
-            Assert.IsTrue(result.Analysed > 0);
+            Assert.IsTrue(result.Analyzed > 0);
             // Interpolating at a grid node weighs the node at 1 within an ulp of the spacing, so the
             // self-gamma is zero to about 1e-15 rather than exactly zero, as in pymedphys.
             Assert.IsTrue(result.Gamma.Where(g => !double.IsNaN(g)).All(g => g < 1e-9), $"max gamma {result.MaxGammaFound}");
             Assert.AreEqual(100, result.PassRate);
             Assert.AreEqual(0, result.OutsideEvaluationGrid);
-            Assert.AreEqual(dose.DoseValues.Max(), result.GlobalNormalisation);
+            Assert.AreEqual(dose.DoseValues.Max(), result.GlobalNormalization);
         }
 
         /// <summary>
-        /// At the edge of a phantom: a reference point whose search reaches no evaluation point is not analysed (NaN),
+        /// At the edge of a phantom: a reference point whose search reaches no evaluation point is not analyzed (NaN),
         /// as in pymedphys, rather than compared with the grid's edge and failed (crcrewso, 2026-11-15). Found by the
         /// pymedphys sweep: at 0.1%/0.1 mm, 377 such points were NaN in pymedphys and failed here.
         /// </summary>
         [TestMethod]
-        public void PointsTheSearchCantReachAreNotAnalysedAsInPymedphys()
+        public void PointsTheSearchCantReachAreNotAnalyzedAsInPymedphys()
         {
             // Reference on x = 0..40 mm, evaluation on x = 2..38 mm: two points at each end lie 1-2 mm outside it.
             double[] rx = Enumerable.Range(0, 41).Select(i => (double)i).ToArray();
@@ -258,14 +258,14 @@ namespace DSC.Library.Tests.Gamma
             // 0.1 mm, searched to 0.11 mm: the four end points can't reach the evaluation grid.
             var tight = GammaShell.Compute(reference, evaluation, new GammaOptions(0.1, 0.1, LowDoseThresholdPercent: 10, MaxGamma: 1.1));
             Assert.AreEqual(4, tight.NotReached);
-            Assert.AreEqual(rx.Length - 4, tight.Analysed);
+            Assert.AreEqual(rx.Length - 4, tight.Analyzed);
             Assert.AreEqual(100, tight.PassRate);
             Assert.IsTrue(new[] { 0, 1, 39, 40 }.All(i => double.IsNaN(tight.Gamma[i])));
 
             // 3 mm, searched to 3.3 mm: every point reaches it, and the end points pass on distance.
             var loose = GammaShell.Compute(reference, evaluation, new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1));
             Assert.AreEqual(0, loose.NotReached);
-            Assert.AreEqual(rx.Length, loose.Analysed);
+            Assert.AreEqual(rx.Length, loose.Analyzed);
             Assert.AreEqual(100, loose.PassRate);
         }
 
@@ -279,7 +279,7 @@ namespace DSC.Library.Tests.Gamma
             var full = GammaShell.Compute(set.ReferenceGrid, zeros, new GammaOptions(3, 0.3, LowDoseThresholdPercent: 0));
             var capped = GammaShell.Compute(set.ReferenceGrid, zeros, new GammaOptions(3, 0.3, LowDoseThresholdPercent: 0, MaxGamma: 1.1));
             Assert.AreEqual(full.Passed, capped.Passed);
-            Assert.AreEqual(full.Analysed, capped.Analysed);
+            Assert.AreEqual(full.Analyzed, capped.Analyzed);
             Assert.IsTrue(capped.Gamma.All(g => g <= 1.1));
             Assert.AreEqual(1.1, capped.MaxGammaFound);
             Assert.IsTrue(full.MaxGammaFound > 30, $"uncapped maximum {full.MaxGammaFound:0.0}");
@@ -301,10 +301,10 @@ namespace DSC.Library.Tests.Gamma
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var result = GammaShell.Compare(coarse, fine, new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1));
             watch.Stop();
-            Console.WriteLine($"5 mm vs 2 mm, {result}: {result.Analysed} points in {watch.Elapsed.TotalSeconds:0.0} s "
+            Console.WriteLine($"5 mm vs 2 mm, {result}: {result.Analyzed} points in {watch.Elapsed.TotalSeconds:0.0} s "
                 + $"({coarse.DimensionX}x{coarse.DimensionY}x{coarse.DimensionZ} reference)");
 
-            Assert.IsTrue(result.Analysed > 1000);
+            Assert.IsTrue(result.Analyzed > 1000);
             Assert.IsTrue(result.PassRate >= 0 && result.PassRate <= 100);
             Assert.IsTrue(result.Gamma.Where(g => !double.IsNaN(g)).All(double.IsFinite));
 
@@ -312,9 +312,9 @@ namespace DSC.Library.Tests.Gamma
             watch.Restart();
             var reverse = GammaShell.Compare(fine, coarse, new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1));
             watch.Stop();
-            Console.WriteLine($"2 mm vs 5 mm, {reverse}: {reverse.Analysed} points in {watch.Elapsed.TotalSeconds:0.0} s "
+            Console.WriteLine($"2 mm vs 5 mm, {reverse}: {reverse.Analyzed} points in {watch.Elapsed.TotalSeconds:0.0} s "
                 + $"({fine.DimensionX}x{fine.DimensionY}x{fine.DimensionZ} reference)");
-            Assert.IsTrue(reverse.Analysed > result.Analysed);
+            Assert.IsTrue(reverse.Analyzed > result.Analyzed);
         }
 
         [TestMethod]
@@ -330,7 +330,7 @@ namespace DSC.Library.Tests.Gamma
             Assert.ThrowsExactly<ArgumentException>(() => GammaShell.Compute(new GammaGrid(set.Coords, withNan), set.EvaluationGrid, new GammaOptions(3, 0.3)));
             var excluded = GammaShell.Compute(new GammaGrid(set.Coords, withNan), set.EvaluationGrid, new GammaOptions(3, 0.3, LowDoseThresholdPercent: 0, ExcludeNanReference: true));
             Assert.IsTrue(double.IsNaN(excluded.Gamma[0]));
-            Assert.AreEqual(set.Reference.Length - 1, excluded.Analysed);
+            Assert.AreEqual(set.Reference.Length - 1, excluded.Analyzed);
         }
 
         [TestMethod]

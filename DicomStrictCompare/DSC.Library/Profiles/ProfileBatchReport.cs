@@ -64,7 +64,7 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// Whether a compared pair fails: fewer of its points pass than the options' pass rate (every point by default), or
-        /// none could be analysed. The pairs <c>--plots-failing</c> draws.
+        /// none could be analyzed. The pairs <c>--plots-failing</c> draws.
         /// </summary>
         public static bool IsFailing(ProfileComparisonResult result)
         {
@@ -85,7 +85,7 @@ namespace DSC.Library.Profiles
             "row", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
             "beam", "detector", "dose_file", "plan_label", "beam_name", "algorithm", "grid_mm", "surface", "pairing_notes",
             "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_asymmetry_percent",
-            "normalisation", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
+            "normalization", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
             "depth_shift_mm", "constancy_percent",
             "dmax_measured_mm", "dmax_calculated_mm", "pdd_10cm_measured", "pdd_10cm_calculated", "pdd_20cm_measured", "pdd_20cm_calculated",
             "r50_measured_mm", "r50_calculated_mm", "notes", "error", "plot"
@@ -150,7 +150,7 @@ namespace DSC.Library.Profiles
                     x?.Normalization.ToString(),
                     x?.Measured.Points.Count.ToString(Ci),
                     x?.PointsOutsideGrid.ToString(Ci),
-                    x?.Analysed.ToString(Ci),
+                    x?.Analyzed.ToString(Ci),
                     x?.Passed.ToString(Ci),
                     N(x?.PassRate, "0.00"),
                     N(x?.MeanGamma, "0.0000"),

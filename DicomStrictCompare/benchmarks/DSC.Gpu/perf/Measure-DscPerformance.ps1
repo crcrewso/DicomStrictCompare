@@ -46,7 +46,7 @@
 
 .EXAMPLE
     ./Measure-DscPerformance.ps1 -PairList pairs-E11V11-E15V11-AiXflatXaaa.tsv -DataRoot 'D:\Data' -Anonymous
-    An Eclipse version-matrix list whose paths are relative to D:\Data, anonymised.
+    An Eclipse version-matrix list whose paths are relative to D:\Data, anonymized.
 #>
 [CmdletBinding()]
 param(
@@ -443,7 +443,7 @@ public static class DscTopology {
 finally {
     Stop-Transcript | Out-Null
 }
-# ---- anonymise every text file written, then zip ----
+# ---- anonymize every text file written, then zip ----
 if ($Anonymous) {
     $user = [Environment]::UserName; $home2 = [Environment]::GetFolderPath('UserProfile')
     $swap = New-Object Collections.ArrayList; [void]$swap.Add(@($realMachine, $machine))

@@ -57,7 +57,7 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void AnArcIsNormalisedAboutTheIsocentre()
+        public void AnArcIsNormalizedAboutTheIsocentre()
         {
             var g = Grid(out _, out double iso);
             Assert.AreEqual(iso, ReferenceMaximum.IsocentreAverage(g, new Position3(0, 0, 0))!.Value, 1e-12);

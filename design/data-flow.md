@@ -42,7 +42,7 @@ flowchart TD
     load --> evaluate
     subgraph evaluate["Evaluate"]
         edges["JawEdgeCheck, source and target"] --> dta["DTA criteria together:<br/>comparer.CompareAll (one GPU upload)"]
-        dta --> gamma["Each gamma criterion: GammaShell.Compare<br/>points that can't reach the evaluation grid: not analysed, as pymedphys<br/>outcome keeps counts and maximum, values only with KeepGammaValues"]
+        dta --> gamma["Each gamma criterion: GammaShell.Compare<br/>points that can't reach the evaluation grid: not analyzed, as pymedphys<br/>outcome keeps counts and maximum, values only with KeepGammaValues"]
     end
     evaluate --> pool["Both grids back to the GridPool (WC2)<br/>reused by a later pair of the same size;<br/>kept and lent together stay within pairs at once"]
     pool --> worst{"Pairing of an ambiguous key?"}
@@ -114,7 +114,7 @@ flowchart TD
     frame --> sample["DoseLineSampler: the dose at the scan's positions<br/>(trilinear, as the engine); outside the grid dropped and counted"]
     sample --> shift{"Depth dose and<br/>a shift search?"}
     shift -- yes --> best["Read the dose at depth + s, best fit from 5 to 50 mm deep"] --> norm
-    shift -- no --> norm["Normalise both: depth dose to max;<br/>profile to CAX, or max when CAX &lt; 80% of max"]
+    shift -- no --> norm["Normalize both: depth dose to max;<br/>profile to CAX, or max when CAX &lt; 80% of max"]
     norm --> test{"Test"}
     test -- gamma --> gamma["GammaShell in 1D: reference points;<br/>evaluated side on an even grid (dose nodes, or the scan interpolated)"]
     test -- strict --> strict["HandWrittenComparer's rule along the line:<br/>dose difference, else the reference's range at +-distance"]

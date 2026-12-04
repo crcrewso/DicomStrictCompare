@@ -15,7 +15,7 @@ namespace DSC.Shared;
 /// <para>
 /// <see cref="Gamma"/> selects the gamma index (<see cref="DSC.Library.Gamma.GammaShell"/>, the pymedphys
 /// port) in place of the strict engine: the same four numbers read as dose criterion, distance
-/// criterion, lower dose cutoff, and global or local normalisation (crcrewso, 2026-11-09: "wire it in").
+/// criterion, lower dose cutoff, and global or local normalization (crcrewso, 2026-11-09: "wire it in").
 /// </para>
 /// </summary>
 /// <para>
@@ -186,7 +186,7 @@ public sealed record ResultRow(
         o.EvaluatedMonitorUnits,
         o.Elapsed.TotalSeconds,
         o.Failure,
-        o.Gamma is { Analysed: > 0 } g ? g.MaxGammaFound : null,
+        o.Gamma is { Analyzed: > 0 } g ? g.MaxGammaFound : null,
         o.Maximum?.Note,
         o.Maximum?.Dose,
         o.EdgeCheck,

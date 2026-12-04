@@ -44,7 +44,7 @@ namespace DSC.Library.Units
             if (double.IsNaN(centigray) || double.IsInfinity(centigray))
                 throw new ArgumentOutOfRangeException(nameof(centigray),
                     "A dose must be finite. An absent dose is null, not NaN.");
-            _centigray = centigray + 0.0;   // normalises -0.0, which double.Equals treats as distinct
+            _centigray = centigray + 0.0;   // normalizes -0.0, which double.Equals treats as distinct
         }
 
         public static readonly Dose Zero = new(0.0);

@@ -52,7 +52,7 @@ public sealed class ScanSetRow
 
     // Numbers to sort by, where the columns show text: as text, "100.00" sorts below "85.71" (crcrewso, 2026-11-30).
     public double? PassRateValue => Pair.Result is { } x && double.IsFinite(x.PassRate) ? x.PassRate : null;
-    public int? AnalysedValue => Pair.Result?.Analysed;
+    public int? AnalyzedValue => Pair.Result?.Analyzed;
     public double? MaxGammaValue => Pair.Result?.MaxGammaFound is { } g && double.IsFinite(g) ? g : null;
     public double? DepthValue => double.TryParse(Depth, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
     public double? ConstancyValue => Pair.Result?.ConstancyPercent;
@@ -81,7 +81,7 @@ public static class ScanSetRows
     public const string ConventionNote =
         "How pairs are made: a scan of set A pairs with every scan of set B of the same beam (modality, energy, filter, field, SSD, wedge) "
         + "and the same curve (depth dose or profile, depth, off-axis position); only where the two scans overlap is compared. Depth doses are "
-        + "normalised to their maximum, profiles at the central axis. A is the reference unless chosen otherwise.";
+        + "normalized to their maximum, profiles at the central axis. A is the reference unless chosen otherwise.";
 
     /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them.</summary>
     public static IReadOnlyList<ScanSetRow> Build(ScanSetResult result, string folderA, string folderB)
@@ -108,7 +108,7 @@ public static class ScanSetRows
                 Depth = profile.Scan.CurveType == CurveType.Pdd ? "" : profile.Scan.Depth is { } d ? d.Millimetres.ToString("0.#", Ci) : "",
                 Ambiguous = pair.Candidates > 1 ? $"{1 + result.Rows.Take(i).Count(r => ReferenceEquals(r.A, pair.A))} of {pair.Candidates}" : "",
                 PassRate = x is not null && double.IsFinite(x.PassRate) ? x.PassRate.ToString("0.00", Ci) : "",
-                Points = x is null ? "" : $"{x.Passed.ToString(Ci)} / {x.Analysed.ToString(Ci)}",
+                Points = x is null ? "" : $"{x.Passed.ToString(Ci)} / {x.Analyzed.ToString(Ci)}",
                 MaxGamma = x is not null && x.MaxGammaFound is { } g && double.IsFinite(g) ? g.ToString("0.00", Ci) : "",
                 Constancy = x?.ConstancyPercent is { } c ? c.ToString("0.000", Ci) : "",
                 Outcome = outcome,
@@ -283,7 +283,7 @@ public static class ScanSetRows
         string[] metricNames = choice.ShownInfo.Select(m => m.SetName).Concat(new[] { "dmax mm", "PDD(10 cm) %", "PDD(20 cm) %", "R50 mm", "R80 mm" }).ToArray();
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
             "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} detector", $"{aliasB} detector", "Criterion", "Evaluated", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
-            "Normalisation" };
+            "Normalization" };
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
         header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
@@ -296,7 +296,7 @@ public static class ScanSetRows
             {
                 row.Row.ToString(Ci), folderA, row.ScanA, folderB, row.ScanB, p.Candidates.ToString(Ci), row.Energy, row.Field, row.Curve, row.Depth,
                 ScanRows.Scanned(p.A.Profile), ScanRows.Scanned(p.B.Profile), row.ChamberA, row.ChamberB,
-                ProfilePlot.Criterion(options, sides), x?.Analysed.ToString(Ci) ?? "", x?.Passed.ToString(Ci) ?? "", row.PassRate,
+                ProfilePlot.Criterion(options, sides), x?.Analyzed.ToString(Ci) ?? "", x?.Passed.ToString(Ci) ?? "", row.PassRate,
                 N(x?.MeanGamma, "0.000"), N(x?.MaxGammaFound, "0.000"), row.Constancy, N(x?.DepthShiftMm, "0.0"),
                 x is null ? "" : x.NormalizationNote ?? x.Normalization.ToString(),
             };

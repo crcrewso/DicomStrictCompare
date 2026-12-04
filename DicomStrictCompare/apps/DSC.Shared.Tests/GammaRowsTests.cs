@@ -60,7 +60,7 @@ public class GammaRowsTests
         var dtaRows = session.Rows.Where(r => !r.Criterion.Gamma).ToList();
         Assert.AreEqual(26, gammaRows.Count);
         Assert.IsTrue(gammaRows.All(r => r.Succeeded), string.Join("; ", gammaRows.Where(r => !r.Succeeded).Select(r => r.Failure)));
-        Assert.IsTrue(gammaRows.All(r => r.Compared > 0 && r.Failed == 0), "a file against itself passes gamma everywhere analysed");
+        Assert.IsTrue(gammaRows.All(r => r.Compared > 0 && r.Failed == 0), "a file against itself passes gamma everywhere analyzed");
         Assert.IsTrue(gammaRows.All(r => r.MaxGamma is < 1e-9), "and its gamma is zero");
         Assert.IsTrue(gammaRows.All(r => r.GammaPassRate == 100));
         Assert.IsTrue(dtaRows.All(r => r.MaxGamma is null && r.GammaPassRate is null));
@@ -70,8 +70,8 @@ public class GammaRowsTests
         // The outcome keeps the whole gamma result.
         var outcome = session.Outcomes.First(o => o.Gamma is not null);
         Assert.IsTrue(outcome.IsGamma);
-        Assert.AreEqual(outcome.Gamma!.Analysed, outcome.Comparison!.TotalCompared);
-        Assert.AreEqual(outcome.Gamma.Analysed - outcome.Gamma.Passed, outcome.Comparison.TotalFailed);
+        Assert.AreEqual(outcome.Gamma!.Analyzed, outcome.Comparison!.TotalCompared);
+        Assert.AreEqual(outcome.Gamma.Analyzed - outcome.Gamma.Passed, outcome.Comparison.TotalFailed);
 
         string csv = CsvReport.ResultsText(session);
         string[] lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);

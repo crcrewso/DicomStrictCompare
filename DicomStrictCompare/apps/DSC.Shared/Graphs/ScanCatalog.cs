@@ -9,7 +9,7 @@ namespace DSC.Shared.Graphs;
 /// Measured 2026-11-09 across the 669 photon-area files in <c>Water tank scans\Raw Data</c> (1,153 scans, no parse
 /// failures): SSD is 1000 mm in every scan, inplane is the Y gun-target axis and crossplane the X left-right axis,
 /// depths cluster at dmax, 50, 100, 200 and 300 mm, 981 scans are in arbitrary units and the rest in GY without a
-/// calibration flag, so curves are compared normalised, which is also crcrewso's rule (2026-11-08: "for the most part
+/// calibration flag, so curves are compared normalized, which is also crcrewso's rule (2026-11-08: "for the most part
 /// profiles are treated as relative"). The 142 wedge scans carry a WEDGE header and a blank FILTER.
 /// </para>
 /// <para>

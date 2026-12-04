@@ -19,7 +19,7 @@ public sealed record ProfilePlotLabels(string Title, string MeasuredName, string
 /// <summary>
 /// The figure of one <see cref="ProfileComparisonResult"/>, two plots sharing the scan axis.
 /// <para>
-/// <b>Above</b>, the measured and calculated curves as compared: normalised the same way, in % of the central axis or
+/// <b>Above</b>, the measured and calculated curves as compared: normalized the same way, in % of the central axis or
 /// of the maximum, the calculation read at the measured positions (after any depth shift), with the cutoff below which
 /// reference points aren't tested. A box gives the metrics of both sides.
 /// </para>
@@ -330,7 +330,7 @@ public static class ProfilePlot
     public static string Verdict(ProfileComparisonResult r, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(r);
-        string pass = r.Analysed == 0 ? "no points evaluated" : F($"{r.PassRate:0.00}% of {r.Analysed} points pass");
+        string pass = r.Analyzed == 0 ? "no points evaluated" : F($"{r.PassRate:0.00}% of {r.Analyzed} points pass");
         string gamma = r.MeanGamma is { } mean && r.MaxGammaFound is { } max ? F($" (mean {mean:0.00}, max {max:0.00})") : "";
         return $"{Criterion(r.Options, labels)}: {pass}{gamma}";
     }
@@ -347,14 +347,14 @@ public static class ProfilePlot
         return $"{criterion}, {reference} reference{passRate}";
     }
 
-    /// <summary>The metrics box: normalisation, constancy and FauxPID metrics for a profile, depth-dose metrics for a PDD.</summary>
+    /// <summary>The metrics box: normalization, constancy and FauxPID metrics for a profile, depth-dose metrics for a PDD.</summary>
     public static IReadOnlyList<string> Summary(ProfileComparisonResult r, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(r);
         string ms = labels?.MeasuredSide ?? "measured", cs = labels?.CalculatedSide ?? "calculated";
         var lines = new List<string>
         {
-            r.NormalizationNote ?? (r.Normalization == NormalizationType.CentralAxis ? "normalised at the central axis" : "normalised to the maximum")
+            r.NormalizationNote ?? (r.Normalization == NormalizationType.CentralAxis ? "normalized at the central axis" : "normalized to the maximum")
         };
         if (r.MeasuredDepthDose is not null || r.CalculatedDepthDose is not null)
         {
@@ -494,7 +494,7 @@ public static class ProfilePlot
             line.LegendText = F($"threshold {cutoff:0.#}% of reference max");
         }
 
-        // A short figure (no room for the legend) gets the box without its normalisation and "measured / calculated:"
+        // A short figure (no room for the legend) gets the box without its normalization and "measured / calculated:"
         // lines, which the axis title and the row's details give, at font 9: Above at 1267 x 833 cut it (RL32).
         var lines = Summary(r, labels);
         if (!legend) lines = ShortSummary(lines, r, labels);
@@ -506,7 +506,7 @@ public static class ProfilePlot
 
         plot.Title(labels.Title);
         plot.XLabel("");   // the plot below carries the axis label
-        // Short enough not to be clipped in a medium window (RL25); the metrics box says how it's normalised.
+        // Short enough not to be clipped in a medium window (RL25); the metrics box says how it's normalized.
         plot.YLabel(r.Normalization == NormalizationType.CentralAxis ? "Dose (% of CAX)" : "Dose (% of max)");
         // The legend goes below the plot, outside the data: inside, its file names overlapped the metrics box on a narrow
         // plot (crcrewso, 2026-12-01: "the legend and the metrics overlapped").

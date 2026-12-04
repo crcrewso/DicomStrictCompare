@@ -48,7 +48,7 @@ namespace DSC.Library.Profiles
         }
     }
 
-    /// <summary>The settings of a profile comparison. Percentages are of the reference curve's maximum after normalisation.</summary>
+    /// <summary>The settings of a profile comparison. Percentages are of the reference curve's maximum after normalization.</summary>
     /// <param name="DosePercent">The dose criterion, in %.</param>
     /// <param name="DistanceMm">The distance criterion, in mm. For <see cref="ProfileTest.Strict"/>, 0 means dose difference only.</param>
     /// <param name="Test">Gamma or the strict rule.</param>
@@ -59,8 +59,8 @@ namespace DSC.Library.Profiles
     /// <param name="MaxGamma">Gamma's search stops past this value (pymedphys' max_gamma); must be above 1.</param>
     /// <param name="InterpFraction">Gamma's search step is the distance over this (pymedphys' interp_fraction).</param>
     /// <param name="DepthShift">The depth-dose shift search, or null for none.</param>
-    /// <param name="CentralAxisFallbackFraction">A profile is normalised at its central axis unless either side's value
-    /// there is below this fraction of its maximum (the field is off the axis), when both are normalised to their maximum.
+    /// <param name="CentralAxisFallbackFraction">A profile is normalized at its central axis unless either side's value
+    /// there is below this fraction of its maximum (the field is off the axis), when both are normalized to their maximum.
     /// 0.8 follows design/withdrawn/comparison-studies.md, F10.</param>
     /// <param name="ConstancyRegionFraction">The central fraction of the reference field over which constancy is averaged.</param>
     /// <param name="PassRatePercent">A comparison passes when at least this % of its tested points pass; 100, every point,
@@ -103,18 +103,18 @@ namespace DSC.Library.Profiles
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
     }
 
-    /// <summary>What one profile comparison found. Curves are normalised; positions are the scan's own.</summary>
+    /// <summary>What one profile comparison found. Curves are normalized; positions are the scan's own.</summary>
     public sealed class ProfileComparisonResult
     {
         public required ProfileComparisonOptions Options { get; init; }
 
-        /// <summary>The measured curve as compared: the scan's points inside the dose grid, normalised.</summary>
+        /// <summary>The measured curve as compared: the scan's points inside the dose grid, normalized.</summary>
         public required Profile Measured { get; init; }
 
-        /// <summary>The calculation at the measured positions (after any depth shift), normalised.</summary>
+        /// <summary>The calculation at the measured positions (after any depth shift), normalized.</summary>
         public required Profile Calculated { get; init; }
 
-        /// <summary>The normalisation both sides got, and why when it isn't the usual one.</summary>
+        /// <summary>The normalization both sides got, and why when it isn't the usual one.</summary>
         public required NormalizationType Normalization { get; init; }
         public string? NormalizationNote { get; init; }
 
@@ -126,12 +126,12 @@ namespace DSC.Library.Profiles
         public required double[] PointPositionsMm { get; init; }
         public required double[] PointValues { get; init; }
 
-        public required int Analysed { get; init; }
+        public required int Analyzed { get; init; }
         public required int Passed { get; init; }
-        public double PassRate => Analysed == 0 ? double.NaN : 100.0 * Passed / Analysed;
+        public double PassRate => Analyzed == 0 ? double.NaN : 100.0 * Passed / Analyzed;
 
         /// <summary>At least <see cref="ProfileComparisonOptions.PassRatePercent"/> of the tested points pass; never with none tested.</summary>
-        public bool Passes => Analysed > 0 && Passed * 100.0 >= Options.PassRatePercent * Analysed;
+        public bool Passes => Analyzed > 0 && Passed * 100.0 >= Options.PassRatePercent * Analyzed;
 
         /// <summary>The gamma result, for <see cref="ProfileTest.Gamma"/>.</summary>
         public GammaResult? Gamma { get; init; }
@@ -158,14 +158,14 @@ namespace DSC.Library.Profiles
         public required IReadOnlyList<string> Notes { get; init; }
 
         public override string ToString() => FormattableString.Invariant(
-            $"{Measured.Scan}: {PassRate:0.00}% of {Analysed} passed ({Options})");
+            $"{Measured.Scan}: {PassRate:0.00}% of {Analyzed} passed ({Options})");
     }
 
     /// <summary>
     /// Compares a measured profile with a calculated dose along the same line.
     /// <para>
     /// <b>Steps.</b> The dose is sampled at the scan's positions (<see cref="DoseLineSampler"/>); positions outside the
-    /// grid are dropped from both sides. Both curves are normalised: a depth dose to its maximum, a transverse profile at
+    /// grid are dropped from both sides. Both curves are normalized: a depth dose to its maximum, a transverse profile at
     /// its central axis, or to its maximum when the field is off the axis. A depth dose may then be shifted
     /// (<see cref="DepthShiftSearch"/>). The reference side's points are tested, by gamma or by the strict rule, and the
     /// constancy and metrics are taken.
@@ -188,7 +188,7 @@ namespace DSC.Library.Profiles
             if (options is null) throw new ArgumentNullException(nameof(options));
             options.Validate();
             if (measured.Normalization != NormalizationType.AsMeasured)
-                throw new ArgumentException("Pass the measured profile as measured; the comparison normalises it.", nameof(measured));
+                throw new ArgumentException("Pass the measured profile as measured; the comparison normalizes it.", nameof(measured));
 
             var notes = new List<string>();
             bool pdd = measured.Scan.CurveType == CurveType.Pdd;
@@ -212,7 +212,7 @@ namespace DSC.Library.Profiles
                 measuredInside = With(measuredInside, measuredInside.Points.Where(p => keep.Contains(p.Position.Millimetres)));
             }
 
-            // 3. Normalisation, the same rule on both sides.
+            // 3. Normalization, the same rule on both sides.
             var (normalization, normNote) = ChooseNormalization(measuredInside, calculatedRaw, pdd, options.CentralAxisFallbackFraction);
             if (normNote is not null) notes.Add(normNote);
             var m = measuredInside.Normalize(normalization);
@@ -236,7 +236,7 @@ namespace DSC.Library.Profiles
                 : p => DoseLineSampler.ValueAt(grid, frame, measured.Scan, p + shift) is { } v ? v * unit / calcDivisor : null;
 
             double[] pointValues;
-            int analysed, passed;
+            int analyzed, passed;
             GammaResult? gamma = null;
             double? meanGamma = null, maxGamma = null;
             if (options.Test == ProfileTest.Gamma)
@@ -247,7 +247,7 @@ namespace DSC.Library.Profiles
                     options.MaxGamma, options.Local, DegreeOfParallelism: 1);
                 gamma = GammaShell.Compute(new GammaGrid(new[] { refPos }, refVal), new GammaGrid(new[] { evalPos }, evalVal), gammaOptions);
                 pointValues = gamma.Gamma;
-                analysed = gamma.Analysed;
+                analyzed = gamma.Analyzed;
                 passed = gamma.Passed;
                 var finite = pointValues.Where(double.IsFinite).ToArray();
                 meanGamma = finite.Length > 0 ? finite.Average() : null;
@@ -256,7 +256,7 @@ namespace DSC.Library.Profiles
             }
             else
             {
-                (pointValues, analysed, passed) = Strict(refPos, refVal, evalAt, refAt, options, cutoff);
+                (pointValues, analyzed, passed) = Strict(refPos, refVal, evalAt, refAt, options, cutoff);
             }
 
             // 5. Constancy and metrics.
@@ -285,7 +285,7 @@ namespace DSC.Library.Profiles
                 PointsOutsideGrid = sampled.PointsOutsideGrid,
                 PointPositionsMm = refPos,
                 PointValues = pointValues,
-                Analysed = analysed,
+                Analyzed = analyzed,
                 Passed = passed,
                 Gamma = gamma,
                 MeanGamma = meanGamma,
@@ -307,7 +307,7 @@ namespace DSC.Library.Profiles
         /// dose with the sides renamed; <see cref="ProfileReference.Measured"/> makes A the reference.
         /// <para>
         /// The steps are the dose comparison's, with B read by linear interpolation instead of from a grid: a depth dose may
-        /// be shifted first (B read deeper or shallower); only where the two curves overlap is compared; both are normalised
+        /// be shifted first (B read deeper or shallower); only where the two curves overlap is compared; both are normalized
         /// by the same rule; gamma's evaluated side is put on an even grid at its own finest step.
         /// </para>
         /// </summary>
@@ -318,7 +318,7 @@ namespace DSC.Library.Profiles
             if (options is null) throw new ArgumentNullException(nameof(options));
             options.Validate();
             if (a.Normalization != NormalizationType.AsMeasured || b.Normalization != NormalizationType.AsMeasured)
-                throw new ArgumentException("Pass both scans as measured; the comparison normalises them.");
+                throw new ArgumentException("Pass both scans as measured; the comparison normalizes them.");
             if (a.Scan.CurveType != b.Scan.CurveType)
                 throw new ArgumentException($"A {a.Scan.CurveType} scan can't be compared with a {b.Scan.CurveType} scan.");
             if (a.Points.Count < 3 || b.Points.Count < 3) throw new InvalidOperationException("Each scan needs at least 3 points.");
@@ -338,7 +338,7 @@ namespace DSC.Library.Profiles
             if (aIn.Points.Count < 3 || bIn.Points.Count < 3)
                 throw new InvalidOperationException($"The scans overlap at only {Math.Min(aIn.Points.Count, bIn.Points.Count)} point(s).");
 
-            // 3. Normalisation, the same rule on both sides.
+            // 3. Normalization, the same rule on both sides.
             var (normalization, normNote) = ChooseNormalization(aIn, bIn, pdd, options.CentralAxisFallbackFraction, "A", "B");
             if (normNote is not null) notes.Add(normNote);
             var m = aIn.Normalize(normalization);
@@ -356,7 +356,7 @@ namespace DSC.Library.Profiles
             Func<double, double?> refAt = x => InRange(reference, x) ? ValueIn(reference, x) : null;
 
             double[] pointValues;
-            int analysed, passed;
+            int analyzed, passed;
             GammaResult? gamma = null;
             double? meanGamma = null, maxGamma = null;
             if (options.Test == ProfileTest.Gamma)
@@ -366,7 +366,7 @@ namespace DSC.Library.Profiles
                     options.MaxGamma, options.Local, DegreeOfParallelism: 1);
                 gamma = GammaShell.Compute(new GammaGrid(new[] { refPos }, refVal), new GammaGrid(new[] { evalPos }, evalVal), gammaOptions);
                 pointValues = gamma.Gamma;
-                analysed = gamma.Analysed;
+                analyzed = gamma.Analyzed;
                 passed = gamma.Passed;
                 var finite = pointValues.Where(double.IsFinite).ToArray();
                 meanGamma = finite.Length > 0 ? finite.Average() : null;
@@ -375,7 +375,7 @@ namespace DSC.Library.Profiles
             }
             else
             {
-                (pointValues, analysed, passed) = Strict(refPos, refVal, evalAt, refAt, options, cutoff);
+                (pointValues, analyzed, passed) = Strict(refPos, refVal, evalAt, refAt, options, cutoff);
             }
 
             // 5. Constancy and metrics.
@@ -404,7 +404,7 @@ namespace DSC.Library.Profiles
                 PointsOutsideGrid = outside,
                 PointPositionsMm = refPos,
                 PointValues = pointValues,
-                Analysed = analysed,
+                Analyzed = analyzed,
                 Passed = passed,
                 Gamma = gamma,
                 MeanGamma = meanGamma,
@@ -429,11 +429,11 @@ namespace DSC.Library.Profiles
             if (pdd) return (NormalizationType.Maximum, null);
             foreach (var (side, p) in new[] { (measuredName, measured), (calculatedName, calculated) })
             {
-                if (!InRange(p, 0)) return (NormalizationType.Maximum, $"normalised to the maximum: the {side} curve doesn't reach the central axis");
+                if (!InRange(p, 0)) return (NormalizationType.Maximum, $"normalized to the maximum: the {side} curve doesn't reach the central axis");
                 double cax = p.ValueAt(Distance.Zero);
                 if (cax < fallback * p.MaximumValue)
                     return (NormalizationType.Maximum, FormattableString.Invariant(
-                        $"normalised to the maximum: the {side} central-axis value is {100 * cax / p.MaximumValue:0.#}% of its maximum, below {100 * fallback:0}%"));
+                        $"normalized to the maximum: the {side} central-axis value is {100 * cax / p.MaximumValue:0.#}% of its maximum, below {100 * fallback:0}%"));
             }
             return (NormalizationType.CentralAxis, null);
         }
@@ -447,19 +447,19 @@ namespace DSC.Library.Profiles
         /// the reference's lowest and highest value at r's position plus and minus the distance (those inside the curve).
         /// HandWrittenComparer's order, in one dimension.
         /// </summary>
-        internal static (double[] Values, int Analysed, int Passed) Strict(double[] refPos, double[] refVal,
+        internal static (double[] Values, int Analyzed, int Passed) Strict(double[] refPos, double[] refVal,
             Func<double, double?> evalAt, Func<double, double?> refAt, ProfileComparisonOptions o, double thresholdPercent)
         {
             double max = refVal.Max();
             var values = new double[refPos.Length];
-            int analysed = 0, passed = 0;
+            int analyzed = 0, passed = 0;
             for (int i = 0; i < refPos.Length; i++)
             {
                 values[i] = double.NaN;
                 double r = refVal[i];
                 if (r < max * thresholdPercent / 100) continue;
                 if (evalAt(refPos[i]) is not { } e) continue;
-                analysed++;
+                analyzed++;
                 double allowed = (o.Local ? r : max) * o.DosePercent / 100;
                 bool ok = Math.Abs(e - r) <= allowed;
                 if (!ok && o.DistanceMm > 0)
@@ -473,7 +473,7 @@ namespace DSC.Library.Profiles
                 if (ok) passed++;
                 values[i] = ok ? 0 : 1;
             }
-            return (values, analysed, passed);
+            return (values, analyzed, passed);
         }
 
         /// <summary>
@@ -541,7 +541,7 @@ namespace DSC.Library.Profiles
         /// <summary>The evaluated side on an even grid: the calculation at the grid's nodes, or the measurement interpolated
         /// at its own finest step.</summary>
         private static (double[] Positions, double[] Values) EvenEvaluation(bool calculationIsEvaluated, DoseMatrixOptimal grid,
-            PhantomFrame frame, ScanKey scan, double shift, double unit, double calcDivisor, Profile measuredNormalised,
+            PhantomFrame frame, ScanKey scan, double shift, double unit, double calcDivisor, Profile measuredNormalized,
             double fromMm, double toMm)
         {
             if (calculationIsEvaluated)
@@ -549,7 +549,7 @@ namespace DSC.Library.Profiles
                 var (pos, val) = DoseLineSampler.AtNodes(grid, frame, scan, fromMm + shift, toMm + shift);
                 return (pos.Select(p => p - shift).ToArray(), val.Select(v => v * unit / calcDivisor).ToArray());
             }
-            return Even(measuredNormalised);
+            return Even(measuredNormalized);
         }
 
         /// <summary>

@@ -37,7 +37,7 @@ F9 ("where it fails") and F13 (provenance).
   - Opening a `.json` study (today's format) imports its definition into a new `.dscstudy` beside it. The JSON file
     isn't changed.
   - Opening a `.dscstudy` written by an older version runs its schema migrations (SS6).
-- **The definition is also kept as JSON text inside the file,** in the same serialiser's format as today's study
+- **The definition is also kept as JSON text inside the file,** in the same serializer's format as today's study
   file. "Export definition" writes it out, so a definition can still be diffed or shared without results.
 - **File names live only in the SQLite file** (crcrewso, 2026-11-18). The JSON definition, inside or exported, names
   folders, never files. A setting adds the matched files to an exported JSON definition when someone asks for it.
@@ -271,7 +271,7 @@ crcrewso, 2026-11-18: *"can we have a 3D viewer for any difference map?"*
 - **The result volume:** for each kept pair, one volume for each criterion it fell below, on the comparison lattice.
   It holds the value the criterion itself computes (SS-Q7):
   - **a gamma criterion:** the gamma index, capped at 3;
-  - **a percent criterion:** the percent difference, (target − source) over the criterion's normalisation (the
+  - **a percent criterion:** the percent difference, (target − source) over the criterion's normalization (the
     global maximum, or the source point for a local criterion), signed.
   - **Sparse:** only the points the comparison evaluated, those above the dose threshold. Stored as a bit mask over
     the lattice (1 bit a point) and float32 values for the set bits, compressed. A 1 mm pair of about 100 million
@@ -328,7 +328,7 @@ He asked for E11V11 vs E15V11 and E15V15 Prod vs TrueBeamA, ignoring the wedges,
 - **SS-Q7, decided 2026-11-18 (crcrewso):** *"store the data in Gamma or gamma (capped at 3) or percent difference if
   a percent is computed"*. That replaces his first answer, Gy, the same day. So the stored value is the criterion's
   own: gamma capped at 3, or the percent difference. SS4 (revised) stores one volume per kept criterion, not one per
-  pair. The question was: units of the delta, dose (Gy) or percent of the normalisation the criterion used?
+  pair. The question was: units of the delta, dose (Gy) or percent of the normalization the criterion used?
 
 ## Order of work
 

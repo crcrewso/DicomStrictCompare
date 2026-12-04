@@ -53,7 +53,7 @@ namespace DSC.Library.Results.DICOM
 
         /// <summary>
         /// A new UID under the 2.25 root: the decimal form of a 128-bit GUID, which the standard permits
-        /// without a registered organisation root (PS3.5 B.2). At most 44 characters.
+        /// without a registered organization root (PS3.5 B.2). At most 44 characters.
         /// </summary>
         public static string NewUid()
         {

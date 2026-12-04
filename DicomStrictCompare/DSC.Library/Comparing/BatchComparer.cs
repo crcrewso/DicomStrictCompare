@@ -37,7 +37,7 @@ namespace DSC.Library.Comparing
 
         /// <summary>
         /// The counts. For a gamma comparison, <c>TotalCompared</c> is the number of reference points
-        /// analysed and <c>TotalFailed</c> those with gamma above 1, so a gamma row reads like a DTA row.
+        /// analyzed and <c>TotalFailed</c> those with gamma above 1, so a gamma row reads like a DTA row.
         /// </summary>
         public SingleComparison? Comparison { get; }
 
@@ -335,7 +335,7 @@ namespace DSC.Library.Comparing
         }
 
         /// <summary>
-        /// What gamma allocates per reference voxel beyond the pair's grids: the working gamma (8 bytes), the analysed
+        /// What gamma allocates per reference voxel beyond the pair's grids: the working gamma (8 bytes), the analyzed
         /// indices (up to 4) and flags (1). Not counted: a 1D or 2D evaluation's perpendicular distances (8) and a
         /// copy of an evaluation grid whose axis descends, which Eclipse's 3D doses don't need.
         /// </summary>
@@ -395,7 +395,7 @@ namespace DSC.Library.Comparing
         /// <para>
         /// Each pair's gamma already runs its reference points in parallel, so the pairs run with the
         /// given degree and each gamma gets the remaining cores; the default is still memory-led. The
-        /// outcome's counts are reference points analysed and points with gamma above 1, so the row
+        /// outcome's counts are reference points analyzed and points with gamma above 1, so the row
         /// reads like a DTA row; the outcome keeps the <see cref="GammaResult"/>, without its values unless
         /// <see cref="KeepGammaValues"/> is set.
         /// </para>
@@ -681,18 +681,18 @@ namespace DSC.Library.Comparing
                     for (int r = 0; r < loaded.Dta.Length; r++) counts[loaded.Dta[r]] = results[r];
                 }
 
-                // Global gamma divides by the global normalisation and local by each reference voxel; the lower dose
-                // cutoff is a percentage of the normalisation in both. The Max setting supplies it, as it does the
+                // Global gamma divides by the global normalization and local by each reference voxel; the lower dose
+                // cutoff is a percentage of the normalization in both. The Max setting supplies it, as it does the
                 // DTA threshold, unless a caller set one. Global Max leaves pymedphys' default, the reference maximum.
                 foreach (int n in applicable.Where(n => criteria[n].Gamma is not null && !loaded.Identical))
                 {
                     var options = criteria[n].Gamma!;
                     var run = options with { DegreeOfParallelism = options.DegreeOfParallelism ?? perGamma };
-                    if (reference.Used == MaximumKind.CaxMax && options.GlobalNormalisation is null)
-                        run = run with { GlobalNormalisation = reference.Dose };
+                    if (reference.Used == MaximumKind.CaxMax && options.GlobalNormalization is null)
+                        run = run with { GlobalNormalization = reference.Dose };
                     var gamma = GammaShell.Compare(source, target, run, cancellation);
                     gammas[n] = KeepGammaValues ? gamma : gamma.WithoutValues();
-                    counts[n] = new SingleComparison(criteria[n].Dta, source.DoseValues.Length, gamma.Analysed, gamma.Analysed - gamma.Passed);
+                    counts[n] = new SingleComparison(criteria[n].Dta, source.DoseValues.Length, gamma.Analyzed, gamma.Analyzed - gamma.Passed);
                 }
 
                 // The pair's whole time: reading it and every criterion, shared by its rows.

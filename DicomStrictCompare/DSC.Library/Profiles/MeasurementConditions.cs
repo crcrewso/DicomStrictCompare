@@ -38,7 +38,7 @@ namespace DSC.Library.Profiles
     public sealed record EnvironmentConditions(
         double? TemperatureCelsius = null,
         double? PressureHectopascal = null,
-        double? NormalisationTemperatureCelsius = null)
+        double? NormalizationTemperatureCelsius = null)
     {
         public static readonly EnvironmentConditions Unknown = new();
     }

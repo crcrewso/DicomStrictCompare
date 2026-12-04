@@ -115,7 +115,7 @@ When you port something:
    C# file and in `THIRD-PARTY-NOTICES.md` (see the pymedphys gamma entry for the form).
 2. **Check the licence before copying anything.**
    - Permissive licences (MIT, BSD, Apache-2.0) can come into this PolyForm Shield project with their notice kept.
-   - GPL, LGPL and AGPL code can't: their terms don't allow the noncompete. A licence you don't recognise is a
+   - GPL, LGPL and AGPL code can't: their terms don't allow the noncompete. A licence you don't recognize is a
      question for the maintainer, not a guess.
 3. **List what you changed and why** in the notice. A vectorised NumPy search that becomes a loop over points
    is a modification, and so is a dropped fallback.
@@ -166,7 +166,7 @@ Python idioms don't carry over automatically. Watch for:
 
 ## Test data and patient information
 
-- **Test DICOM must be phantom or test-patient data**, never real patient data, even if anonymised.
+- **Test DICOM must be phantom or test-patient data**, never real patient data, even if anonymized.
 - If you aren't sure a file qualifies, don't add it; ask.
 - The test files are large, and the clone is big because of them. Add new data only when a test needs it, and
   prefer the smallest grid that shows the behaviour.
@@ -177,14 +177,14 @@ Python idioms don't carry over automatically. Watch for:
 ## Coding conventions
 
 - **Style:** follow `DicomStrictCompare/.editorconfig` (CRLF line endings, 4-space indent) and the style of the
-  surrounding code. `.gitattributes` normalises line endings.
+  surrounding code. `.gitattributes` normalizes line endings.
 - **Numbers carry units.** Use the `Units/` types, or put the unit in the name (`distanceMm`, `dosePercent`).
   A bare `double` called `tolerance` is how a 3% criterion becomes 0.03 mm.
 - **A change to comparison semantics needs three things:** a README update in the same PR, a test, and a line in
   the PR description saying a user's numbers will change. Comparison semantics are what passes, what fails, and
   what counts.
 - **Comparers:**
-  - **`HandWrittenComparer` is the reference.** Keep it as written: don't optimise it, and don't share code with
+  - **`HandWrittenComparer` is the reference.** Keep it as written: don't optimize it, and don't share code with
     the faster comparers.
   - **A new comparer** derives from `DoseComparer` and is built by `DoseComparers.Create`.
   - **It must reproduce `HandWrittenComparer`'s counts exactly** in double, in `DoseComparerEquivalenceTests`.
@@ -201,8 +201,10 @@ Python idioms don't carry over automatically. Watch for:
 - **Commit messages:** start with the area, then an imperative summary (`Gamma: refuse unevenly spaced grids`).
   Put the reasoning in the body, not in code comments.
 - **Comments:** short; a line or two, plus a pointer to the paper or source file.
-- **Language:** Canadian English, which mostly follows British spelling (*behaviour*, *colour*). Consistency
-  within a file wins over that preference. Write plainly: many readers are physicists, not developers.
+- **Language:** IAEA spelling, the Oxford style its reports use: -ize and -yze with British -re and -our
+  (*normalization*, *analyze*, *isocentre*, *colour*, *behaviour*), in code, exports and docs alike (crcrewso,
+  2026-12-04). DICOM's own names stay as DICOM spells them (`IsocenterPosition`). Write plainly: many readers are
+  physicists, not developers.
 - **Numbers and terms:** no space before "%" ("3%/2 mm", "10%") unless readability needs one; a space before other
   units ("2 mm"). A criterion is written "Gamma 3%/2 mm/10%, global" (`CriterionText`). Use the reports' terms (dose
   difference, DTA, low-dose threshold); a renamed export column or option goes in `docs/changed-names.md`.

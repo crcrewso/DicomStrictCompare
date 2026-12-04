@@ -6,9 +6,9 @@ namespace DSC.Library.Gamma
     /// The parameters of a gamma comparison, named as pymedphys names them so that a result here can
     /// be checked against one there.
     /// </summary>
-    /// <param name="DoseDifferencePercent">The dose criterion, in percent of the normalisation (global) or of the reference point (local).</param>
+    /// <param name="DoseDifferencePercent">The dose criterion, in percent of the normalization (global) or of the reference point (local).</param>
     /// <param name="DistanceToAgreementMm">The distance criterion, in the units of the grid axes (mm for RT Dose).</param>
-    /// <param name="LowDoseThresholdPercent">Reference points below this percent of the normalisation are not analysed. Applied to the reference only.</param>
+    /// <param name="LowDoseThresholdPercent">Reference points below this percent of the normalization are not analyzed. Applied to the reference only.</param>
     /// <param name="InterpFraction">The distance criterion divided by this is the search step; 10 as recommended by Wendling et al. (2007).</param>
     /// <param name="MaxGamma">
     /// The largest gamma reported; the search stops once further shells could only give larger
@@ -16,10 +16,10 @@ namespace DSC.Library.Gamma
     /// default, searches until a value is found, which on a large 3D grid can be very slow for points
     /// that fail badly: pass 1.1 to 2 when only pass or fail is wanted.
     /// </param>
-    /// <param name="LocalGamma">Normalise the dose difference to the reference point's own dose rather than the global normalisation.</param>
-    /// <param name="GlobalNormalisation">The dose the percent inputs refer to; the maximum reference dose when null.</param>
+    /// <param name="LocalGamma">Normalize the dose difference to the reference point's own dose rather than the global normalization.</param>
+    /// <param name="GlobalNormalization">The dose the percent inputs refer to; the maximum reference dose when null.</param>
     /// <param name="SkipOncePassed">Stop searching a point as soon as its gamma is below 1; its value is then an upper bound.</param>
-    /// <param name="RandomSubset">Analyse only this many of the eligible reference points, chosen at random.</param>
+    /// <param name="RandomSubset">Analyze only this many of the eligible reference points, chosen at random.</param>
     /// <param name="RandomSeed">The seed for <paramref name="RandomSubset"/>, so a subset can be repeated. The sequence is .NET's, not NumPy's.</param>
     /// <param name="ExcludeNanReference">Leave NaN reference points out of the analysis instead of refusing the grid.</param>
     /// <param name="DegreeOfParallelism">Threads for the per-point search; the processor count when null.</param>
@@ -30,7 +30,7 @@ namespace DSC.Library.Gamma
         double InterpFraction = 10,
         double MaxGamma = double.PositiveInfinity,
         bool LocalGamma = false,
-        double? GlobalNormalisation = null,
+        double? GlobalNormalization = null,
         bool SkipOncePassed = false,
         int? RandomSubset = null,
         int? RandomSeed = null,
@@ -46,8 +46,8 @@ namespace DSC.Library.Gamma
             if (double.IsNaN(MaxGamma) || MaxGamma <= 1)
                 throw new ArgumentOutOfRangeException(nameof(MaxGamma),
                     "max gamma must be greater than 1: values above it are reported as max gamma, so a smaller cap would report failing points as passing");
-            if (GlobalNormalisation is { } g && !(double.IsFinite(g) && g > 0))
-                throw new ArgumentOutOfRangeException(nameof(GlobalNormalisation), "must be finite and positive");
+            if (GlobalNormalization is { } g && !(double.IsFinite(g) && g > 0))
+                throw new ArgumentOutOfRangeException(nameof(GlobalNormalization), "must be finite and positive");
             if (RandomSubset is { } n && n < 0) throw new ArgumentOutOfRangeException(nameof(RandomSubset));
             if (DegreeOfParallelism is { } p && p < 1) throw new ArgumentOutOfRangeException(nameof(DegreeOfParallelism));
         }
@@ -64,8 +64,8 @@ namespace DSC.Library.Gamma
     {
         /// <summary>
         /// One gamma per reference point, in the reference grid's C order. NaN marks the points that
-        /// were not analysed (below the cutoff, outside the random subset, or NaN reference dose);
-        /// every analysed point has a finite value, capped at <see cref="GammaOptions.MaxGamma"/>.
+        /// were not analyzed (below the cutoff, outside the random subset, or NaN reference dose);
+        /// every analyzed point has a finite value, capped at <see cref="GammaOptions.MaxGamma"/>.
         /// Empty after <see cref="WithoutValues"/>; see <see cref="HasValues"/>.
         /// </summary>
         public double[] Gamma { get; }
@@ -76,7 +76,7 @@ namespace DSC.Library.Gamma
         public GammaOptions Options { get; }
 
         /// <summary>The dose the percent criteria were taken from.</summary>
-        public double GlobalNormalisation { get; }
+        public double GlobalNormalization { get; }
         public double LowDoseThreshold { get; }
 
         /// <summary>Reference points at or above the cutoff that lie more than one search step outside the evaluation grid.</summary>
@@ -84,20 +84,20 @@ namespace DSC.Library.Gamma
 
         /// <summary>
         /// Reference points at or above the cutoff whose search reached no evaluation point (at the edge of a phantom
-        /// or grid). Not analysed, so NaN, as in pymedphys (crcrewso, 2026-11-15).
+        /// or grid). Not analyzed, so NaN, as in pymedphys (crcrewso, 2026-11-15).
         /// </summary>
         public int NotReached { get; }
 
-        public int Analysed { get; }
+        public int Analyzed { get; }
         public int Passed { get; }
 
-        /// <summary>Percent of analysed points with gamma at most 1.</summary>
-        public double PassRate => Analysed == 0 ? double.NaN : 100.0 * Passed / Analysed;
+        /// <summary>Percent of analyzed points with gamma at most 1.</summary>
+        public double PassRate => Analyzed == 0 ? double.NaN : 100.0 * Passed / Analyzed;
 
-        /// <summary>The largest gamma found, or NaN when nothing was analysed.</summary>
+        /// <summary>The largest gamma found, or NaN when nothing was analyzed.</summary>
         public double MaxGammaFound { get; }
 
-        internal GammaResult(double[] gamma, int[] shape, GammaOptions options, double normalisation,
+        internal GammaResult(double[] gamma, int[] shape, GammaOptions options, double normalization,
             double lowerDoseCutoff, int outsideEvaluationGrid, int notReached = 0)
         {
             NotReached = notReached;
@@ -105,19 +105,19 @@ namespace DSC.Library.Gamma
             HasValues = true;
             Shape = shape;
             Options = options;
-            GlobalNormalisation = normalisation;
+            GlobalNormalization = normalization;
             LowDoseThreshold = lowerDoseCutoff;
             OutsideEvaluationGrid = outsideEvaluationGrid;
-            int analysed = 0, passed = 0;
+            int analyzed = 0, passed = 0;
             double max = double.NaN;
             foreach (double g in gamma)
             {
                 if (double.IsNaN(g)) continue;
-                analysed++;
+                analyzed++;
                 if (g <= 1) passed++;
                 if (double.IsNaN(max) || g > max) max = g;
             }
-            Analysed = analysed;
+            Analyzed = analyzed;
             Passed = passed;
             MaxGammaFound = max;
         }
@@ -127,11 +127,11 @@ namespace DSC.Library.Gamma
             Gamma = Array.Empty<double>();
             Shape = r.Shape;
             Options = r.Options;
-            GlobalNormalisation = r.GlobalNormalisation;
+            GlobalNormalization = r.GlobalNormalization;
             LowDoseThreshold = r.LowDoseThreshold;
             OutsideEvaluationGrid = r.OutsideEvaluationGrid;
             NotReached = r.NotReached;
-            Analysed = r.Analysed;
+            Analyzed = r.Analyzed;
             Passed = r.Passed;
             MaxGammaFound = r.MaxGammaFound;
         }
@@ -140,6 +140,6 @@ namespace DSC.Library.Gamma
         public GammaResult WithoutValues() => HasValues ? new GammaResult(this) : this;
 
         public override string ToString() =>
-            $"{Options}: {Passed} of {Analysed} evaluated points pass ({PassRate:0.0}%), max gamma {MaxGammaFound:0.00}";
+            $"{Options}: {Passed} of {Analyzed} evaluated points pass ({PassRate:0.0}%), max gamma {MaxGammaFound:0.00}";
     }
 }

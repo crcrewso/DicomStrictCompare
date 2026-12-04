@@ -380,7 +380,7 @@
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Points}" SortMemberPath="AnalysedValue" Width="Auto">
+                <DataGridTextColumn Binding="{Binding Points}" SortMemberPath="AnalyzedValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Points" ToolTip.Tip="{x:Static shared:HelpText.ScanPoints}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding MaxGamma}" SortMemberPath="MaxGammaValue" Width="Auto">
@@ -539,7 +539,7 @@
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Points}" SortMemberPath="AnalysedValue" Width="Auto">
+                <DataGridTextColumn Binding="{Binding Points}" SortMemberPath="AnalyzedValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Points" ToolTip.Tip="{x:Static shared:HelpText.ScanPoints}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding MaxGamma}" SortMemberPath="MaxGammaValue" Width="Auto">

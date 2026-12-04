@@ -12,7 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DSC.Library.Tests
 {
-    /// <summary>The jaw edge check, gamma's normalisation, pairs at once, and run settings in the study file (2026-11-15).</summary>
+    /// <summary>The jaw edge check, gamma's normalization, pairs at once, and run settings in the study file (2026-11-15).</summary>
     [TestClass]
     public class RunSettingsTests
     {
@@ -41,7 +41,7 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void GlobalGammaNormalisesToTheChosenMaximum()
+        public void GlobalGammaNormalizesToTheChosenMaximum()
         {
             var folder = RTFolderReader.Read(TestData.ResourcesDirectory!, headersOnly: true);
             var pair = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs
@@ -51,9 +51,9 @@ namespace DSC.Library.Tests
             var cax = batch.CompareGamma(new[] { pair }, options, maximum: MaximumKind.CaxMax).Outcomes.Single();
             var global = batch.CompareGamma(new[] { pair }, options).Outcomes.Single();
             Assert.AreEqual(MaximumKind.CaxMax, cax.Maximum!.Used, cax.Maximum.Note);
-            Assert.AreEqual(cax.Maximum.Dose, cax.Gamma!.GlobalNormalisation, 1e-12);
+            Assert.AreEqual(cax.Maximum.Dose, cax.Gamma!.GlobalNormalization, 1e-12);
             var grid = DoseGridReader.Read(pair.Source.Dose.SourcePath);
-            Assert.AreEqual(grid.MaxPointDose.Dose, global.Gamma!.GlobalNormalisation, 1e-12);
+            Assert.AreEqual(grid.MaxPointDose.Dose, global.Gamma!.GlobalNormalization, 1e-12);
         }
 
         [TestMethod]
@@ -70,7 +70,7 @@ namespace DSC.Library.Tests
             Assert.AreEqual(0, lean.Gamma.Length);
             Assert.IsTrue(full.HasValues);
             Assert.AreEqual(full.Shape.Aggregate(1, (a, b) => a * b), full.Gamma.Length);
-            Assert.AreEqual(full.Analysed, lean.Analysed);
+            Assert.AreEqual(full.Analyzed, lean.Analyzed);
             Assert.AreEqual(full.Passed, lean.Passed);
             Assert.AreEqual(full.MaxGammaFound, lean.MaxGammaFound);
             Assert.AreEqual(full.NotReached, lean.NotReached);

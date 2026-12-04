@@ -105,7 +105,7 @@ namespace DSC.Library.Profiles
             double x1, x2, y1, y2;
             if (modality == Modality.Electron)
             {
-                if (ApplicatorSize(beam.ApplicatorID) is not var (ax, ay)) return (null, $"electron applicator '{beam.ApplicatorID}' not recognised");
+                if (ApplicatorSize(beam.ApplicatorID) is not var (ax, ay)) return (null, $"electron applicator '{beam.ApplicatorID}' not recognized");
                 if (CustomCutout(beam.Blocks, beam.ApplicatorID, ax, ay) is { } cutout) return (null, cutout);
                 (x1, x2, y1, y2) = (-ax / 2, ax / 2, -ay / 2, ay / 2);
             }

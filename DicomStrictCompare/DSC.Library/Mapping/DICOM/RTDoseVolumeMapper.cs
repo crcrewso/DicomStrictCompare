@@ -115,7 +115,7 @@ namespace DSC.Library.Mapping.DICOM
                     + "establish whether the stored values are a fraction or a percentage, and those differ by a "
                     + "factor of one hundred. A sample is being produced; do not guess."),
                 "" => throw new DicomFormatException("DoseUnits is absent; the voxels cannot be interpreted."),
-                _ => throw new DicomFormatException($"DoseUnits of '{doseUnits}' is not recognised.")
+                _ => throw new DicomFormatException($"DoseUnits of '{doseUnits}' is not recognized.")
             };
         }
 

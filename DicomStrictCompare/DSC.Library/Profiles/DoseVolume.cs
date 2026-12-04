@@ -192,7 +192,7 @@ namespace DSC.Library.Profiles
         /// Whether this volume can be compared with another, for the RT Dose to RT Dose case.
         /// <para>
         /// Two conditions, and no transform. The scales must match, because converting between
-        /// absolute and relative needs a normalisation point only the user knows. And the frames of
+        /// absolute and relative needs a normalization point only the user knows. And the frames of
         /// reference must match, because that is what makes two sets of coordinates mean the same
         /// thing - without it the grids might overlap numerically while describing different space.
         /// </para>

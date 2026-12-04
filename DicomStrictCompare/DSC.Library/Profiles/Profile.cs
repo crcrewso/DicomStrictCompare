@@ -10,9 +10,9 @@ namespace DSC.Library.Profiles
     /// sampled out of a calculated dose are both this type, which is what lets a comparison run
     /// without knowing which side came from a detector.
     /// <para>
-    /// Values are kept as the source gave them. Normalisation and detector correction return new
+    /// Values are kept as the source gave them. Normalization and detector correction return new
     /// instances rather than changing this one, so the same scan can be used raw for an absolute
-    /// comparison and normalised for a shape comparison without being read twice.
+    /// comparison and normalized for a shape comparison without being read twice.
     /// </para>
     /// </summary>
     public sealed class Profile
@@ -114,7 +114,7 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// Returns a copy scaled by the given rule. Normalising an already normalised profile is
+        /// Returns a copy scaled by the given rule. Normalizing an already normalized profile is
         /// refused: the second scaling would silently be relative to the first.
         /// </summary>
         public Profile Normalize(NormalizationType type)
@@ -175,7 +175,7 @@ namespace DSC.Library.Profiles
         /// crcrewso, 2026-11-08: "for the most part profiles are treated as relative, and only RD to RD
         /// comparisons will be looking for absolute dose comparisons." So two curves in the same scale
         /// may be compared as they are, and curves in different scales only once both have been
-        /// normalised - at which point the scale no longer matters, because each is a fraction of its
+        /// normalized - at which point the scale no longer matters, because each is a fraction of its
         /// own reference.
         /// </para>
         /// <para>

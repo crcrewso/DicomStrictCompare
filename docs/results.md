@@ -187,8 +187,8 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 : The header's field size, the field measured on the scan, and the scan's left-right asymmetry (the difference of the
   two halves' mean doses).
 
-`normalisation`
-: How both curves were normalised: `Maximum`, or `CentralAxis` (the value at position 0).
+`normalization`
+: How both curves were normalized: `Maximum`, or `CentralAxis` (the value at position 0).
 
 `points`, `outside_grid`, `evaluated`, `passed`
 : The scan's points; those outside the dose grid, left out; those evaluated (at or above the threshold); and those that
@@ -261,7 +261,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 : The results row.
 
 `position_mm`, `measured`, `calculated`
-: Each measured point, and the calculation at the same position, both normalised.
+: Each measured point, and the calculation at the same position, both normalized.
 
 `point_value`
 : The point's gamma, or for the strict test 0 for a pass and 1 for a failure. Empty where the point wasn't evaluated.
@@ -306,8 +306,8 @@ sets' names; below, A and B.
 `Depth shift mm`
 : With *Depth shift*: how far B's depth dose sits from A's.
 
-`Normalisation`
-: How both curves were normalised.
+`Normalization`
+: How both curves were normalized.
 
 For each metric, three columns: A's, B's, and B − A:
 

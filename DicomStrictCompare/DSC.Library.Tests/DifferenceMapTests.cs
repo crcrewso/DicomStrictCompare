@@ -162,12 +162,12 @@ namespace DSC.Library.Tests
             var target = Grid(15, 15, 10, Shifted);
             var options = new GammaOptions(2, 1, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true);
             var reference = new ReferenceMaximum(8.5, MaximumKind.CaxMax, "test");
-            var expected = GammaShell.Compare(source, target, options with { GlobalNormalisation = reference.Dose });
+            var expected = GammaShell.Compare(source, target, options with { GlobalNormalization = reference.Dose });
             var map = DifferenceMap.Compute(source, target, Criterion.ForGamma(options), reference);
-            Assert.IsTrue(expected.Passed < expected.Analysed, "a test that can tell");
-            Assert.AreEqual(expected.Analysed, map.Evaluated);
-            Assert.AreEqual(expected.Analysed - expected.Passed, map.Failed);
-            Assert.AreEqual(reference.Dose, map.GammaOptions!.GlobalNormalisation);
+            Assert.IsTrue(expected.Passed < expected.Analyzed, "a test that can tell");
+            Assert.AreEqual(expected.Analyzed, map.Evaluated);
+            Assert.AreEqual(expected.Analyzed - expected.Passed, map.Failed);
+            Assert.AreEqual(reference.Dose, map.GammaOptions!.GlobalNormalization);
         }
 
         [TestMethod]

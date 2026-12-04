@@ -155,7 +155,7 @@ namespace DSC.Library.Results.DICOM
         public static readonly DicomTag FluenceMode = new(0x3002, 0x0051);
         public static readonly DicomTag FluenceModeID = new(0x3002, 0x0052);
 
-        // SOP class UIDs worth recognising
+        // SOP class UIDs worth recognizing
         public const string RTDoseStorage = "1.2.840.10008.5.1.4.1.1.481.2";
         public const string RTPlanStorage = "1.2.840.10008.5.1.4.1.1.481.5";
 

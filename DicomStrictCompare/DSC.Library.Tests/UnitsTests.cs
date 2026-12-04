@@ -34,7 +34,7 @@ namespace DSC.Library.Tests
         public void NegativeZeroEqualsPositiveZero()
         {
             // double.Equals(-0.0, 0.0) is false, and record equality uses Equals, so without the
-            // normalisation in the constructor an off-axis offset of -0.0 would never match 0.0.
+            // normalization in the constructor an off-axis offset of -0.0 would never match 0.0.
             var negative = Distance.FromMillimetres(-0.0);
             var positive = Distance.FromMillimetres(0.0);
             Assert.AreEqual(positive, negative);

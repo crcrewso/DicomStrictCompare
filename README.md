@@ -52,7 +52,7 @@ The tool then:
    and how many of them fail a dose-difference / distance-to-agreement (DTA) test.
 4. Shows the results in a table, and writes them as CSV (*Export*), each row naming the build that wrote it.
 
-Export one dose file **per beam** if you want each beam analysed separately.
+Export one dose file **per beam** if you want each beam analyzed separately.
 
 ### The comparison
 
@@ -181,7 +181,7 @@ than the composite test (§2.E). It is not gamma.
 **Gamma** is a separate choice per criterion (the Gamma column): `GammaShell`, a port of pymedphys' gamma. On
 2026-11-15 it gave pymedphys 0.41.0's counts exactly in all 70 cases of a sweep: 7 E##V## pairs, 0.1%/0.1 mm to
 10%/10 mm, global and local, run by an agent that never saw this code. **At the edge of a phantom,** a reference
-point whose search can't reach any evaluation point is not analysed, as in pymedphys: it is left out, not failed
+point whose search can't reach any evaluation point is not analyzed, as in pymedphys: it is left out, not failed
 (`GammaResult.NotReached` counts them).
 
 **The methods' origins:**
@@ -258,7 +258,7 @@ measurement, or one detector or tank against another.
   differs from the nearest beam the other set did measure ("set A has it at SSD 1000 mm, not at SSD 950 mm").
 - **The comparison** is the Doses vs scans one, with set B read by linear interpolation in place of the dose:
   - only where the two scans overlap;
-  - normalised by the same rule;
+  - normalized by the same rule;
   - gamma or the strict test, global or local;
   - constancy in the central field, and each set's profile or depth-dose metrics.
 
@@ -353,7 +353,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **Scans are compared as dose.** DSC doesn't convert depth ionization to dose: an electron depth scan is taken to
   have been converted already (in the scanning software, or measured with a detector that needs none), and its R50 is
   the R50 of dose, not R50,ion (TRS-398 §7.3.2). Check how your scans were exported.
-- **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
+- **Normalization.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
   side's central-axis value is under 80% of its maximum (an off-axis field).
 - **Tests:**
   - **Gamma** (`GammaShell`, the pymedphys port, in one dimension). The port takes only evenly spaced points, so a
@@ -382,7 +382,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     failed point. Each is named after its results row (`0012 ...png`), which its `plot` column also gives.
     `--plot-format svg` and `--plot-size 1600x1200` change the format and size (PNG, 1200 x 900 by default).
 - **Plots.** The figure (`DSC.Plots/ProfilePlot`) has two parts:
-  - **above,** the measured and calculated curves as compared, normalised, with the threshold line and a box of both
+  - **above,** the measured and calculated curves as compared, normalized, with the threshold line and a box of both
     sides' metrics;
   - **below,** each evaluated point: gamma with its pass line at 1, or for the strict test the dose difference with the
     dose-difference band. Points are marked pass or fail; a strict point outside the band can still pass on distance.

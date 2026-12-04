@@ -37,7 +37,7 @@ _Confirm which branch this targets (`master` unless the maintainer has said othe
 - [ ] Ported code is named in `THIRD-PARTY-NOTICES.md` (source, file, commit) and its licence checked.
 - [ ] Hover text for any new control or column is in `apps/DSC.Shared/HelpText.cs`, used by both windows.
 - [ ] Docs updated under `docs/` if a column, option or behaviour changed.
-- [ ] Test data is phantom or test-patient only, never real patient data, even anonymised.
+- [ ] Test data is phantom or test-patient only, never real patient data, even anonymized.
 - [ ] No secrets, debug output or stray `Console.WriteLine` left in.
 
 ### Review Code

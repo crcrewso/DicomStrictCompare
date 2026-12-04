@@ -39,7 +39,7 @@ namespace DSC.Library.Comparing
 
             var iso = beam!.IsocenterPosition;
             var at = new Position3(iso[0], iso[1], iso[2]);
-            // An arc's axis turns about the isocentre, so it is normalised there (crcrewso, 2026-11-15).
+            // An arc's axis turns about the isocentre, so it is normalized there (crcrewso, 2026-11-15).
             var value = beam.IsArc ? IsocentreAverage(source, at) : CaxMaximum(source, at);
             if (value is null)
                 return Global(source, $"CAX not used (the {(beam.IsArc ? "isocentre" : "central axis")} is not inside the grid); volume maximum");

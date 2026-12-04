@@ -21,7 +21,7 @@ namespace DSC.Library.Gamma
     /// and the smallest dose difference on a shell gives the gamma at that radius. The search for a
     /// point stops once the radius alone, over the distance criterion, exceeds the best gamma so far,
     /// since no farther shell can improve it. A point whose search reaches no evaluation point, at the
-    /// edge of a phantom or grid, is not analysed (NaN), as in pymedphys: <see cref="GammaResult.NotReached"/>
+    /// edge of a phantom or grid, is not analyzed (NaN), as in pymedphys: <see cref="GammaResult.NotReached"/>
     /// counts them (crcrewso, 2026-11-15, after a pymedphys sweep found DSC counting them as failed).
     /// </para>
     /// <para>
@@ -40,8 +40,8 @@ namespace DSC.Library.Gamma
             Compute(GammaGrid.FromDose(reference), GammaGrid.FromDose(evaluation), options, cancellationToken);
 
         /// <summary>
-        /// Gamma of every analysed reference point. The result has the reference grid's shape and
-        /// order; NaN marks points that were not analysed.
+        /// Gamma of every analyzed reference point. The result has the reference grid's shape and
+        /// order; NaN marks points that were not analyzed.
         /// </summary>
         public static GammaResult Compute(GammaGrid reference, GammaGrid evaluation, GammaOptions options,
             CancellationToken cancellationToken = default)
@@ -61,10 +61,10 @@ namespace DSC.Library.Gamma
             // The evaluation grid as the interpolator needs it: ascending axes, dose flipped to match.
             var (evalAxes, evalDose) = PrepareEvaluation(evaluation);
 
-            double normalisation = options.GlobalNormalisation ?? NanMax(refDose);
-            if (!(double.IsFinite(normalisation) && normalisation > 0))
-                throw new ArgumentException("The global normalisation (by default the maximum reference dose) must be finite and positive");
-            double lowerDoseCutoff = options.LowDoseThresholdPercent / 100 * normalisation;
+            double normalization = options.GlobalNormalization ?? NanMax(refDose);
+            if (!(double.IsFinite(normalization) && normalization > 0))
+                throw new ArgumentException("The global normalization (by default the maximum reference dose) must be finite and positive");
+            double lowerDoseCutoff = options.LowDoseThresholdPercent / 100 * normalization;
             double doseFraction = options.DoseDifferencePercent / 100;
             double distanceThreshold = options.DistanceToAgreementMm;
 
@@ -78,7 +78,7 @@ namespace DSC.Library.Gamma
             int[] refStrides = Strides(reference.Shape);
             int n = refDose.Length;
 
-            // Which reference points are analysed.
+            // Which reference points are analyzed.
             var toCalc = new bool[n];
             for (int i = 0; i < n; i++) toCalc[i] = refDose[i] >= lowerDoseCutoff;
             if (options.RandomSubset is { } subset)
@@ -93,9 +93,9 @@ namespace DSC.Library.Gamma
                 Array.Clear(toCalc);
                 foreach (int i in eligible.Take(subset)) toCalc[i] = true;
             }
-            int[] analysed = Enumerable.Range(0, n).Where(i => toCalc[i]).ToArray();
+            int[] analyzed = Enumerable.Range(0, n).Where(i => toCalc[i]).ToArray();
 
-            if (options.LocalGamma && analysed.Any(i => refDose[i] == 0))
+            if (options.LocalGamma && analyzed.Any(i => refDose[i] == 0))
                 throw new ArgumentException(
                     "Local gamma is undefined where the reference dose is zero, and some evaluated reference points have zero dose. Raise the low-dose threshold above zero to exclude them.");
 
@@ -132,7 +132,7 @@ namespace DSC.Library.Gamma
             }
 
             double searchStep = distanceThreshold / options.InterpFraction;
-            int outsideGrid = analysed.Count(i => DistanceOutsideGrid(i) > searchStep);
+            int outsideGrid = analyzed.Count(i => DistanceOutsideGrid(i) > searchStep);
 
             RegularGridInterpolator? interpolator = freeAxes.Length == 0
                 ? null
@@ -143,9 +143,9 @@ namespace DSC.Library.Gamma
             Array.Fill(gamma, double.PositiveInfinity);
 
             // An evaluation that is a single point has nothing to search, so each point is compared with it directly.
-            // Otherwise only the shells decide, as in pymedphys: a point they can't reach stays unanalysed.
+            // Otherwise only the shells decide, as in pymedphys: a point they can't reach stays unanalyzed.
             if (freeAxes.Length == 0)
-            Parallel.ForEach(analysed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellationToken }, i =>
+            Parallel.ForEach(analyzed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellationToken }, i =>
             {
                 double distance = DistanceOutsideGrid(i);
                 double evaluationDose;
@@ -163,7 +163,7 @@ namespace DSC.Library.Gamma
                     }
                     evaluationDose = interpolator.At(nearest);
                 }
-                double norm = options.LocalGamma ? refDose[i] : normalisation;
+                double norm = options.LocalGamma ? refDose[i] : normalization;
                 double relative = Math.Abs((evaluationDose - refDose[i]) / norm);
                 double edge = Math.Sqrt(Square(relative / doseFraction) + Square(distance / distanceThreshold));
                 gamma[i] = Math.Min(gamma[i], edge);
@@ -176,10 +176,10 @@ namespace DSC.Library.Gamma
                 double[][] ShellAt(int k) => shells.GetOrAdd(k,
                     index => ShellCoordinates.Calculate(schedule[index].Distance, freeAxes.Length, schedule[index].Step));
 
-                Parallel.ForEach(analysed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellationToken }, i =>
+                Parallel.ForEach(analyzed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellationToken }, i =>
                 {
                     double reference_i = refDose[i];
-                    double norm = options.LocalGamma ? reference_i : normalisation;
+                    double norm = options.LocalGamma ? reference_i : normalization;
                     double perp = perpendicular?[i] ?? 0;
                     double best = gamma[i];
                     Span<double> centre = stackalloc double[freeAxes.Length];
@@ -219,11 +219,11 @@ namespace DSC.Library.Gamma
                 double g = gamma[i];
                 if (double.IsPositiveInfinity(g)) { gamma[i] = double.NaN; notReached++; continue; }   // no evaluation point in reach
                 if (!double.IsFinite(g))
-                    throw new InvalidOperationException($"Gamma was not found for analysed reference point {i}");
+                    throw new InvalidOperationException($"Gamma was not found for analyzed reference point {i}");
                 gamma[i] = g > options.MaxGamma ? options.MaxGamma : g;
             }
 
-            return new GammaResult(gamma, (int[])reference.Shape.Clone(), options, normalisation, lowerDoseCutoff, outsideGrid, notReached);
+            return new GammaResult(gamma, (int[])reference.Shape.Clone(), options, normalization, lowerDoseCutoff, outsideGrid, notReached);
         }
 
         /// <summary>
@@ -337,7 +337,7 @@ namespace DSC.Library.Gamma
                 throw new ArgumentException(
                     "The reference dose contains NaN. To leave those points out of the analysis set ExcludeNanReference; they are then reported as NaN");
             if (reference.All(double.IsNaN))
-                throw new ArgumentException("The reference dose has no finite values to analyse");
+                throw new ArgumentException("The reference dose has no finite values to analyze");
             if (!evaluation.All(double.IsFinite))
                 throw new ArgumentException(
                     "The evaluation dose must be finite, but contains NaN or infinite values. Gamma searches the evaluation dose between grid points, so it cannot skip missing values; crop the grid to the region with valid dose");

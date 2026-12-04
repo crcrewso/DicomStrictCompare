@@ -56,17 +56,17 @@ Exported per field, that's about 2,080 doses for each calculation, so four calcu
 | **F7** | Curves for every set at depths you choose | **building** |
 | F8 | Curve metrics per pair (field size, penumbra, flatness, symmetry, dmax, D10, D20/D10, R50, Rp) | later |
 | F9 | Where it fails (in-field, penumbra, low dose, build-up), with a failure map | later |
-| F10 | Normalisation: absolute, **per MU**, or at a reference point | later |
+| F10 | Normalization: absolute, **per MU**, or at a reference point | later |
 | F11 | Measurement beside the calculations | later |
 | F12 | Built for thousands of doses (header index, parallel, cached) | started: header-only reads, streamed grid loads (below) |
 | F13 | Reproducible export (long CSV, reports, provenance header) | later; F5 starts it |
 | F14 | Expected-pairs list from the plan generator (PG-Q7) | later |
 
-**F10, normalisation per MU.** crcrewso asked on 2026-11-14 whether every field could be normalised by the MU in
-its plan. It belongs here, beside the other normalisations.
+**F10, normalization per MU.** crcrewso asked on 2026-11-14 whether every field could be normalized by the MU in
+its plan. It belongs here, beside the other normalizations.
 - It has to be opt-in: the standing rule (2026-11-08, in `DoseVolume.MonitorUnits`) is that MU is recorded and
   never applied.
-- So "per MU" would be a named normalisation, labelled cGy/MU on every result that uses it, and never a default.
+- So "per MU" would be a named normalization, labelled cGy/MU on every result that uses it, and never a default.
 - It answers a real case: two calculations of one field at different MU, which `resources/`'s "P5 Varied MU" plan
   exists to test.
 

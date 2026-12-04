@@ -46,7 +46,7 @@ public sealed class ScanPairRow
 
     // Numbers to sort by, where the columns show text: as text, "100.00" sorts below "85.71" (crcrewso, 2026-11-30).
     public double? PassRateValue => Pair.Result is { } x && double.IsFinite(x.PassRate) ? x.PassRate : null;
-    public int? AnalysedValue => Pair.Result?.Analysed;
+    public int? AnalyzedValue => Pair.Result?.Analyzed;
     public double? MaxGammaValue => Pair.Result?.MaxGammaFound is { } g && double.IsFinite(g) ? g : null;
     public double? DepthValue => double.TryParse(Depth, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
 
@@ -93,7 +93,7 @@ public static class ScanRows
     public const string ConventionNote =
         "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW with its "
         + "direction from the header, else the scan's comment or slope, and SSD when the plan has one), the finest grid of each algorithm; the other matches are listed under Unpaired. The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
-        + "normalised to their maximum, profiles at the central axis. The same comparison as DSC.Profiles.";
+        + "normalized to their maximum, profiles at the central axis. The same comparison as DSC.Profiles.";
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
     public static ProfileComparisonOptions Options(double dosePercent, double distanceMm, ProfileTest test, ProfileReference reference,
@@ -267,7 +267,7 @@ public static class ScanRows
                 Plan = pair.Dose.Plan?.RTPlanLabel ?? "",
                 Beam = pair.Dose.Beam?.BeamName ?? "",
                 PassRate = x is not null && double.IsFinite(x.PassRate) ? x.PassRate.ToString("0.00", ci) : "",
-                Points = x is null ? "" : $"{x.Passed.ToString(ci)} / {x.Analysed.ToString(ci)}",
+                Points = x is null ? "" : $"{x.Passed.ToString(ci)} / {x.Analyzed.ToString(ci)}",
                 MaxGamma = x is not null && x.MaxGammaFound is { } g && double.IsFinite(g) ? g.ToString("0.00", ci) : "",
                 Outcome = outcome,
                 OutcomeText = outcome switch

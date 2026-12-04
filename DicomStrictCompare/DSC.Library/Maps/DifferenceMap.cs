@@ -8,7 +8,7 @@ namespace DSC.Library.Maps
 {
     /// <summary>
     /// Where two doses disagree, voxel by voxel on the source (reference) grid, under one of the comparison's criteria
-    /// and normalised as the comparison was: gamma capped at <see cref="GammaCap"/>, or the strict DTA test's pass (0) or
+    /// and normalized as the comparison was: gamma capped at <see cref="GammaCap"/>, or the strict DTA test's pass (0) or
     /// fail (1), and the signed dose difference as a percent of the reference maximum (global) or of the source voxel
     /// (local). NaN marks points not evaluated (below the threshold, or outside the target grid). The source dose comes
     /// along as the underlay.
@@ -118,14 +118,14 @@ namespace DSC.Library.Maps
             GammaOptions? used = null;
             if (criterion?.Gamma is { } gamma)
             {
-                // As BatchComparer: the Max setting's dose normalises global gamma and the cutoff, unless one was set.
+                // As BatchComparer: the Max setting's dose normalizes global gamma and the cutoff, unless one was set.
                 used = gamma with { MaxGamma = GammaCap, SkipOncePassed = false, RandomSubset = null };
-                if (reference.Used == MaximumKind.CaxMax && used.GlobalNormalisation is null) used = used with { GlobalNormalisation = norm };
+                if (reference.Used == MaximumKind.CaxMax && used.GlobalNormalization is null) used = used with { GlobalNormalization = norm };
                 var result = GammaShell.Compare(source, target, used, cancellation);
                 gammaMap = new float[n];
                 for (int i = 0; i < n; i++) gammaMap[i] = (float)result.Gamma[i];
-                evaluated = result.Analysed;
-                failed = result.Analysed - result.Passed;
+                evaluated = result.Analyzed;
+                failed = result.Analyzed - result.Passed;
             }
             else if (criterion is not null) (dtaMap, evaluated, failed) = DtaMap(source, target, criterion, norm, cancellation);
             return new DifferenceMap(source, dose, gammaMap, dtaMap, percent, criterion, used, reference, max, thresholdPercent, local,

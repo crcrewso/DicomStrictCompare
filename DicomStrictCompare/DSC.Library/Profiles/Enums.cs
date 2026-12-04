@@ -93,13 +93,13 @@ namespace DSC.Library.Profiles
     /// <para>
     /// There is no default and no Unknown: values whose meaning is not known cannot be compared with
     /// anything, and silently reading a percentage or an arbitrary unit as centigray would be wrong
-    /// by whatever the normalisation or the calibration was.
+    /// by whatever the normalization or the calibration was.
     /// </para>
     /// </summary>
     public enum ValueScale
     {
         /// <summary>
-        /// Detector units, uncalibrated. Comparable only after normalisation, and never as an
+        /// Detector units, uncalibrated. Comparable only after normalization, and never as an
         /// absolute dose. What a water tank scan arrives as.
         /// </summary>
         ArbitraryUnits = 1,
