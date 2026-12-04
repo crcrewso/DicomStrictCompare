@@ -9,10 +9,10 @@ which GitHub draws in place. **A change to any step shown here updates its diagr
 
 ```mermaid
 flowchart TD
-    folders["Source and target folders"] --> read
+    folders["Reference and evaluated folders"] --> read
     read["RTFolderReader.Read, each folder once<br/>recursive, dose headers only, plans whole<br/>dose to plan by SOPInstanceUID"] --> match
-    match["DoseMatcher.Match<br/>PlanUidAndBeamName: plan UID / beam name (the default)<br/>PlanLabelAndBeamName: plan label / beam name<br/>Identifier: patient / plan label / beam name<br/>+ the dose's algorithm: AlgorithmTokens on plan label and beam name,<br/>else the folder's Algorithm box"] --> pairs
-    match --> unmatched["Unmatched doses reported, never guessed<br/>ambiguous keys: every source x target pairing becomes a pair"]
+    match["DoseMatcher.Match<br/>PlanUidAndBeamName: plan UID / beam name<br/>PlanLabelAndBeamName: plan label / beam name (the default)<br/>Identifier: patient / plan label / beam name<br/>+ the dose's algorithm: AlgorithmTokens on plan label and beam name,<br/>else the folder's Algorithm box"] --> pairs
+    match --> unmatched["Unmatched doses reported, never guessed<br/>ambiguous keys: every reference x evaluated pairing becomes a pair"]
     machine["MachineSettings file: engine, threads, reading<br/>plus the comparison's Max and GPU float (RunSettings)"] --> engine
     pairs["Matched pairs"] --> engine["DoseComparers.Create(ComparerSettings)"]
     engine --> batch["BatchComparer.CompareMany<br/>(diagram 2)"]
@@ -113,7 +113,7 @@ flowchart TD
     load --> frame["PhantomFrame.For: axis = isocentre x, z;<br/>surface = entry point, else plan SSD, else scan SSD, else the dose;<br/>the dose's surface checked against it"]
     frame --> sample["DoseLineSampler: the dose at the scan's positions<br/>(trilinear, as the engine); outside the grid dropped and counted"]
     sample --> shift{"Depth dose and<br/>a shift search?"}
-    shift -- yes --> best["Read the dose at depth + s, best fit beyond dmax"] --> norm
+    shift -- yes --> best["Read the dose at depth + s, best fit from 5 to 50 mm deep"] --> norm
     shift -- no --> norm["Normalise both: depth dose to max;<br/>profile to CAX, or max when CAX &lt; 80% of max"]
     norm --> test{"Test"}
     test -- gamma --> gamma["GammaShell in 1D: reference points;<br/>evaluated side on an even grid (dose nodes, or the scan interpolated)"]

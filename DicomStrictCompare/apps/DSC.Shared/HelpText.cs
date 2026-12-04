@@ -49,7 +49,9 @@ public static class HelpText
         "What the dose difference is a percentage of: the normalization dose (global, TG-218's recommendation), or the reference dose at each point (local).";
     public const string Gamma =
         "Ticked: a gamma index at this dose and distance (the pymedphys method); a point passes when gamma is 1 or less. "
-        + "Not ticked: the strict test, dose difference first, then distance to agreement.";
+        + "Not ticked: the strict test, TG-218's composite test: the dose difference first, then whether the evaluated dose "
+        + "lies between the reference doses at the DTA distance along each axis (a fast stand-in for a DTA search). TG-218 "
+        + "notes that gamma is slightly more forgiving than the composite test.";
     public const string AppliesTo =
         "Which beams this criterion compares, by the reference plan's radiation type. A pair with no reference plan is compared only by Both.";
     public const string Maximum =
@@ -184,7 +186,7 @@ public static class HelpText
         + "doses within the distance bracket the other curve's dose. With distance 0, a dose difference only.";
     public const string ScanReference =
         "The reference curve: its points are the ones evaluated, and the dose difference and threshold are percentages of its maximum. "
-        + "Measured: the scan. Calculated: the dose.";
+        + "Measured: the scan. Calculated: the dose. The result can change with the choice (TG-218 §2).";
     public const string ScanPoints = "Points passed / points evaluated.";
     public const string ScanMaxGamma = "The largest gamma index found (gamma test only).";
     public const string ScanOutcome =
@@ -212,10 +214,10 @@ public static class HelpText
         "The doses under test: a folder of RT Dose files and their RT Plans, sub-folders included.";
     public const string Alias = "A short name for this side, used in the results and plots: Reference and Evaluated unless changed.";
     public const string MatchByPlanUid =
-        "The same plan by its UID, ignoring Eclipse's save time, and the same field by name: for one system's recalculations.";
+        "The same plan by its UID, ignoring Eclipse's save time, and the same beam by name: for one system's recalculations.";
     public const string MatchByPlanLabel =
-        "The same plan label and field name under any patient: for two systems, whose UIDs differ (--match label).";
-    public const string MatchByPatient = "The same patient, plan label and field name.";
+        "The same plan label and beam name under any patient: for two systems, whose UIDs differ (--match label).";
+    public const string MatchByPatient = "The same patient, plan label and beam name.";
     public const string MatchByParameters =
         "A prototype: the same beam, whatever its names: the image set it was planned on, machine, energy, angles, jaws, "
         + "every leaf position, wedge, applicator, blocks, isocentre and MU. Names and UIDs are ignored.";
@@ -269,7 +271,8 @@ public static class HelpText
     public const string ScanField = "The field size at the isocentre.";
     public const string ScanDoseFile = "The calculated RT Dose file the scan is compared with.";
     public const string ScanConstancy =
-        "Mean |other - reference| / reference, in %, over the central 80% of the reference field. The reference is set A "
+        "Beam profile constancy (TG-142): the mean |other - reference| / reference, in %, over the central 80% of the "
+        + "reference field, every point rather than a few chosen ones. The reference is set A "
         + "unless Reference set says B.";
     public const string ScanSetAmbiguous =
         "How many of set B's scans share this scan's beam and curve. Above 1, each is its own row: check which is meant.";
@@ -322,7 +325,7 @@ public static class HelpText
         + "square) from 5 to 50 mm deep.";
     public const string ScanSetDepthShift =
         "Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean square) "
-        + "from 5 to 50 mm deep (detectors with different effective points).";
+        + "from 5 to 50 mm deep (detectors with different effective points of measurement).";
     public const string ScanSetAliasA = "What set A is called in the table, figure and export: Commissioning, say.";
     public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
     public const string ScanSetReference =

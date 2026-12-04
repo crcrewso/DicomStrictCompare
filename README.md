@@ -3,7 +3,7 @@
 DicomStrictCompare is a tool for comparing two folders of DICOM RT Dose files in one
 batch. It was written for treatment planning system (TPS) commissioning and upgrade work: you calculate
 the same plans two ways (for example, an old and a new algorithm version) and want a quick, numerical
-answer to "how different are these dose distributions, field by field?" without opening every pair by
+answer to "how different are these dose distributions, beam by beam?" without opening every pair by
 hand.
 
 While it was written for a specific use case, please don't hesitate to suggest improvements you would
@@ -18,18 +18,18 @@ You give it two folders:
 
 Each folder holds RT Dose (`RD`) files **and** the RT Plan (`RP`) files they came from. The plan is
 needed because a dose file on its own does not say which field it belongs to: the tool reads the plan
-to turn each dose file's referenced beam number into a plan label and field name.
+to turn each dose file's referenced beam number into a plan label and beam name.
 
 The tool then:
 
 1. Finds every DICOM file in each folder (sub-folders included) and sorts them into dose and plan files.
 2. Pairs each evaluated dose with the reference dose that has the same key. You choose the key:
-   - **plan label and beam name** (the default): the same plan and field names under any patient;
+   - **plan label and beam name** (the default): the same plan label and beam name under any patient;
    - **patient, plan label and beam name**;
    - **beam parameters** (a prototype, `--match params`): what each beam delivers (image set, machine, energy,
      angles, jaws, leaves, wedge, applicator, blocks, isocentre, MU), whatever it is called;
    - **plan UID and beam name**, on the command line only (`--match uid`): the same plan, by its UID less Eclipse's
-     save time, and the field by name, so a renumbered beam still pairs.
+     save time, and the beam by name, so a renumbered beam still pairs.
 
    Two TPS systems give the same plans different UIDs, so their folders pair only by label.
 
@@ -52,7 +52,7 @@ The tool then:
    and how many of them fail a dose-difference / distance-to-agreement (DTA) test.
 4. Shows the results in a table, and writes them as CSV (*Export*), each row naming the build that wrote it.
 
-Export doses **per field** if you want each field analysed separately.
+Export one dose file **per beam** if you want each beam analysed separately.
 
 ### The comparison
 
@@ -60,8 +60,10 @@ Reference and evaluated are compared point by point over the region where their 
 on the coarser of the two grids.
 
 1. **Low-dose threshold.** A point is evaluated only if the **reference** dose is at least *Threshold* % of the
-   reference maximum. The evaluated dose plays no part in this, so an evaluated dose that drops far below the
-   reference is counted as a failure, not skipped.
+   normalization dose. The evaluated dose plays no part in this, so an evaluated dose that drops far below the
+   reference is counted as a failure, not skipped. The threshold follows the gamma convention (TG-218 recommends
+   10%). TRS-430, TG-53 and MPPG 5.a instead give the low-dose region its own, looser criterion, so a DSC pass rate
+   isn't comparable with their tables.
 2. **Dose difference.** The point passes if |evaluated − reference| is within the allowed difference:
    - **Global** (*% of* Normalization dose): *Dose difference* % of the **normalization dose**. With a 100 Gy maximum and 3%,
      a point of 12.1 Gy in the reference and 15.0 Gy in the evaluated dose passes (2.9 Gy ≤ 3 Gy).
@@ -171,7 +173,10 @@ around it, so a point can only reach the threshold if one of those voxels does. 
 only inside the bounding box of reference voxels at or above the threshold (plus a margin). This changes no result:
 every point is still counted.
 
-This strict test is a dose-difference / distance-to-agreement (DTA) test, applied point by point; it is not gamma.
+This strict test is the composite dose-difference / distance-to-agreement (DTA) test of Harms et al. (TG-218 §2.D),
+applied point by point, with a fast stand-in for the DTA search: the evaluated dose must lie between the lowest and
+highest reference doses found at the DTA distance along each axis. TG-218 notes that gamma is slightly more forgiving
+than the composite test (§2.E). It is not gamma.
 
 **Gamma** is a separate choice per criterion (the Gamma column): `GammaShell`, a port of pymedphys' gamma. On
 2026-11-15 it gave pymedphys 0.41.0's counts exactly in all 70 cases of a sweep: 7 E##V## pairs, 0.1%/0.1 mm to
@@ -258,7 +263,7 @@ measurement, or one detector or tank against another.
   - constancy in the central field, and each set's profile or depth-dose metrics.
 
   Set A is the reference unless *Reference set* says B. *Depth shift* fits B's depth dose deeper or shallower,
-  for detectors with different effective points. A pair passes when at least *Pass rate limit %* of its points pass
+  for detectors with different effective points of measurement. A pair passes when at least *Pass rate limit %* of its points pass
   (95% by default).
 - **Results:** the table with energy, field, curve and *Find* filters, the figure (the sides named by the sets'
   names), saved plots, and **Export**:
@@ -345,6 +350,9 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     width along the diagonal. *Mirrored* on one axis turns a diagonal into the other one.
     - **Measured:** the TrueBeamA 40 x 40 diagonals (5 energies, 3 to 4 depths, both diagonals) pass 92.9 to 100% at
       2%/2 mm gamma against E18V15 `STBjawAAA`; read as axis profiles, as 2.0 did before, 10 MV passed 55 to 74%.
+- **Scans are compared as dose.** DSC doesn't convert depth ionization to dose: an electron depth scan is taken to
+  have been converted already (in the scanning software, or measured with a detector that needs none), and its R50 is
+  the R50 of dose, not R50,ion (TRS-398 §7.3.2). Check how your scans were exported.
 - **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
   side's central-axis value is under 80% of its maximum (an off-axis field).
 - **Tests:**

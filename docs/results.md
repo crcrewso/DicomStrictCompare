@@ -43,7 +43,9 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 : `global`: the dose difference is a % of the maximum. `local`: of each reference point.
 
 `Algorithm`
-: `dta`: the strict test, dose difference or else distance to agreement. `gamma`: the gamma index.
+: `dta`: the strict test, TG-218's composite test: dose difference, or else the evaluated dose lies between the
+  reference doses at the DTA distance along each axis (a fast stand-in for a DTA search). `gamma`: the gamma index,
+  which TG-218 notes is slightly more forgiving than the composite test.
 
 `AppliesTo`
 : `Both`, `Photon` or `Electron`: the beams the criterion compares, by the reference plan's radiation type.
@@ -59,7 +61,8 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 : Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50% points within 2 mm of the jaws.
   `agree`; `reference:` or `evaluated:` with each jaw that disagrees; or `not checked` and why. Only static open photon
   fields at gantry and couch 0 are checked, not FFF, wedged or MLC-shaped ones. It's a warning; the pair is still
-  compared.
+  compared. TRS-430 gives 2 mm for the field width at 50% (RW50); CPQR has 1 mm tolerance and 2 mm action for jaw
+  position (Linear Accelerators, ML14).
 
 `Checks`
 : What the two sides' headers and plans disagree on, flagged items first. It begins `identical, byte for byte` when
@@ -201,6 +204,8 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 `constancy_percent`
 : Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80% of the reference field.
+  The formula is TG-142's beam profile constancy, but a calculation against a measurement isn't a constancy: read it
+  as the mean difference over the central 80%.
 
 Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
 : Profiles only: the metrics ticked on the Settings tab (`--metrics` on the command line), in this order. **Bold**
@@ -291,8 +296,10 @@ sets' names; below, A and B.
 : As for doses vs scans.
 
 `Constancy %`
-: The mean of |other − reference| / reference, in %, over the central 80% of the reference field. The reference is
-  set A unless *Reference set* says B.
+: TG-142's beam profile constancy (Table II, 1% monthly): the mean of |other − reference| / reference, in %, over the
+  central 80% of the reference field. DSC averages every reference point in the region where TG-142 uses a few chosen
+  points. Both curves are normalized to the central axis, so the values are off-axis ratios; a profile normalized to
+  its maximum (an off-axis field) isn't TG-142's quantity. The reference is set A unless *Reference set* says B.
 
 `Depth shift mm`
 : With *Depth shift*: how far B's depth dose sits from A's.

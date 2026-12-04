@@ -137,6 +137,10 @@ in Doses vs doses.
 
 Here, the repository's scan file is compared with a copy of itself, so every point passes with gamma 0.
 
+*Crossplane* and *inplane* are PTW's words (TG-106 and TRS-483 write cross-plane and in-plane): crossplane runs
+left to right (IEC X), inplane gun to target (IEC Y). Scans are compared as dose: DSC doesn't convert an electron
+depth ionization scan to dose, so export converted curves.
+
 A diagonal scan (40 × 40 fields, usually) is read from the dose along its diagonal. A scan whose header is wrong, a
 diagonal scan saved as crossplane for example, can be corrected with *Fix scan header…*. The fix is kept in `dsc-header-fixes.json` beside the scans; the scan file isn't changed.
 

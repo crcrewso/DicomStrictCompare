@@ -32,8 +32,8 @@ You don't need to write C# to help.
 - **Port an algorithm.** Much of the maths here is ported from Python. See
   [AGENTS.md](AGENTS.md#python-as-the-reference-implementation) for how ports are done and credited.
 - **Improve the documentation.** If the README left you guessing, the fix helps the next person.
-- **Try a front end.** The Windows Forms GUI is being replaced by a cross-platform one; the candidates are in
-  `DicomStrictCompare/apps/`. An opinion from someone who'll use it is worth having.
+- **Try the windows.** 2.0 has two, Avalonia and Eto, in `DicomStrictCompare/apps/`. An opinion from someone who'll
+  use them is worth having.
 
 ## Reporting bugs
 
@@ -43,7 +43,7 @@ You don't need to write C# to help.
    - the TPS and version that produced the files, and how they were exported (per field or per plan);
    - the criteria you used (dose difference, DTA, threshold, global or local, trim);
    - what happened, and what you expected;
-   - the CSV and `-errors.txt` output, if there is any.
+   - the exported CSVs (results and unmatched), if there are any.
 3. **Don't attach DICOM unless it is phantom data.** If a bug only shows on clinical data, say so, and we'll work
    out a way to reproduce it on a phantom.
 
@@ -57,7 +57,6 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
 ### Setting up
 
 1. **Install the .NET SDK** named in `DicomStrictCompare/global.json` (10.0 today).
-   - The Windows Forms GUI also needs Windows and the .NET 8 desktop workload.
    - Visual Studio 2022 or later, Rider and VS Code all work.
 2. **Fork and clone the repository.** The clone is large because of the test DICOM.
 3. **Run the library tests** from the repository root:
