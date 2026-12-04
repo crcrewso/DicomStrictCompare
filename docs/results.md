@@ -48,10 +48,10 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `AppliesTo`
 : `Both`, `Photon` or `Electron`: the beams the criterion compares, by the source plan's radiation type.
 
-`MaximumUsed`, `MaximumDose`
-: The maximum the threshold and a global dose difference are percentages of, and why (*Max used* in the table). For example
-  `CAX maximum, 3 x 3 average`, or `CAX not used (FFF); volume maximum`. `MaximumDose` is its value, in the dose
-  files' units (usually Gy).
+`NormalizationDoseUsed`, `NormalizationDose`
+: The normalization dose the threshold and a global dose difference are percentages of, and why (*Norm. dose* in
+  the table). For example `CAX maximum, 3 x 3 average`, or `CAX not used (FFF); volume maximum`. `NormalizationDose`
+  is its value, in the dose files' units (usually Gy).
 
 ### Before any dose is compared
 

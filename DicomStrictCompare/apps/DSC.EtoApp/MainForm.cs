@@ -424,7 +424,7 @@ public sealed class MainForm : Form
         var tolerance = new TextBox { ToolTip = HelpText.Tolerance };
         var distance = new TextBox { ToolTip = HelpText.Distance };
         var threshold = new TextBox { ToolTip = HelpText.Threshold };
-        var global = new CheckBox { Text = "Global", ToolTip = HelpText.Global };
+        var global = new ScopeDropDown(HelpText.Global, true);
         var gamma = new CheckBox { Text = "Gamma", ToolTip = HelpText.Gamma };
         var appliesTo = new DropDown { ToolTip = HelpText.AppliesTo };
         foreach (var n in Enum.GetNames<BeamsCompared>()) appliesTo.Items.Add(n);
@@ -436,7 +436,7 @@ public sealed class MainForm : Form
                 new TableRow(Caption("Dose difference %", HelpText.Tolerance), new TableCell(tolerance, true)),
                 new TableRow(Caption("DTA mm", HelpText.Distance), new TableCell(distance, true)),
                 new TableRow(Caption("Threshold %", HelpText.Threshold), new TableCell(threshold, true)),
-                new TableRow(null, global),
+                new TableRow(Caption("% of", HelpText.Global), new TableCell(global, true)),
                 new TableRow(null, gamma),
                 new TableRow(Caption("Applies to", HelpText.AppliesTo), new TableCell(appliesTo, true)),
             },
@@ -450,7 +450,7 @@ public sealed class MainForm : Form
             if (r is null) return;
             showing = true;
             tolerance.Text = r.ToleranceText; distance.Text = r.DistanceText; threshold.Text = r.ThresholdText;
-            global.Checked = r.Global; gamma.Checked = r.Gamma;
+            global.IsGlobal = r.Global; gamma.Checked = r.Gamma;
             appliesTo.SelectedIndex = Array.IndexOf(Enum.GetValues<BeamsCompared>(), r.AppliesTo);
             showing = false;
         }
@@ -477,7 +477,7 @@ public sealed class MainForm : Form
         Number(tolerance, (r, t) => r.ToleranceText = t);
         Number(distance, (r, t) => r.DistanceText = t);
         Number(threshold, (r, t) => r.ThresholdText = t);
-        global.CheckedChanged += (_, _) => { if (!showing && Selected() is { } r) { r.Global = global.Checked == true; Changed(); } };
+        global.SelectedIndexChanged += (_, _) => { if (!showing && Selected() is { } r) { r.Global = global.IsGlobal; Changed(); } };
         gamma.CheckedChanged += (_, _) => { if (!showing && Selected() is { } r) { r.Gamma = gamma.Checked == true; Changed(); } };
         appliesTo.SelectedIndexChanged += (_, _) =>
         {
@@ -497,7 +497,8 @@ public sealed class MainForm : Form
         add.Click += (_, _) => { _criteria.Add(new CriterionRow()); list.SelectedIndex = _criteria.Count - 1; };
         remove.Click += (_, _) => { if (Selected() is { } r) _criteria.Remove(r); Show(); };
         panel.AddRow(new TableLayout(new TableRow(add, remove, null)) { Spacing = new Size(8, 0) });
-        panel.AddRow(new TableLayout(new TableRow(new Label { Text = "Max", VerticalAlignment = VerticalAlignment.Center, ToolTip = HelpText.Maximum }, _maximum, null)) { Spacing = new Size(8, 0) });
+        panel.AddRow(new Label { Text = "Normalization dose", ToolTip = HelpText.Maximum });
+        panel.AddRow(_maximum);
         return panel;
 
         static Label Caption(string text, string tip) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center, ToolTip = tip };
@@ -526,7 +527,7 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Key", HelpText.Key, r => r.Key, 320));
         _resultsGrid.Columns.Add(Col("Criterion", HelpText.Criterion, r => r.Criterion.Label, 180));
         _resultsGrid.Columns.Add(Col("Ambiguous", HelpText.Ambiguous, r => r.WorstOf, 90, r => r.Candidates));
-        _resultsGrid.Columns.Add(Col("Max used", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
+        _resultsGrid.Columns.Add(Col("Norm. dose", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
         _resultsGrid.Columns.Add(Col("Edge check", HelpText.EdgeCheck, r => r.EdgeCheck, 120));
         _resultsGrid.Columns.Add(Col("Checks", HelpText.Checks, r => r.ChecksDisplay, 300));
         _resultsGrid.Columns.Add(Col("Compared", HelpText.Compared, r => r.Compared.ToString("N0"), key: r => r.Compared));

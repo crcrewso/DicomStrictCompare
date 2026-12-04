@@ -28,7 +28,7 @@ public class WordingTests
     [TestMethod]
     public void ListsShowWordsNotCodeNames()
     {
-        Assert.AreEqual("CAX maximum", DisplayNames.Of(MaximumKind.CaxMax));
+        Assert.AreEqual("Central-axis maximum (3 × 3 mean)", DisplayNames.Of(MaximumKind.CaxMax));
         Assert.AreEqual("Depth dose", DisplayNames.Of((object)CurveKind.DepthDose));
         Assert.AreEqual("plan label and beam name", MatchModes.Label(DoseMatchStrategy.PlanLabelAndBeamName));
         Assert.AreEqual("All energies", PairCatalog.AnyEnergy);

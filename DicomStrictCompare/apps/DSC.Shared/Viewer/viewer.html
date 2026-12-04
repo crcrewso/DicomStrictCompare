@@ -163,8 +163,8 @@ async function main() {
     $("pdfWhat").value = q.get("print");
     setTimeout(printPdf, 500);
   }
-  $("status").textContent = `Reference ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), source max ${fmt(max, 3)} Gy, `
-    + `difference as a % of ${info.Local ? "each source point" : "the reference"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
+  $("status").textContent = `Normalization dose ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), volume maximum ${fmt(max, 3)} Gy, `
+    + `difference as a % of ${info.Local ? "each source point" : "the normalization dose"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
 }
 
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }
@@ -289,10 +289,10 @@ function where(data) {
   const value = name => raw[name] ? raw[name][at] : NaN;
   const dose = value("dose"), g = value("gamma"), d = value("dta"), p = value("percent");
   $("where").textContent = `x ${fmt(x, 1)}  y ${fmt(y, 1)}  z ${fmt(z, 1)} mm · off axis ${fmt(Math.hypot(x, y), 1)} mm · `
-    + `dose ${fmt(dose, 3)} Gy (${fmt(100 * dose / info.SourceMaximumGy, 1)}%) · `
+    + `dose ${fmt(dose, 3)} Gy (${fmt(100 * dose / info.SourceMaximumGy, 1)}% of volume maximum) · `
     + (raw.gamma ? `gamma ${Number.isNaN(g) ? "not evaluated" : fmt(g)} · ` : "")
     + (raw.dta ? `strict test ${Number.isNaN(d) ? "not evaluated" : d ? "failed" : "passed"} · ` : "")
-    + `difference ${Number.isNaN(p) ? "not evaluated" : fmt(p) + (info.Local ? " % (local)" : " %")}`;
+    + `difference ${Number.isNaN(p) ? "not evaluated" : fmt(p) + (info.Local ? "% (local)" : "%")}`;
 }
 
 main().catch(e => { $("status").textContent = "Couldn't open the maps: " + e; console.error(e); });

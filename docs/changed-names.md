@@ -11,6 +11,8 @@ to use now.
 |---|---|---|
 | Doses vs doses results CSV | `TolerancePercent` | `DoseDifferencePercent` |
 | Doses vs doses results CSV | `DistanceMm` | `DtaMm` |
+| Doses vs doses results CSV | `MaximumUsed` | `NormalizationDoseUsed` |
+| Doses vs doses results CSV | `MaximumDose` | `NormalizationDose` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
 | Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
 
@@ -34,3 +36,7 @@ These break nothing, but a guide or a habit may use the old words.
 | "cutoff" in the settings line of the scans exports | "threshold" |
 | Criteria written `3% / 2 mm / 10% global gamma`, `gamma 3 % / 2 mm`, `Gamma 1%/1 mm` | One form everywhere: `Gamma 3%/2 mm/10%, global`, `Strict 3%/2 mm/10%, local` |
 | A space before "%" (`3 %`) | None (`3%`) |
+| *Global* and *Local* tick boxes | *% of*: *Normalization dose (global)* or *Each point (local)*, the same on every tab |
+| *Max*: *Global maximum*, *CAX maximum* | *Normalization dose*: *Volume maximum*, *Central-axis maximum (3 × 3 mean)* |
+| *Max used* column | *Norm. dose* |
+| 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |

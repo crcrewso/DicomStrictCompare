@@ -22,7 +22,7 @@ public sealed class ViewerPage : Panel
     private readonly TextBox _distance = new() { Width = 50 };
     private readonly TextBox _cutoff = new() { Width = 50 };
     private readonly CheckBox _gamma = new() { Text = "Gamma" };
-    private readonly CheckBox _global = new() { Text = "Global" };
+    private readonly ScopeDropDown _global = new(DSC.Shared.HelpText.ViewerGlobal, global: true);
     private readonly DropDown _maximum = new();
     private readonly Button _compute = new() { ToolTip = DSC.Shared.HelpText.ViewerCompute, Text = "Compute and view" };
     private readonly Button _browser = new() { ToolTip = DSC.Shared.HelpText.ViewerBrowser, Text = "Open in browser", Enabled = false };
@@ -36,7 +36,6 @@ public sealed class ViewerPage : Panel
         _distance.ToolTip = DSC.Shared.HelpText.ViewerDistance;
         _cutoff.ToolTip = DSC.Shared.HelpText.ViewerCutoff;
         _gamma.ToolTip = DSC.Shared.HelpText.ViewerGamma;
-        _global.ToolTip = DSC.Shared.HelpText.ViewerGlobal;
         _maximum.ToolTip = DSC.Shared.HelpText.ViewerMaximum;
         foreach (var m in _vm.MaximumChoices) _maximum.Items.Add(DSC.Shared.DisplayNames.Of(m));
 
@@ -47,7 +46,7 @@ public sealed class ViewerPage : Panel
         _distance.TextChanged += (_, _) => _vm.DistanceText = _distance.Text;
         _cutoff.TextChanged += (_, _) => _vm.CutoffText = _cutoff.Text;
         _gamma.CheckedChanged += (_, _) => _vm.Gamma = _gamma.Checked == true;
-        _global.CheckedChanged += (_, _) => _vm.Global = _global.Checked == true;
+        _global.SelectedIndexChanged += (_, _) => _vm.Global = _global.IsGlobal;
         _maximum.SelectedIndexChanged += (_, _) => { if (_maximum.SelectedIndex >= 0) _vm.Maximum = _vm.MaximumChoices[_maximum.SelectedIndex]; };
         _vm.PropertyChanged += (_, _) => Application.Instance.AsyncInvoke(Refresh);
         Refresh();
@@ -67,8 +66,10 @@ public sealed class ViewerPage : Panel
             },
         });
         layout.BeginVertical();
-        layout.AddRow(Caption("Dose difference %", _dose), _dose, Caption("DTA mm", _distance), _distance, Caption("Threshold %", _cutoff), _cutoff,
-            _gamma, _global, Caption("Max", _maximum), _maximum, _compute, _busy, _browser, null);
+        // Wrapping, as Avalonia's: the criterion and the buttons don't fit one line at the 900 px minimum.
+        layout.Add(new WrapRow(8, new Control[] { Caption("Dose difference %", _dose), _dose }, new Control[] { Caption("DTA mm", _distance), _distance },
+            new Control[] { Caption("Threshold %", _cutoff), _cutoff }, new Control[] { _gamma }, new Control[] { Caption("% of", _global), _global },
+            new Control[] { Caption("Normalization dose", _maximum), _maximum }, new Control[] { _compute, _busy, _browser }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical(yscale: true);
         layout.Add(_web, xscale: true, yscale: true);
@@ -91,7 +92,7 @@ public sealed class ViewerPage : Panel
         Set(_source, _vm.SourcePath); Set(_target, _vm.TargetPath);
         Set(_dose, _vm.DoseText); Set(_distance, _vm.DistanceText); Set(_cutoff, _vm.CutoffText);
         if (_gamma.Checked != _vm.Gamma) _gamma.Checked = _vm.Gamma;
-        if (_global.Checked != _vm.Global) _global.Checked = _vm.Global;
+        if (_global.IsGlobal != _vm.Global) _global.IsGlobal = _vm.Global;
         int max = Array.IndexOf(_vm.MaximumChoices.ToArray(), _vm.Maximum);
         if (_maximum.SelectedIndex != max) _maximum.SelectedIndex = max;
         _status.Text = _vm.Status;

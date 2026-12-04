@@ -23,7 +23,7 @@ public partial class MainWindow : Window
         var byText = new Dictionary<string, Func<ResultRow, string?>>
         {
             ["Key"] = r => r.Key, ["Criterion"] = r => r.Criterion.Label, ["Ambiguous"] = r => r.WorstOf,
-            ["Max used"] = r => r.MaximumUsed, ["Edge check"] = r => r.EdgeCheck, ["Checks"] = r => r.ChecksDisplay,
+            ["Norm. dose"] = r => r.MaximumUsed, ["Edge check"] = r => r.EdgeCheck, ["Checks"] = r => r.ChecksDisplay,
             ["Failure"] = r => r.Failure,
         };
         foreach (var column in ResultsGrid.Columns)

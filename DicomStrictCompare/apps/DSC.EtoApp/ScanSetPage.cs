@@ -28,7 +28,7 @@ public sealed class ScanSetPage : Panel
     private readonly TextBox _distanceMm = new() { Width = 50, ToolTip = DSC.Shared.HelpText.ScanDistance };
     private readonly DropDown _test = new() { ToolTip = DSC.Shared.HelpText.ScanTest };
     private readonly DropDown _reference = new() { ToolTip = DSC.Shared.HelpText.ScanSetReference };
-    private readonly CheckBox _local = new() { ToolTip = DSC.Shared.HelpText.ScanLocal, Text = "Local" };
+    private readonly ScopeDropDown _local = new(DSC.Shared.HelpText.ScanLocal, global: true);
     private readonly TextBox _cutoff = new() { ToolTip = DSC.Shared.HelpText.ScanCutoff, Width = 50 };
     private readonly TextBox _passRate = new() { Width = 50, ToolTip = DSC.Shared.HelpText.PassRateSetting };
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanSetDepthShift };
@@ -89,7 +89,7 @@ public sealed class ScanSetPage : Panel
         _passRate.TextChanged += (_, _) => { if (Number(_passRate) is { } v) _vm.PassRatePercent = v; };
         _test.SelectedIndexChanged += (_, _) => { if (_test.SelectedIndex >= 0) _vm.Test = _vm.Tests[_test.SelectedIndex]; };
         _reference.SelectedIndexChanged += (_, _) => { if (_reference.SelectedIndex >= 0) _vm.Reference = _vm.References[_reference.SelectedIndex]; };
-        _local.CheckedChanged += (_, _) => _vm.Local = _local.Checked == true;
+        _local.SelectedIndexChanged += (_, _) => _vm.Local = !_local.IsGlobal;
         _depthShift.CheckedChanged += (_, _) => _vm.DepthShift = _depthShift.Checked == true;
         _curve.SelectedIndexChanged += (_, _) => { if (_curve.SelectedIndex >= 0 && _curve.SelectedIndex < _vm.Curves.Count) _vm.SelectedCurve = _vm.Curves[_curve.SelectedIndex]; };
         _show.SelectedIndexChanged += (_, _) => { if (_show.SelectedIndex >= 0) _vm.Show = _vm.Shows[_show.SelectedIndex]; };
@@ -172,7 +172,7 @@ public sealed class ScanSetPage : Panel
         // Wrapping rows, as Avalonia's (UX15 S4): at the 900 px minimum neither row fits on one line.
         layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
             new Control[] { Caption("Dose difference %", _dosePercent), _dosePercent }, new Control[] { Caption("DTA mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
-            new Control[] { Caption("Reference set", _reference), _reference }, new Control[] { _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
+            new Control[] { Caption("Reference set", _reference), _reference }, new Control[] { Caption("% of", _local), _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
             new Control[] { Caption("Pass rate %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();
@@ -272,7 +272,7 @@ public sealed class ScanSetPage : Panel
                 Set(_dosePercent, Say(_vm.DosePercent)); Set(_distanceMm, Say(_vm.DistanceMm)); Set(_cutoff, Say(_vm.CutoffPercent)); Set(_passRate, Say(_vm.PassRatePercent));
                 _test.SelectedIndex = IndexOf(_vm.Tests, _vm.Test);
                 _reference.SelectedIndex = IndexOf(_vm.References, _vm.Reference);
-                _local.Checked = _vm.Local;
+                _local.IsGlobal = !_vm.Local;
                 _depthShift.Checked = _vm.DepthShift;
                 _show.SelectedIndex = IndexOf(_vm.Shows, _vm.Show);
                 _format.SelectedIndex = IndexOf(_vm.PlotFormats, _vm.PlotFormat);

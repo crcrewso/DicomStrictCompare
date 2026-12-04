@@ -96,7 +96,9 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private double _distanceMm = 1;
     [ObservableProperty] private ProfileTest _test = ProfileTest.Gamma;
     [ObservableProperty] private ProfileReference _reference = ProfileReference.Measured;
-    [ObservableProperty] private bool _local;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Scope))] private bool _local;
+    public string Scope { get => DisplayNames.Scope(!Local); set => Local = value == DisplayNames.Local; }
+    public IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;
     [ObservableProperty] private double _cutoffPercent = 10;
     [ObservableProperty] private bool _depthShift;
     /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95%).</summary>

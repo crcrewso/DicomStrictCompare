@@ -63,9 +63,9 @@ on the coarser of the two grids.
    source maximum. The target dose plays no part in this, so a target that drops far below the
    reference is counted as a failure, not skipped.
 2. **Dose difference.** The point passes if |target − source| is within the allowed difference:
-   - **Global** (Global? ticked): *Dose difference* % of the **source maximum**. With a 100 Gy maximum and 3%,
+   - **Global** (*% of* Normalization dose): *Dose difference* % of the **normalization dose**. With a 100 Gy maximum and 3%,
      a point of 12.1 Gy in the source and 15.0 Gy in the target passes (2.9 Gy ≤ 3 Gy).
-   - **Local**: *Dose difference* % of the **source dose at that point**. The same point fails
+   - **Local** (*% of* Each point): *Dose difference* % of the **source dose at that point**. The same point fails
      (2.9 Gy > 0.363 Gy).
 3. **Distance to agreement (DTA).** If the dose test fails and a DTA distance in mm is set, the point
    still passes when the target dose lies between the lowest and highest source doses found that
@@ -109,7 +109,7 @@ NVIDIA GeForce RTX 20 series at about 1/32 of the float rate and RTX 30 and 40 s
 check your card). For those, the GPU engines offer float. It may differ from the reference by a few points out of
 millions, where a point sits within rounding of a tolerance or the threshold.
 
-**Each pair is loaded once.** Every criterion runs on a pair's grids once they're loaded, with one Max and one edge
+**Each pair is loaded once.** Every criterion runs on a pair's grids once they're loaded, with one normalization dose and one edge
 check. A GPU engine also uploads the pair once for all its criteria: the part of each grid that any of them needs.
 A result's elapsed time is therefore the pair's, shared by all its rows.
 
@@ -132,15 +132,18 @@ every logical processor, in steps of 1 to 4, then 2 to 12, then 4, and defaults 
 
 **Settings.** Engine, Threads, pairs at once and the reading options belong to the machine: the
 apps' **Settings** tab (a top tab of its own) keeps them in `settings.json` under the user's application data folder
-(`%APPDATA%\DicomStrictCompare` on Windows, `~/.config/DicomStrictCompare` on Linux). Max and GPU float, which can
+(`%APPDATA%\DicomStrictCompare` on Windows, `~/.config/DicomStrictCompare` on Linux). The normalization dose and GPU float, which can
 change results, belong to the comparison and aren't kept there.
 
 **Pairs at once.** Several pairs can run side by side as well. Left at 0, the number is chosen from free memory:
 as many as half of it holds, up to the physical core count, or 2 for the multi-thread and GPU engines.
 
-**Max.** The threshold and the global dose difference are fractions of a maximum: the source's volume maximum (Global
-Max, the default), or the central-axis maximum (CAX), used only when the plan's jaws are on axis. Global gamma uses
-the same maximum; local gamma uses each reference voxel's dose. Each result says which maximum it used.
+**Normalization dose.** The threshold and the global dose difference are percentages of a normalization dose: the
+source's volume maximum, or the central-axis maximum (the highest axis dose, averaged over 3 × 3 voxels; for an arc,
+about the isocentre), used only when the plan's jaws are on axis. Global gamma uses the same dose; local gamma uses
+each reference voxel's. Each result says which it used (*Norm. dose*). TG-218 recommends global normalization to a
+point in a low-gradient region near the maximum; the central-axis maximum of an open field is such a point, and the
+volume maximum is the maximum itself.
 
 **Edge check.** For static flattened photon fields, each dose's 50% edges at 10 cm depth are compared with its
 plan's jaws, and a difference over 2 mm is reported on the result. Wedged, MLC-shaped, FFF and electron fields are
@@ -191,8 +194,8 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 |---|---|
 | Dose difference % | The dose-difference criterion at each point |
 | DTA mm | The distance-to-agreement criterion in mm; 0 means dose difference only |
-| Threshold % | The low-dose threshold: percentage of the source maximum below which voxels are not compared |
-| Global? | Dose difference measured against the source maximum (global) instead of the local dose |
+| Threshold % | The low-dose threshold: percentage of the normalization dose below which voxels are not compared |
+| % of | *Normalization dose (global)*, or *Each point (local)*: what the dose difference is a percentage of |
 | Gamma | Gamma (pymedphys' method) in place of the strict test, with the same dose difference, DTA and threshold |
 | Applies to | Photon, Electron or Both: which beams the criterion compares |
 
@@ -200,8 +203,8 @@ The criteria list shows one line per criterion; choosing a line shows its settin
 hover text. The library can also trim voxels off the edge of the overlap; the windows don't offer it.
 
 **The windows start with** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, all with a 10% threshold,
-and **Max** set to CAX Max (crcrewso, 2026-11-18). CAX Max falls back to the global maximum where the jaws aren't on
-the axis.
+and the **normalization dose** set to the central-axis maximum (crcrewso, 2026-11-18), which falls back to the volume
+maximum where the jaws aren't on the axis.
 
 ### The difference viewer
 
@@ -210,7 +213,7 @@ of its own until 2026-12-01), **View difference** on a result row's right-click 
 the command line.
 
 - **The row's own comparison:** View difference fills in the row's dose difference, DTA, threshold, gamma or strict
-  test, global or local, and Max, and computes with them, so the viewer's counts are the row's. It works while a
+  test, global or local, and normalization dose, and computes with them, so the viewer's counts are the row's. It works while a
   run is still going. The page's header lists every parameter. Both windows share the viewer's state and code
   (`ViewerViewModel`).
 - **The maps:** gamma (capped at 3) or the strict test's failures, and the signed difference (target minus source,

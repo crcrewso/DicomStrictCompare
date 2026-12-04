@@ -10,7 +10,7 @@ public sealed class ColumnLayout
     /// <summary>Doses vs doses Results.</summary>
     public static ColumnLayout Results { get; } = new("Key", new[]
     {
-        "Key", "Criterion", "Ambiguous", "Max used", "Edge check", "Checks", "Compared", "Failed", "% failed", "Max γ",
+        "Key", "Criterion", "Ambiguous", "Norm. dose", "Edge check", "Checks", "Compared", "Failed", "% failed", "Max γ",
         "Src MU", "Tgt MU", "s", "Failure",
     });
 

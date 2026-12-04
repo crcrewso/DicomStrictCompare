@@ -109,7 +109,7 @@
           </DockPanel>
           <!-- Rows come from code-behind: the view model's Rows through a filter (Only flagged rows). Text columns
                have fixed widths, as in the Eto table, so the table scrolls sideways: star widths made the grid fit every
-               column into view, and an Auto Max used sized to its longest note left the others at zero. -->
+               column into view, and an Auto Norm. dose column sized to its longest note left the others at zero. -->
           <DataGrid x:Name="ResultsGrid" x:DataType="shared:ResultRow" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                     CanUserReorderColumns="True" LoadingRow="OnResultRowLoading">
             <DataGrid.Columns>
@@ -123,7 +123,7 @@
                 <DataGridTextColumn.Header><TextBlock Text="Ambiguous" ToolTip.Tip="{x:Static shared:HelpText.Ambiguous}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="180">
-                <DataGridTextColumn.Header><TextBlock Text="Max used" ToolTip.Tip="{x:Static shared:HelpText.MaximumUsed}"/></DataGridTextColumn.Header>
+                <DataGridTextColumn.Header><TextBlock Text="Norm. dose" ToolTip.Tip="{x:Static shared:HelpText.MaximumUsed}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="160">
                 <DataGridTextColumn.Header><TextBlock Text="Edge check" ToolTip.Tip="{x:Static shared:HelpText.EdgeCheck}"/></DataGridTextColumn.Header>
@@ -230,7 +230,7 @@
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerTarget" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}"/>
             </Grid>
             <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
               <TextBlock Text="Dose difference %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
               <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
               <TextBlock Text="DTA mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerDistance}"/>
@@ -238,8 +238,9 @@
               <TextBlock Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
               <TextBox Text="{Binding CutoffText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
               <CheckBox Content="Gamma" IsChecked="{Binding Gamma}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGamma}"/>
-              <CheckBox Content="Global" IsChecked="{Binding Global}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGlobal}"/>
-              <TextBlock Text="Max" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}"/>
+              <TextBlock Text="% of" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerGlobal}"/>
+              <ComboBox ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding Scope}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGlobal}"/>
+              <TextBlock Text="Normalization dose" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}"/>
               <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" MinWidth="150"
                         ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}">
                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>
@@ -247,7 +248,7 @@
               <Button Content="Compute and view" ToolTip.Tip="{x:Static shared:HelpText.ViewerCompute}" Command="{Binding ComputeCommand}"/>
               <Button Content="Open in browser" ToolTip.Tip="{x:Static shared:HelpText.ViewerBrowser}" Click="OnOpenViewerInBrowser" IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}"/>
               <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center"/>
-            </StackPanel>
+            </WrapPanel>
             <!-- Navigated from code-behind (AttachViewer), not bound: see there. -->
             <NativeWebView Grid.Row="3" x:Name="ViewerWeb"/>
             <StackPanel Grid.Row="4" Spacing="2">
@@ -309,7 +310,8 @@
         <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding Test}" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
         <TextBlock Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanReference}"/>
         <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MinWidth="120" ToolTip.Tip="{x:Static shared:HelpText.ScanReference}"/>
-        <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
+        <TextBlock Text="% of" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
+        <ComboBox ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding Scope}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
         <TextBlock Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
@@ -472,7 +474,8 @@
         <TextBlock Text="Reference set" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetReference}"/>
         <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MinWidth="60"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanSetReference}"/>
-        <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
+        <TextBlock Text="% of" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
+        <ComboBox ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding Scope}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
         <TextBlock Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>

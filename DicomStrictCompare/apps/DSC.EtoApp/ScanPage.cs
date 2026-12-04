@@ -36,7 +36,7 @@ public sealed class ScanPage : Panel
     private readonly TextBox _distanceMm = new() { Text = "1", Width = 50, ToolTip = DSC.Shared.HelpText.ScanDistance };
     private readonly DropDown _test = new() { Width = 100, ToolTip = HelpText.ScanTest };
     private readonly DropDown _reference = new() { Width = 120, ToolTip = HelpText.ScanReference };
-    private readonly CheckBox _local = new() { Text = "Local", ToolTip = DSC.Shared.HelpText.ScanLocal };
+    private readonly ScopeDropDown _local = new(DSC.Shared.HelpText.ScanLocal, global: true);
     private readonly TextBox _cutoff = new() { Text = "10", Width = 50, ToolTip = DSC.Shared.HelpText.ScanCutoff };
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanDepthShift };
     private readonly TextBox _passRate = new() { Text = "95", Width = 50, ToolTip = HelpText.PassRateSetting };
@@ -129,7 +129,7 @@ public sealed class ScanPage : Panel
         _distanceMm.TextChanged += (_, _) => NoteCriterionChanged();
         _test.SelectedIndexChanged += (_, _) => NoteCriterionChanged();
         _reference.SelectedIndexChanged += (_, _) => NoteCriterionChanged();
-        _local.CheckedChanged += (_, _) => NoteCriterionChanged();
+        _local.SelectedIndexChanged += (_, _) => NoteCriterionChanged();
         _cutoff.TextChanged += (_, _) => NoteCriterionChanged();
         _depthShift.CheckedChanged += (_, _) => NoteCriterionChanged();
         _passRate.TextChanged += (_, _) => NoteCriterionChanged();
@@ -154,7 +154,7 @@ public sealed class ScanPage : Panel
         // Wrapping rows, as Avalonia's (UX15 S4): at the 900 px minimum neither row fits on one line.
         layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
             new Control[] { Caption("Dose difference %", _dosePercent), _dosePercent }, new Control[] { Caption("DTA mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
-            new Control[] { Caption("Reference", _reference), _reference }, new Control[] { _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
+            new Control[] { Caption("Reference", _reference), _reference }, new Control[] { Caption("% of", _local), _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
             new Control[] { Caption("Pass rate %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();
@@ -308,7 +308,7 @@ public sealed class ScanPage : Panel
         Number(_dosePercent), Number(_distanceMm),
         _test.SelectedValue is ProfileTest t ? t : ProfileTest.Gamma,
         _reference.SelectedValue is ProfileReference r ? r : ProfileReference.Measured,
-        _local.Checked == true, Number(_cutoff), _depthShift.Checked == true, Number(_passRate));
+        !_local.IsGlobal, Number(_cutoff), _depthShift.Checked == true, Number(_passRate));
 
     /// <summary>A criterion box's number; not a number gives NaN, which the run refuses with a reason.</summary>
     private static double Number(TextBox box) =>

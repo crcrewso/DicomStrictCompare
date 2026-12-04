@@ -23,7 +23,9 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _distanceText = "2";
     [ObservableProperty] private string _cutoffText = "10";
     [ObservableProperty] private bool _gamma = true;
-    [ObservableProperty] private bool _global = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Scope))] private bool _global = true;
+    public string Scope { get => DisplayNames.Scope(Global); set => Global = value != DisplayNames.Local; }
+    public IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;
     [ObservableProperty] private MaximumKind _maximum = MaximumKind.CaxMax;
 
     /// <summary>The choices for the Max box, as on the Doses vs doses tab.</summary>

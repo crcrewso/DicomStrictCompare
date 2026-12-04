@@ -24,14 +24,14 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Diagonal scans are read along the diagonal.** A PTW file marks one with `SCAN_DIAGONAL` or a 45° `SCAN_ANGLE`;
   earlier 2.0 builds read it as an axis profile, so it failed. See the README's *Geometry*.
 - **The windows start with three criteria:** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, each with
-  a 10% threshold, and *Max* set to the central-axis maximum.
+  a 10% threshold, and the *normalization dose* set to the central-axis maximum.
 
 ### New
 
 - **Two windows, Avalonia and Eto,** with the same tabs, on Windows and Linux.
 - **Gamma as a criterion,** a port of pymedphys' gamma index, beside the strict test.
 - **Applies to:** a criterion can compare photon beams only, electron beams only, or both.
-- **Max:** the threshold and a global dose difference can be a percentage of the central-axis maximum, not only the volume
+- **Normalization dose:** the threshold and a global dose difference can be a percentage of the central-axis maximum, not only the volume
   maximum. Every row says which was used and why.
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
   highlighted, and plan-level findings are listed once on the *Plans* tab.

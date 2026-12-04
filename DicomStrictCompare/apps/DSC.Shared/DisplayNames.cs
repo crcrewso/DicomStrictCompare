@@ -8,8 +8,8 @@ public static class DisplayNames
 {
     public static string Of(MaximumKind kind) => kind switch
     {
-        MaximumKind.GlobalMax => "Global maximum",
-        MaximumKind.CaxMax => "CAX maximum",
+        MaximumKind.GlobalMax => "Volume maximum",
+        MaximumKind.CaxMax => "Central-axis maximum (3 × 3 mean)",
         _ => kind.ToString(),
     };
 
@@ -20,6 +20,12 @@ public static class DisplayNames
         CurveKind.Inplane => "Inplane",
         _ => kind.ToString(),
     };
+
+    /// <summary>The words for the dose-difference normalization, the same choice on every tab (RD16, L8).</summary>
+    public const string Global = "Normalization dose (global)";
+    public const string Local = "Each point (local)";
+    public static IReadOnlyList<string> ScopeChoices { get; } = new[] { Global, Local };
+    public static string Scope(bool global) => global ? Global : Local;
 
     /// <summary>Any value a window lists: its words when it has some, else its own text.</summary>
     public static string Of(object? value) => value switch
