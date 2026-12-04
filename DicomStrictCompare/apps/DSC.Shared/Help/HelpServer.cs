@@ -60,7 +60,7 @@ public sealed class HelpServer : IDisposable
     public static string SectionFor(string? tab, string? innerTab = null) => (tab, innerTab) switch
     {
         ("Doses vs doses", "3D viewer") => "getting-started.html#where-two-doses-disagree",
-        ("Doses vs doses", "Graphs" or "Plans" or "Unmatched") => "results.html",
+        ("Doses vs doses", "Graphs" or "Plans" or "Unpaired") => "results.html",
         ("Doses vs doses", _) => "getting-started.html#a-first-comparison-of-doses",
         ("Doses vs scans" or "Scans vs scans", _) => "getting-started.html#water-tank-scans",
         ("Settings", _) => "getting-started.html#settings",

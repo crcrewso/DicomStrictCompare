@@ -76,7 +76,7 @@ public static class CsvReport
     }
 
     /// <summary>
-    /// Writes <c>&lt;stem&gt;.csv</c> and, when anything went unmatched, <c>&lt;stem&gt;-unmatched.csv</c>
+    /// Writes <c>&lt;stem&gt;.csv</c> and, when anything went unpaired, <c>&lt;stem&gt;-unpaired.csv</c>
     /// beside it. Returns the paths written.
     /// </summary>
     public static IReadOnlyList<string> Write(ComparisonSession session, string directory, string? stem = null)
@@ -91,7 +91,7 @@ public static class CsvReport
 
         if (session.Unmatched.Any() || session.Match.AmbiguousKeys.Count > 0)
         {
-            string unmatched = Path.Combine(directory, stem + "-unmatched.csv");
+            string unmatched = Path.Combine(directory, stem + "-unpaired.csv");
             File.WriteAllText(unmatched, UnmatchedText(session), new UTF8Encoding(false));
             written.Add(unmatched);
         }

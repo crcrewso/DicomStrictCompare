@@ -65,11 +65,11 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
    with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
-   give. What doesn't pair is listed on the *Unmatched* tab, with the reason: the reference doses with no evaluated partner, and
+   give. What doesn't pair is listed on the *Unpaired* tab, with the reason: the reference doses with no evaluated partner, and
    with *Also evaluated doses with no reference* ticked, the evaluated set's too.
 6. **Run.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second, and *Clear*
    empties the results, keeping the folders and criteria.
-7. **Export results (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
+7. **Export results (CSV)** writes the rows, and any unpaired doses, into a folder you choose.
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 

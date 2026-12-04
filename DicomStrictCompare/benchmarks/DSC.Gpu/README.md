@@ -62,7 +62,7 @@ dotnet run -c Release -- 2 16 "D:\Data\...\QAtpsPTW" 3
 | Option | Effect |
 |---|---|
 | `--criteria 0.01/0,0.1/0.5,3/2` | tolerance %/distance mm pairs; distance 0 is a dose test only (default `2/2,1/1`) |
-| `--threshold 10` | low-dose cutoff, % of the source maximum |
+| `--threshold 10` | low-dose threshold, % of the reference maximum |
 | `--crop 0.4` | keep the central fraction of each axis: a smaller phantom at the same resolution |
 | `--pairlist file.tsv --set name` | pairs from a tab-separated file (name, source path, target path) instead of QAtpsPTW. Resolution `0` keeps each grid's own spacing |
 | `--quick` | one trivial batch size and one thread count, for sweeps |

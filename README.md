@@ -487,7 +487,7 @@ The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, 
 The Avalonia and Eto windows have the same tabs:
 
 - **Doses vs doses:** choose the **Reference** and **Evaluated** folders, edit the criteria, and **Run**. Results,
-  unmatched doses, a log and graphs appear in the tabs beside them. **Export results** writes them as CSV.
+  unpaired doses, a log and graphs appear in the tabs beside them. **Export results** writes them as CSV.
   **Match** first, if you like: it reads only the headers and pairs the doses as a run would, and says how many
   pairs and result rows the run will give, and what doesn't pair. Seconds, where a run can take hours.
   **Graphs** draws a pair's depth dose and profiles, with depth from the water surface placed as on Doses vs

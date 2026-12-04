@@ -4,7 +4,7 @@
 // Options:
 //   --crop f          keep the central fraction f of each axis (a smaller phantom at the same resolution)
 //   --criteria list   tolerance%/distance-mm pairs, e.g. 0.01/0,0.1/0.5,3/2 (distance 0: dose test only)
-//   --threshold pct   low-dose cutoff, % of the source maximum (default 10)
+//   --threshold pct   low-dose threshold, % of the reference maximum (default 10)
 //   --quick           trivial batch only at min(pairs, cores) at once, CPU port only at all cores
 //   --csv path        append one row per method to path
 //   --pairlist file   pairs from a tab-separated file (name, source path, target path) instead of QAtpsPTW;

@@ -18,7 +18,8 @@ to use now.
 | Doses vs doses results CSV | `SourceMU`, `TargetMU` | `ReferenceMU`, `EvaluatedMU` |
 | Doses vs doses results CSV | `SourcePlan`, `TargetPlan` | `ReferencePlan`, `EvaluatedPlan` |
 | Doses vs doses results CSV | `EdgeCheck` cells `source:`, `target:` | `reference:`, `evaluated:` |
-| Doses vs doses unmatched CSV | `Side` values `source`, `target` | `reference`, `evaluated` |
+| Doses vs doses | `<stem>-unmatched.csv` | `<stem>-unpaired.csv` |
+| Doses vs doses unpaired CSV | `Side` values `source`, `target` | `reference`, `evaluated` |
 | Doses vs doses results CSV | `Compared` | `Evaluated` |
 | Doses vs doses results CSV | `PercentFailed` (% of points that failed) | `PassRatePercent` (% that passed: 100 less the old value) |
 | Doses vs scans `<stem>-results.csv` | `analysed`, `pass_rate` | `evaluated`, `pass_rate_percent` |
@@ -82,3 +83,4 @@ These break nothing, but a guide or a habit may use the old words.
 | British -ise spelling (*normalised*, *analysed*) | IAEA's -ize (*normalized*, *analyzed*), with *isocentre* and *colour* kept |
 | Graphs axes "Crossplane x from the axis", "Inplane z from the axis" | "Crossplane position", "Inplane position" (the 3D viewer's x, y, z are the beam's frame) |
 | 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |
+| Doses vs doses *Unmatched* tab, and "unmatched" in the status line | *Unpaired* and "unpaired", as on the scans tabs |

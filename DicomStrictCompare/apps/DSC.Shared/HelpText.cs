@@ -228,7 +228,7 @@ public static class HelpText
     public const string Log = "What the run did, step by step, including anything it skipped and why.";
     public const string RunComparison =
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
-    public const string ExportResults = "Write the results, and the unmatched doses if any, as CSV files in a folder you choose.";
+    public const string ExportResults = "Write the results, and the unpaired doses if any, as CSV files in a folder you choose.";
     public const string CriteriaList = "One line per criterion. Choose a line to see and change its settings below.";
 
     // Graphs
@@ -311,7 +311,7 @@ public static class HelpText
     public const string AlgorithmNames = "Algorithm = token, token; ... Tokens are matched anywhere in a name, ignoring case.";
     public const string MatchButton =
         "Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in "
-        + "the Unmatched tab.";
+        + "the Unpaired tab.";
     public const string PlanFindings =
         "Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them.";
     public const string GraphDepths = "For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted).";
@@ -333,7 +333,7 @@ public static class HelpText
     public const string SaveListedPlots = "One image per pair the filters list, named by its row.";
     /// <summary>A table's count, the same in every tab (UX15 C12): "12 of 78 rows listed", "1 of 1 pair listed".</summary>
     public static string Listed(int shown, int total, string noun) => $"{shown} of {total} {noun}{(total == 1 ? "" : "s")} listed";
-    public const string ClearResults = "Empty the results, the unmatched list, the plans, the log and the graphs. The folders and criteria stay, ready to run again.";
+    public const string ClearResults = "Empty the results, the unpaired list, the plans, the log and the graphs. The folders and criteria stay, ready to run again.";
     public const string ClearScanResults = "Empty the pairs, the unpaired scans and the plot. The folders and the criterion stay, ready to run again.";
     public const string ExportProfiles =
         "The files DSC.Profiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots "

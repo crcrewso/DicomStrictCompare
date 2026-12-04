@@ -17,7 +17,7 @@ namespace DSC.Library.Comparing
         }
 
         /// <summary>
-        /// Local comparison: the dose tolerance is a fraction of the source dose at each point.
+        /// Local comparison: the dose-difference criterion is a fraction of the reference dose at each point.
         /// </summary>
         public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta)
         {
@@ -25,7 +25,7 @@ namespace DSC.Library.Comparing
         }
 
         /// <summary>
-        /// Global comparison: the dose tolerance is a fraction of the source (reference) maximum dose.
+        /// Global comparison: the dose-difference criterion is a fraction of the normalization dose.
         /// </summary>
         public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta)
         {
@@ -53,7 +53,7 @@ namespace DSC.Library.Comparing
         /// reference is counted as a failure rather than skipped.
         ///
         /// A point passes the dose test if |target - source| is within the allowed difference:
-        /// global: dta.Tolerance x source maximum; local: dta.Tolerance x source dose at the point.
+        /// global: dta.Tolerance x the normalization dose; local: dta.Tolerance x the reference dose at the point.
         ///
         /// If the dose test fails and dta.UseMM is true with dta.Distance > 0, the fast distance-to-agreement
         /// test is applied: the point passes if the target dose lies between the lowest and highest source dose

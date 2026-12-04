@@ -243,7 +243,7 @@ public sealed class MainForm : Form
         _unmatchedEvaluated.CheckedChanged += (_, _) => FillUnmatched(_lastMatch);
         tabs.Pages.Add(new TabPage(new TableLayout(
             new TableRow(new TableLayout(new TableRow(_unmatchedEvaluated, _unmatchedNote, null)) { Spacing = new Size(12, 0) }),
-            new TableRow(_unmatched) { ScaleHeight = true }) { Spacing = new Size(0, 6), Padding = new Padding(0, 4, 0, 0) }) { Text = "Unmatched" });
+            new TableRow(_unmatched) { ScaleHeight = true }) { Spacing = new Size(0, 6), Padding = new Padding(0, 4, 0, 0) }) { Text = "Unpaired" });
         tabs.Pages.Add(new TabPage(_planFindings) { Text = "Plans" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
         tabs.Pages.Add(_graphsTab = new TabPage(_graphs) { Text = "Graphs", Padding = new Padding(6) });

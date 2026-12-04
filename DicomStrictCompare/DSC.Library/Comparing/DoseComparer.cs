@@ -15,8 +15,8 @@ namespace DSC.Library.Comparing
 
 
         /// <summary>
-        /// Local comparison: compares the two dose arrays point by point, with the dose tolerance taken as a
-        /// fraction of the source dose at each point.
+        /// Local comparison: compares the two dose arrays point by point, with the dose-difference criterion taken
+        /// as a fraction of the reference dose at each point.
         /// </summary>
         /// <param name="source">Reference dose array</param>
         /// <param name="target">Dose Array being verified</param>
@@ -25,7 +25,7 @@ namespace DSC.Library.Comparing
         public abstract SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
 
         /// <summary>
-        /// Global comparison: as CompareLocal, but the dose tolerance is a fraction of the source maximum dose.
+        /// Global comparison: as CompareLocal, but the dose-difference criterion is a fraction of the normalization dose.
         /// </summary>
         public abstract SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
 

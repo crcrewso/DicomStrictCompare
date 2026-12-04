@@ -6,8 +6,8 @@ computer's language, so they read the same everywhere. Each results file names t
 
 ## Doses vs doses
 
-*Export* writes `<reference>-vs-<evaluated>-<date>Z.csv`, one row per pair and criterion. When doses go unmatched, it also
-writes `…-unmatched.csv` beside it. The table shows the same rows; hover over a heading for its meaning.
+*Export* writes `<reference>-vs-<evaluated>-<date>Z.csv`, one row per pair and criterion. When doses go unpaired, it also
+writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a heading for its meaning.
 
 ### The pair
 
@@ -112,9 +112,9 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `DscVersion`
 : The build that wrote the row.
 
-### Unmatched doses
+### Unpaired doses
 
-`…-unmatched.csv` has three columns:
+`…-unpaired.csv` has three columns:
 
 `Side`
 : `reference` or `evaluated`: a dose with no partner on the other side. `ambiguous`: a key that several doses share.

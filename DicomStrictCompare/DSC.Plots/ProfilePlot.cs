@@ -26,8 +26,8 @@ public sealed record ProfilePlotLabels(string Title, string MeasuredName, string
 /// <para>
 /// <b>Below</b>, what each tested reference point scored. For gamma, gamma itself, with the pass line at 1. For the
 /// strict rule, the dose difference (evaluated minus reference, in % of the reference maximum, or of the point's own
-/// dose when local) with the dose tolerance shaded, each point marked by whether it passed; a point outside the
-/// band can still pass on distance. Untested points (below the cutoff, out of reach) aren't drawn.
+/// dose when local) with the dose-difference criterion shaded, each point marked by whether it passed; a point outside the
+/// band can still pass on distance. Untested points (below the threshold, out of reach) aren't drawn.
 /// </para>
 /// <para>
 /// One drawing for every caller: a front end passes its plot control's <see cref="IMultiplot"/> to

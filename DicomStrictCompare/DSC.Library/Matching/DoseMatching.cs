@@ -243,7 +243,7 @@ namespace DSC.Library.Matching
         public override string ToString() =>
             $"{Strategy}: {Pairs.Count} pair(s)"
             + (PairedKeys < Pairs.Count ? $" for {PairedKeys} key(s), every pairing of an ambiguous key compared and the worst kept" : "")
-            + $", {UnmatchedReference.Count} reference and {UnmatchedEvaluated.Count} evaluated unmatched, {AmbiguousKeys.Count} ambiguous";
+            + $", {UnmatchedReference.Count} reference and {UnmatchedEvaluated.Count} evaluated unpaired, {AmbiguousKeys.Count} ambiguous";
     }
 
     /// <summary>

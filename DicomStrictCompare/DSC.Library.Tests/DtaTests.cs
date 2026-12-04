@@ -84,7 +84,7 @@ namespace DSC.Library.Tests
         [TestMethod()]
         public void TitlesTest()
         {
-            Assert.AreEqual("Tolerance, Distance, Threshold, Global?, Unit", Dta.Titles());
+            Assert.AreEqual("Dose difference, DTA, Threshold, Global?, Unit", Dta.Titles());
             Assert.AreEqual(Dta.Titles().Split(", ").Length, new Dta(true, 0.1, 0.03, 2).ToString().Split(", ").Length);
         }
     }

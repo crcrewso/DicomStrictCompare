@@ -211,7 +211,7 @@ public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Mat
     public string Summary =>
         $"Matched, not compared: {Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
         + (Request.Dtas.Count > 1 ? $" ({string.Join(", ", Request.Dtas.Select((d, i) => $"{d.Label}: {RowsPerCriterion[i]}"))})" : "")
-        + $"; {Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unmatched"
+        + $"; {Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unpaired"
         // Up to: a pair that turns out byte identical isn't flagged, and only a run reads the grids to know.
         + (FlaggedPairs > 0 ? $"; up to {FlaggedPairs} pair(s) flagged by header checks" : "")
         + $"; {Elapsed.TotalSeconds:0.0} s";
@@ -234,7 +234,7 @@ public sealed class ComparisonSession
     public string Summary =>
         $"{Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)}, {Request.Dtas.Count} criteria, "
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
-        + $"{Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unmatched"
+        + $"{Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unpaired"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
         + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "")
         + (PlanFindings.Count > 0 ? $"; {PlanFindings.Count} plan pair(s) differ at plan level (Plans tab)" : "");

@@ -159,7 +159,7 @@
           </DataGrid>
           </DockPanel>
         </TabItem>
-        <TabItem Header="Unmatched">
+        <TabItem Header="Unpaired">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,6">
               <CheckBox Content="Also evaluated doses with no reference" IsChecked="{Binding ShowUnmatchedEvaluated}"

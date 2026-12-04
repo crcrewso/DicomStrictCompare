@@ -20,24 +20,24 @@ namespace DSC.Library
         public bool UseMM { get; }
 
         /// <summary>
-        /// Fraction of the source (reference) maximum dose below which a point is not evaluated.
-        /// Only the source dose is tested against it.
+        /// Low-dose threshold: the fraction of the normalization dose below which a point is not evaluated.
+        /// Only the reference dose is tested against it.
         /// </summary>
         public double Threshold { get; }
 
         /// <summary>
-        /// fractional difference between doses of interest
+        /// Dose-difference criterion, as a fraction
         /// </summary>
         public double Tolerance { get; }
 
         /// <summary>
-        /// distance in arbitrary unit for matching 
+        /// Distance to agreement (DTA), in mm
         /// </summary>
         public double Distance { get; }
 
         /// <summary>
-        /// If Global is true calculation is based off of max Source dose
-        /// if not calculation is based off of source voxel dose. 
+        /// Global: the dose difference is a fraction of the normalization dose.
+        /// Local: a fraction of the reference dose at each point.
         /// </summary>
         public CalcType Type { get; }
 
@@ -147,7 +147,7 @@ namespace DSC.Library
         /// <returns>String</returns> 
         static public string Titles()
         {
-            string[] titles = new string[] { "Tolerance", "Distance", "Threshold", "Global?", "Unit" };
+            string[] titles = new string[] { "Dose difference", "DTA", "Threshold", "Global?", "Unit" };
             return String.Join(", ", titles);
         }
 
