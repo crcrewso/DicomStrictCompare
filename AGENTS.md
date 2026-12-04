@@ -223,5 +223,5 @@ Python idioms don't carry over automatically. Watch for:
 
 ## Getting help
 
-<!-- TODO(crcrewso): pick the channel: GitHub Discussions, issues only, or an email address. -->
-Open an issue on [crcrewso/DicomStrictCompare](https://github.com/crcrewso/DicomStrictCompare/issues).
+Ask questions in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions); report bugs in
+[issues](https://github.com/crcrewso/DicomStrictCompare/issues).

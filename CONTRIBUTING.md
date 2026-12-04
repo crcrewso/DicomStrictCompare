@@ -38,6 +38,10 @@ You don't need to write C# to help.
 - **Try the window.** It's in `DicomStrictCompare/apps/DSC.AvaloniaApp`. An opinion from someone who'll use it is
   worth having.
 
+## Questions and ideas
+
+Ask in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions). Bugs go in issues, below.
+
 ## Reporting bugs
 
 1. Check the [open issues](https://github.com/crcrewso/DicomStrictCompare/issues) first.

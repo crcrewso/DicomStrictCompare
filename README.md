@@ -535,7 +535,8 @@ design/                    design notes, and the data-flow diagrams (data-flow.m
 
 Maintained. **2.0**, a portable single-file release for Windows and Linux, is in preparation on `releases/2.0`.
 A Python reimplementation, [crcrewso/Py142](https://github.com/crcrewso/Py142), is retired; DicomStrictCompare is the
-maintained tool.
+maintained tool. Questions go in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions), bugs in
+[issues](https://github.com/crcrewso/DicomStrictCompare/issues).
 
 ## Licence
 

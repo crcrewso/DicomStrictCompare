@@ -55,14 +55,18 @@ per-point loop over the same shells, run in parallel; one dose and distance crit
 instead of several; the RAM-budget chunking and the SciPy fallback for unevenly spaced grids were
 not carried over (uneven evaluation axes are refused instead).
 
-## FauxPID
+## FauxPID (Apache License 2.0)
 
 `DicomStrictCompare/DSC.Library/Profiles/ProfileMetrics.cs` is a C# port of FauxPID's profile metrics
-(`FauxPID/algorithms/metrics.py` and `docs/ALGORITHMS.md`, commit `1014da2` of 2026-08-28), by its author, crcrewso
-([crcrewso/FauxPID](https://github.com/crcrewso/FauxPID)). Its formulas come from the Sun Nuclear IC Profiler help and
-IEC 60976, as FauxPID's documentation states.
-<!-- TODO(crcrewso): FauxPID's repository states no licence. Say here that the port is contributed under this project's
-licence, or name FauxPID's licence. -->
+(`FauxPID/algorithms/metrics.py` and `docs/ALGORITHMS.md`, commit `1014da2` of 2026-08-28). FauxPID is crcrewso's
+project, at [medphys-canada/FauxPID](https://github.com/medphys-canada/FauxPID), and is licensed under the Apache
+License, Version 2.0 (the same terms as the pymedphys entry above; the text is in `THIRD-PARTY-LICENSES.txt` and at
+<http://www.apache.org/licenses/LICENSE-2.0>). Its formulas come from the Sun Nuclear IC Profiler help and IEC 60976,
+as FauxPID's documentation states.
+
+The port is a modification: the metric classes became static methods over a `ProfileLine` (positions in millimetres),
+the CAX is a position passed in rather than the profile's middle sample, and DSC adds an interpolated field width, a
+choice of IEC banding (FauxPID's half-field one is kept), and magnification to the isocentre plane.
 
 **Test profiles.** `DicomStrictCompare/resources/fauxpid-profiles/` holds field profiles drawn with pylinac's image
 generator (pylinac 3.50.0, MIT, [jrkerns/pylinac](https://github.com/jrkerns/pylinac)), as FauxPID's tests draw them,
