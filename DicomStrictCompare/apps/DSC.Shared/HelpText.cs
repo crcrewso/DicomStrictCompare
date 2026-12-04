@@ -100,8 +100,9 @@ public static class HelpText
         + "each row. Both scans tabs follow it. Saved plot files keep the figure as it is beside. Kept with the settings.";
     public const string ProfileMetricsSection =
         "Which profile metrics the scans tabs' plots and exports show, for both curves of a pair. The comparison computes "
-        + "them all, so a change shows at once. The default is the AAPM-style set: field width, CAX offset, flatness by "
-        + "variance and symmetry by CAX point difference. The metrics are ported from FauxPID.";
+        + "them all, so a change shows at once. The default set: field width, CAX offset, flatness by "
+        + "variance and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile constancy (the "
+        + "Constancy column); flatness and symmetry are here for those who work to them. The metrics are ported from FauxPID.";
     public const string IecHalfFieldLabel = "IEC region by half-field, as FauxPID's code does";
     public const string IecBanding =
         "The region the two IEC metrics use. Unticked, the full field, as IEC 60976 and FauxPID's documentation state it "
@@ -112,22 +113,28 @@ public static class HelpText
     public static string ProfileMetric(DSC.Library.Profiles.ProfileMetric metric) => metric switch
     {
         DSC.Library.Profiles.ProfileMetric.FieldSize =>
-            "FWHM as FauxPID counts it: from the first to the last sample above half the CAX dose, plus one sample spacing. "
-            + "It moves in whole samples, so a shift smaller than the scan step doesn't show. At the nominal plane.",
+            "Field width as FauxPID counts it: from the first to the last sample above half the central-axis (CAX) dose, plus one "
+            + "sample spacing. It moves in whole samples, so a shift smaller than the scan step doesn't show. Projected to the "
+            + "nominal plane (100 cm from the source).",
         DSC.Library.Profiles.ProfileMetric.FieldWidth =>
-            "FWHM interpolated between samples (pylinac's Field Width, in FauxPID's results): sees sub-sample edge shifts. At the nominal plane.",
-        DSC.Library.Profiles.ProfileMetric.CaxOffset => "Beam centre (the midpoint of the FWHM edges) minus the central axis, in mm.",
+            "Field width (FWHM), interpolated between samples (pylinac's Field Width): sees sub-sample edge shifts. Projected to the "
+            + "nominal plane (100 cm from the source). The 50% level is of the CAX dose, not the maximum, which differs for FFF "
+            + "and wedged fields.",
+        DSC.Library.Profiles.ProfileMetric.CaxOffset => "Beam centre (the midpoint of the outermost samples above 50%) minus the central axis (CAX), in mm. "
+            + "It moves in half-sample steps.",
         DSC.Library.Profiles.ProfileMetric.FlatnessVariance =>
-            "(max - min) / (max + min) x 100 over the central 80% of the field: the usual North American (AAPM, Varian) definition.",
-        DSC.Library.Profiles.ProfileMetric.FlatnessIec => "max / min x 100 over IEC 60976's region, which depends on the field size.",
+            "(max - min) / (max + min) × 100 over the central 80% of the field: AAPM TG-45's equation 1. DSC's field is between the "
+            + "points at 50% of the CAX dose, and its 80% is centred on the axis; TG-45's on the profile.",
+        DSC.Library.Profiles.ProfileMetric.FlatnessIec => "max / min × 100 over IEC 60976's region, which depends on the field size. 100 is perfect; larger is worse.",
         DSC.Library.Profiles.ProfileMetric.FlatnessCaxVariance => "(max - min) / CAX over the whole field (Sun Nuclear's CAX variance).",
         DSC.Library.Profiles.ProfileMetric.FlatnessCaxRatio => "max / CAX over 90% of the field (Sun Nuclear's CAX ratio).",
         DSC.Library.Profiles.ProfileMetric.SymmetryCaxPoint =>
             "The largest difference between two points mirrored about the axis, over the CAX dose, x 100, within 80% of the "
-            + "field: the usual North American (AAPM, Varian) definition. Negative: the right side is higher.",
-        DSC.Library.Profiles.ProfileMetric.SymmetryIec => "The largest ratio of mirrored points, higher / lower x 100, over IEC 60976's region.",
+            + "field: the CAX point difference (Sun Nuclear's name). No report defines symmetry; TG-45, TG-142 and TG-198 test "
+            + "its change from baseline. Negative: the right side is higher.",
+        DSC.Library.Profiles.ProfileMetric.SymmetryIec => "Higher / lower × 100 for the mirrored pair with the largest difference, over IEC 60976's region. 100 is perfect; larger is worse.",
         DSC.Library.Profiles.ProfileMetric.SymmetryArea =>
-            "The difference of the two halves' areas over their sum, x 200, within 80% of the field (Sun Nuclear's area symmetry).",
+            "The difference of the two halves' areas over their sum, × 200, within 80% of the field (Sun Nuclear's area symmetry).",
         _ => "",
     };
     /// <summary>A match mode's hover text.</summary>

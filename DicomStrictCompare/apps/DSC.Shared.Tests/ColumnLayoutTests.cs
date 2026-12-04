@@ -77,7 +77,7 @@ public class ColumnLayoutTests
     [TestMethod]
     public void TheProfileMetricsAreKeptWithTheSettings()
     {
-        Assert.IsNull(MachineSettings.MetricsToSave(DSC.Library.Profiles.ProfileMetricChoice.AapmDefault), "the default saves as nothing");
+        Assert.IsNull(MachineSettings.MetricsToSave(DSC.Library.Profiles.ProfileMetricChoice.DefaultSet), "the default saves as nothing");
         var before = DSC.Library.Profiles.ProfileMetricChoice.Current;   // a view model sets it for the whole process
         string path = Path.Combine(Path.GetTempPath(), $"dsc-metrics-{Guid.NewGuid():N}.json");
         try

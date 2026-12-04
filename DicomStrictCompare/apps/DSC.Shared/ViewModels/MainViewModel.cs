@@ -231,7 +231,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The Settings tab's profile metrics, a tick each (crcrewso, 2026-12-03); the plots and exports follow them.</summary>
     public IReadOnlyList<ProfileMetricItem> ProfileMetricItems { get; } = DSC.Library.Profiles.ProfileMetricChoice.Metrics
         .Select(m => new ProfileMetricItem(m.Metric, m.Label, HelpText.ProfileMetric(m.Metric))
-            { IsChecked = DSC.Library.Profiles.ProfileMetricChoice.AapmDefault.Contains(m.Metric) }).ToArray();
+            { IsChecked = DSC.Library.Profiles.ProfileMetricChoice.DefaultSet.Contains(m.Metric) }).ToArray();
     [ObservableProperty] private DSC.Library.Profiles.IecBanding _iecBanding = DSC.Library.Profiles.IecBanding.FullField;
 
     /// <summary>The banding as the Settings tab's tick: the IEC region per half-field, as FauxPID's code does.</summary>

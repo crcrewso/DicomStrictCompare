@@ -24,7 +24,7 @@ using DSC.Plots;
 //   --plot-format png|svg  (default png)                                 --plot-size 1200x900   pixels
 //   --header-fixes FILE    people's corrections to scan headers (default: the scans folder's dsc-header-fixes.json
 //                          when there is one)                            --no-header-fixes  use the files' headers as they are
-//   --metrics aapm|all|a,b profile metrics in the results (default aapm: field_width, cax_offset, flatness_variance,
+//   --metrics default|all|a,b profile metrics in the results (default: field_width, cax_offset, flatness_variance,
 //                          symmetry_point)                               --iec-banding full|half   the IEC metrics' region
 
 if (args.Length < 3)
@@ -33,7 +33,7 @@ if (args.Length < 3)
     Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--threshold 10] [--pdd-threshold 10] [--max-gamma inf]");
     Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
     Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes]");
-    Console.Error.WriteLine("       [--metrics aapm|all|name,name] [--iec-banding full|half]");
+    Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half]");
     return 2;
 }
 
@@ -49,7 +49,7 @@ int? threads = null;
 var plots = PlotSelection.None;
 string plotFormat = "png";
 int plotWidth = ProfilePlot.DefaultWidth, plotHeight = ProfilePlot.DefaultHeight;
-IReadOnlyList<ProfileMetric> metrics = ProfileMetricChoice.AapmDefault;
+IReadOnlyList<ProfileMetric> metrics = ProfileMetricChoice.DefaultSet;
 var banding = IecBanding.FullField;
 for (int i = 3; i < args.Length; i++)
 {

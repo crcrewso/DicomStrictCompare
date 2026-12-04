@@ -28,8 +28,8 @@ namespace DSC.Library.Profiles
     {
         public static IReadOnlyList<ProfileMetricInfo> Metrics { get; } = new[]
         {
-            new ProfileMetricInfo(ProfileMetric.FieldSize, "Field size (FauxPID, to the sample)", "field size", "mm", "field_size", "field size mm"),
-            new ProfileMetricInfo(ProfileMetric.FieldWidth, "Field width (interpolated)", "field width", "mm", "field_width", "field width mm"),
+            new ProfileMetricInfo(ProfileMetric.FieldSize, "Field width, to the sample (FauxPID)", "field width (to sample)", "mm", "field_width_to_sample", "field width to sample mm"),
+            new ProfileMetricInfo(ProfileMetric.FieldWidth, "Field width (FWHM)", "field width", "mm", "field_width", "field width mm"),
             new ProfileMetricInfo(ProfileMetric.CaxOffset, "CAX offset", "CAX offset", "mm", "cax_offset", "CAX offset mm"),
             new ProfileMetricInfo(ProfileMetric.FlatnessVariance, "Flatness by variance", "flatness (variance)", "%", "flatness_variance", "flatness variance %"),
             new ProfileMetricInfo(ProfileMetric.FlatnessIec, "Flatness by ratio (IEC 60976)", "flatness (IEC ratio)", "%", "flatness_iec", "flatness IEC %"),
@@ -41,16 +41,16 @@ namespace DSC.Library.Profiles
         };
 
         /// <summary>
-        /// The AAPM-style set: the interpolated FWHM width, the CAX offset, flatness as (max - min) / (max + min) and symmetry
-        /// as the largest point difference over the CAX dose, both within 80% of the field, as North American practice
-        /// (the Varian definitions pylinac names) states them. The IEC metrics are the European alternative.
+        /// The default set: the interpolated FWHM width, the CAX offset, flatness as (max - min) / (max + min) within 80% of
+        /// the field (AAPM TG-45's equation 1) and symmetry as the largest point difference over the CAX dose (no report
+        /// defines symmetry; TG-45, TG-142 and TG-198 test its change from baseline). The IEC metrics are the alternative.
         /// </summary>
-        public static IReadOnlyList<ProfileMetric> AapmDefault { get; } = new[]
+        public static IReadOnlyList<ProfileMetric> DefaultSet { get; } = new[]
         {
             ProfileMetric.FieldWidth, ProfileMetric.CaxOffset, ProfileMetric.FlatnessVariance, ProfileMetric.SymmetryCaxPoint,
         };
 
-        public static ProfileMetricChoice Default { get; } = new(AapmDefault, IecBanding.FullField);
+        public static ProfileMetricChoice Default { get; } = new(DefaultSet, IecBanding.FullField);
         public static ProfileMetricChoice All { get; } = new(Metrics.Select(m => m.Metric), IecBanding.FullField);
 
         private static ProfileMetricChoice _current = Default;
@@ -120,14 +120,14 @@ namespace DSC.Library.Profiles
         }, CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// The command line's <c>--metrics</c>: <c>aapm</c> (the default), <c>all</c>, or names separated by commas, each the
+        /// The command line's <c>--metrics</c>: <c>default</c>, <c>all</c>, or names separated by commas, each the
         /// enum name or the export column (<c>FieldWidth</c> or <c>field_width</c>).
         /// </summary>
         public static IReadOnlyList<ProfileMetric> Parse(string text)
         {
             ArgumentNullException.ThrowIfNull(text);
             string t = text.Trim();
-            if (t.Equals("aapm", StringComparison.OrdinalIgnoreCase)) return AapmDefault;
+            if (t.Equals("default", StringComparison.OrdinalIgnoreCase)) return DefaultSet;
             if (t.Equals("all", StringComparison.OrdinalIgnoreCase)) return All.Shown;
             var list = new List<ProfileMetric>();
             foreach (string part in t.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -135,7 +135,7 @@ namespace DSC.Library.Profiles
                 var info = Metrics.FirstOrDefault(m => m.Metric.ToString().Equals(part, StringComparison.OrdinalIgnoreCase)
                     || m.Column.Equals(part, StringComparison.OrdinalIgnoreCase));
                 if (info is null)
-                    throw new FormatException($"Unknown profile metric \"{part}\"; known: aapm, all, " + string.Join(", ", Metrics.Select(m => m.Column)));
+                    throw new FormatException($"Unknown profile metric \"{part}\"; known: default, all, " + string.Join(", ", Metrics.Select(m => m.Column)));
                 list.Add(info.Metric);
             }
             return list;

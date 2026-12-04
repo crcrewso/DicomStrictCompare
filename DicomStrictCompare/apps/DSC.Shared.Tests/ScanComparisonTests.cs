@@ -263,7 +263,7 @@ public class ScanComparisonTests
             var crossLabels = ScanRows.Labels(vm.Rows[0], scansDir);
             var shortBox = ProfilePlot.ShortSummary(ProfilePlot.Summary(vm.Rows[0].Pair.Result!, crossLabels), vm.Rows[0].Pair.Result!, crossLabels);
             Assert.AreEqual(3, shortBox.Count, string.Join(" | ", shortBox));
-            StringAssert.StartsWith(shortBox[0], "field width", "the AAPM-style default (2026-12-03)");
+            StringAssert.StartsWith(shortBox[0], "field width", "the default set (2026-12-03)");
             StringAssert.EndsWith(shortBox[0], "(measured / calculated)");
             var pddLabels = ScanRows.Labels(vm.Rows[1], scansDir);
             var pddBox = ProfilePlot.ShortSummary(ProfilePlot.Summary(vm.Rows[1].Pair.Result!, pddLabels), vm.Rows[1].Pair.Result!, pddLabels);
@@ -402,7 +402,7 @@ public class ScanComparisonTests
             Assert.IsTrue(vm.Status.StartsWith("Wrote profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt and 1 plot(s) in profiles-plots"), vm.Status);
             var results = File.ReadAllLines(Path.Combine(outDir, "profiles-results.csv"));
             Assert.AreEqual(4, results.Length, "a header and three rows");
-            // The AAPM-style metrics by default, beside the depth-dose ones (crcrewso, 2026-12-03).
+            // The default set of metrics, beside the depth-dose ones (crcrewso, 2026-12-03).
             StringAssert.Contains(results[0], "field_width_measured_mm,field_width_calculated_mm,cax_offset_measured_mm,cax_offset_calculated_mm,"
                 + "flatness_variance_measured,flatness_variance_calculated,symmetry_point_measured,symmetry_point_calculated,dmax_measured_mm");
             string plotFile = Directory.GetFiles(Path.Combine(outDir, "profiles-plots")).Single();

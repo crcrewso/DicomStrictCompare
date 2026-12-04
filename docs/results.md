@@ -204,13 +204,16 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
 : Profiles only: the metrics ticked on the Settings tab (`--metrics` on the command line), in this order. **Bold**
-  ones are the default, an AAPM-style set; the settings file says which were written.
+  ones are the default set; the settings file says which were written. Flatness by variance is AAPM TG-45's
+  equation (1); TG-45, TG-142 and TG-198 give no formula for symmetry and test its change from baseline. The two
+  IEC metrics are ratios: 100 is perfect, larger is worse. Sizes are projected to the nominal plane (100 cm from the
+  source), and the 50% level is of the central-axis (CAX) dose, which for FFF and wedged fields isn't half the maximum.
 
 | Metric | Column stem | Meaning |
 |---|---|---|
-| Field size (FauxPID, to the sample) | `field_size` | Between the outermost samples above 50%, plus one sample spacing |
-| **Field width (interpolated)** | `field_width` | Between the 50% points, interpolated between samples |
-| **CAX offset** | `cax_offset` | The field centre's offset from the central axis |
+| Field width, to the sample (FauxPID) | `field_width_to_sample` | Between the outermost samples above 50%, plus one sample spacing |
+| **Field width (FWHM)** | `field_width` | Between the 50% points, interpolated between samples |
+| **CAX offset** | `cax_offset` | The field centre's offset from the central axis; it moves in half-sample steps |
 | **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80% of the field |
 | Flatness by ratio (IEC 60976) | `flatness_iec` | max / min × 100 over the IEC 60976 region |
 | Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field |

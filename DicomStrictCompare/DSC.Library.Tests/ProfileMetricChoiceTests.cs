@@ -31,7 +31,7 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void TheDefaultIsTheAapmSetAndTheIecMetricsFollowTheBanding()
+        public void TheDefaultSetAndTheIecMetricsFollowTheBanding()
         {
             CollectionAssert.AreEqual(new[] { ProfileMetric.FieldWidth, ProfileMetric.CaxOffset, ProfileMetric.FlatnessVariance, ProfileMetric.SymmetryCaxPoint },
                 ProfileMetricChoice.Default.Shown.ToArray());
@@ -48,7 +48,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void TheCommandLineNamesMetricsByEnumOrColumn()
         {
-            CollectionAssert.AreEqual(ProfileMetricChoice.AapmDefault.ToArray(), ProfileMetricChoice.Parse("AAPM").ToArray());
+            CollectionAssert.AreEqual(ProfileMetricChoice.DefaultSet.ToArray(), ProfileMetricChoice.Parse("Default").ToArray());
             Assert.AreEqual(10, ProfileMetricChoice.Parse("all").Count);
             CollectionAssert.AreEqual(new[] { ProfileMetric.FieldWidth, ProfileMetric.SymmetryIec }, ProfileMetricChoice.Parse("field_width, SymmetryIec").ToArray());
             Assert.ThrowsExactly<FormatException>(() => ProfileMetricChoice.Parse("flatness_nope"));

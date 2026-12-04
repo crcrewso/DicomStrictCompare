@@ -162,10 +162,11 @@ The Settings tab holds what applies to this machine and this user. Each control 
 | **Theme** | Light, dark, or the system's choice. |
 
 **Profile metrics.** Which of FauxPID's profile metrics the scans tabs' figures and exports show, for both curves of
-a pair: field size and width, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
-default is an AAPM-style set: field width (interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by
-variance and symmetry by CAX point difference, the definitions usual in North America. A change shows at once, with no
-run. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
+a pair: two field widths, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
+default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
+(AAPM TG-45's equation) and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile
+constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
+defines symmetry. A change shows at once, with no run. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
 
 **Pairing.** **Algorithm names** say which words in a plan label or beam name mark an algorithm, as
 `Algorithm = token, token; …`. This changes which doses pair, so it can change counts: AAA pairs only with AAA, and a

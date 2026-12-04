@@ -70,7 +70,7 @@ public sealed record MachineSettings
 
     /// <summary>
     /// The profile metrics shown and exported, by name (<see cref="DSC.Library.Profiles.ProfileMetric"/>), or null for the
-    /// AAPM-style default (crcrewso, 2026-12-03).
+    /// default set (crcrewso, 2026-12-03).
     /// </summary>
     public string[]? ProfileMetrics { get; init; }
 
@@ -79,7 +79,7 @@ public sealed record MachineSettings
 
     /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
-        ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.AapmDefault
+        ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.DefaultSet
             : ProfileMetrics.Select(n => Enum.TryParse<DSC.Library.Profiles.ProfileMetric>(n, out var m) ? m : (DSC.Library.Profiles.ProfileMetric?)null)
                 .OfType<DSC.Library.Profiles.ProfileMetric>(),
         IecBanding);
@@ -88,7 +88,7 @@ public sealed record MachineSettings
     public static string[]? MetricsToSave(IEnumerable<DSC.Library.Profiles.ProfileMetric> shown)
     {
         var choice = new DSC.Library.Profiles.ProfileMetricChoice(shown, DSC.Library.Profiles.IecBanding.FullField);
-        return choice.Shown.SequenceEqual(DSC.Library.Profiles.ProfileMetricChoice.AapmDefault) ? null : choice.Shown.Select(m => m.ToString()).ToArray();
+        return choice.Shown.SequenceEqual(DSC.Library.Profiles.ProfileMetricChoice.DefaultSet) ? null : choice.Shown.Select(m => m.ToString()).ToArray();
     }
 
     public static MachineSettings Defaults { get; } = new();
