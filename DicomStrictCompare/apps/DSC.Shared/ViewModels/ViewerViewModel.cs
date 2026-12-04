@@ -21,7 +21,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _targetPath = "";
     [ObservableProperty] private string _doseText = "3";
     [ObservableProperty] private string _distanceText = "2";
-    [ObservableProperty] private string _cutoffText = "10";
+    [ObservableProperty] private string _thresholdText = "10";
     [ObservableProperty] private bool _gamma = true;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Scope))] private bool _global = true;
     public string Scope { get => DisplayNames.Scope(Global); set => Global = value != DisplayNames.Local; }
@@ -51,9 +51,9 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         SourcePath = row.SourcePath ?? "";
         TargetPath = row.TargetPath ?? "";
         var c = row.Criterion;
-        DoseText = Say(c.TolerancePercent);
+        DoseText = Say(c.DoseDifferencePercent);
         DistanceText = Say(c.DistanceMm);
-        CutoffText = Say(c.ThresholdPercent);
+        ThresholdText = Say(c.ThresholdPercent);
         Gamma = c.Gamma;
         Global = c.Global;
         // The Max asked for: a CAX request that fell back to the volume maximum says so in its note, and falls back
@@ -67,7 +67,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
     {
         // The strict test takes a distance of 0: the dose difference alone (DtaSpec, Dta.UseMM).
         if (!TryNumber(DoseText, out double dose) || !TryNumber(DistanceText, out double distance, zeroAllowed: !Gamma)
-            || !TryNumber(CutoffText, out double cutoff, zeroAllowed: true))
+            || !TryNumber(ThresholdText, out double cutoff, zeroAllowed: true))
         { ShowMessage(Status); return; }
         if (!File.Exists(SourcePath) || !File.Exists(TargetPath)) { Status = "Both doses must be existing files."; ShowMessage(Status); return; }
         _run?.Cancel();

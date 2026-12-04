@@ -79,7 +79,7 @@ Log($"OpenCL device: {opencl?.Device ?? "none"}");
 var engine = new HandWrittenComparer();
 foreach (var spec in criteria)
 {
-    var dta = new Dta(useMM: true, threshhold: thresholdPct / 100, tolerance: spec.Tol / 100, distance: spec.Dist, relative: true);
+    var dta = new Dta(useMM: true, threshold: thresholdPct / 100, tolerance: spec.Tol / 100, distance: spec.Dist, relative: true);
     string label = $"{spec.Tol}%/{spec.Dist}mm/{thresholdPct}% global";
     var plans = pairs.Select(p => ComparisonPlan.For(p.S, p.T, dta, true)).ToArray();
     var proj = pairs.Select(p => Projections.Of(p.S, Environment.ProcessorCount)).ToArray();   // stands in for load time: not timed
@@ -89,14 +89,14 @@ foreach (var spec in criteria)
     Log($"=== {label}: {points / 1e6:0.0} M points in {pairs.Count} pairs ({points / pairs.Count / 1e6:0.00} M per pair)");
 
     // Reference: the engine itself, one pair at a time on one thread. Pair 0 once first, to warm the JIT.
-    engine.CompareRelative(pairs[0].S, pairs[0].T, dta);
+    engine.CompareGlobal(pairs[0].S, pairs[0].T, dta);
     var reference = new Counts[pairs.Count];
     var sw = Stopwatch.StartNew();
     double serial = Best(() =>
     {
         for (int i = 0; i < pairs.Count; i++)
         {
-            var c = engine.CompareRelative(pairs[i].S, pairs[i].T, dta);
+            var c = engine.CompareGlobal(pairs[i].S, pairs[i].T, dta);
             reference[i] = new Counts(c.TotalCount, c.TotalCompared, c.TotalFailed);
         }
     });
@@ -115,7 +115,7 @@ foreach (var spec in criteria)
         var got = new Counts[pairs.Count];
         double t = Best(() => Parallel.For(0, pairs.Count, new ParallelOptions { MaxDegreeOfParallelism = n }, i =>
         {
-            var c = engine.CompareRelative(pairs[i].S, pairs[i].T, dta);
+            var c = engine.CompareGlobal(pairs[i].S, pairs[i].T, dta);
             got[i] = new Counts(c.TotalCount, c.TotalCompared, c.TotalFailed);
         }));
         Row($"engine, {n} pairs at once", t, Agree(got));

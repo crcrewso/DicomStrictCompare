@@ -132,7 +132,7 @@ namespace DSC.Library.Comparing
                 RegionMax = new Position3(xMax, yMax, zMax),
                 Step = new Position3(xRes, yRes, zRes),
                 MaxSource = referenceMaximum,
-                Threshold = dta.Threshhold,
+                Threshold = dta.Threshold,
                 Tolerance = dta.Tolerance,
                 Global = global,
                 UseDta = useDta,

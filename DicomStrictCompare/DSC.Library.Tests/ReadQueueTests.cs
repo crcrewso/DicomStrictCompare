@@ -90,12 +90,12 @@ namespace DSC.Library.Tests
         private sealed class Signalling(SemaphoreSlim started) : DoseComparer
         {
             private readonly HandWrittenComparer _inner = new();
-            public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareAbsolute(source, target, dta);
-            public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareRelative(source, target, dta);
-            public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
-            { started.Release(); return _inner.CompareAbsolute(source, target, dta, referenceMaximum, cancellation); }
-            public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
-            { started.Release(); return _inner.CompareRelative(source, target, dta, referenceMaximum, cancellation); }
+            public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareLocal(source, target, dta);
+            public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareGlobal(source, target, dta);
+            public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
+            { started.Release(); return _inner.CompareLocal(source, target, dta, referenceMaximum, cancellation); }
+            public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
+            { started.Release(); return _inner.CompareGlobal(source, target, dta, referenceMaximum, cancellation); }
         }
     }
 }

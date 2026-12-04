@@ -115,15 +115,15 @@ namespace DSC.Library.Tests
                 foreach (var (dta, global) in new[] { (new Dta(true, 0.10, 0.02, 2, relative: true), true), (new Dta(true, 0.10, 0.001, 0.5, relative: false), false) })
                 {
                     double max = source.MaxPointDose.Dose * scale;
-                    var expected = global ? reference.CompareRelative(source, target, dta, max, default) : reference.CompareAbsolute(source, target, dta, max, default);
+                    var expected = global ? reference.CompareGlobal(source, target, dta, max, default) : reference.CompareLocal(source, target, dta, max, default);
                     foreach (var c in comparers)
                     {
-                        var got = global ? c.CompareRelative(source, target, dta, max, default) : c.CompareAbsolute(source, target, dta, max, default);
+                        var got = global ? c.CompareGlobal(source, target, dta, max, default) : c.CompareLocal(source, target, dta, max, default);
                         if (got.TotalCount != expected.TotalCount || got.TotalCompared != expected.TotalCompared || got.TotalFailed != expected.TotalFailed)
                             failures.Add($"{c.Description} at {scale} x max, {dta.ShortToString()}: {got.TotalCompared}/{got.TotalFailed}, expected {expected.TotalCompared}/{expected.TotalFailed}");
                     }
                     // And the chosen maximum really changes the answer, or this test would prove nothing.
-                    var plain = global ? reference.CompareRelative(source, target, dta) : reference.CompareAbsolute(source, target, dta);
+                    var plain = global ? reference.CompareGlobal(source, target, dta) : reference.CompareLocal(source, target, dta);
                     Assert.AreNotEqual(plain.TotalCompared, expected.TotalCompared, $"scale {scale} changed nothing");
                 }
             Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));

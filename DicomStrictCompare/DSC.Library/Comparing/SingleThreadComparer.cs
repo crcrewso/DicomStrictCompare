@@ -12,18 +12,18 @@ namespace DSC.Library.Comparing
 
         public override string Description => UseThresholdBox ? "SingleThread, threshold box" : "SingleThread";
 
-        public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) =>
+        public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) =>
             Compare(source, target, dta, false, source.MaxPointDose.Dose, CancellationToken.None);
-        public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) =>
+        public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) =>
             Compare(source, target, dta, true, source.MaxPointDose.Dose, CancellationToken.None);
-        public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, CancellationToken cancellation) =>
+        public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, CancellationToken cancellation) =>
             Compare(source, target, dta, false, source.MaxPointDose.Dose, cancellation);
-        public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, CancellationToken cancellation) =>
+        public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, CancellationToken cancellation) =>
             Compare(source, target, dta, true, source.MaxPointDose.Dose, cancellation);
 
-        public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation) =>
+        public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation) =>
             Compare(source, target, dta, false, referenceMaximum, cancellation);
-        public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation) =>
+        public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation) =>
             Compare(source, target, dta, true, referenceMaximum, cancellation);
 
         private SingleComparison Compare(DoseMatrixOptimal source, DoseMatrixOptimal target, Dta dta, bool global, double referenceMaximum, CancellationToken cancellation)

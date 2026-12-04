@@ -64,9 +64,9 @@ namespace DSC.Library.Gamma
             double normalisation = options.GlobalNormalisation ?? NanMax(refDose);
             if (!(double.IsFinite(normalisation) && normalisation > 0))
                 throw new ArgumentException("The global normalisation (by default the maximum reference dose) must be finite and positive");
-            double lowerDoseCutoff = options.LowerPercentDoseCutoff / 100 * normalisation;
-            double doseFraction = options.DosePercentThreshold / 100;
-            double distanceThreshold = options.DistanceThreshold;
+            double lowerDoseCutoff = options.LowDoseThresholdPercent / 100 * normalisation;
+            double doseFraction = options.DoseDifferencePercent / 100;
+            double distanceThreshold = options.DistanceToAgreementMm;
 
             // Axes with more than one evaluation value are searched over; a singleton axis fixes a
             // coordinate of a plane, line or point, and the reference's distance from it is added.

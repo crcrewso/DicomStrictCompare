@@ -53,8 +53,8 @@ namespace DSC.Library.Profiles
     /// <param name="DistanceMm">The distance criterion, in mm. For <see cref="ProfileTest.Strict"/>, 0 means dose difference only.</param>
     /// <param name="Test">Gamma or the strict rule.</param>
     /// <param name="Reference">Which side is the reference.</param>
-    /// <param name="ProfileCutoffPercent">Reference points of a transverse profile below this % of the reference maximum aren't tested.</param>
-    /// <param name="DepthDoseCutoffPercent">The same for a depth dose.</param>
+    /// <param name="ProfileThresholdPercent">Reference points of a transverse profile below this % of the reference maximum aren't tested.</param>
+    /// <param name="DepthDoseThresholdPercent">The same for a depth dose.</param>
     /// <param name="Local">Dose differences in % of the reference point's own dose, not of the maximum.</param>
     /// <param name="MaxGamma">Gamma's search stops past this value (pymedphys' max_gamma); must be above 1.</param>
     /// <param name="InterpFraction">Gamma's search step is the distance over this (pymedphys' interp_fraction).</param>
@@ -70,8 +70,8 @@ namespace DSC.Library.Profiles
         double DistanceMm,
         ProfileTest Test = ProfileTest.Gamma,
         ProfileReference Reference = ProfileReference.Measured,
-        double ProfileCutoffPercent = 10,
-        double DepthDoseCutoffPercent = 10,
+        double ProfileThresholdPercent = 10,
+        double DepthDoseThresholdPercent = 10,
         bool Local = false,
         double MaxGamma = double.PositiveInfinity,
         double InterpFraction = 10,
@@ -86,8 +86,8 @@ namespace DSC.Library.Profiles
             if (!(DistanceMm >= 0) || !double.IsFinite(DistanceMm)) throw new ArgumentOutOfRangeException(nameof(DistanceMm), "must be 0 or more");
             if (Test == ProfileTest.Gamma && !(DistanceMm > 0)) throw new ArgumentOutOfRangeException(nameof(DistanceMm), "must be above 0 for gamma");
             if (!(MaxGamma > 1)) throw new ArgumentOutOfRangeException(nameof(MaxGamma), "must be above 1");
-            if (!(ProfileCutoffPercent >= 0 && ProfileCutoffPercent < 100)) throw new ArgumentOutOfRangeException(nameof(ProfileCutoffPercent), "must be 0 or more and below 100");
-            if (!(DepthDoseCutoffPercent >= 0 && DepthDoseCutoffPercent < 100)) throw new ArgumentOutOfRangeException(nameof(DepthDoseCutoffPercent), "must be 0 or more and below 100");
+            if (!(ProfileThresholdPercent >= 0 && ProfileThresholdPercent < 100)) throw new ArgumentOutOfRangeException(nameof(ProfileThresholdPercent), "must be 0 or more and below 100");
+            if (!(DepthDoseThresholdPercent >= 0 && DepthDoseThresholdPercent < 100)) throw new ArgumentOutOfRangeException(nameof(DepthDoseThresholdPercent), "must be 0 or more and below 100");
             if (!(CentralAxisFallbackFraction >= 0 && CentralAxisFallbackFraction < 1)) throw new ArgumentOutOfRangeException(nameof(CentralAxisFallbackFraction));
             if (!(ConstancyRegionFraction > 0 && ConstancyRegionFraction <= 1)) throw new ArgumentOutOfRangeException(nameof(ConstancyRegionFraction));
             if (!(PassRatePercent > 0 && PassRatePercent <= 100)) throw new ArgumentOutOfRangeException(nameof(PassRatePercent), "must be above 0 and at most 100");
@@ -96,8 +96,8 @@ namespace DSC.Library.Profiles
 
         /// <summary>The criterion as text: "Gamma 2%/2 mm/10%, global, measured reference".</summary>
         public override string ToString() =>
-            CriterionText.Format(Test == ProfileTest.Gamma, DosePercent, DistanceMm, ProfileCutoffPercent, !Local)
-            + (DepthDoseCutoffPercent != ProfileCutoffPercent ? FormattableString.Invariant($" (depth doses {DepthDoseCutoffPercent:0.###}%)") : "")
+            CriterionText.Format(Test == ProfileTest.Gamma, DosePercent, DistanceMm, ProfileThresholdPercent, !Local)
+            + (DepthDoseThresholdPercent != ProfileThresholdPercent ? FormattableString.Invariant($" (depth doses {DepthDoseThresholdPercent:0.###}%)") : "")
             + FormattableString.Invariant($", {Reference.ToString().ToLowerInvariant()} reference")
             + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search ±{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
@@ -204,7 +204,7 @@ namespace DSC.Library.Profiles
             // 2. A depth-dose shift, by reading the calculation deeper or shallower.
             double shift = 0;
             if (pdd && options.DepthShift is { } search)
-                shift = FindDepthShift(measuredInside, grid, frame, search, options.DepthDoseCutoffPercent, notes);
+                shift = FindDepthShift(measuredInside, grid, frame, search, options.DepthDoseThresholdPercent, notes);
             var calculatedRaw = shift == 0 ? sampled.Calculated : Shifted(sampled.Calculated, grid, frame, shift, unit, dosePath, notes);
             if (calculatedRaw.Points.Count != measuredInside.Points.Count)
             {
@@ -223,7 +223,7 @@ namespace DSC.Library.Profiles
             bool refIsMeasured = options.Reference == ProfileReference.Measured;
             var reference = refIsMeasured ? m : c;
             var evaluated = refIsMeasured ? c : m;
-            double cutoff = pdd ? options.DepthDoseCutoffPercent : options.ProfileCutoffPercent;
+            double cutoff = pdd ? options.DepthDoseThresholdPercent : options.ProfileThresholdPercent;
             double[] refPos = reference.Points.Select(p => p.Position.Millimetres).ToArray();
             double[] refVal = reference.Points.Select(p => p.Value).ToArray();
 
@@ -329,7 +329,7 @@ namespace DSC.Library.Profiles
             // 1. A depth-dose shift: B read at depth + s fits A best.
             double shift = 0;
             if (pdd && options.DepthShift is { } search)
-                shift = FindDepthShift(a, d => InRange(b, d) ? ValueIn(b, d) : null, search, options.DepthDoseCutoffPercent, notes);
+                shift = FindDepthShift(a, d => InRange(b, d) ? ValueIn(b, d) : null, search, options.DepthDoseThresholdPercent, notes);
             var bShifted = shift == 0 ? b : With(b, b.Points.Select(p => p with { Position = Distance.FromMillimetres(p.Position.Millimetres - shift) }));
 
             // 2. Only where both curves have points.
@@ -349,7 +349,7 @@ namespace DSC.Library.Profiles
             var reference = refIsA ? m : c;
             var evaluated = refIsA ? c : m;
             int outside = refIsA ? a.Points.Count - aIn.Points.Count : b.Points.Count - bIn.Points.Count;
-            double cutoff = pdd ? options.DepthDoseCutoffPercent : options.ProfileCutoffPercent;
+            double cutoff = pdd ? options.DepthDoseThresholdPercent : options.ProfileThresholdPercent;
             double[] refPos = reference.Points.Select(p => p.Position.Millimetres).ToArray();
             double[] refVal = reference.Points.Select(p => p.Value).ToArray();
             Func<double, double?> evalAt = x => InRange(evaluated, x) ? ValueIn(evaluated, x) : null;
@@ -448,7 +448,7 @@ namespace DSC.Library.Profiles
         /// HandWrittenComparer's order, in one dimension.
         /// </summary>
         internal static (double[] Values, int Analysed, int Passed) Strict(double[] refPos, double[] refVal,
-            Func<double, double?> evalAt, Func<double, double?> refAt, ProfileComparisonOptions o, double cutoffPercent)
+            Func<double, double?> evalAt, Func<double, double?> refAt, ProfileComparisonOptions o, double thresholdPercent)
         {
             double max = refVal.Max();
             var values = new double[refPos.Length];
@@ -457,7 +457,7 @@ namespace DSC.Library.Profiles
             {
                 values[i] = double.NaN;
                 double r = refVal[i];
-                if (r < max * cutoffPercent / 100) continue;
+                if (r < max * thresholdPercent / 100) continue;
                 if (evalAt(refPos[i]) is not { } e) continue;
                 analysed++;
                 double allowed = (o.Local ? r : max) * o.DosePercent / 100;
@@ -482,12 +482,12 @@ namespace DSC.Library.Profiles
         /// where the measurement is above the cutoff, by mean squared difference. Ties go to the smaller |s|. Returns s.
         /// </summary>
         internal static double FindDepthShift(Profile measured, DoseMatrixOptimal grid, PhantomFrame frame, DepthShiftSearch search,
-            double cutoffPercent, List<string> notes) =>
-            FindDepthShift(measured, d => DoseLineSampler.ValueAt(grid, frame, measured.Scan, d), search, cutoffPercent, notes);
+            double thresholdPercent, List<string> notes) =>
+            FindDepthShift(measured, d => DoseLineSampler.ValueAt(grid, frame, measured.Scan, d), search, thresholdPercent, notes);
 
         /// <summary>As above, with the other curve read by <paramref name="other"/> at a depth: a dose, or a second scan.</summary>
         internal static double FindDepthShift(Profile measured, Func<double, double?> other, DepthShiftSearch search,
-            double cutoffPercent, List<string> notes)
+            double thresholdPercent, List<string> notes)
         {
             double[] depth = measured.Points.Select(p => p.Position.Millimetres).ToArray();
             double[] mv = measured.Points.Select(p => p.Value).ToArray();
@@ -506,7 +506,7 @@ namespace DSC.Library.Profiles
                 {
                     if (depth[i] < search.FitFromMm || depth[i] > search.FitToMm || c[i] is not { } cv) continue;
                     double mn = mv[i] / mMax;
-                    if (mn * 100 < cutoffPercent) continue;
+                    if (mn * 100 < thresholdPercent) continue;
                     double diff = mn - cv / cMax;
                     sum += diff * diff;
                     n++;

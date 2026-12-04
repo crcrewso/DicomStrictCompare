@@ -37,7 +37,7 @@ namespace DSC.Library.Tests
                      })
             {
                 var timer = Stopwatch.StartNew();
-                SingleComparison result = mathematics.CompareRelative(source, target, dta);
+                SingleComparison result = mathematics.CompareGlobal(source, target, dta);
                 timer.Stop();
 
                 double seconds = timer.Elapsed.TotalSeconds;
@@ -63,11 +63,11 @@ namespace DSC.Library.Tests
             var dta = new Dta(true, 0.1, 0.02, 2.0);
 
             // Warm up, so the measurement is not dominated by first-call overhead.
-            _ = mathematics.CompareRelative(source, target, new Dta(true, 0.9, 0.02, 0));
+            _ = mathematics.CompareGlobal(source, target, new Dta(true, 0.9, 0.02, 0));
 
             long before = GC.GetTotalAllocatedBytes(precise: true);
             int gen0Before = GC.CollectionCount(0);
-            var result = mathematics.CompareRelative(source, target, dta);
+            var result = mathematics.CompareGlobal(source, target, dta);
             long after = GC.GetTotalAllocatedBytes(precise: true);
             int gen0After = GC.CollectionCount(0);
 

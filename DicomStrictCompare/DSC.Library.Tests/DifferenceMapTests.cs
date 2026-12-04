@@ -110,7 +110,7 @@ namespace DSC.Library.Tests
             Func<double, double, double, double> peak = (x, y, z) => 10 * Math.Exp(-((x - 4) * (x - 4) + (y + 6) * (y + 6) + (z - 15) * (z - 15)) / 200);
             var source = Grid(15, 15, 10, peak);
             var same = DifferenceMap.Compute(source, Grid(15, 15, 10, peak), new GammaOptions(3, 2));
-            Assert.IsTrue(same.PercentEvaluated > 0 && same.Evaluated > 0);
+            Assert.IsTrue(same.DifferenceEvaluated > 0 && same.Evaluated > 0);
             Assert.AreEqual(0, same.Failed);
             Assert.AreEqual(0, same.PercentDifference.Where(v => !float.IsNaN(v)).Max(v => Math.Abs(v)), 1e-5);
 
@@ -141,12 +141,12 @@ namespace DSC.Library.Tests
             var source = Grid(15, 15, 10, Peak);
             foreach (var target in new[] { Grid(15, 15, 10, Shifted), Grid(9, 9, 7, Shifted, x0: -9, y0: -19, z0: 6, res: 3) })
             {
-                var dta = new Dta(useMM: true, threshhold: 0.1, tolerance: 0.02, distance: distance, relative: global);
+                var dta = new Dta(useMM: true, threshold: 0.1, tolerance: 0.02, distance: distance, relative: global);
                 var reference = new ReferenceMaximum(8.5, MaximumKind.CaxMax, "test");
                 var map = DifferenceMap.Compute(source, target, new Criterion(dta, global), reference);
                 var expected = global
-                    ? new HandWrittenComparer().CompareRelative(source, target, dta, reference.Dose, default)
-                    : new HandWrittenComparer().CompareAbsolute(source, target, dta, reference.Dose, default);
+                    ? new HandWrittenComparer().CompareGlobal(source, target, dta, reference.Dose, default)
+                    : new HandWrittenComparer().CompareLocal(source, target, dta, reference.Dose, default);
                 Assert.IsTrue(expected.TotalFailed > 0 && expected.TotalFailed < expected.TotalCompared, "a test that can tell");
                 Assert.AreEqual(expected.TotalCompared, map.Evaluated);
                 Assert.AreEqual(expected.TotalFailed, map.Failed);
@@ -160,7 +160,7 @@ namespace DSC.Library.Tests
         {
             var source = Grid(15, 15, 10, Peak);
             var target = Grid(15, 15, 10, Shifted);
-            var options = new GammaOptions(2, 1, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true);
+            var options = new GammaOptions(2, 1, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true);
             var reference = new ReferenceMaximum(8.5, MaximumKind.CaxMax, "test");
             var expected = GammaShell.Compare(source, target, options with { GlobalNormalisation = reference.Dose });
             var map = DifferenceMap.Compute(source, target, Criterion.ForGamma(options), reference);

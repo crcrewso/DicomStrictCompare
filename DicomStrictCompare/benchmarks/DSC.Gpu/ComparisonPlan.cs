@@ -28,7 +28,7 @@ public sealed record ComparisonPlan(
         }
         return new ComparisonPlan(xMin, xMax, yMin, yMax, zMin, zMax, xRes, yRes, zRes,
             StepCount(xMin, xMax, xRes), StepCount(yMin, yMax, yRes), StepCount(zMin, zMax, zRes),
-            s.MaxPointDose.Dose, dta.Threshhold, dta.Tolerance, dta.Distance, global, dta.UseMM && dta.Distance > 0);
+            s.MaxPointDose.Dose, dta.Threshold, dta.Tolerance, dta.Distance, global, dta.UseMM && dta.Distance > 0);
     }
 
     private static int StepCount(double min, double max, double res) =>

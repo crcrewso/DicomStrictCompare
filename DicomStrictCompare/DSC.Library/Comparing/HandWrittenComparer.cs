@@ -19,7 +19,7 @@ namespace DSC.Library.Comparing
         /// <summary>
         /// Local comparison: the dose tolerance is a fraction of the source dose at each point.
         /// </summary>
-        public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta)
+        public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta)
         {
             return Compare(source, target, dta, global: false, source.MaxPointDose.Dose, System.Threading.CancellationToken.None);
         }
@@ -27,19 +27,19 @@ namespace DSC.Library.Comparing
         /// <summary>
         /// Global comparison: the dose tolerance is a fraction of the source (reference) maximum dose.
         /// </summary>
-        public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta)
+        public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta)
         {
             return Compare(source, target, dta, global: true, source.MaxPointDose.Dose, System.Threading.CancellationToken.None);
         }
 
         /// <inheritdoc />
-        public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
+        public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
         {
             return Compare(source, target, dta, global: false, source.MaxPointDose.Dose, cancellation);
         }
 
         /// <inheritdoc />
-        public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
+        public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
         {
             return Compare(source, target, dta, global: true, source.MaxPointDose.Dose, cancellation);
         }
@@ -48,7 +48,7 @@ namespace DSC.Library.Comparing
         /// Compares source and target point by point over the region where both grids overlap, sampled on the
         /// coarser of the two grids.
         ///
-        /// A point is evaluated only if the source (reference) dose is at or above dta.Threshhold of the source
+        /// A point is evaluated only if the source (reference) dose is at or above dta.Threshold of the source
         /// maximum. The target dose plays no part in that decision, so a target that falls far below the
         /// reference is counted as a failure rather than skipped.
         ///
@@ -64,13 +64,13 @@ namespace DSC.Library.Comparing
         /// in voxels are not supported yet.
         /// </summary>
         /// <inheritdoc />
-        public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation)
+        public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation)
         {
             return Compare(source, target, dta, global: false, referenceMaximum, cancellation);
         }
 
         /// <inheritdoc />
-        public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation)
+        public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation)
         {
             return Compare(source, target, dta, global: true, referenceMaximum, cancellation);
         }
@@ -199,7 +199,7 @@ namespace DSC.Library.Comparing
             in Region region, double x, double y, double z, List<double> neighbouringDoses)
         {
             double sourcei = source.GetPointDose(x, y, z).Dose;
-            if (sourcei < maxSource * dta.Threshhold) { return PointResult.BelowThreshold; }
+            if (sourcei < maxSource * dta.Threshold) { return PointResult.BelowThreshold; }
 
             double targeti = target.GetPointDose(x, y, z).Dose;
             double allowed = global ? maxSource * dta.Tolerance : dta.Tolerance * sourcei;

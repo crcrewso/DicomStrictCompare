@@ -98,7 +98,7 @@ namespace DSC.Library.Tests
                     {
                         var got = Run(c, source, target, dta, global);
                         if (!Same(expected, got))
-                            failures.Add($"{c.Description}, {s} vs {t}, {dta.ShortToString()} thr {dta.Threshhold}: {Text(got)}, expected {Text(expected)}");
+                            failures.Add($"{c.Description}, {s} vs {t}, {dta.ShortToString()} thr {dta.Threshold}: {Text(got)}, expected {Text(expected)}");
                     }
                 }
             }
@@ -231,7 +231,7 @@ namespace DSC.Library.Tests
         }
 
         private static SingleComparison Run(DoseComparer c, DoseMatrixOptimal s, DoseMatrixOptimal t, Dta dta, bool global) =>
-            global ? c.CompareRelative(s, t, dta) : c.CompareAbsolute(s, t, dta);
+            global ? c.CompareGlobal(s, t, dta) : c.CompareLocal(s, t, dta);
 
         private static bool Same(SingleComparison a, SingleComparison b) =>
             a.TotalCount == b.TotalCount && a.TotalCompared == b.TotalCompared && a.TotalFailed == b.TotalFailed;

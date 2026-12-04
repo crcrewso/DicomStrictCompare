@@ -33,7 +33,7 @@ public class BeamLinesTests
     private static DoseMatchResult SelfMatch()
     {
         var folder = RTFolderReader.Read(Resources());
-        return DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.PlanAndBeamUid);
+        return DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.PlanUidAndBeamNumber);
     }
 
     [TestMethod]

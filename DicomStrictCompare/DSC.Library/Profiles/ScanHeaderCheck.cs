@@ -11,13 +11,13 @@ namespace DSC.Library.Profiles
     /// </summary>
     /// <param name="HeaderFieldMm">The header's field size along the scan's direction.</param>
     /// <param name="MeasuredFieldMm">The scan's field size: the distance between the steepest points of its two penumbrae, projected to the SSD.</param>
-    /// <param name="SlopePercent">How much higher the dose is on the scan's positive side than its negative side, over the
+    /// <param name="AsymmetryPercent">How much higher the dose is on the scan's positive side than its negative side, over the
     /// central 80% of the measured field: (right - left) / (right + left) x 200 of the two halves' mean doses.</param>
     /// <param name="Disagreements">One sentence per disagreement; empty when the header and the data agree.</param>
     public sealed record ScanHeaderCheckResult(
         double? HeaderFieldMm,
         double? MeasuredFieldMm,
-        double? SlopePercent,
+        double? AsymmetryPercent,
         IReadOnlyList<string> Disagreements)
     {
         public static ScanHeaderCheckResult NotChecked { get; } = new(null, null, null, Array.Empty<string>());

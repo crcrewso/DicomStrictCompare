@@ -21,7 +21,7 @@ public sealed class MainForm : Form
     // A row of the editable criteria grid. Eto's GridView binds to plain properties.
     private sealed class CriterionRow
     {
-        public double TolerancePercent { get; set; } = 2.0;
+        public double DoseDifferencePercent { get; set; } = 2.0;
         public double DistanceMm { get; set; } = 2.0;
         public double ThresholdPercent { get; set; } = 10.0;
         public bool Global { get; set; } = true;
@@ -33,7 +33,7 @@ public sealed class MainForm : Form
             set => AppliesTo = Enum.TryParse<BeamsCompared>(value, out var b) ? b : BeamsCompared.Both;
         }
         // The grid edits text: invariant culture, and a number that doesn't parse keeps the old value (RV25).
-        public string ToleranceText { get => Say(TolerancePercent); set => TolerancePercent = Read(value, TolerancePercent, "Dose difference %"); }
+        public string DoseDifferenceText { get => Say(DoseDifferencePercent); set => DoseDifferencePercent = Read(value, DoseDifferencePercent, "Dose difference %"); }
         public string DistanceText { get => Say(DistanceMm); set => DistanceMm = Read(value, DistanceMm, "DTA mm"); }
         public string ThresholdText { get => Say(ThresholdPercent); set => ThresholdPercent = Read(value, ThresholdPercent, "Threshold %"); }
 
@@ -53,25 +53,25 @@ public sealed class MainForm : Form
 
         private static string Say(double d) => d.ToString("R", CultureInfo.InvariantCulture);
 
-        public DtaSpec ToSpec() => new(TolerancePercent, DistanceMm, ThresholdPercent, Global, Gamma, AppliesTo);
+        public DtaSpec ToSpec() => new(DoseDifferencePercent, DistanceMm, ThresholdPercent, Global, Gamma, AppliesTo);
 
         /// <summary>The line the list shows. WPF's UI Automation names a list item by its ToString, so a screen reader
         /// reads this, not the type name (VW18).</summary>
         public override string ToString() => ToSpec().Label;
         public static CriterionRow From(DtaSpec s) => new()
         {
-            TolerancePercent = s.TolerancePercent, DistanceMm = s.DistanceMm,
+            DoseDifferencePercent = s.DoseDifferencePercent, DistanceMm = s.DistanceMm,
             ThresholdPercent = s.ThresholdPercent, Global = s.Global, Gamma = s.Gamma, AppliesTo = s.AppliesTo,
         };
     }
 
-    private readonly TextBox _sourceFolder = new() { ToolTip = DSC.Shared.HelpText.SourceFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
-    private readonly TextBox _targetFolder = new() { ToolTip = DSC.Shared.HelpText.TargetFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
-    private readonly TextBox _sourceAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Reference", Width = 160 };
-    private readonly TextBox _targetAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Evaluated", Width = 160 };
+    private readonly TextBox _referenceFolder = new() { ToolTip = DSC.Shared.HelpText.ReferenceFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
+    private readonly TextBox _evaluatedFolder = new() { ToolTip = DSC.Shared.HelpText.EvaluatedFolder, PlaceholderText = "Folder of RT Dose and RT Plan files" };
+    private readonly TextBox _referenceAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Reference", Width = 160 };
+    private readonly TextBox _evaluatedAlias = new() { ToolTip = DSC.Shared.HelpText.Alias, Text = "Evaluated", Width = 160 };
     // Each folder's algorithm, for doses whose plan label and beam name name none (crcrewso, 2026-11-16).
-    private readonly TextBox _sourceAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
-    private readonly TextBox _targetAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
+    private readonly TextBox _referenceAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
+    private readonly TextBox _evaluatedAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
     private readonly TextBox _algorithmNames = new() { Text = AlgorithmTokens.Default.ToString(), Width = 420,
         ToolTip = DSC.Shared.HelpText.AlgorithmNames };
     private readonly RadioButtonList _strategy = new()
@@ -101,7 +101,7 @@ public sealed class MainForm : Form
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
     private readonly ListBox _unmatched = new() { ToolTip = DSC.Shared.HelpText.Unmatched };
-    private readonly CheckBox _unmatchedTargets = new() { Text = "Also evaluated doses with no reference", ToolTip = DSC.Shared.HelpText.UnmatchedTargets };
+    private readonly CheckBox _unmatchedEvaluated = new() { Text = "Also evaluated doses with no reference", ToolTip = DSC.Shared.HelpText.UnmatchedEvaluated };
     private readonly Label _unmatchedNote = new() { TextColor = Colors.Gray, VerticalAlignment = VerticalAlignment.Center };
     private DSC.Library.Matching.DoseMatchResult? _lastMatch;
 
@@ -110,9 +110,9 @@ public sealed class MainForm : Form
     {
         _lastMatch = match;
         _unmatched.Items.Clear();
-        bool all = _unmatchedTargets.Checked == true;
-        foreach (var line in UnmatchedList.Lines(match, all, _sourceAlias.Text, _targetAlias.Text)) _unmatched.Items.Add(line);
-        _unmatchedNote.Text = UnmatchedList.HiddenNote(match, all, _targetAlias.Text) ?? "";
+        bool all = _unmatchedEvaluated.Checked == true;
+        foreach (var line in UnmatchedList.Lines(match, all, _referenceAlias.Text, _evaluatedAlias.Text)) _unmatched.Items.Add(line);
+        _unmatchedNote.Text = UnmatchedList.HiddenNote(match, all, _evaluatedAlias.Text) ?? "";
     }
     private readonly ListBox _planFindings = new() { ToolTip = DSC.Shared.HelpText.PlanFindings };
     private readonly TextArea _log = new() { ToolTip = DSC.Shared.HelpText.Log, ReadOnly = true, Wrap = true, Font = Fonts.Monospace(9) };
@@ -172,12 +172,12 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        _graphs = new GraphPage(ComparisonRunner.LoadGrid, () => (_sourceAlias.Text, _targetAlias.Text));
+        _graphs = new GraphPage(ComparisonRunner.LoadGrid, () => (_referenceAlias.Text, _evaluatedAlias.Text));
         _scans = new ScanPage(PickFolder);
         _scanSets = new ScanSetPage(PickFolder);
         _resultColumns = new ColumnChooser(_resultsGrid, ColumnLayout.Results, ColumnName, HelpText.ResultColumns);
         // The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.
-        _sourceFolder.TextChanged += (_, _) => _scans.OfferDosesFolder(_sourceFolder.Text);
+        _referenceFolder.TextChanged += (_, _) => _scans.OfferDosesFolder(_referenceFolder.Text);
         Title = AppVersion.Title("Eto");
         // GTK's pixbuf loader refuses the icon's PNG-compressed sizes ("Compressed icons are not supported"), which ended
         // the app at start on Linux; without the icon the window still opens.
@@ -208,15 +208,15 @@ public sealed class MainForm : Form
             layout.BeginHorizontal();
             layout.Add(new Label { Text = caption, Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = folder.ToolTip });
             layout.Add(folder, xscale: true);
-            layout.Add(BrowseButton(folder, dialogTitle, ReferenceEquals(folder, _sourceFolder) ? _targetFolder : _sourceFolder));
+            layout.Add(BrowseButton(folder, dialogTitle, ReferenceEquals(folder, _referenceFolder) ? _evaluatedFolder : _referenceFolder));
             layout.Add(new Label { Text = "Alias", VerticalAlignment = VerticalAlignment.Center, ToolTip = alias.ToolTip });
             layout.Add(alias);
             layout.Add(new Label { Text = "Algorithm", VerticalAlignment = VerticalAlignment.Center, ToolTip = algorithm.ToolTip });
             layout.Add(algorithm);
             layout.EndHorizontal();
         }
-        FolderRow("Reference", _sourceFolder, "Reference folder", _sourceAlias, _sourceAlgorithm);
-        FolderRow("Evaluated", _targetFolder, "Evaluated folder", _targetAlias, _targetAlgorithm);
+        FolderRow("Reference", _referenceFolder, "Reference folder", _referenceAlias, _referenceAlgorithm);
+        FolderRow("Evaluated", _evaluatedFolder, "Evaluated folder", _evaluatedAlias, _evaluatedAlgorithm);
         layout.BeginHorizontal();
         layout.Add(new Label { Text = "Match doses by", Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = _strategy.ToolTip });
         layout.Add(_strategy, xscale: true);
@@ -240,9 +240,9 @@ public sealed class MainForm : Form
         _resultFind.TextChanged += (_, _) => ShowRows();
         results.Add(_resultsGrid, yscale: true);
         tabs.Pages.Add(new TabPage(results) { Text = "Results" });
-        _unmatchedTargets.CheckedChanged += (_, _) => FillUnmatched(_lastMatch);
+        _unmatchedEvaluated.CheckedChanged += (_, _) => FillUnmatched(_lastMatch);
         tabs.Pages.Add(new TabPage(new TableLayout(
-            new TableRow(new TableLayout(new TableRow(_unmatchedTargets, _unmatchedNote, null)) { Spacing = new Size(12, 0) }),
+            new TableRow(new TableLayout(new TableRow(_unmatchedEvaluated, _unmatchedNote, null)) { Spacing = new Size(12, 0) }),
             new TableRow(_unmatched) { ScaleHeight = true }) { Spacing = new Size(0, 6), Padding = new Padding(0, 4, 0, 0) }) { Text = "Unmatched" });
         tabs.Pages.Add(new TabPage(_planFindings) { Text = "Plans" });
         tabs.Pages.Add(new TabPage(_log) { Text = "Log" });
@@ -308,10 +308,10 @@ public sealed class MainForm : Form
 
         // Command-line pre-fill and scripted run, the same path a click takes.
         var options = LaunchOptions.FromCommandLine();
-        if (options.SourceFolder is not null) _sourceFolder.Text = options.SourceFolder;
-        if (options.TargetFolder is not null) _targetFolder.Text = options.TargetFolder;
-        if (options.SourceAlias is not null) _sourceAlias.Text = options.SourceAlias;
-        if (options.TargetAlias is not null) _targetAlias.Text = options.TargetAlias;
+        if (options.ReferenceFolder is not null) _referenceFolder.Text = options.ReferenceFolder;
+        if (options.EvaluatedFolder is not null) _evaluatedFolder.Text = options.EvaluatedFolder;
+        if (options.ReferenceAlias is not null) _referenceAlias.Text = options.ReferenceAlias;
+        if (options.EvaluatedAlias is not null) _evaluatedAlias.Text = options.EvaluatedAlias;
         if (options.AddGamma) _criteria.Add(CriterionRow.From(DtaSpec.DefaultGamma));
         if (options.GpuFloat) _gpuFloat.Checked = true;
         if (options.Match is { } match)
@@ -449,7 +449,7 @@ public sealed class MainForm : Form
             editor.Visible = r is not null;
             if (r is null) return;
             showing = true;
-            tolerance.Text = r.ToleranceText; distance.Text = r.DistanceText; threshold.Text = r.ThresholdText;
+            tolerance.Text = r.DoseDifferenceText; distance.Text = r.DistanceText; threshold.Text = r.ThresholdText;
             global.IsGlobal = r.Global; gamma.Checked = r.Gamma;
             appliesTo.SelectedIndex = Array.IndexOf(Enum.GetValues<BeamsCompared>(), r.AppliesTo);
             showing = false;
@@ -474,7 +474,7 @@ public sealed class MainForm : Form
             box.LostFocus += (_, _) => Take();
             box.KeyDown += (_, e) => { if (e.Key == Keys.Enter) Take(); };
         }
-        Number(tolerance, (r, t) => r.ToleranceText = t);
+        Number(tolerance, (r, t) => r.DoseDifferenceText = t);
         Number(distance, (r, t) => r.DistanceText = t);
         Number(threshold, (r, t) => r.ThresholdText = t);
         global.SelectedIndexChanged += (_, _) => { if (!showing && Selected() is { } r) { r.Global = global.IsGlobal; Changed(); } };
@@ -534,8 +534,8 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Failed", HelpText.Failed, r => r.Failed.ToString("N0"), key: r => r.Failed));
         _resultsGrid.Columns.Add(Col("Pass %", HelpText.PassRateDoses, r => r.PassRatePercent is { } p ? p.ToString("0.000") : "", key: r => r.PassRatePercent));
         _resultsGrid.Columns.Add(Col("Max γ", HelpText.MaxGammaDoses, r => r.MaxGamma is { } g ? g.ToString("0.00") : "", 60, r => r.MaxGamma));
-        _resultsGrid.Columns.Add(Col("Ref. MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.SourceMonitorUnits));
-        _resultsGrid.Columns.Add(Col("Eval. MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70, r => r.TargetMonitorUnits));
+        _resultsGrid.Columns.Add(Col("Ref. MU", HelpText.ReferenceMu, r => r.ReferenceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.ReferenceMonitorUnits));
+        _resultsGrid.Columns.Add(Col("Eval. MU", HelpText.EvaluatedMu, r => r.EvaluatedMonitorUnits?.ToString("0.#") ?? "", 70, r => r.EvaluatedMonitorUnits));
         _resultsGrid.Columns.Add(Col("s", HelpText.Seconds, r => r.ElapsedSeconds.ToString("0.0"), 50, r => r.ElapsedSeconds));
         _resultsGrid.Columns.Add(Col("Error", HelpText.Failure, r => r.Failure ?? "", 240));
 
@@ -899,12 +899,12 @@ public sealed class MainForm : Form
         var strategy = _hiddenStrategy ?? MatchModes.Window[Math.Max(0, _strategy.SelectedIndex)].Strategy;
         var run = RunSettings();
         return new ComparisonRequest(
-            _sourceFolder.Text, _targetFolder.Text, _sourceAlias.Text, _targetAlias.Text,
+            _referenceFolder.Text, _evaluatedFolder.Text, _referenceAlias.Text, _evaluatedAlias.Text,
             _criteria.Select(c => c.ToSpec()).ToList(), strategy,
             DegreeOfParallelism: run.PairsAtOnce, Maximum: run.Maximum, Comparer: run.ComparerOrDefault,
             PartialTargetReads: run.PartialTargetReads, Queue: run.Queue,
-            SourceAlgorithm: string.IsNullOrWhiteSpace(_sourceAlgorithm.Text) ? null : _sourceAlgorithm.Text,
-            TargetAlgorithm: string.IsNullOrWhiteSpace(_targetAlgorithm.Text) ? null : _targetAlgorithm.Text,
+            ReferenceAlgorithm: string.IsNullOrWhiteSpace(_referenceAlgorithm.Text) ? null : _referenceAlgorithm.Text,
+            EvaluatedAlgorithm: string.IsNullOrWhiteSpace(_evaluatedAlgorithm.Text) ? null : _evaluatedAlgorithm.Text,
             Algorithms: ParsedAlgorithmNames());
     }
 
@@ -914,7 +914,7 @@ public sealed class MainForm : Form
     /// </summary>
     private async Task MatchAsync()
     {
-        if (!Directory.Exists(_sourceFolder.Text) || !Directory.Exists(_targetFolder.Text)) { _status.Text = "Both folders must exist."; return; }
+        if (!Directory.Exists(_referenceFolder.Text) || !Directory.Exists(_evaluatedFolder.Text)) { _status.Text = "Both folders must exist."; return; }
         if (_criteria.Count == 0) { _status.Text = "Add at least one criterion."; return; }
         SetRunning(true);
         _cancelSource = new CancellationTokenSource();
@@ -939,7 +939,7 @@ public sealed class MainForm : Form
 
     private async Task RunAsync()
     {
-        if (!Directory.Exists(_sourceFolder.Text) || !Directory.Exists(_targetFolder.Text))
+        if (!Directory.Exists(_referenceFolder.Text) || !Directory.Exists(_evaluatedFolder.Text))
         {
             _status.Text = "Both folders must exist.";
             return;
@@ -1009,7 +1009,7 @@ public sealed class MainForm : Form
     private void Export()
     {
         if (_session is null) return;
-        var folder = PickFolder("Folder for the spreadsheet", StartFor(_lastExportFolder, _sourceFolder.Text));
+        var folder = PickFolder("Folder for the spreadsheet", StartFor(_lastExportFolder, _referenceFolder.Text));
         if (folder is null) return;
         _lastExportFolder = folder;
         var written = CsvReport.Write(_session, folder);

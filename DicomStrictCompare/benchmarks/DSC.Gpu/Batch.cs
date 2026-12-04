@@ -35,7 +35,7 @@ internal static class Batch
             .GroupBy(d => Path.GetFullPath(d.Dose.SourcePath)).ToDictionary(g => g.Key, g => g.First());
         // Keys only order the rows; a source without one (no plan) is keyed by UID instead.
         var pairs = lines.Select(l => (S: doses[Path.GetFullPath(l[1])], T: doses[Path.GetFullPath(l[2])]))
-            .Select(p => new MatchedDosePair(DoseMatchKey.For(p.S, DoseMatchStrategy.Identifier) ?? DoseMatchKey.For(p.S, DoseMatchStrategy.PlanAndBeamUid)
+            .Select(p => new MatchedDosePair(DoseMatchKey.For(p.S, DoseMatchStrategy.Identifier) ?? DoseMatchKey.For(p.S, DoseMatchStrategy.PlanUidAndBeamNumber)
                 ?? throw new InvalidOperationException($"{p.S.Dose.SourcePath} has no key under either strategy."), p.S, p.T)).ToArray();
 
         var comparer = DoseComparers.Create(new ComparerSettings(kind, threads, Precision: gpuFloat ? GpuPrecision.Float : GpuPrecision.Double));

@@ -16,8 +16,8 @@ namespace DSC.EtoApp;
 public sealed class ViewerPage : Panel
 {
     private readonly ViewerViewModel _vm = new();
-    private readonly TextBox _source = new() { ToolTip = DSC.Shared.HelpText.ViewerSource, PlaceholderText = "Reference RT Dose" };
-    private readonly TextBox _target = new() { ToolTip = DSC.Shared.HelpText.ViewerTarget, PlaceholderText = "Evaluated RT Dose" };
+    private readonly TextBox _source = new() { ToolTip = DSC.Shared.HelpText.ViewerReference, PlaceholderText = "Reference RT Dose" };
+    private readonly TextBox _target = new() { ToolTip = DSC.Shared.HelpText.ViewerEvaluated, PlaceholderText = "Evaluated RT Dose" };
     private readonly TextBox _dose = new() { Width = 50 };
     private readonly TextBox _distance = new() { Width = 50 };
     private readonly TextBox _cutoff = new() { Width = 50 };
@@ -44,7 +44,7 @@ public sealed class ViewerPage : Panel
         _target.TextChanged += (_, _) => _vm.TargetPath = _target.Text;
         _dose.TextChanged += (_, _) => _vm.DoseText = _dose.Text;
         _distance.TextChanged += (_, _) => _vm.DistanceText = _distance.Text;
-        _cutoff.TextChanged += (_, _) => _vm.CutoffText = _cutoff.Text;
+        _cutoff.TextChanged += (_, _) => _vm.ThresholdText = _cutoff.Text;
         _gamma.CheckedChanged += (_, _) => _vm.Gamma = _gamma.Checked == true;
         _global.SelectedIndexChanged += (_, _) => _vm.Global = _global.IsGlobal;
         _maximum.SelectedIndexChanged += (_, _) => { if (_maximum.SelectedIndex >= 0) _vm.Maximum = _vm.MaximumChoices[_maximum.SelectedIndex]; };
@@ -90,7 +90,7 @@ public sealed class ViewerPage : Panel
     private void Refresh()
     {
         Set(_source, _vm.SourcePath); Set(_target, _vm.TargetPath);
-        Set(_dose, _vm.DoseText); Set(_distance, _vm.DistanceText); Set(_cutoff, _vm.CutoffText);
+        Set(_dose, _vm.DoseText); Set(_distance, _vm.DistanceText); Set(_cutoff, _vm.ThresholdText);
         if (_gamma.Checked != _vm.Gamma) _gamma.Checked = _vm.Gamma;
         if (_global.IsGlobal != _vm.Global) _global.IsGlobal = _vm.Global;
         int max = Array.IndexOf(_vm.MaximumChoices.ToArray(), _vm.Maximum);

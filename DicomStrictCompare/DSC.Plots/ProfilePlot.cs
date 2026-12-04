@@ -340,8 +340,8 @@ public static class ProfilePlot
     public static string Criterion(ProfileComparisonOptions o, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(o);
-        string criterion = CriterionText.Format(o.Test == ProfileTest.Gamma, o.DosePercent, o.DistanceMm, o.ProfileCutoffPercent, !o.Local)
-            + (o.DepthDoseCutoffPercent != o.ProfileCutoffPercent ? F($" (depth doses {o.DepthDoseCutoffPercent:0.###}%)") : "");
+        string criterion = CriterionText.Format(o.Test == ProfileTest.Gamma, o.DosePercent, o.DistanceMm, o.ProfileThresholdPercent, !o.Local)
+            + (o.DepthDoseThresholdPercent != o.ProfileThresholdPercent ? F($" (depth doses {o.DepthDoseThresholdPercent:0.###}%)") : "");
         string reference = o.Reference == ProfileReference.Measured ? labels?.MeasuredSide ?? "measured" : labels?.CalculatedSide ?? "calculated";
         string passRate = o.PassRatePercent < 100 ? F($", pass rate limit {o.PassRatePercent:0.##}%") : "";
         return $"{criterion}, {reference} reference{passRate}";
@@ -486,7 +486,7 @@ public static class ProfilePlot
         calculated.LineWidth = 2;
 
         bool pdd = r.Measured.Scan.CurveType == CurveType.Pdd;
-        double cutoff = pdd ? r.Options.DepthDoseCutoffPercent : r.Options.ProfileCutoffPercent;
+        double cutoff = pdd ? r.Options.DepthDoseThresholdPercent : r.Options.ProfileThresholdPercent;
         if (cutoff > 0)
         {
             var reference = r.Options.Reference == ProfileReference.Measured ? my : cy;

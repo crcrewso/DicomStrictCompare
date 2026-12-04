@@ -21,7 +21,7 @@ namespace DSC.Library.Tests
         {
             new(new Dta(true, 0.10, 0.001, 0, relative: true), true),
             new(new Dta(true, 0.10, 0.03, 2, relative: false), false),
-            Criterion.ForGamma(new GammaOptions(3, 2, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 200, RandomSeed: 1)),
+            Criterion.ForGamma(new GammaOptions(3, 2, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 200, RandomSeed: 1)),
         };
 
         private static readonly string[] Files =

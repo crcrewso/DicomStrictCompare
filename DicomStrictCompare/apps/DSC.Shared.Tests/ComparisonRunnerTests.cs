@@ -34,8 +34,8 @@ public class ComparisonRunnerTests
         var request = new ComparisonRequest(
             resources, resources, "Ref", "Tgt",
             // A threshold near the maximum so few voxels are evaluated and the run stays quick.
-            new[] { new DtaSpec(TolerancePercent: 2, DistanceMm: 2, ThresholdPercent: 95, Global: true) },
-            DoseMatchStrategy.PlanAndBeamUid);
+            new[] { new DtaSpec(DoseDifferencePercent: 2, DistanceMm: 2, ThresholdPercent: 95, Global: true) },
+            DoseMatchStrategy.PlanUidAndBeamNumber);
 
         var log = new List<string>();
         var session = ComparisonRunner.Run(request, new SynchronousProgress(log));

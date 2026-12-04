@@ -97,8 +97,8 @@ public static class ScanRows
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
     public static ProfileComparisonOptions Options(double dosePercent, double distanceMm, ProfileTest test, ProfileReference reference,
-        bool local, double cutoffPercent, bool depthShift, double passRatePercent = 100) =>
-        new(dosePercent, distanceMm, test, reference, cutoffPercent, cutoffPercent, local,
+        bool local, double thresholdPercent, bool depthShift, double passRatePercent = 100) =>
+        new(dosePercent, distanceMm, test, reference, thresholdPercent, thresholdPercent, local,
             DepthShift: depthShift ? new DepthShiftSearch() : null, PassRatePercent: passRatePercent);
 
     /// <summary>"3 pass every point, 1 fail somewhere", or at a pass rate below 100 "3 pass, 1 fail" (the criterion names the rate).</summary>
@@ -131,7 +131,7 @@ public static class ScanRows
         {
             nameof(ProfileComparisonOptions.DosePercent) => "Dose difference %",
             nameof(ProfileComparisonOptions.DistanceMm) => "DTA mm",
-            nameof(ProfileComparisonOptions.ProfileCutoffPercent) or nameof(ProfileComparisonOptions.DepthDoseCutoffPercent) => "Threshold %",
+            nameof(ProfileComparisonOptions.ProfileThresholdPercent) or nameof(ProfileComparisonOptions.DepthDoseThresholdPercent) => "Threshold %",
             nameof(ProfileComparisonOptions.PassRatePercent) => "Pass rate limit %",
             { } other => other,
             null => "A value",

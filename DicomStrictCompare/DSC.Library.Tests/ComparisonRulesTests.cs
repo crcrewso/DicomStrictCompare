@@ -15,7 +15,7 @@ namespace DSC.Library.Tests
     {
         readonly DoseComparer mathematics = new HandWrittenComparer();
 
-        // Dta(useMM, threshhold, tolerance, distance, relative (true = global), gamma, trim)
+        // Dta(useMM, threshold, tolerance, distance, relative (true = global), gamma, trim)
         static Dta Global(double tolerance, double distance = 0, double threshold = 0, bool useMM = true) =>
             new Dta(useMM, threshold, tolerance, distance, true);
         static Dta Local(double tolerance, double distance = 0, double threshold = 0, bool useMM = true) =>
@@ -31,7 +31,7 @@ namespace DSC.Library.Tests
             // Reference max 100 Gy, 3% global allows 3 Gy anywhere: 12.1 vs 15.0 differs by 2.9 Gy and passes.
             var source = Row(100, 12.1);
             var target = Row(100, 15.0);
-            var result = mathematics.CompareRelative(source, target, Global(0.03));
+            var result = mathematics.CompareGlobal(source, target, Global(0.03));
             Assert.AreEqual(2, result.TotalCompared);
             Assert.AreEqual(0, result.TotalFailed);
         }
@@ -42,7 +42,7 @@ namespace DSC.Library.Tests
             // 3% local of 12.1 Gy is 0.363 Gy, so the same 2.9 Gy difference fails.
             var source = Row(100, 12.1);
             var target = Row(100, 15.0);
-            var result = mathematics.CompareAbsolute(source, target, Local(0.03));
+            var result = mathematics.CompareLocal(source, target, Local(0.03));
             Assert.AreEqual(2, result.TotalCompared);
             Assert.AreEqual(1, result.TotalFailed);
         }
@@ -50,7 +50,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void ToleranceBoundaryIsInclusive()
         {
-            var result = mathematics.CompareRelative(Row(100, 50), Row(100, 53), Global(0.03));
+            var result = mathematics.CompareGlobal(Row(100, 50), Row(100, 53), Global(0.03));
             Assert.AreEqual(0, result.TotalFailed);
         }
 
@@ -62,8 +62,8 @@ namespace DSC.Library.Tests
             var source = Row(100, 50);
             var target = Row(100, 5);
             foreach (var result in new[] {
-                mathematics.CompareRelative(source, target, Global(0.03, threshold: 0.10)),
-                mathematics.CompareAbsolute(source, target, Local(0.03, threshold: 0.10)) })
+                mathematics.CompareGlobal(source, target, Global(0.03, threshold: 0.10)),
+                mathematics.CompareLocal(source, target, Local(0.03, threshold: 0.10)) })
             {
                 Assert.AreEqual(2, result.TotalCompared);
                 Assert.AreEqual(1, result.TotalFailed);
@@ -74,7 +74,7 @@ namespace DSC.Library.Tests
         public void PointsBelowReferenceThresholdAreNotEvaluated()
         {
             // Second point: reference 5 Gy is below 10% of 100 Gy, even though the target is high.
-            var result = mathematics.CompareRelative(Row(100, 5), Row(100, 60), Global(0.03, threshold: 0.10));
+            var result = mathematics.CompareGlobal(Row(100, 5), Row(100, 60), Global(0.03, threshold: 0.10));
             Assert.AreEqual(2, result.TotalCount);
             Assert.AreEqual(1, result.TotalCompared);
             Assert.AreEqual(0, result.TotalFailed);
@@ -87,7 +87,7 @@ namespace DSC.Library.Tests
             // Middle point: reference 50, neighbours 1 mm away are 40 and 60. Target 80 is outside [40, 60].
             var source = Row(40, 50, 60);
             var target = Row(40, 80, 60);
-            var result = mathematics.CompareRelative(source, target, Global(0.03, distance: 1));
+            var result = mathematics.CompareGlobal(source, target, Global(0.03, distance: 1));
             Assert.AreEqual(1, result.TotalFailed);
         }
 
@@ -97,9 +97,9 @@ namespace DSC.Library.Tests
             // Middle point fails 3% global (55 vs 50 is 5 Gy > 1.8 Gy), but 55 lies within [40, 60].
             var source = Row(40, 50, 60);
             var target = Row(40, 55, 60);
-            Assert.AreEqual(0, mathematics.CompareRelative(source, target, Global(0.03, distance: 1)).TotalFailed);
-            Assert.AreEqual(0, mathematics.CompareAbsolute(source, target, Local(0.03, distance: 1)).TotalFailed);
-            Assert.AreEqual(1, mathematics.CompareRelative(source, target, Global(0.03, distance: 0)).TotalFailed);
+            Assert.AreEqual(0, mathematics.CompareGlobal(source, target, Global(0.03, distance: 1)).TotalFailed);
+            Assert.AreEqual(0, mathematics.CompareLocal(source, target, Local(0.03, distance: 1)).TotalFailed);
+            Assert.AreEqual(1, mathematics.CompareGlobal(source, target, Global(0.03, distance: 0)).TotalFailed);
         }
 
         [TestMethod]
@@ -108,7 +108,7 @@ namespace DSC.Library.Tests
             // Same doses as above, but with useMM false the distance must be ignored, so the point fails.
             var source = Row(40, 50, 60);
             var target = Row(40, 55, 60);
-            var result = mathematics.CompareRelative(source, target, Global(0.03, distance: 1, useMM: false));
+            var result = mathematics.CompareGlobal(source, target, Global(0.03, distance: 1, useMM: false));
             Assert.AreEqual(1, result.TotalFailed);
         }
 
@@ -122,7 +122,7 @@ namespace DSC.Library.Tests
             double[] targetDoses = { 10, 20, 90, 95, 25, 25 };
             var source = new DoseMatrixOptimal(3, 2, 1, 0, 0, 0, 1, 1, 1, sourceDoses);
             var target = new DoseMatrixOptimal(3, 2, 1, 0, 0, 0, 1, 1, 1, targetDoses);
-            var result = mathematics.CompareRelative(source, target, Global(0.03, distance: 1));
+            var result = mathematics.CompareGlobal(source, target, Global(0.03, distance: 1));
             Assert.AreEqual(1, result.TotalFailed);
         }
 
@@ -136,8 +136,8 @@ namespace DSC.Library.Tests
                 Enumerable.Range(0, nx * ny * nz).Select(i => doseAtSlice(i / (nx * ny))).ToArray();
             var source = new DoseMatrixOptimal(nx, ny, nz, 0, 0, 0, 2.5, 2.5, 3, Make(k => 20 + 20 * k));
             var target = new DoseMatrixOptimal(nx, ny, nz, 0, 0, 0, 2.5, 2.5, 3, Make(k => 20 + 20 * Math.Min(k + 1, nz - 1)));
-            var withDta = mathematics.CompareRelative(source, target, Global(0.03, distance: 3));
-            var doseOnly = mathematics.CompareRelative(source, target, Global(0.03, distance: 0));
+            var withDta = mathematics.CompareGlobal(source, target, Global(0.03, distance: 3));
+            var doseOnly = mathematics.CompareGlobal(source, target, Global(0.03, distance: 0));
             Assert.AreEqual(nx * ny * nz, withDta.TotalCount);
             // Slices 0-3 differ by 20 Gy (> 3 Gy); the top slice matches.
             Assert.AreEqual(nx * ny * 4, doseOnly.TotalFailed);
@@ -164,7 +164,7 @@ namespace DSC.Library.Tests
             var target = new DoseMatrixOptimal(5, 4, 3, 0, 0, 0, 1, 1, 2, b);
             foreach (var dta in new[] { Global(0.02, 1, 0.2), Local(0.02, 1, 0.2), Global(0.01), Local(0.03, 2) })
             {
-                var whole = dta.Global ? mathematics.CompareRelative(source, target, dta) : mathematics.CompareAbsolute(source, target, dta);
+                var whole = dta.Global ? mathematics.CompareGlobal(source, target, dta) : mathematics.CompareLocal(source, target, dta);
                 var atPoints = HandWrittenComparer.CompareAtPoints(source, target, dta, GridPoints(source));
                 Assert.AreEqual(whole.TotalCount, atPoints.TotalCount, dta.ShortToString());
                 Assert.AreEqual(whole.TotalCompared, atPoints.TotalCompared, dta.ShortToString());
@@ -197,7 +197,7 @@ namespace DSC.Library.Tests
         public void SelfComparisonCountsEveryPointAndFailsNone()
         {
             var grid = new DoseMatrixOptimal(4, 3, 2, -1.5, 2, 7, 0.5, 0.5, 2, Enumerable.Range(1, 24).Select(v => (double)v).ToArray());
-            var result = mathematics.CompareRelative(grid, grid, Global(0.0, distance: 1));
+            var result = mathematics.CompareGlobal(grid, grid, Global(0.0, distance: 1));
             Assert.AreEqual(24, result.TotalCount);
             Assert.AreEqual(24, result.TotalCompared);
             Assert.AreEqual(0, result.TotalFailed);

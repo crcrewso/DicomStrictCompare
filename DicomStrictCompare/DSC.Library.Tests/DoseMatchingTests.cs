@@ -67,13 +67,13 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void MatchingASetAgainstItselfPairsEverything()
         {
-            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanAndBeamUid })
+            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanUidAndBeamNumber })
             {
                 var result = DoseMatcher.Match(All(), All(), strategy);
                 Assert.AreEqual(26, result.Pairs.Count, $"{strategy}: {result}");
-                Assert.AreEqual(0, result.UnmatchedSource.Count, $"{strategy}: "
-                    + string.Join("; ", result.UnmatchedSource.Select(u => u.ToString())));
-                Assert.AreEqual(0, result.UnmatchedTarget.Count, strategy.ToString());
+                Assert.AreEqual(0, result.UnmatchedReference.Count, $"{strategy}: "
+                    + string.Join("; ", result.UnmatchedReference.Select(u => u.ToString())));
+                Assert.AreEqual(0, result.UnmatchedEvaluated.Count, strategy.ToString());
                 Assert.AreEqual(0, result.AmbiguousKeys.Count, strategy.ToString());
             }
         }
@@ -83,7 +83,7 @@ namespace DSC.Library.Tests
         {
             // 26 distinct doses, so 26 distinct keys either way - no two share a patient, plan and
             // field, and no two share a plan UID and beam number.
-            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanAndBeamUid })
+            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanUidAndBeamNumber })
             {
                 var keys = All().Select(d => DoseMatchKey.For(d, strategy)).ToArray();
                 Assert.IsTrue(keys.All(k => k is not null), strategy.ToString());
@@ -105,7 +105,7 @@ namespace DSC.Library.Tests
             Assert.AreEqual(2, p2.Length);
             Assert.AreEqual(2, p3.Length);
 
-            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanAndBeamUid })
+            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanUidAndBeamNumber })
             {
                 var result = DoseMatcher.Match(p2, p3, strategy);
                 Assert.AreEqual(0, result.Pairs.Count, $"{strategy} unexpectedly paired across plans");
@@ -126,11 +126,11 @@ namespace DSC.Library.Tests
 
             var byIdentifier = DoseMatcher.Match(orphans, orphans, DoseMatchStrategy.Identifier);
             Assert.AreEqual(0, byIdentifier.Pairs.Count);
-            Assert.AreEqual(26, byIdentifier.UnmatchedSource.Count);
-            StringAssert.Contains(byIdentifier.UnmatchedSource[0].Reason, "plan was not found");
+            Assert.AreEqual(26, byIdentifier.UnmatchedReference.Count);
+            StringAssert.Contains(byIdentifier.UnmatchedReference[0].Reason, "plan was not found");
 
             // The UID key needs nothing from the plan, so it still works.
-            var byUid = DoseMatcher.Match(orphans, orphans, DoseMatchStrategy.PlanAndBeamUid);
+            var byUid = DoseMatcher.Match(orphans, orphans, DoseMatchStrategy.PlanUidAndBeamNumber);
             Assert.AreEqual(26, byUid.Pairs.Count);
         }
 
@@ -143,14 +143,14 @@ namespace DSC.Library.Tests
             Assert.AreEqual(1, one.Length);
             var doubled = one.Concat(one).ToArray();
 
-            var result = DoseMatcher.Match(doubled, doubled, DoseMatchStrategy.PlanAndBeamUid);
+            var result = DoseMatcher.Match(doubled, doubled, DoseMatchStrategy.PlanUidAndBeamNumber);
 
             Assert.AreEqual(4, result.Pairs.Count, "2 sources x 2 targets");
             Assert.IsTrue(result.Pairs.All(p => p.Candidates == 4));
             Assert.AreEqual(1, result.PairedKeys);
             Assert.AreEqual(2, result.AmbiguousKeys.Count, "one line per side");
             StringAssert.Contains(result.AmbiguousKeys[0], "claimed by 2 doses");
-            Assert.AreEqual(0, result.UnmatchedSource.Count + result.UnmatchedTarget.Count);
+            Assert.AreEqual(0, result.UnmatchedReference.Count + result.UnmatchedEvaluated.Count);
             StringAssert.Contains(result.ToString(), "worst kept");
         }
 
@@ -158,10 +158,10 @@ namespace DSC.Library.Tests
         public void AnAmbiguousKeyWithNoPartnerListsEveryDoseUnmatched()
         {
             var one = Named("P1Ref.X-100A");
-            var result = DoseMatcher.Match(one.Concat(one).ToArray(), Array.Empty<RTDoseWithPlan>(), DoseMatchStrategy.PlanAndBeamUid);
+            var result = DoseMatcher.Match(one.Concat(one).ToArray(), Array.Empty<RTDoseWithPlan>(), DoseMatchStrategy.PlanUidAndBeamNumber);
             Assert.AreEqual(0, result.Pairs.Count);
-            Assert.AreEqual(2, result.UnmatchedSource.Count, "both doses, not only the first");
-            Assert.IsTrue(result.UnmatchedSource.All(u => u.Reason.StartsWith("no evaluated dose has")));
+            Assert.AreEqual(2, result.UnmatchedReference.Count, "both doses, not only the first");
+            Assert.IsTrue(result.UnmatchedReference.All(u => u.Reason.StartsWith("no evaluated dose has")));
         }
 
         [TestMethod]
@@ -210,7 +210,7 @@ namespace DSC.Library.Tests
             Assert.AreEqual("X-100A-10.0-1", identifier.BeamName);
             StringAssert.Contains(identifier.ToString(), "P1Ref");
 
-            var uid = DoseMatchKey.For(dose, DoseMatchStrategy.PlanAndBeamUid)!;
+            var uid = DoseMatchKey.For(dose, DoseMatchStrategy.PlanUidAndBeamNumber)!;
             Assert.IsNotNull(uid.PlanSopInstanceUid);
             Assert.IsNotNull(uid.BeamNumber);
         }
@@ -221,7 +221,7 @@ namespace DSC.Library.Tests
             var dose = Named("P1Ref.X-100A").Single();
             Assert.AreNotEqual(
                 (object)DoseMatchKey.For(dose, DoseMatchStrategy.Identifier)!,
-                DoseMatchKey.For(dose, DoseMatchStrategy.PlanAndBeamUid)!);
+                DoseMatchKey.For(dose, DoseMatchStrategy.PlanUidAndBeamNumber)!);
         }
     }
 }

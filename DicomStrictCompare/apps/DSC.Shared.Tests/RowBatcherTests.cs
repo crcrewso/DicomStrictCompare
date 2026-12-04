@@ -51,7 +51,7 @@ public class RowBatcherTests
     {
         string resources = ComparisonRunnerTests.Resources();
         var request = new ComparisonRequest(resources, resources, "Ref", "Tgt",
-            new[] { new DtaSpec(2, 2, 95, true), new DtaSpec(3, 3, 95, true) }, DoseMatchStrategy.PlanAndBeamUid);
+            new[] { new DtaSpec(2, 2, 95, true), new DtaSpec(3, 3, 95, true) }, DoseMatchStrategy.PlanUidAndBeamNumber);
         var live = new List<ResultRow>();
         var session = ComparisonRunner.Run(request, rowsSoFar: new Collect<ResultRow>(live));
         Assert.AreEqual(52, session.Rows.Count, "26 doses by UID, 2 criteria");
@@ -66,7 +66,7 @@ public class RowBatcherTests
         string resources = ComparisonRunnerTests.Resources();
         var request = new ComparisonRequest(resources, resources, "Ref", "Tgt",
             new[] { new DtaSpec(2, 2, 95, true), new DtaSpec(3, 3, 95, true, AppliesTo: DSC.Library.Comparing.BeamsCompared.Photon) },
-            DoseMatchStrategy.PlanAndBeamUid);
+            DoseMatchStrategy.PlanUidAndBeamNumber);
         var preview = ComparisonRunner.Preview(request);
         var session = ComparisonRunner.Run(request);
         Assert.AreEqual(session.Match.Pairs.Count, preview.Match.Pairs.Count);

@@ -25,7 +25,7 @@ namespace DSC.Library.Tests
         private static MatchedDosePair[] SelfPairs(int take)
         {
             var doses = RTFolderReader.Read(TestData.ResourcesDirectory!).Doses.ToArray();
-            return DoseMatcher.Match(doses, doses, DoseMatchStrategy.PlanAndBeamUid)
+            return DoseMatcher.Match(doses, doses, DoseMatchStrategy.PlanUidAndBeamNumber)
                 .Pairs
                 .OrderBy(p => p.Source.Dose.SourcePath, StringComparer.Ordinal)
                 .Take(take)
@@ -53,7 +53,7 @@ namespace DSC.Library.Tests
                 Assert.IsNotNull(outcome.Key);
                 Assert.IsTrue(File.Exists(outcome.SourcePath));
                 Assert.IsTrue(File.Exists(outcome.TargetPath));
-                Assert.AreEqual(0.95, outcome.Dta.Threshhold, 1e-9, "the parameters travel with the result");
+                Assert.AreEqual(0.95, outcome.Dta.Threshold, 1e-9, "the parameters travel with the result");
                 Assert.IsTrue(outcome.Global);
                 Assert.IsTrue(outcome.Elapsed > TimeSpan.Zero);
             }
@@ -80,13 +80,13 @@ namespace DSC.Library.Tests
             var varied = RTFolderReader.Read(TestData.ResourcesDirectory!).Doses
                 .Where(d => d.Plan?.RTPlanLabel == "P5 Varied MU" && d.Beam!.BeamName!.StartsWith("X-"))
                 .ToArray();
-            var pairs = DoseMatcher.Match(varied, varied, DoseMatchStrategy.PlanAndBeamUid).Pairs;
+            var pairs = DoseMatcher.Match(varied, varied, DoseMatchStrategy.PlanUidAndBeamNumber).Pairs;
 
             var result = new BatchComparer(LoadWithEvilDicom) { SkipIdenticalPairs = false }.Compare(pairs, Quick());
 
             CollectionAssert.AreEquivalent(
                 new[] { 95.0, 99.0, 101.0 },
-                result.Succeeded.Select(o => o.SourceMonitorUnits!.Value).ToArray());
+                result.Succeeded.Select(o => o.ReferenceMonitorUnits!.Value).ToArray());
 
             // Each is compared against itself, so despite three different metersets nothing fails.
             Assert.IsTrue(result.Succeeded.All(o => o.Comparison!.TotalFailed == 0));

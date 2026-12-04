@@ -20,7 +20,7 @@ namespace DSC.Library
         }
 
         /// <summary>
-		/// Returns the 1 dimensional percent agreement as the number of voxels that pass x % and x mm
+		/// Returns the percentage of points that fail x% and x mm, in one dimension
 		/// defaults to 2%/2mm
 		/// expand this
 		/// </summary>

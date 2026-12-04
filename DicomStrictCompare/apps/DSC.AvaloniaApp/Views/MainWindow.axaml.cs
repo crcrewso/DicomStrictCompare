@@ -370,8 +370,8 @@ public partial class MainWindow : Window
     private bool ViewerShowing => Workflows.SelectedItem == DosesTab && Tabs.SelectedItem == ViewerTab;
 
     // The difference viewer's two Browse buttons, and the system browser.
-    private async void OnBrowseViewerSource(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(true);
-    private async void OnBrowseViewerTarget(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(false);
+    private async void OnBrowseViewerReference(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(true);
+    private async void OnBrowseViewerEvaluated(object? sender, RoutedEventArgs e) => await BrowseDoseAsync(false);
 
     private async Task BrowseDoseAsync(bool source)
     {
@@ -604,13 +604,13 @@ public partial class MainWindow : Window
                 var colour = palette.GetColor(i);
 
                 var s = plot.Add.Scatter(xs, source);
-                s.LegendText = $"{tag}{main?.SourceAlias ?? "Source"} {curve.SourceName}";
+                s.LegendText = $"{tag}{main?.ReferenceAlias ?? "Source"} {curve.SourceName}";
                 s.LineWidth = 2;
                 s.MarkerSize = 0;
                 s.Color = colour;
 
                 var t = plot.Add.Scatter(xs, target);
-                t.LegendText = $"{tag}{main?.TargetAlias ?? "Target"} {curve.TargetName}";
+                t.LegendText = $"{tag}{main?.EvaluatedAlias ?? "Target"} {curve.TargetName}";
                 t.LineWidth = 2;
                 t.MarkerSize = 0;
                 t.LinePattern = LinePattern.Dashed;

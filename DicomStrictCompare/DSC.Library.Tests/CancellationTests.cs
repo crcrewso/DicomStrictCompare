@@ -29,7 +29,7 @@ namespace DSC.Library.Tests
         private static MatchedDosePair[] SelfPairs(int take)
         {
             var doses = RTFolderReader.Read(TestData.ResourcesDirectory!).Doses.ToArray();
-            return DoseMatcher.Match(doses, doses, DoseMatchStrategy.PlanAndBeamUid)
+            return DoseMatcher.Match(doses, doses, DoseMatchStrategy.PlanUidAndBeamNumber)
                 .Pairs
                 .OrderByDescending(p => new System.IO.FileInfo(p.Source.Dose.SourcePath).Length)
                 .ThenBy(p => p.Source.Dose.SourcePath, StringComparer.Ordinal)
@@ -47,7 +47,7 @@ namespace DSC.Library.Tests
 
             var timer = Stopwatch.StartNew();
             Assert.ThrowsExactly<OperationCanceledException>(() =>
-                new HandWrittenComparer().CompareRelative(source, source, new Dta(true, 0.10, 0.02, 2.0), cts.Token));
+                new HandWrittenComparer().CompareGlobal(source, source, new Dta(true, 0.10, 0.02, 2.0), cts.Token));
             timer.Stop();
             Assert.IsTrue(timer.ElapsedMilliseconds < 500, $"took {timer.ElapsedMilliseconds} ms");
         }
@@ -58,7 +58,7 @@ namespace DSC.Library.Tests
             // The old entry points are unchanged for callers that have no token (DSCcore among them).
             var pairs = SelfPairs(1);
             var source = LoadWithEvilDicom(pairs[0].Source.Dose.SourcePath);
-            var result = new HandWrittenComparer().CompareRelative(source, source, new Dta(true, 0.95, 0.02, 2.0));
+            var result = new HandWrittenComparer().CompareGlobal(source, source, new Dta(true, 0.95, 0.02, 2.0));
             Assert.AreEqual(0, result.TotalFailed);
         }
 
@@ -90,17 +90,17 @@ namespace DSC.Library.Tests
         private sealed class SignallingComparer(SemaphoreSlim started) : DoseComparer
         {
             private readonly HandWrittenComparer _inner = new();
-            public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareAbsolute(source, target, dta);
-            public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareRelative(source, target, dta);
-            public override SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
+            public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareLocal(source, target, dta);
+            public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta) => _inner.CompareGlobal(source, target, dta);
+            public override SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
             {
                 started.Release();
-                return _inner.CompareAbsolute(source, target, dta, referenceMaximum, cancellation);
+                return _inner.CompareLocal(source, target, dta, referenceMaximum, cancellation);
             }
-            public override SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
+            public override SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, CancellationToken cancellation)
             {
                 started.Release();
-                return _inner.CompareRelative(source, target, dta, referenceMaximum, cancellation);
+                return _inner.CompareGlobal(source, target, dta, referenceMaximum, cancellation);
             }
         }
     }

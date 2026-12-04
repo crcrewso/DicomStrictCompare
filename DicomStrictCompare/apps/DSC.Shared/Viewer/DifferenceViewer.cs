@@ -16,7 +16,7 @@ namespace DSC.Shared.Viewer;
 /// </summary>
 public sealed record ViewerMaps(
     string Folder, string Title, string SourceFile, string TargetFile, string FrameNote, string Criterion,
-    double SourceMaximumGy, double CutoffPercent, int Evaluated, int Failed, int PercentEvaluated,
+    double SourceMaximumGy, double ThresholdPercent, int Evaluated, int Failed, int DifferenceEvaluated,
     double[] GridSpacingMm, int[] GridShape, string[] Volumes,
     string Test = "gamma", bool Local = false, double ReferenceGy = 0, string ReferenceNote = "");
 
@@ -30,9 +30,9 @@ public static class DifferenceViewer
     public const string DoseFile = "dose.nii", GammaFile = "gamma.nii", DtaFile = "dta.nii", PercentFile = "percent.nii", InfoFile = "info.json";
 
     /// <summary>Global gamma against the source's volume maximum: <see cref="Prepare(string, string, Criterion, MaximumKind, string, IProgress{string}?, CancellationToken)"/> with Global Max.</summary>
-    public static ViewerMaps Prepare(string sourcePath, string targetPath, GammaOptions gamma, double cutoffPercent, string folder,
+    public static ViewerMaps Prepare(string sourcePath, string targetPath, GammaOptions gamma, double thresholdPercent, string folder,
         IProgress<string>? progress = null, CancellationToken cancellation = default) =>
-        Prepare(sourcePath, targetPath, Criterion.ForGamma(gamma with { LowerPercentDoseCutoff = cutoffPercent }), MaximumKind.GlobalMax,
+        Prepare(sourcePath, targetPath, Criterion.ForGamma(gamma with { LowDoseThresholdPercent = thresholdPercent }), MaximumKind.GlobalMax,
             folder, progress, cancellation);
 
     /// <summary>
@@ -53,7 +53,7 @@ public static class DifferenceViewer
         var target = DoseGridReader.Read(targetPath);
         cancellation.ThrowIfCancellationRequested();
         var reference = ReferenceMaximum.For(source, withPlan?.Beam, maximum);
-        progress?.Report($"Computing {Describe(criterion, reference, criterion.Dta.Threshhold * 100)} and the % difference");
+        progress?.Report($"Computing {Describe(criterion, reference, criterion.Dta.Threshold * 100)} and the % difference");
         var map = DifferenceMap.Compute(source, target, criterion, reference, cancellation);
         return Write(map, frame, sourcePath, targetPath, folder, withPlan, progress);
     }
@@ -70,13 +70,13 @@ public static class DifferenceViewer
         NiftiWriter.Write(Path.Combine(folder, PercentFile), map.PercentDifference, map.Grid, frame,
             map.LocalPercent ? "evaluated - reference, % of reference voxel" : "evaluated - reference, % of reference max");
         volumes.Add(PercentFile);
-        string criterion = map.Criterion is { } c ? Describe(c, map.Reference, map.CutoffPercent) : "the % difference only";
+        string criterion = map.Criterion is { } c ? Describe(c, map.Reference, map.ThresholdPercent) : "the % difference only";
         string test = map.Gamma is not null ? "gamma" : map.DtaFailures is not null ? "dta" : "none";
         string title = source?.Beam is { } beam
             ? $"{source.Plan?.RTPlanLabel ?? "plan"} / {beam.BeamName ?? beam.BeamNumber?.ToString(CultureInfo.InvariantCulture) ?? "beam"}"
             : Path.GetFileNameWithoutExtension(sourcePath);
         var maps = new ViewerMaps(folder, title, Path.GetFileName(sourcePath), Path.GetFileName(targetPath), frame.Note, criterion,
-            map.SourceMaximum, map.CutoffPercent, map.Evaluated, map.Failed, map.PercentEvaluated,
+            map.SourceMaximum, map.ThresholdPercent, map.Evaluated, map.Failed, map.DifferenceEvaluated,
             new[] { map.Grid.XRes, map.Grid.YRes, map.Grid.ZRes }, new[] { map.Grid.DimensionX, map.Grid.DimensionY, map.Grid.DimensionZ },
             volumes.ToArray(), test, map.LocalPercent, map.Reference.Dose, map.Reference.Note);
         File.WriteAllText(Path.Combine(folder, InfoFile), JsonSerializer.Serialize(maps, ViewerJson.Default.ViewerMaps));
@@ -92,7 +92,7 @@ public static class DifferenceViewer
     {
         var inv = CultureInfo.InvariantCulture;
         string test = c.Gamma is { } g
-            ? CriterionText.Format(true, g.DosePercentThreshold, g.DistanceThreshold, thresholdPercent, c.Global)
+            ? CriterionText.Format(true, g.DoseDifferencePercent, g.DistanceToAgreementMm, thresholdPercent, c.Global)
             : CriterionText.Format(false, c.Dta.Tolerance * 100, c.Dta.UseMM ? c.Dta.Distance : 0, thresholdPercent, c.Global)
               + (c.Dta.UseMM && c.Dta.Distance > 0 ? "" : " (dose difference only)");
         return string.Create(inv, $"{test}; percentages of {reference.Dose:0.###} Gy ({reference.Note})")

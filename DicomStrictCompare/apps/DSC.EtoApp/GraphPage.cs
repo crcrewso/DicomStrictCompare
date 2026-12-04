@@ -237,7 +237,7 @@ public sealed class GraphPage : Panel
         }
         else
         {
-            var (sourceAlias, targetAlias) = _aliases();
+            var (referenceAlias, evaluatedAlias) = _aliases();
             var palette = new ScottPlot.Palettes.Category10();
             for (int i = 0; i < curves.Count; i++)
             {
@@ -248,13 +248,13 @@ public sealed class GraphPage : Panel
                 var colour = palette.GetColor(i);
 
                 var s = plot.Add.Scatter(xs, source);
-                s.LegendText = $"{tag}{sourceAlias} {curve.SourceName}";
+                s.LegendText = $"{tag}{referenceAlias} {curve.SourceName}";
                 s.LineWidth = 2;
                 s.MarkerSize = 0;
                 s.Color = colour;
 
                 var t = plot.Add.Scatter(xs, target);
-                t.LegendText = $"{tag}{targetAlias} {curve.TargetName}";
+                t.LegendText = $"{tag}{evaluatedAlias} {curve.TargetName}";
                 t.LineWidth = 2;
                 t.MarkerSize = 0;
                 t.LinePattern = ScottPlot.LinePattern.Dashed;

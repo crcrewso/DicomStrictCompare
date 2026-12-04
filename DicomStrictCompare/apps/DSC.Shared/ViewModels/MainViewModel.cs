@@ -9,7 +9,7 @@ namespace DSC.Shared.ViewModels;
 /// <summary>One criterion row in the editable criteria list.</summary>
 public sealed partial class CriterionViewModel : ObservableObject
 {
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _tolerancePercent = 2.0;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _doseDifferencePercent = 2.0;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _distanceMm = 2.0;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _thresholdPercent = 10.0;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label)), NotifyPropertyChangedFor(nameof(Scope))] private bool _global = true;
@@ -30,7 +30,7 @@ public sealed partial class CriterionViewModel : ObservableObject
 
     public CriterionViewModel(DtaSpec spec)
     {
-        _tolerancePercent = spec.TolerancePercent;
+        _doseDifferencePercent = spec.DoseDifferencePercent;
         _distanceMm = spec.DistanceMm;
         _thresholdPercent = spec.ThresholdPercent;
         _global = spec.Global;
@@ -38,7 +38,7 @@ public sealed partial class CriterionViewModel : ObservableObject
         _appliesTo = spec.AppliesTo;
     }
 
-    public DtaSpec ToSpec() => new(TolerancePercent, DistanceMm, ThresholdPercent, Global, Gamma, AppliesTo);
+    public DtaSpec ToSpec() => new(DoseDifferencePercent, DistanceMm, ThresholdPercent, Global, Gamma, AppliesTo);
 }
 
 /// <summary>
@@ -73,7 +73,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.</summary>
-    partial void OnSourceFolderChanged(string value) => Scans.OfferDosesFolder(value);
+    partial void OnReferenceFolderChanged(string value) => Scans.OfferDosesFolder(value);
 
     /// <summary>The Graphs tab: curves out of the matched pairs of the last run (crcrewso, 2026-11-09: "implement the graph feature").</summary>
     public GraphViewModel Graph { get; }
@@ -125,14 +125,14 @@ public sealed partial class MainViewModel : ObservableObject
         return picked;
     }
 
-    [ObservableProperty] private string _sourceFolder = "";
-    [ObservableProperty] private string _targetFolder = "";
-    [ObservableProperty] private string _sourceAlias = "Reference";
-    [ObservableProperty] private string _targetAlias = "Evaluated";
+    [ObservableProperty] private string _referenceFolder = "";
+    [ObservableProperty] private string _evaluatedFolder = "";
+    [ObservableProperty] private string _referenceAlias = "Reference";
+    [ObservableProperty] private string _evaluatedAlias = "Evaluated";
 
     /// <summary>Each folder's algorithm, for doses whose plan label and beam name name none (crcrewso, 2026-11-16).</summary>
-    [ObservableProperty] private string _sourceAlgorithm = "";
-    [ObservableProperty] private string _targetAlgorithm = "";
+    [ObservableProperty] private string _referenceAlgorithm = "";
+    [ObservableProperty] private string _evaluatedAlgorithm = "";
     /// <summary>How doses pair: one of <see cref="MatchModes.Window"/>, plan label and beam name by default; plan UID only from the command line.</summary>
     [ObservableProperty] private DoseMatchStrategy _matchStrategy = DoseMatchStrategy.PlanLabelAndBeamName;
 
@@ -420,18 +420,18 @@ public sealed partial class MainViewModel : ObservableObject
     /// Also list target doses with no source; off by default, so the list is the source doses missing a target
     /// (crcrewso, 2026-12-02). <see cref="UnmatchedNote"/> says how many are left out.
     /// </summary>
-    [ObservableProperty] private bool _showUnmatchedTargets;
+    [ObservableProperty] private bool _showUnmatchedEvaluated;
     [ObservableProperty] private string _unmatchedNote = "";
     private DSC.Library.Matching.DoseMatchResult? _lastMatch;
 
-    partial void OnShowUnmatchedTargetsChanged(bool value) => FillUnmatched(_lastMatch);
+    partial void OnShowUnmatchedEvaluatedChanged(bool value) => FillUnmatched(_lastMatch);
 
     private void FillUnmatched(DSC.Library.Matching.DoseMatchResult? match)
     {
         _lastMatch = match;
         Unmatched.Clear();
-        foreach (var line in UnmatchedList.Lines(match, ShowUnmatchedTargets, SourceAlias, TargetAlias)) Unmatched.Add(line);
-        UnmatchedNote = UnmatchedList.HiddenNote(match, ShowUnmatchedTargets, TargetAlias) ?? "";
+        foreach (var line in UnmatchedList.Lines(match, ShowUnmatchedEvaluated, ReferenceAlias, EvaluatedAlias)) Unmatched.Add(line);
+        UnmatchedNote = UnmatchedList.HiddenNote(match, ShowUnmatchedEvaluated, EvaluatedAlias) ?? "";
     }
 
     /// <summary>One line per plan pair with plan-level differences (grid, heterogeneity correction), from the last run (D46).</summary>
@@ -442,10 +442,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Pre-fills the window from the command line. Nothing runs here.</summary>
     public void Apply(LaunchOptions options)
     {
-        if (options.SourceFolder is not null) SourceFolder = options.SourceFolder;
-        if (options.TargetFolder is not null) TargetFolder = options.TargetFolder;
-        if (options.SourceAlias is not null) SourceAlias = options.SourceAlias;
-        if (options.TargetAlias is not null) TargetAlias = options.TargetAlias;
+        if (options.ReferenceFolder is not null) ReferenceFolder = options.ReferenceFolder;
+        if (options.EvaluatedFolder is not null) EvaluatedFolder = options.EvaluatedFolder;
+        if (options.ReferenceAlias is not null) ReferenceAlias = options.ReferenceAlias;
+        if (options.EvaluatedAlias is not null) EvaluatedAlias = options.EvaluatedAlias;
         if (options.AddGamma) Criteria.Add(new CriterionViewModel(DtaSpec.DefaultGamma));
         if (options.GpuFloat) GpuFloat = true;
         if (options.Match is { } match) MatchStrategy = match;
@@ -470,15 +470,15 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseSourceAsync()
     {
-        var picked = await PickAsync("Reference folder", StartFor(SourceFolder, TargetFolder));
-        if (picked is not null) SourceFolder = picked;
+        var picked = await PickAsync("Reference folder", StartFor(ReferenceFolder, EvaluatedFolder));
+        if (picked is not null) ReferenceFolder = picked;
     }
 
     [RelayCommand]
     private async Task BrowseTargetAsync()
     {
-        var picked = await PickAsync("Evaluated folder", StartFor(TargetFolder, SourceFolder));
-        if (picked is not null) TargetFolder = picked;
+        var picked = await PickAsync("Evaluated folder", StartFor(EvaluatedFolder, ReferenceFolder));
+        if (picked is not null) EvaluatedFolder = picked;
     }
 
     [RelayCommand]
@@ -499,12 +499,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The run as the controls describe it, for a run or a preview.</summary>
     private ComparisonRequest BuildRequest() => new(
-        SourceFolder, TargetFolder, SourceAlias, TargetAlias,
+        ReferenceFolder, EvaluatedFolder, ReferenceAlias, EvaluatedAlias,
         Criteria.Select(c => c.ToSpec()).ToList(), Strategy,
         DegreeOfParallelism: PairsAtOnce > 0 ? PairsAtOnce : null, Maximum: Maximum, Comparer: ComparerSettings,
         PartialTargetReads: PartialTargetReads, Queue: RunSettings.Queue,
-        SourceAlgorithm: string.IsNullOrWhiteSpace(SourceAlgorithm) ? null : SourceAlgorithm,
-        TargetAlgorithm: string.IsNullOrWhiteSpace(TargetAlgorithm) ? null : TargetAlgorithm,
+        ReferenceAlgorithm: string.IsNullOrWhiteSpace(ReferenceAlgorithm) ? null : ReferenceAlgorithm,
+        EvaluatedAlgorithm: string.IsNullOrWhiteSpace(EvaluatedAlgorithm) ? null : EvaluatedAlgorithm,
         Algorithms: ParsedAlgorithmTokens);
 
     /// <summary>
@@ -514,7 +514,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task MatchAsync()
     {
-        if (!Directory.Exists(SourceFolder) || !Directory.Exists(TargetFolder)) { Status = "Both folders must exist."; return; }
+        if (!Directory.Exists(ReferenceFolder) || !Directory.Exists(EvaluatedFolder)) { Status = "Both folders must exist."; return; }
         if (Criteria.Count == 0) { Status = "Add at least one criterion."; return; }
         IsRunning = true;
         _cancel = new CancellationTokenSource();
@@ -539,7 +539,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
-        if (!Directory.Exists(SourceFolder) || !Directory.Exists(TargetFolder))
+        if (!Directory.Exists(ReferenceFolder) || !Directory.Exists(EvaluatedFolder))
         {
             Status = "Both folders must exist.";
             return;
@@ -622,7 +622,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (Session is null) return;
-        var folder = await PickAsync("Folder for the spreadsheet", StartFor(_lastExportFolder, SourceFolder));
+        var folder = await PickAsync("Folder for the spreadsheet", StartFor(_lastExportFolder, ReferenceFolder));
         if (folder is null) return;
         _lastExportFolder = folder;
         var written = CsvReport.Write(Session, folder);

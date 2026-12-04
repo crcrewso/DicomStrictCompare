@@ -138,7 +138,7 @@ public class ScanComparisonTests
         await vm.RunCommand.ExecuteAsync(null);
         Assert.AreEqual("Invalid criterion: Pass rate limit % must be above 0 and at most 100.", vm.Status);
         vm.PassRatePercent = 95;
-        vm.CutoffPercent = 100;
+        vm.ThresholdPercent = 100;
         await vm.RunCommand.ExecuteAsync(null);
         Assert.AreEqual("Invalid criterion: Threshold % must be 0 or more and below 100.", vm.Status);
     }
@@ -148,15 +148,15 @@ public class ScanComparisonTests
     public void TheSourceFolderIsOfferedUntilADosesFolderIsChosen()
     {
         var main = new MainViewModel((_, _) => Task.FromResult<string?>(null));
-        main.SourceFolder = @"C:\a";
+        main.ReferenceFolder = @"C:\a";
         Assert.AreEqual(@"C:\a", main.Scans.DosesFolder);
-        main.SourceFolder = @"C:\ab";
+        main.ReferenceFolder = @"C:\ab";
         Assert.AreEqual(@"C:\ab", main.Scans.DosesFolder, "still following: typing into Source goes letter by letter");
         main.Scans.DosesFolder = @"D:\doses";
-        main.SourceFolder = @"C:\abc";
+        main.ReferenceFolder = @"C:\abc";
         Assert.AreEqual(@"D:\doses", main.Scans.DosesFolder, "chosen here, so kept");
         main.Scans.DosesFolder = "";
-        main.SourceFolder = @"C:\x";
+        main.ReferenceFolder = @"C:\x";
         Assert.AreEqual(@"C:\x", main.Scans.DosesFolder, "emptied, so offered again");
 
         var options = LaunchOptions.Parse(new[] { "--scans", @"S:\scans", "--doses", @"D:\doses" });
@@ -435,7 +435,7 @@ public class ScanComparisonTests
         CollectionAssert.AreEqual(new double?[] { null, 50, 100, 200 }, BeamLines.FixedDepths.Select(d => d.Mm).ToArray());
 
         string folder = Resources();
-        var match = DoseMatcher.Match(RTFolderReader.Read(folder).Doses, RTFolderReader.Read(folder).Doses, DoseMatchStrategy.PlanAndBeamUid);
+        var match = DoseMatcher.Match(RTFolderReader.Read(folder).Doses, RTFolderReader.Read(folder).Doses, DoseMatchStrategy.PlanUidAndBeamNumber);
         var pair = match.Pairs.First(p => p.Source.Beam?.BeamName == "X-100A-10.0-1");
         var loaded = BeamLines.Load(pair, ComparisonRunner.LoadWithEvilDicom);
         double dmax = BeamLines.DepthOfMaximum(loaded);

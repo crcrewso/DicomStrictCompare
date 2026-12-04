@@ -6,9 +6,9 @@ namespace DSC.Library.Gamma
     /// The parameters of a gamma comparison, named as pymedphys names them so that a result here can
     /// be checked against one there.
     /// </summary>
-    /// <param name="DosePercentThreshold">The dose criterion, in percent of the normalisation (global) or of the reference point (local).</param>
-    /// <param name="DistanceThreshold">The distance criterion, in the units of the grid axes (mm for RT Dose).</param>
-    /// <param name="LowerPercentDoseCutoff">Reference points below this percent of the normalisation are not analysed. Applied to the reference only.</param>
+    /// <param name="DoseDifferencePercent">The dose criterion, in percent of the normalisation (global) or of the reference point (local).</param>
+    /// <param name="DistanceToAgreementMm">The distance criterion, in the units of the grid axes (mm for RT Dose).</param>
+    /// <param name="LowDoseThresholdPercent">Reference points below this percent of the normalisation are not analysed. Applied to the reference only.</param>
     /// <param name="InterpFraction">The distance criterion divided by this is the search step; 10 as recommended by Wendling et al. (2007).</param>
     /// <param name="MaxGamma">
     /// The largest gamma reported; the search stops once further shells could only give larger
@@ -24,9 +24,9 @@ namespace DSC.Library.Gamma
     /// <param name="ExcludeNanReference">Leave NaN reference points out of the analysis instead of refusing the grid.</param>
     /// <param name="DegreeOfParallelism">Threads for the per-point search; the processor count when null.</param>
     public sealed record GammaOptions(
-        double DosePercentThreshold,
-        double DistanceThreshold,
-        double LowerPercentDoseCutoff = 20,
+        double DoseDifferencePercent,
+        double DistanceToAgreementMm,
+        double LowDoseThresholdPercent = 20,
         double InterpFraction = 10,
         double MaxGamma = double.PositiveInfinity,
         bool LocalGamma = false,
@@ -39,9 +39,9 @@ namespace DSC.Library.Gamma
     {
         public void Validate()
         {
-            if (!(DosePercentThreshold > 0)) throw new ArgumentOutOfRangeException(nameof(DosePercentThreshold), "must be positive");
-            if (!(DistanceThreshold > 0)) throw new ArgumentOutOfRangeException(nameof(DistanceThreshold), "must be positive");
-            if (LowerPercentDoseCutoff < 0) throw new ArgumentOutOfRangeException(nameof(LowerPercentDoseCutoff));
+            if (!(DoseDifferencePercent > 0)) throw new ArgumentOutOfRangeException(nameof(DoseDifferencePercent), "must be positive");
+            if (!(DistanceToAgreementMm > 0)) throw new ArgumentOutOfRangeException(nameof(DistanceToAgreementMm), "must be positive");
+            if (LowDoseThresholdPercent < 0) throw new ArgumentOutOfRangeException(nameof(LowDoseThresholdPercent));
             if (!(InterpFraction > 0)) throw new ArgumentOutOfRangeException(nameof(InterpFraction));
             if (double.IsNaN(MaxGamma) || MaxGamma <= 1)
                 throw new ArgumentOutOfRangeException(nameof(MaxGamma),
@@ -53,7 +53,7 @@ namespace DSC.Library.Gamma
         }
 
         public override string ToString() =>
-            Comparing.CriterionText.Format(true, DosePercentThreshold, DistanceThreshold, LowerPercentDoseCutoff, !LocalGamma)
+            Comparing.CriterionText.Format(true, DoseDifferencePercent, DistanceToAgreementMm, LowDoseThresholdPercent, !LocalGamma)
             + $", step 1/{InterpFraction:0.#}"
             + (double.IsPositiveInfinity(MaxGamma) ? "" : $", max gamma {MaxGamma:0.##}")
             + (SkipOncePassed ? ", skip once passed" : "");
@@ -77,7 +77,7 @@ namespace DSC.Library.Gamma
 
         /// <summary>The dose the percent criteria were taken from.</summary>
         public double GlobalNormalisation { get; }
-        public double LowerDoseCutoff { get; }
+        public double LowDoseThreshold { get; }
 
         /// <summary>Reference points at or above the cutoff that lie more than one search step outside the evaluation grid.</summary>
         public int OutsideEvaluationGrid { get; }
@@ -106,7 +106,7 @@ namespace DSC.Library.Gamma
             Shape = shape;
             Options = options;
             GlobalNormalisation = normalisation;
-            LowerDoseCutoff = lowerDoseCutoff;
+            LowDoseThreshold = lowerDoseCutoff;
             OutsideEvaluationGrid = outsideEvaluationGrid;
             int analysed = 0, passed = 0;
             double max = double.NaN;
@@ -128,7 +128,7 @@ namespace DSC.Library.Gamma
             Shape = r.Shape;
             Options = r.Options;
             GlobalNormalisation = r.GlobalNormalisation;
-            LowerDoseCutoff = r.LowerDoseCutoff;
+            LowDoseThreshold = r.LowDoseThreshold;
             OutsideEvaluationGrid = r.OutsideEvaluationGrid;
             NotReached = r.NotReached;
             Analysed = r.Analysed;

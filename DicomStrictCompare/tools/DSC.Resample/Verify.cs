@@ -27,7 +27,7 @@ internal static class Verify
         int bad = 0;
         var engine = new HandWrittenComparer();
         // 0.1% of the maximum, no DTA, every node above 1% of the maximum evaluated.
-        var tight = new Dta(useMM: false, threshhold: 0.01, tolerance: 0.001, distance: 0);
+        var tight = new Dta(useMM: false, threshold: 0.01, tolerance: 0.001, distance: 0);
 
         foreach (string coarsePath in picked)
         {
@@ -61,7 +61,7 @@ internal static class Verify
                 double scaling = fineDose.DoseGridScaling!.Value;
                 var fineGy = Scaled(fine, scaling);
                 var coarseGy = Scaled(coarse, scaling);
-                var result = engine.CompareRelative(fineGy, coarseGy, tight);
+                var result = engine.CompareGlobal(fineGy, coarseGy, tight);
 
                 bool ok = maxDiff <= 0.5 && result.TotalFailed == 0 && result.TotalCompared > 0;
                 if (!ok) bad++;

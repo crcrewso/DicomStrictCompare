@@ -100,18 +100,18 @@ namespace DSC.Library.Tests
             Assert.AreEqual(after, saveTwo.Dose.ReferencedRTPlanSOPInstanceUID);
             Assert.AreNotEqual(saveOne.Dose.ReferencedRTPlanSOPInstanceUID, saveTwo.Dose.ReferencedRTPlanSOPInstanceUID);
 
-            var keyOne = DoseMatchKey.For(saveOne, DoseMatchStrategy.PlanAndBeamUid)!;
-            var keyTwo = DoseMatchKey.For(saveTwo, DoseMatchStrategy.PlanAndBeamUid)!;
+            var keyOne = DoseMatchKey.For(saveOne, DoseMatchStrategy.PlanUidAndBeamNumber)!;
+            var keyTwo = DoseMatchKey.For(saveTwo, DoseMatchStrategy.PlanUidAndBeamNumber)!;
             Assert.AreEqual(root + serial, keyOne.PlanSopInstanceUid);
             Assert.AreEqual(keyOne, keyTwo, "the key ignores the save time");
 
-            var match = DoseMatcher.Match(new[] { saveOne }, new[] { saveTwo }, DoseMatchStrategy.PlanAndBeamUid);
+            var match = DoseMatcher.Match(new[] { saveOne }, new[] { saveTwo }, DoseMatchStrategy.PlanUidAndBeamNumber);
             Assert.AreEqual(1, match.Pairs.Count, match.ToString());
-            Assert.AreEqual(0, match.UnmatchedSource.Count + match.UnmatchedTarget.Count);
+            Assert.AreEqual(0, match.UnmatchedReference.Count + match.UnmatchedEvaluated.Count);
 
             // And a different serial is still a different plan.
             var other = Rewritten(root + new string('8', serialDigits) + ".20260821191739");
-            Assert.AreEqual(0, DoseMatcher.Match(new[] { saveOne }, new[] { other }, DoseMatchStrategy.PlanAndBeamUid).Pairs.Count);
+            Assert.AreEqual(0, DoseMatcher.Match(new[] { saveOne }, new[] { other }, DoseMatchStrategy.PlanUidAndBeamNumber).Pairs.Count);
         }
     }
 }

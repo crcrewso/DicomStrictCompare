@@ -84,7 +84,7 @@ namespace DSC.Library.Profiles
         {
             "row", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
             "beam", "detector", "dose_file", "plan_label", "beam_name", "algorithm", "grid_mm", "surface", "pairing_notes",
-            "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_slope_percent",
+            "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_asymmetry_percent",
             "normalisation", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
             "depth_shift_mm", "constancy_percent",
             "dmax_measured_mm", "dmax_calculated_mm", "pdd_10cm_measured", "pdd_10cm_calculated", "pdd_20cm_measured", "pdd_20cm_calculated",
@@ -146,7 +146,7 @@ namespace DSC.Library.Profiles
                     string.Join("; ", r.PairingNotes),
                     r.Scan.HeaderFix is { } fix ? fix.Describe() + (string.IsNullOrWhiteSpace(fix.Note) ? "" : "; " + fix.Note) : "",
                     r.HeaderCheck.Summary,
-                    N(r.HeaderCheck.HeaderFieldMm, "0.#"), N(r.HeaderCheck.MeasuredFieldMm, "0.0"), N(r.HeaderCheck.SlopePercent, "0.00"),
+                    N(r.HeaderCheck.HeaderFieldMm, "0.#"), N(r.HeaderCheck.MeasuredFieldMm, "0.0"), N(r.HeaderCheck.AsymmetryPercent, "0.00"),
                     x?.Normalization.ToString(),
                     x?.Measured.Points.Count.ToString(Ci),
                     x?.PointsOutsideGrid.ToString(Ci),

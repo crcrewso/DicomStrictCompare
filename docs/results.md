@@ -42,8 +42,8 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `Scope`
 : `global`: the dose difference is a % of the maximum. `local`: of each reference point.
 
-`Algorithm`
-: `dta`: the strict test, TG-218's composite test: dose difference, or else the evaluated dose lies between the
+`Test`
+: `strict`: the strict test, TG-218's composite test: dose difference, or else the evaluated dose lies between the
   reference doses at the DTA distance along each axis (a fast stand-in for a DTA search). `gamma`: the gamma index,
   which TG-218 notes is slightly more forgiving than the composite test.
 
@@ -183,8 +183,9 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   slopes the opposite way to its dose (*looks mirrored*: a header fix can mirror it). Pairing trusts the header, so such
   a scan may be paired with the wrong dose.
 
-`header_field_mm`, `scan_field_mm`, `scan_slope_percent`
-: The header's field size, the field measured on the scan, and the scan's slope across the field.
+`header_field_mm`, `scan_field_mm`, `scan_asymmetry_percent`
+: The header's field size, the field measured on the scan, and the scan's left-right asymmetry (the difference of the
+  two halves' mean doses).
 
 `normalisation`
 : How both curves were normalised: `Maximum`, or `CentralAxis` (the value at position 0).

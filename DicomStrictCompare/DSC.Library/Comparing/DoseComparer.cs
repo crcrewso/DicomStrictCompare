@@ -22,41 +22,41 @@ namespace DSC.Library.Comparing
         /// <param name="target">Dose Array being verified</param>
         /// <param name="dta">distance to agreement parameters</param>
         /// <returns> The total failed voxels and total number of voxels compared</returns>
-        public abstract SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
+        public abstract SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
 
         /// <summary>
-        /// Global comparison: as CompareAbsolute, but the dose tolerance is a fraction of the source maximum dose.
+        /// Global comparison: as CompareLocal, but the dose tolerance is a fraction of the source maximum dose.
         /// </summary>
-        public abstract SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
+        public abstract SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
 
         /// <summary>
-        /// As <see cref="CompareAbsolute(in DoseMatrixOptimal, in DoseMatrixOptimal, Dta)"/>, observing a
+        /// As <see cref="CompareLocal(in DoseMatrixOptimal, in DoseMatrixOptimal, Dta)"/>, observing a
         /// cancellation token while it runs. A whole-grid comparison takes seconds, so a batch that only
         /// checks between pairs cannot stop promptly (crcrewso, 2026-11-08: "Cancel should also work faster").
         /// The default honours the token only on entry, so an implementation that does not override it is
         /// still correct, just slow to stop.
         /// </summary>
-        public virtual SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
+        public virtual SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
         {
             cancellation.ThrowIfCancellationRequested();
-            return CompareAbsolute(source, target, dta);
+            return CompareLocal(source, target, dta);
         }
 
         /// <summary>
-        /// As <see cref="CompareAbsolute(in DoseMatrixOptimal, in DoseMatrixOptimal, Dta, System.Threading.CancellationToken)"/>,
+        /// As <see cref="CompareLocal(in DoseMatrixOptimal, in DoseMatrixOptimal, Dta, System.Threading.CancellationToken)"/>,
         /// with the threshold and tolerance taken as fractions of <paramref name="referenceMaximum"/> rather than
         /// the source's volume maximum (<see cref="ReferenceMaximum"/>).
         /// </summary>
-        public abstract SingleComparison CompareAbsolute(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation);
+        public abstract SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation);
 
         /// <summary>As the relative comparison, with a chosen reference maximum (<see cref="ReferenceMaximum"/>).</summary>
-        public abstract SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation);
+        public abstract SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, double referenceMaximum, System.Threading.CancellationToken cancellation);
 
-        /// <summary>As <see cref="CompareRelative(in DoseMatrixOptimal, in DoseMatrixOptimal, Dta)"/>, observing a cancellation token.</summary>
-        public virtual SingleComparison CompareRelative(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
+        /// <summary>As <see cref="CompareGlobal(in DoseMatrixOptimal, in DoseMatrixOptimal, Dta)"/>, observing a cancellation token.</summary>
+        public virtual SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta, System.Threading.CancellationToken cancellation)
         {
             cancellation.ThrowIfCancellationRequested();
-            return CompareRelative(source, target, dta);
+            return CompareGlobal(source, target, dta);
         }
 
         /// <summary>
@@ -66,8 +66,8 @@ namespace DSC.Library.Comparing
         public virtual IReadOnlyList<SingleComparison> CompareAll(DoseMatrixOptimal source, DoseMatrixOptimal target,
             IReadOnlyList<ComparisonRun> runs, System.Threading.CancellationToken cancellation = default) =>
             runs.Select(r => r.Global
-                ? CompareRelative(source, target, r.Dta, r.ReferenceMaximum, cancellation)
-                : CompareAbsolute(source, target, r.Dta, r.ReferenceMaximum, cancellation)).ToArray();
+                ? CompareGlobal(source, target, r.Dta, r.ReferenceMaximum, cancellation)
+                : CompareLocal(source, target, r.Dta, r.ReferenceMaximum, cancellation)).ToArray();
 
         // Batches of pairs (BatchComparer) and threads within one pair (MultiThreadComparer) both exist; the
         // 2026-11-15 measurements were made with benchmarks/DSC.Gpu.

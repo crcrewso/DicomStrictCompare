@@ -18,7 +18,7 @@ public static class DoseRows
     /// <summary>A row whose source dose has no readable plan.</summary>
     public const string UnknownPlan = "plan unknown";
 
-    public static string PlanOf(ResultRow row) => row.SourcePlan ?? UnknownPlan;
+    public static string PlanOf(ResultRow row) => row.ReferencePlan ?? UnknownPlan;
 
     /// <summary>The source plans, in natural order (numbers within names as numbers).</summary>
     public static IReadOnlyList<string> Plans(IEnumerable<ResultRow> rows) =>
@@ -49,7 +49,7 @@ public static class DoseRows
     /// <summary>Every word in the row's key, files, plans, criterion or failure, as the scans tabs' Find reads them.</summary>
     public static bool Matches(ResultRow row, IReadOnlyList<string> words)
     {
-        string text = ScanRows.Squash(string.Join("|", row.Key, row.SourceFile, row.TargetFile, row.SourcePlan, row.TargetPlan,
+        string text = ScanRows.Squash(string.Join("|", row.Key, row.SourceFile, row.TargetFile, row.ReferencePlan, row.EvaluatedPlan,
             row.Criterion.Label, row.Failure));
         return words.All(w => ScanRows.Contains(text, w));
     }

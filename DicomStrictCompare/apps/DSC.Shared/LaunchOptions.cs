@@ -20,10 +20,10 @@ namespace DSC.Shared;
 /// the beam name); two systems give the same plans different UIDs, so their folders pair only by label.
 /// </summary>
 public sealed record LaunchOptions(
-    string? SourceFolder,
-    string? TargetFolder,
-    string? SourceAlias,
-    string? TargetAlias,
+    string? ReferenceFolder,
+    string? EvaluatedFolder,
+    string? ReferenceAlias,
+    string? EvaluatedAlias,
     string? ExportFolder,
     bool AutoRun,
     bool ShowGraphs = false,
@@ -33,21 +33,21 @@ public sealed record LaunchOptions(
     bool AddGamma = false,
     string? DosesFolder = null,
     string? ExcludeFolders = null,
-    string? ViewerSource = null,
-    string? ViewerTarget = null,
+    string? ViewerReference = null,
+    string? ViewerEvaluated = null,
     bool GpuFloat = false,
     DoseMatchStrategy? Match = null)
 {
     public static LaunchOptions None { get; } = new(null, null, null, null, null, false);
 
     /// <summary>Both folders given and --run present: the window runs on open, then exports if asked.</summary>
-    public bool CanAutoRun => AutoRun && SourceFolder is not null && TargetFolder is not null;
+    public bool CanAutoRun => AutoRun && ReferenceFolder is not null && EvaluatedFolder is not null;
 
     public static LaunchOptions FromCommandLine() => Parse(Environment.GetCommandLineArgs().Skip(1));
 
     public static LaunchOptions Parse(IEnumerable<string> args)
     {
-        string? source = null, target = null, sourceAlias = null, targetAlias = null, export = null, scans = null, curve = null, depth = null, doses = null, exclude = null, viewerSource = null, viewerTarget = null;
+        string? source = null, target = null, referenceAlias = null, evaluatedAlias = null, export = null, scans = null, curve = null, depth = null, doses = null, exclude = null, viewerSource = null, viewerTarget = null;
         bool run = false, showGraphs = false, gamma = false, gpuFloat = false;
         DoseMatchStrategy? match = null;
         var list = args.ToList();
@@ -59,8 +59,8 @@ public sealed record LaunchOptions(
             {
                 case "--reference": source = Next(); break;
                 case "--evaluated": target = Next(); break;
-                case "--reference-alias": sourceAlias = Next(); break;
-                case "--evaluated-alias": targetAlias = Next(); break;
+                case "--reference-alias": referenceAlias = Next(); break;
+                case "--evaluated-alias": evaluatedAlias = Next(); break;
                 case "--export": export = Next(); break;
                 case "--run": run = true; break;
                 case "--show-graphs": showGraphs = true; break;
@@ -84,7 +84,7 @@ public sealed record LaunchOptions(
                     break;
             }
         }
-        return new LaunchOptions(source, target, sourceAlias, targetAlias, export, run, showGraphs, scans, curve, depth, gamma, doses, exclude,
+        return new LaunchOptions(source, target, referenceAlias, evaluatedAlias, export, run, showGraphs, scans, curve, depth, gamma, doses, exclude,
             viewerSource, viewerTarget, gpuFloat, match);
     }
 }

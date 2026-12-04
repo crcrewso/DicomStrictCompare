@@ -155,8 +155,8 @@ public static class HelpText
     public const string MaxGammaDoses =
         "The largest gamma index found (gamma criteria only). To save time the search stops at 1.1, so 1.1 means 1.1 or "
         + "more, and stops at a point once it passes, so a value of 1 or less is an upper bound.";
-    public const string SourceMu = "Monitor units of the reference plan's beam.";
-    public const string TargetMu = "Monitor units of the evaluated plan's beam. A difference from the reference suggests the doses weren't planned alike.";
+    public const string ReferenceMu = "Monitor units of the reference plan's beam.";
+    public const string EvaluatedMu = "Monitor units of the evaluated plan's beam. A difference from the reference suggests the doses weren't planned alike.";
     public const string Seconds = "Seconds this pair took. Each pair is loaded once for all its criteria, so its rows share the time.";
     public const string Failure = "Error: why the pair couldn't be compared, when it couldn't.";
 
@@ -208,9 +208,9 @@ public static class HelpText
     // ---- hover text added for 2.0 (release to-do HT1-HT7); one place, so both windows say the same ----
 
     // Doses vs doses
-    public const string SourceFolder =
+    public const string ReferenceFolder =
         "The reference doses: a folder of RT Dose files and the RT Plans they came from, sub-folders included.";
-    public const string TargetFolder =
+    public const string EvaluatedFolder =
         "The doses under test: a folder of RT Dose files and their RT Plans, sub-folders included.";
     public const string Alias = "A short name for this side, used in the results and plots: Reference and Evaluated unless changed.";
     public const string MatchByPlanUid =
@@ -224,7 +224,7 @@ public static class HelpText
     public const string Unmatched =
         "Reference doses with no partner in the evaluated set (and, ticked, evaluated doses with no reference), and doses that share a key, "
         + "each with the reason.";
-    public const string UnmatchedTargets = "Also list the evaluated set's doses that have no reference; by default only the reference set's missing doses are listed.";
+    public const string UnmatchedEvaluated = "Also list the evaluated set's doses that have no reference; by default only the reference set's missing doses are listed.";
     public const string Log = "What the run did, step by step, including anything it skipped and why.";
     public const string RunComparison =
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
@@ -299,8 +299,8 @@ public static class HelpText
     public const string FixWholeFile = "Apply the fix to every scan in this file, not only this one.";
 
     // Viewer
-    public const string ViewerSource = "The reference RT Dose file.";
-    public const string ViewerTarget = "The RT Dose file compared with it.";
+    public const string ViewerReference = "The reference RT Dose file.";
+    public const string ViewerEvaluated = "The RT Dose file compared with it.";
     public const string ViewerCompute = "Compute the maps with the criterion on this line and show them below; a large grid takes a while.";
     public const string ViewerBrowser = "Show the same page in the system browser.";
 

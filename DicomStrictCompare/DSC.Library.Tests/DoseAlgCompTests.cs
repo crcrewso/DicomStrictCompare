@@ -52,7 +52,7 @@ namespace DSC.Library.Tests
 
             refDose = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(refFile)));
             targetDose = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
-            SingleComparison result = mathematics.CompareAbsolute(refDose, targetDose, dtas[DtaTypes.t0d0p0mm]);
+            SingleComparison result = mathematics.CompareLocal(refDose, targetDose, dtas[DtaTypes.t0d0p0mm]);
             System.Diagnostics.Debug.WriteLine("Compared");
             Assert.AreEqual(targetDose.Count, result.TotalCompared); // confirm all voxels are compared 
             System.Diagnostics.Debug.WriteLine("Failed");
@@ -67,7 +67,7 @@ namespace DSC.Library.Tests
 
             refDose = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(refFile)));
             targetDose = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
-            SingleComparison result = mathematics.CompareRelative(refDose, targetDose, dtas[DtaTypes.t0d0p0mm]);
+            SingleComparison result = mathematics.CompareGlobal(refDose, targetDose, dtas[DtaTypes.t0d0p0mm]);
             int expectedFail = 0;
 
             System.Diagnostics.Debug.WriteLine("Compared");

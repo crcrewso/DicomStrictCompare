@@ -83,8 +83,8 @@ namespace DSC.Library.Comparing
         public int Candidates { get; init; } = 1;
 
         /// <summary>Monitor units of each side where the plans supplied them. Recorded, never applied.</summary>
-        public double? SourceMonitorUnits { get; }
-        public double? TargetMonitorUnits { get; }
+        public double? ReferenceMonitorUnits { get; }
+        public double? EvaluatedMonitorUnits { get; }
 
         internal ComparisonOutcome(
             DoseMatchKey key,
@@ -112,11 +112,11 @@ namespace DSC.Library.Comparing
             Gamma = gamma;
             Failure = failure;
             Elapsed = elapsed;
-            SourceMonitorUnits = sourceMonitorUnits;
-            TargetMonitorUnits = targetMonitorUnits;
+            ReferenceMonitorUnits = sourceMonitorUnits;
+            EvaluatedMonitorUnits = targetMonitorUnits;
         }
 
-        public bool IsGamma => Gamma is not null || Dta.Algorithm == Dta.CalcAlgorithm.gamma;
+        public bool IsGamma => Gamma is not null || Dta.Algorithm == Dta.ComparisonTest.gamma;
 
         public bool Succeeded => Comparison is not null;
 
@@ -596,9 +596,9 @@ namespace DSC.Library.Comparing
         /// <summary>The <see cref="Dta"/> that describes a gamma comparison's parameters in the library's older terms.</summary>
         public static Dta DtaFor(GammaOptions options) => new(
             useMM: true,
-            threshhold: options.LowerPercentDoseCutoff / 100.0,
-            tolerance: options.DosePercentThreshold / 100.0,
-            distance: options.DistanceThreshold,
+            threshold: options.LowDoseThresholdPercent / 100.0,
+            tolerance: options.DoseDifferencePercent / 100.0,
+            distance: options.DistanceToAgreementMm,
             relative: !options.LocalGamma,
             gamma: true);
 

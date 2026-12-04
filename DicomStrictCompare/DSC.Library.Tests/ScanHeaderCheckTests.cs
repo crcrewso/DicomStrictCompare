@@ -39,7 +39,7 @@ namespace DSC.Library.Tests
             var check = ScanHeaderCheck.Check(Scan(Field(100)));
             Assert.IsTrue(check.Agrees, check.Summary);
             Assert.AreEqual(100, check.MeasuredFieldMm!.Value, 1, "the field projected to the SSD, as fields are named");
-            Assert.AreEqual(0, check.SlopePercent!.Value, 0.01);
+            Assert.AreEqual(0, check.AsymmetryPercent!.Value, 0.01);
         }
 
         [TestMethod]

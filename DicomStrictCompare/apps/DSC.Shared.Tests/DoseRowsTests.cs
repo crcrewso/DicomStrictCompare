@@ -8,7 +8,7 @@ public class DoseRowsTests
 {
     private static ResultRow Row(string key, string? plan, int criterion = 0, long failed = 0, string? failure = null) =>
         new(key, "RD.1.dcm", "RD.2.dcm", DtaSpec.Defaults[criterion], 100, 100, failed, null, null, null, 0, failure,
-            SourcePlan: plan, TargetPlan: plan);
+            ReferencePlan: plan, EvaluatedPlan: plan);
 
     private static readonly string[] None = Array.Empty<string>();
 

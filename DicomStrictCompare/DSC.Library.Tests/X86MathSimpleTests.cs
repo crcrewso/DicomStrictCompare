@@ -43,7 +43,7 @@ namespace DSC.Library.Tests
         {
             sourceFile = Properties.Resources.RD_UnitTest_P1Ref_X_100A_10_0_1;
             source = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(sourceFile)));
-            var ret = mathematics.CompareAbsolute(source, source, dta00a);
+            var ret = mathematics.CompareLocal(source, source, dta00a);
             Assert.IsNotNull(ret);
         }
 
@@ -52,7 +52,7 @@ namespace DSC.Library.Tests
         {
             sourceFile = Properties.Resources.RD_UnitTest_P1Ref_X_100A_10_0_1;
             source = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(sourceFile)));
-            var ret = mathematics.CompareRelative(source, source, dta00a);
+            var ret = mathematics.CompareGlobal(source, source, dta00a);
             Assert.IsNotNull(ret);
         }
 
@@ -62,7 +62,7 @@ namespace DSC.Library.Tests
             sourceFile = Properties.Resources.RD_UnitTest_P1_5_mm_X_100A_10_0_5;
 
             source = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(sourceFile)));
-            SingleComparison result1 = mathematics.CompareAbsolute(source, source, dta00a);
+            SingleComparison result1 = mathematics.CompareLocal(source, source, dta00a);
 
             Assert.AreEqual(0, result1.TotalFailed); // confirm all voxels are compared 
             Assert.AreEqual(source.Count, result1.TotalCompared); //confirms the number of failed voxels is zero
@@ -75,7 +75,7 @@ namespace DSC.Library.Tests
             sourceFile = Properties.Resources.RD_UnitTest_P1_5_mm_X_100A_10_0_5;
 
             source = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(sourceFile)));
-            SingleComparison result1 = mathematics.CompareRelative(source, source, dta00a);
+            SingleComparison result1 = mathematics.CompareGlobal(source, source, dta00a);
 
             Assert.AreEqual(0, result1.TotalFailed); // confirm all voxels are compared 
             Assert.AreEqual(source.Count, result1.TotalCompared); //confirms the number of failed voxels is zero

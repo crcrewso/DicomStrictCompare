@@ -3,9 +3,9 @@ using DSC.Library.Results.DICOM;
 namespace DSC.Library.Checks
 {
     /// <summary>One field edge: where the plan's jaw puts it at the check depth, and where the dose's 50% point is.</summary>
-    public sealed record FieldEdge(string Jaw, double ExpectedMm, double MeasuredMm)
+    public sealed record FieldEdge(string Jaw, double ExpectedMm, double DoseEdgeMm)
     {
-        public double DifferenceMm => MeasuredMm - ExpectedMm;
+        public double DifferenceMm => DoseEdgeMm - ExpectedMm;
     }
 
     /// <summary>The result of <see cref="JawEdgeCheck"/>; a warning, never a refusal.</summary>
@@ -16,7 +16,7 @@ namespace DSC.Library.Checks
 
         public string Summary => !Checked ? $"not checked: {NotCheckedReason}"
             : Agrees ? "jaws and 50% edges agree"
-            : string.Join("; ", Disagreeing.Select(e => $"{e.Jaw} jaw {e.ExpectedMm:0.0} mm, 50% edge {e.MeasuredMm:0.0} mm"));
+            : string.Join("; ", Disagreeing.Select(e => $"{e.Jaw} jaw {e.ExpectedMm:0.0} mm, 50% edge {e.DoseEdgeMm:0.0} mm"));
     }
 
     /// <summary>

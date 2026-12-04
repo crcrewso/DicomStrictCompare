@@ -12,7 +12,7 @@ namespace DSC.Library.Tests
     public class IMathematicsTests
     {
         /// <summary>
-        /// CompareAbsolute is the local rule: the tolerance is a fraction of the source dose at each point. The 95 and
+        /// CompareLocal is the local rule: the tolerance is a fraction of the source dose at each point. The 95 and
         /// 101 MU doses of one plan differ only in DoseGridScaling, so every point differs by the same fraction, r - 1.
         /// With no DTA distance, a tolerance just under that fails every compared point and one just over passes them all.
         /// </summary>
@@ -28,18 +28,18 @@ namespace DSC.Library.Tests
 
             foreach (DoseComparer engine in new DoseComparer[] { new HandWrittenComparer(), new MultiThreadComparer() })
             {
-                var self = engine.CompareAbsolute(mu95, mu95, Criterion(0.001));
+                var self = engine.CompareLocal(mu95, mu95, Criterion(0.001));
                 Assert.IsTrue(self.TotalCompared > 0);
                 Assert.AreEqual(0, self.TotalFailed, $"{engine.Description}: a grid against itself");
 
-                var under = engine.CompareAbsolute(mu95, mu101, Criterion((r - 1) * 0.9));
-                var over = engine.CompareAbsolute(mu95, mu101, Criterion((r - 1) * 1.1));
+                var under = engine.CompareLocal(mu95, mu101, Criterion((r - 1) * 0.9));
+                var over = engine.CompareLocal(mu95, mu101, Criterion((r - 1) * 1.1));
                 Assert.AreEqual(self.TotalCompared, under.TotalCompared, "the threshold tests the source only");
                 Assert.AreEqual(under.TotalCompared, under.TotalFailed, $"{engine.Description}: every point is {r - 1:P2} off, over a smaller tolerance");
                 Assert.AreEqual(0, over.TotalFailed, $"{engine.Description}: and inside a larger one");
 
                 // The global rule takes the tolerance from the source maximum, so the same tolerance passes the low doses.
-                var global = engine.CompareRelative(mu95, mu101, Criterion((r - 1) * 0.9));
+                var global = engine.CompareGlobal(mu95, mu101, Criterion((r - 1) * 0.9));
                 Assert.IsTrue(global.TotalFailed > 0 && global.TotalFailed < under.TotalFailed,
                     $"{engine.Description}: global failed {global.TotalFailed} of {global.TotalCompared}, local {under.TotalFailed}");
             }

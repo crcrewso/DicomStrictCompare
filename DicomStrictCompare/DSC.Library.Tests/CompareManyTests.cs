@@ -81,7 +81,7 @@ namespace DSC.Library.Tests
             int loads = 0;
             var batch = new BatchComparer(path => { Interlocked.Increment(ref loads); return DoseGridReader.Read(path); }, new MultiThreadComparer()) { SkipIdenticalPairs = false };
             var criteria = Criteria.Select(c => new Criterion(c.Dta, c.Global))
-                .Append(Criterion.ForGamma(new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 500, RandomSeed: 1)))
+                .Append(Criterion.ForGamma(new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 500, RandomSeed: 1)))
                 .ToArray();
             var result = batch.CompareMany(pairs, criteria);
             Assert.AreEqual(2 * pairs.Length, loads);
@@ -94,7 +94,7 @@ namespace DSC.Library.Tests
         {
             var pairs = Pairs();
             var batch = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false };
-            var gamma = new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 500, RandomSeed: 1);
+            var gamma = new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 500, RandomSeed: 1);
             var criteria = Criteria.Select(c => new Criterion(c.Dta, c.Global)).Append(Criterion.ForGamma(gamma)).ToArray();
             var many = batch.CompareMany(pairs, criteria, maximum: MaximumKind.CaxMax).Outcomes;
             for (int n = 0; n < criteria.Length; n++)
@@ -173,7 +173,7 @@ namespace DSC.Library.Tests
             RTDoseWithPlan Dose(string name) => folder.Doses.Single(d => Path.GetFileName(d.Dose.SourcePath) == $"RD.UnitTest.{name}.dcm");
             var source = Dose("P1Ref.X-100A-10.0-1");
             // One key, two targets: the source itself (fails nothing) and its 5 mm recalculation (fails some).
-            var key = DoseMatchKey.For(source, DoseMatchStrategy.PlanAndBeamUid)!;
+            var key = DoseMatchKey.For(source, DoseMatchStrategy.PlanUidAndBeamNumber)!;
             var pairings = new[] { Dose("P1Ref.X-100A-10.0-1"), Dose("P1 5 mm.X-100A-10.0-5") }
                 .Select(t => new MatchedDosePair(key, source, t) { Candidates = 2 }).ToArray();
             var criteria = Criteria.Take(3).Select(c => new Criterion(c.Dta, c.Global)).ToArray();
@@ -203,7 +203,7 @@ namespace DSC.Library.Tests
             Assert.IsTrue(TestData.Found, "resources folder not found");
             var folder = RTFolderReader.Read(TestData.ResourcesDirectory!, headersOnly: true);
             var source = folder.Doses.First(d => Path.GetFileName(d.Dose.SourcePath).Contains("P1Ref.X-100A"));
-            var key = DoseMatchKey.For(source, DoseMatchStrategy.PlanAndBeamUid)!;
+            var key = DoseMatchKey.For(source, DoseMatchStrategy.PlanUidAndBeamNumber)!;
             var pairings = new[] { new MatchedDosePair(key, source, source) { Candidates = 2 }, new MatchedDosePair(key, source, source) { Candidates = 2 } };
             int calls = 0;
             // The second load of the target throws, so one pairing fails outright.
@@ -214,8 +214,8 @@ namespace DSC.Library.Tests
         }
 
         private static SingleComparison Alone(DoseComparer c, DoseMatrixOptimal s, DoseMatrixOptimal t, ComparisonRun r) =>
-            r.Global ? c.CompareRelative(s, t, r.Dta, r.ReferenceMaximum, CancellationToken.None)
-                     : c.CompareAbsolute(s, t, r.Dta, r.ReferenceMaximum, CancellationToken.None);
+            r.Global ? c.CompareGlobal(s, t, r.Dta, r.ReferenceMaximum, CancellationToken.None)
+                     : c.CompareLocal(s, t, r.Dta, r.ReferenceMaximum, CancellationToken.None);
 
         private static bool Same(SingleComparison a, SingleComparison b) =>
             a.TotalCount == b.TotalCount && a.TotalCompared == b.TotalCompared && a.TotalFailed == b.TotalFailed;

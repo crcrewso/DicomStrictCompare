@@ -14,7 +14,7 @@ public static class CsvReport
     public static readonly string[] ResultColumns =
     {
         "ReferenceAlias", "EvaluatedAlias", "Key", "ReferenceFile", "EvaluatedFile",
-        "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Algorithm", "AppliesTo", "NormalizationDoseUsed", "NormalizationDose", "EdgeCheck",
+        "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Test", "AppliesTo", "NormalizationDoseUsed", "NormalizationDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Evaluated", "Failed", "PassRatePercent", "MaxGamma",
         "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Error", "Candidates", "ReferencePlan", "EvaluatedPlan",
@@ -31,10 +31,10 @@ public static class CsvReport
         foreach (var r in session.Rows)
         {
             sb.AppendLine(Join(
-                session.Request.SourceAlias, session.Request.TargetAlias, r.Key, r.SourceFile, r.TargetFile,
-                F(r.Criterion.TolerancePercent), F(r.Criterion.DistanceMm), F(r.Criterion.ThresholdPercent),
+                session.Request.ReferenceAlias, session.Request.EvaluatedAlias, r.Key, r.SourceFile, r.TargetFile,
+                F(r.Criterion.DoseDifferencePercent), F(r.Criterion.DistanceMm), F(r.Criterion.ThresholdPercent),
                 r.Criterion.Global ? "global" : "local",
-                r.Criterion.Algorithm,
+                r.Criterion.Test,
                 r.Criterion.AppliesTo.ToString(),
                 r.MaximumUsed ?? "",
                 r.MaximumDose is { } m ? m.ToString("G9", CultureInfo.InvariantCulture) : "",
@@ -50,13 +50,13 @@ public static class CsvReport
                 r.Failed.ToString(CultureInfo.InvariantCulture),
                 r.PassRatePercent is { } p ? p.ToString("0.0000", CultureInfo.InvariantCulture) : "",
                 r.MaxGamma is { } g ? g.ToString("0.000", CultureInfo.InvariantCulture) : "",
-                r.SourceMonitorUnits is { } s ? F(s) : "",
-                r.TargetMonitorUnits is { } t ? F(t) : "",
+                r.ReferenceMonitorUnits is { } s ? F(s) : "",
+                r.EvaluatedMonitorUnits is { } t ? F(t) : "",
                 r.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
                 r.Failure ?? "",
                 r.Candidates.ToString(CultureInfo.InvariantCulture),
-                r.SourcePlan ?? "",
-                r.TargetPlan ?? "",
+                r.ReferencePlan ?? "",
+                r.EvaluatedPlan ?? "",
                 DSC.Library.BuildInfo.Full));
         }
         return sb.ToString();
@@ -66,9 +66,9 @@ public static class CsvReport
     {
         var sb = new StringBuilder();
         sb.AppendLine(Join(UnmatchedColumns));
-        foreach (var u in session.Match.UnmatchedSource)
+        foreach (var u in session.Match.UnmatchedReference)
             sb.AppendLine(Join("reference", Path.GetFileName(u.Dose.Dose.SourcePath), u.Reason));
-        foreach (var u in session.Match.UnmatchedTarget)
+        foreach (var u in session.Match.UnmatchedEvaluated)
             sb.AppendLine(Join("evaluated", Path.GetFileName(u.Dose.Dose.SourcePath), u.Reason));
         foreach (var a in session.Match.AmbiguousKeys)
             sb.AppendLine(Join("ambiguous", "", a));
@@ -82,7 +82,7 @@ public static class CsvReport
     public static IReadOnlyList<string> Write(ComparisonSession session, string directory, string? stem = null)
     {
         Directory.CreateDirectory(directory);
-        stem ??= $"{Safe(session.Request.SourceAlias)}-vs-{Safe(session.Request.TargetAlias)}-{session.StartedAt:yyyyMMdd-HHmmss}Z";
+        stem ??= $"{Safe(session.Request.ReferenceAlias)}-vs-{Safe(session.Request.EvaluatedAlias)}-{session.StartedAt:yyyyMMdd-HHmmss}Z";
 
         var written = new List<string>();
         string results = Path.Combine(directory, stem + ".csv");

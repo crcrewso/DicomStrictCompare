@@ -85,7 +85,7 @@ namespace DSC.Library.Matching
                 && strategy is not (DoseMatchStrategy.Identifier or DoseMatchStrategy.PlanLabelAndBeamName))
                 throw new ArgumentException(
                     "Label rules and overrides need a key with the plan label: patient, plan label and beam name, or plan label and beam name.");
-            if (FieldRules.Count > 0 && strategy == DoseMatchStrategy.PlanAndBeamUid)
+            if (FieldRules.Count > 0 && strategy == DoseMatchStrategy.PlanUidAndBeamNumber)
                 throw new ArgumentException("Field rules need a key with the beam name; plan UID and beam number has none.");
         }
 
@@ -176,12 +176,12 @@ namespace DSC.Library.Matching
                     ? (p, rules is null ? f : rules.KeyFieldName(f))
                     : null;
 
-            var targets = result.UnmatchedTarget
+            var targets = result.UnmatchedEvaluated
                 .Where(u => Id(u.Dose) is not null && u.Dose.Plan?.RTPlanLabel is { Length: > 0 })
                 .ToLookup(u => Id(u.Dose)!.Value);
 
             var counts = new Dictionary<(string, string, string), int>();
-            foreach (var s in result.UnmatchedSource)
+            foreach (var s in result.UnmatchedReference)
             {
                 if (Id(s.Dose) is not { } id || s.Dose.Plan?.RTPlanLabel is not { Length: > 0 } sourceLabel) continue;
                 foreach (var t in targets[id])

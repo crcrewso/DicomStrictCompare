@@ -29,6 +29,8 @@ to use now.
 | Doses vs scans `<stem>-results.csv` | `field_size_*` | `field_width_to_sample_*` |
 | Scans vs scans results CSV | `field size mm` | `field width to sample mm` |
 | Doses vs doses results CSV | `Failure` | `Error` |
+| Doses vs doses results CSV | `Algorithm`, values `dta` and `gamma` | `Test`, values `strict` and `gamma` |
+| Doses vs scans `<stem>-results.csv` | `scan_slope_percent` | `scan_asymmetry_percent` (a left-right asymmetry of mean doses, not a slope) |
 | Doses vs scans `<stem>-results.csv` | `failure` | `error` |
 | Scans vs scans results CSV | `Failure` | `Error` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |

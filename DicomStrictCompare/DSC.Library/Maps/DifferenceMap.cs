@@ -35,7 +35,7 @@ namespace DSC.Library.Maps
         /// <summary>The dose the threshold and a global tolerance are fractions of, as in the comparison.</summary>
         public ReferenceMaximum Reference { get; }
         public double SourceMaximum { get; }
-        public double CutoffPercent { get; }
+        public double ThresholdPercent { get; }
 
         /// <summary>True when <see cref="PercentDifference"/> is a percent of each source voxel, for a local criterion.</summary>
         public bool LocalPercent { get; }
@@ -43,15 +43,15 @@ namespace DSC.Library.Maps
         /// <summary>Points the criterion evaluated, and of those how many failed; the comparison's counts for the same pair.</summary>
         public int Evaluated { get; }
         public int Failed { get; }
-        public int PercentEvaluated { get; }
+        public int DifferenceEvaluated { get; }
 
         private DifferenceMap(DoseMatrixOptimal grid, float[] source, float[]? gamma, float[]? dta, float[] percent,
             Criterion? criterion, GammaOptions? options, ReferenceMaximum reference, double maximum, double cutoff,
             bool localPercent, int evaluated, int failed, int percentEvaluated)
         {
             Grid = grid; SourceDose = source; Gamma = gamma; DtaFailures = dta; PercentDifference = percent; Criterion = criterion;
-            GammaOptions = options; Reference = reference; SourceMaximum = maximum; CutoffPercent = cutoff; LocalPercent = localPercent;
-            Evaluated = evaluated; Failed = failed; PercentEvaluated = percentEvaluated;
+            GammaOptions = options; Reference = reference; SourceMaximum = maximum; ThresholdPercent = cutoff; LocalPercent = localPercent;
+            Evaluated = evaluated; Failed = failed; DifferenceEvaluated = percentEvaluated;
         }
 
         /// <summary>
@@ -60,11 +60,11 @@ namespace DSC.Library.Maps
         /// value is the point's gamma; null skips it.
         /// </summary>
         public static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, GammaOptions? gamma,
-            double cutoffPercent = 10, CancellationToken cancellation = default)
+            double thresholdPercent = 10, CancellationToken cancellation = default)
         {
             if (source is null) throw new ArgumentNullException(nameof(source));
-            var criterion = gamma is null ? null : Criterion.ForGamma(gamma with { LowerPercentDoseCutoff = cutoffPercent });
-            return Compute(source, target, criterion, ReferenceMaximum.Global(source), cutoffPercent, cancellation);
+            var criterion = gamma is null ? null : Criterion.ForGamma(gamma with { LowDoseThresholdPercent = thresholdPercent });
+            return Compute(source, target, criterion, ReferenceMaximum.Global(source), thresholdPercent, cancellation);
         }
 
         /// <summary>
@@ -76,11 +76,11 @@ namespace DSC.Library.Maps
             ReferenceMaximum reference, CancellationToken cancellation = default)
         {
             if (criterion is null) throw new ArgumentNullException(nameof(criterion));
-            return Compute(source, target, criterion, reference, criterion.Dta.Threshhold * 100, cancellation);
+            return Compute(source, target, criterion, reference, criterion.Dta.Threshold * 100, cancellation);
         }
 
         private static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, Criterion? criterion,
-            ReferenceMaximum reference, double cutoffPercent, CancellationToken cancellation)
+            ReferenceMaximum reference, double thresholdPercent, CancellationToken cancellation)
         {
             if (source is null) throw new ArgumentNullException(nameof(source));
             if (target is null) throw new ArgumentNullException(nameof(target));
@@ -88,7 +88,7 @@ namespace DSC.Library.Maps
             int n = source.DoseValues.Length;
             double max = 0;
             foreach (double v in source.DoseValues) if (v > max) max = v;
-            double norm = reference.Dose, cutoff = cutoffPercent / 100 * norm;
+            double norm = reference.Dose, cutoff = thresholdPercent / 100 * norm;
             bool local = criterion is { Global: false };
 
             var dose = new float[n];
@@ -128,7 +128,7 @@ namespace DSC.Library.Maps
                 failed = result.Analysed - result.Passed;
             }
             else if (criterion is not null) (dtaMap, evaluated, failed) = DtaMap(source, target, criterion, norm, cancellation);
-            return new DifferenceMap(source, dose, gammaMap, dtaMap, percent, criterion, used, reference, max, cutoffPercent, local,
+            return new DifferenceMap(source, dose, gammaMap, dtaMap, percent, criterion, used, reference, max, thresholdPercent, local,
                 evaluated, failed, percentEvaluated);
         }
 

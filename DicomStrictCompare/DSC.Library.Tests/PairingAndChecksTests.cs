@@ -49,8 +49,8 @@ namespace DSC.Library.Tests
                 Assert.AreEqual("P1 Acuros", pair.Target.Plan!.RTPlanLabel);
                 Assert.AreEqual(pair.Source.Beam!.BeamName![0], pair.Target.Beam!.BeamName![0], pair.ToString());
             }
-            Assert.AreEqual(1, result.UnmatchedSource.Count);
-            StringAssert.StartsWith(result.UnmatchedSource[0].Dose.Beam!.BeamName, "e-");
+            Assert.AreEqual(1, result.UnmatchedReference.Count);
+            StringAssert.StartsWith(result.UnmatchedReference[0].Dose.Beam!.BeamName, "e-");
         }
 
         [TestMethod]
@@ -86,7 +86,7 @@ namespace DSC.Library.Tests
         public void RulesNeedIdentifierMatching()
         {
             Assert.ThrowsExactly<ArgumentException>(() => new PairingRules(
-                DoseMatchStrategy.PlanAndBeamUid, new[] { new LabelRule("AAA", "x") }));
+                DoseMatchStrategy.PlanUidAndBeamNumber, new[] { new LabelRule("AAA", "x") }));
         }
 
         [TestMethod]
@@ -97,7 +97,7 @@ namespace DSC.Library.Tests
             _ = new PairingRules(DoseMatchStrategy.PlanLabelAndBeamName, label);
             Assert.ThrowsExactly<ArgumentException>(() => new PairingRules(DoseMatchStrategy.PlanUidAndBeamName, label));
             _ = new PairingRules(DoseMatchStrategy.PlanUidAndBeamName, fieldRules: label);
-            Assert.ThrowsExactly<ArgumentException>(() => new PairingRules(DoseMatchStrategy.PlanAndBeamUid, fieldRules: label));
+            Assert.ThrowsExactly<ArgumentException>(() => new PairingRules(DoseMatchStrategy.PlanUidAndBeamNumber, fieldRules: label));
         }
 
         [TestMethod]
@@ -334,7 +334,7 @@ namespace DSC.Library.Tests
             var headers = RTFolderReader.Read(TestData.ResourcesDirectory!, headersOnly: true);
             Assert.AreEqual(full.Doses.Count, headers.Doses.Count);
             Assert.IsTrue(headers.Doses.All(d => d.Dose.HeaderOnly && d.Plan is not null && d.Beam is not null));
-            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanAndBeamUid })
+            foreach (var strategy in new[] { DoseMatchStrategy.Identifier, DoseMatchStrategy.PlanUidAndBeamNumber })
                 Assert.AreEqual(26, DoseMatcher.Match(headers.Doses, headers.Doses, strategy).Pairs.Count, strategy.ToString());
         }
     }

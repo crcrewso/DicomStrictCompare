@@ -19,15 +19,15 @@ public class UnmatchedListTests
         // nothing of its own. Then the reverse, so the target has the unmatched ones.
         var match = DoseMatcher.Match(doses, doses.Take(1).ToArray(), DoseMatchStrategy.PlanLabelAndBeamName);
         var reverse = DoseMatcher.Match(doses.Take(1).ToArray(), doses, DoseMatchStrategy.PlanLabelAndBeamName);
-        Assert.IsTrue(match.UnmatchedSource.Count > 0 && reverse.UnmatchedTarget.Count > 0);
+        Assert.IsTrue(match.UnmatchedReference.Count > 0 && reverse.UnmatchedEvaluated.Count > 0);
 
         var lines = UnmatchedList.Lines(match, false, "AAA15", "AAA18");
         Assert.IsTrue(lines.Where(l => !match.AmbiguousKeys.Contains(l)).All(l => l.StartsWith("AAA15: ", StringComparison.Ordinal)), lines[0]);
         Assert.AreEqual(0, UnmatchedList.Lines(reverse, false, "AAA15", "AAA18").Count(l => l.StartsWith("AAA18: ", StringComparison.Ordinal)),
             "the target's own are left out by default");
-        Assert.AreEqual(reverse.UnmatchedTarget.Count,
+        Assert.AreEqual(reverse.UnmatchedEvaluated.Count,
             UnmatchedList.Lines(reverse, true, "AAA15", "AAA18").Count(l => l.StartsWith("AAA18: ", StringComparison.Ordinal)));
-        StringAssert.StartsWith(UnmatchedList.HiddenNote(reverse, false, "AAA18"), $"{reverse.UnmatchedTarget.Count} AAA18 dose(s) with no reference");
+        StringAssert.StartsWith(UnmatchedList.HiddenNote(reverse, false, "AAA18"), $"{reverse.UnmatchedEvaluated.Count} AAA18 dose(s) with no reference");
         Assert.IsNull(UnmatchedList.HiddenNote(reverse, true, "AAA18"));
         Assert.AreEqual(0, UnmatchedList.Lines(null, true, null, null).Count);
     }

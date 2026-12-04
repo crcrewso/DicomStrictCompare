@@ -22,12 +22,12 @@ namespace DSC.Shared;
 /// <see cref="AppliesTo"/> limits the criterion to photon or electron beams, by the source plan's RadiationType
 /// (crcrewso, 2026-11-15). A pair with no source plan is compared only by <c>Both</c> criteria.
 /// </para>
-public sealed record DtaSpec(double TolerancePercent, double DistanceMm, double ThresholdPercent, bool Global, bool Gamma = false,
+public sealed record DtaSpec(double DoseDifferencePercent, double DistanceMm, double ThresholdPercent, bool Global, bool Gamma = false,
     BeamsCompared AppliesTo = BeamsCompared.Both)
 {
     public Dta ToDta() => new(useMM: true,
-        threshhold: ThresholdPercent / 100.0,
-        tolerance: TolerancePercent / 100.0,
+        threshold: ThresholdPercent / 100.0,
+        tolerance: DoseDifferencePercent / 100.0,
         distance: DistanceMm,
         relative: Global,
         gamma: Gamma);
@@ -38,9 +38,9 @@ public sealed record DtaSpec(double TolerancePercent, double DistanceMm, double 
     /// for points that fail badly. The full gamma, uncapped, is a call to <c>GammaShell</c> directly.
     /// </summary>
     public GammaOptions ToGammaOptions() => new(
-        DosePercentThreshold: TolerancePercent,
-        DistanceThreshold: DistanceMm,
-        LowerPercentDoseCutoff: ThresholdPercent,
+        DoseDifferencePercent: DoseDifferencePercent,
+        DistanceToAgreementMm: DistanceMm,
+        LowDoseThresholdPercent: ThresholdPercent,
         LocalGamma: !Global,
         MaxGamma: 1.1,
         SkipOncePassed: true);
@@ -51,10 +51,11 @@ public sealed record DtaSpec(double TolerancePercent, double DistanceMm, double 
         : new Criterion(ToDta(), Global, null, AppliesTo);
 
     public string Label =>
-        CriterionText.Format(Gamma, TolerancePercent, DistanceMm, ThresholdPercent, Global)
+        CriterionText.Format(Gamma, DoseDifferencePercent, DistanceMm, ThresholdPercent, Global)
         + (AppliesTo == BeamsCompared.Both ? "" : $" ({AppliesTo.ToString().ToLowerInvariant()}s)");
 
-    public string Algorithm => Gamma ? "gamma" : "dta";
+    /// <summary>The test, as the export's Test column says it: <c>strict</c> (TG-218's composite test) or <c>gamma</c>.</summary>
+    public string Test => Gamma ? "gamma" : "strict";
 
     /// <summary>The windows' starting criteria (crcrewso, 2026-11-18): 0.1%/0 mm, 3%/2 mm local, 3%/2 mm global gamma.</summary>
     public static IReadOnlyList<DtaSpec> Defaults { get; } = new[]
@@ -72,10 +73,10 @@ public sealed record DtaSpec(double TolerancePercent, double DistanceMm, double 
 
 /// <summary>What a run needs. Immutable once built so a result can say exactly what it answered.</summary>
 public sealed record ComparisonRequest(
-    string SourceFolder,
-    string TargetFolder,
-    string SourceAlias,
-    string TargetAlias,
+    string ReferenceFolder,
+    string EvaluatedFolder,
+    string ReferenceAlias,
+    string EvaluatedAlias,
     IReadOnlyList<DtaSpec> Dtas,
     DoseMatchStrategy Strategy = DoseMatchStrategy.PlanUidAndBeamName,
     int? DegreeOfParallelism = null,
@@ -83,8 +84,8 @@ public sealed record ComparisonRequest(
     ComparerSettings? Comparer = null,
     bool PartialTargetReads = false,
     BatchComparer.ReadQueue? Queue = null,
-    string? SourceAlgorithm = null,
-    string? TargetAlgorithm = null,
+    string? ReferenceAlgorithm = null,
+    string? EvaluatedAlgorithm = null,
     AlgorithmTokens? Algorithms = null,
     bool SkipIdenticalPairs = true);
 
@@ -98,8 +99,8 @@ public sealed record ResultRow(
     long Compared,
     long Failed,
     double? PercentFailed,
-    double? SourceMonitorUnits,
-    double? TargetMonitorUnits,
+    double? ReferenceMonitorUnits,
+    double? EvaluatedMonitorUnits,
     double ElapsedSeconds,
     string? Failure,
     double? MaxGamma = null,
@@ -112,8 +113,8 @@ public sealed record ResultRow(
     string? SourcePath = null,
     string? TargetPath = null,
     ReferenceMaximum? Maximum = null,
-    string? SourcePlan = null,
-    string? TargetPlan = null)
+    string? ReferencePlan = null,
+    string? EvaluatedPlan = null)
 {
     /// <summary>Passed points as a percentage of evaluated points (the Pass % column); null when nothing was evaluated.</summary>
     public double? PassRatePercent => PercentFailed is { } p ? 100 - p : null;
@@ -181,8 +182,8 @@ public sealed record ResultRow(
         o.Comparison?.TotalCompared ?? 0,
         o.Comparison?.TotalFailed ?? 0,
         o.PercentFailed,
-        o.SourceMonitorUnits,
-        o.TargetMonitorUnits,
+        o.ReferenceMonitorUnits,
+        o.EvaluatedMonitorUnits,
         o.Elapsed.TotalSeconds,
         o.Failure,
         o.Gamma is { Analysed: > 0 } g ? g.MaxGammaFound : null,
@@ -205,12 +206,12 @@ public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Mat
     /// <summary>The rows a run would give: a pair under each criterion that applies to its beam.</summary>
     public int Rows => RowsPerCriterion.Sum();
 
-    public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedSource.Concat(Match.UnmatchedTarget);
+    public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedReference.Concat(Match.UnmatchedEvaluated);
 
     public string Summary =>
         $"Matched, not compared: {Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
         + (Request.Dtas.Count > 1 ? $" ({string.Join(", ", Request.Dtas.Select((d, i) => $"{d.Label}: {RowsPerCriterion[i]}"))})" : "")
-        + $"; {Match.UnmatchedSource.Count} reference and {Match.UnmatchedTarget.Count} evaluated doses unmatched"
+        + $"; {Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unmatched"
         // Up to: a pair that turns out byte identical isn't flagged, and only a run reads the grids to know.
         + (FlaggedPairs > 0 ? $"; up to {FlaggedPairs} pair(s) flagged by header checks" : "")
         + $"; {Elapsed.TotalSeconds:0.0} s";
@@ -228,12 +229,12 @@ public sealed class ComparisonSession
     public required TimeSpan Elapsed { get; init; }
     public required DateTimeOffset StartedAt { get; init; }
 
-    public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedSource.Concat(Match.UnmatchedTarget);
+    public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedReference.Concat(Match.UnmatchedEvaluated);
 
     public string Summary =>
         $"{Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)}, {Request.Dtas.Count} criteria, "
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
-        + $"{Match.UnmatchedSource.Count} reference and {Match.UnmatchedTarget.Count} evaluated doses unmatched"
+        + $"{Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unmatched"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
         + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "")
         + (PlanFindings.Count > 0 ? $"; {PlanFindings.Count} plan pair(s) differ at plan level (Plans tab)" : "");
@@ -247,7 +248,7 @@ public sealed class ComparisonSession
 
     /// <summary><see cref="PlanFindings"/> for any rows, one per field pair.</summary>
     public static IReadOnlyList<string> PlanFindingsOf(IEnumerable<ResultRow> onePerPair) => onePerPair.Where(r => r.Checks is not null)
-        .GroupBy(r => (Source: r.SourcePlan ?? "plan unknown", Target: r.TargetPlan ?? "plan unknown"))
+        .GroupBy(r => (Source: r.ReferencePlan ?? "plan unknown", Target: r.EvaluatedPlan ?? "plan unknown"))
         .Select(g =>
         {
             int pairs = g.Count();
@@ -297,19 +298,19 @@ public static class ComparisonRunner
         // Subfolders included (crcrewso, 2026-11-08: "all guis should scan subfolders"). A TPS export is
         // usually one folder per plan or per patient, and the matching is by UID, so where a file
         // sits does not matter to it.
-        progress?.Report($"Reading reference folder {request.SourceFolder} and its subfolders");
-        var source = RTFolderReader.Read(request.SourceFolder, recursive: true, headersOnly: true);
+        progress?.Report($"Reading reference folder {request.ReferenceFolder} and its subfolders");
+        var source = RTFolderReader.Read(request.ReferenceFolder, recursive: true, headersOnly: true);
         progress?.Report(source.ToString());
         cancellation.ThrowIfCancellationRequested();
 
-        progress?.Report($"Reading evaluated folder {request.TargetFolder} and its subfolders");
-        var target = RTFolderReader.Read(request.TargetFolder, recursive: true, headersOnly: true);
+        progress?.Report($"Reading evaluated folder {request.EvaluatedFolder} and its subfolders");
+        var target = RTFolderReader.Read(request.EvaluatedFolder, recursive: true, headersOnly: true);
         progress?.Report(target.ToString());
         cancellation.ThrowIfCancellationRequested();
 
         // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).
         var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default };
-        var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.SourceAlgorithm, request.TargetAlgorithm);
+        var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.ReferenceAlgorithm, request.EvaluatedAlgorithm);
         progress?.Report(match.ToString());
         return (source, target, match);
     }

@@ -9,19 +9,19 @@ namespace DSC.Shared;
 /// </summary>
 public static class UnmatchedList
 {
-    public static IReadOnlyList<string> Lines(DoseMatchResult? match, bool withTargets, string? sourceAlias, string? targetAlias)
+    public static IReadOnlyList<string> Lines(DoseMatchResult? match, bool withTargets, string? referenceAlias, string? evaluatedAlias)
     {
         if (match is null) return Array.Empty<string>();
-        string source = string.IsNullOrWhiteSpace(sourceAlias) ? "Reference" : sourceAlias.Trim();
-        string target = string.IsNullOrWhiteSpace(targetAlias) ? "Evaluated" : targetAlias.Trim();
-        var lines = match.UnmatchedSource.Select(u => $"{source}: {u}").ToList();
-        if (withTargets) lines.AddRange(match.UnmatchedTarget.Select(u => $"{target}: {u}"));
+        string source = string.IsNullOrWhiteSpace(referenceAlias) ? "Reference" : referenceAlias.Trim();
+        string target = string.IsNullOrWhiteSpace(evaluatedAlias) ? "Evaluated" : evaluatedAlias.Trim();
+        var lines = match.UnmatchedReference.Select(u => $"{source}: {u}").ToList();
+        if (withTargets) lines.AddRange(match.UnmatchedEvaluated.Select(u => $"{target}: {u}"));
         lines.AddRange(match.AmbiguousKeys);
         return lines;
     }
 
     /// <summary>"3 target dose(s) with no source aren't listed", or null when there are none or they're listed.</summary>
-    public static string? HiddenNote(DoseMatchResult? match, bool withTargets, string? targetAlias) =>
-        match is null || withTargets || match.UnmatchedTarget.Count == 0 ? null
-            : $"{match.UnmatchedTarget.Count} {(string.IsNullOrWhiteSpace(targetAlias) ? "evaluated" : targetAlias.Trim())} dose(s) with no reference aren't listed";
+    public static string? HiddenNote(DoseMatchResult? match, bool withTargets, string? evaluatedAlias) =>
+        match is null || withTargets || match.UnmatchedEvaluated.Count == 0 ? null
+            : $"{match.UnmatchedEvaluated.Count} {(string.IsNullOrWhiteSpace(evaluatedAlias) ? "evaluated" : evaluatedAlias.Trim())} dose(s) with no reference aren't listed";
 }

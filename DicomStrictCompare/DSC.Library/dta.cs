@@ -23,7 +23,7 @@ namespace DSC.Library
         /// Fraction of the source (reference) maximum dose below which a point is not evaluated.
         /// Only the source dose is tested against it.
         /// </summary>
-        public double Threshhold { get; }
+        public double Threshold { get; }
 
         /// <summary>
         /// fractional difference between doses of interest
@@ -44,7 +44,7 @@ namespace DSC.Library
         /// <summary>
         /// Algorithm of use, DTA being simple, Gamma being weighted complex and expensive but more commonly used
         /// </summary>
-        public CalcAlgorithm Algorithm { get; }
+        public ComparisonTest Algorithm { get; }
 
         /// <summary>
         /// skin depth removed from source phantom before matching
@@ -74,12 +74,12 @@ namespace DSC.Library
         /// list of supported comparison algorithms 
         /// </summary>
         //TODO: future features here, adding penumbra detection percent difference dta complex andrew analysis
-        public enum CalcAlgorithm { 
+        public enum ComparisonTest { 
             /// <summary>
-            /// first the Global dose difference at the point in question is analyzed, if failed then 
-            /// if its possible for the target to match the source within the distance window provided
+            /// The strict test (TG-218's composite test): the dose difference, global or local, then whether the evaluated
+            /// dose lies between the reference doses at the DTA distance.
             /// </summary>
-            dta, 
+            strict, 
             /// <summary>
             /// impliments gamma evaluation function
             /// </summary>
@@ -89,27 +89,27 @@ namespace DSC.Library
         /// <summary>
         /// Results summary
         /// </summary>
-        List<string> Summary => new List<string> { (Tolerance * 100).ToString("0.0"), Distance.ToString("0.00"), (Threshhold * 100).ToString("0.0"), Type.ToString(), UseMM ? "mm" : "voxel" };
+        List<string> Summary => new List<string> { (Tolerance * 100).ToString("0.0"), Distance.ToString("0.00"), (Threshold * 100).ToString("0.0"), Type.ToString(), UseMM ? "mm" : "voxel" };
 
         /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="useMM">if true trim is mm defined, if false trim is voxel defined</param>
-        /// <param name="threshhold">minimum percent of Dmax for the dose to be calculated</param>
+        /// <param name="threshold">minimum percent of Dmax for the dose to be calculated</param>
         /// <param name="tolerance">fractional diference from source that will return a pass</param>
         /// <param name="distance">distance for dta algorithm</param>
         /// <param name="relative">dose comparison tolerance condition</param>
         /// <param name="gamma">dose comparison algorithm</param>
         /// <param name="trim">depth of voxels to remove from surface of phantoms</param>
-        public Dta(bool useMM, double threshhold, double tolerance, double distance = 0, bool relative = true, bool gamma = false, int trim = 0)
+        public Dta(bool useMM, double threshold, double tolerance, double distance = 0, bool relative = true, bool gamma = false, int trim = 0)
         {
             UseMM = useMM;
-            Threshhold = threshhold;
+            Threshold = threshold;
             Tolerance = tolerance;
             Distance = distance;
             TrimWidth = trim;
             Type = relative ? CalcType.Global : CalcType.Local;
-            Algorithm = gamma ? CalcAlgorithm.gamma : CalcAlgorithm.dta;
+            Algorithm = gamma ? ComparisonTest.gamma : ComparisonTest.strict;
         }
 
         /// <summary>
@@ -124,7 +124,7 @@ namespace DSC.Library
             if (values.Length != 5) throw new FormatException($"Expected 5 values as Dta.ToString writes them, got {values.Length}: '{fromDtaToString}'.");
             Tolerance = Convert.ToDouble(values[0]) / 100;
             Distance = Convert.ToDouble(values[1]);
-            Threshhold = Convert.ToDouble(values[2]) / 100;
+            Threshold = Convert.ToDouble(values[2]) / 100;
             Type = Enum.Parse<CalcType>(values[3], ignoreCase: true);
             UseMM = values[4] == "mm";
         }
@@ -147,7 +147,7 @@ namespace DSC.Library
         /// <returns>String</returns> 
         static public string Titles()
         {
-            string[] titles = new string[] { "Tolerance", "Distance", "Threshhold", "Global?", "Unit" };
+            string[] titles = new string[] { "Tolerance", "Distance", "Threshold", "Global?", "Unit" };
             return String.Join(", ", titles);
         }
 
@@ -164,7 +164,7 @@ namespace DSC.Library
                 ret = false;
             else if (Type != dta.Type)
                 ret = false;
-            else if (Threshhold != dta.Threshhold)
+            else if (Threshold != dta.Threshold)
                 ret = false;
             else if (Tolerance != dta.Tolerance)
                 ret = false;

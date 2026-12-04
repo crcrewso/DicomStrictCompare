@@ -31,14 +31,14 @@ namespace DSC.Library.Tests
         byte[] sourceFile, targetFile;
 
         /// <summary>
-        /// Threshhold: 0
+        /// Threshold: 0
         /// Tolerance: 0
         /// Distance: 0
         /// </summary>
         Dta dta00a = new Dta(false, 0, 0, 0, false);
 
         /// <summary>
-        /// Threshhold: 10%
+        /// Threshold: 10%
         /// Tolerance: 10%
         /// Distance: 0
         /// Absolute
@@ -46,7 +46,7 @@ namespace DSC.Library.Tests
         Dta dta10_01a = new Dta(false, 0.10, 0.1, 0, false);
 
         /// <summary>
-        /// Threshhold: 10%
+        /// Threshold: 10%
         /// Tolerance: 10%
         /// Distance: 0
         /// Relative
@@ -54,7 +54,7 @@ namespace DSC.Library.Tests
         Dta dta10_01r = new Dta(false, 0.10, 0.1, 0, true);
 
         /// <summary>
-        /// Threshhold: 10%
+        /// Threshold: 10%
         /// Tolerance: 1%
         /// Distance: 0
         /// Absolute
@@ -62,7 +62,7 @@ namespace DSC.Library.Tests
         Dta dta10_001a = new Dta(false, 0.10, 0.01, 0, false);
 
         /// <summary>
-        /// Threshhold: 10%
+        /// Threshold: 10%
         /// Tolerance: 1%
         /// Distance: 0
         /// Relative
@@ -93,7 +93,7 @@ namespace DSC.Library.Tests
         {
             sourceFile = Properties.Resources.RD_UnitTest_P1Ref_X_100A_10_0_1;
             source = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(sourceFile)));
-            SingleComparison result1 = mathematics.CompareAbsolute(source, source, dta00a);
+            SingleComparison result1 = mathematics.CompareLocal(source, source, dta00a);
             System.Diagnostics.Debug.WriteLine("Count");
             Assert.AreEqual(8080200, result1.TotalCount);
             System.Diagnostics.Debug.WriteLine("Compared");
@@ -113,7 +113,7 @@ namespace DSC.Library.Tests
             target = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
 
 
-            SingleComparison result1 = mathematics.CompareRelative(source, target, dta);
+            SingleComparison result1 = mathematics.CompareGlobal(source, target, dta);
 
             System.Diagnostics.Debug.WriteLine("Count");
             Assert.AreEqual(8080200, result1.TotalCount);
@@ -134,7 +134,7 @@ namespace DSC.Library.Tests
             target = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
 
 
-            SingleComparison result1 = mathematics.CompareRelative(source, target, dta);
+            SingleComparison result1 = mathematics.CompareGlobal(source, target, dta);
 
             System.Diagnostics.Debug.WriteLine("Count");
             Assert.AreEqual(8080200, result1.TotalCount);
@@ -155,7 +155,7 @@ namespace DSC.Library.Tests
             target = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
 
 
-            SingleComparison result1 = mathematics.CompareRelative(source, target, dta);
+            SingleComparison result1 = mathematics.CompareGlobal(source, target, dta);
 
             System.Diagnostics.Debug.WriteLine("Count");
             Assert.AreEqual(8080200, result1.TotalCount);
@@ -164,8 +164,8 @@ namespace DSC.Library.Tests
         public void Mu100vs101_SNC002()
         {
             // The 100 MU / 101 MU pair: a uniform 1% scaling. See the class summary.
-            // Local, because relative: false sets Dta.Type to Local. The call below is CompareAbsolute
-            // to match it; it used to be CompareRelative, which ran the mode the Dta did not ask for.
+            // Local, because relative: false sets Dta.Type to Local. The call below is CompareLocal
+            // to match it; it used to be CompareGlobal, which ran the mode the Dta did not ask for.
             Dta dta = new Dta(false, 0.1, 0.001, 0, false, false, 0);
             Assert.AreEqual(Dta.CalcType.Local, dta.Type, "this test is about the local mode");
 
@@ -174,7 +174,7 @@ namespace DSC.Library.Tests
             source = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(sourceFile)));
             target = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
 
-            SingleComparison result1 = mathematics.CompareAbsolute(source, target, dta);
+            SingleComparison result1 = mathematics.CompareLocal(source, target, dta);
 
             // A 10% threshold cannot leave every voxel compared, so the old expectation of 8,080,200
             // was unreachable by construction. Measured: 2,854,260 voxels, 35.3% of the grid, sit at
@@ -198,7 +198,7 @@ namespace DSC.Library.Tests
             target = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
 
 
-            SingleComparison result1 = mathematics.CompareRelative(source, target, dta);
+            SingleComparison result1 = mathematics.CompareGlobal(source, target, dta);
 
 
             // The old expectation of 24,277 failures was not Sun Nuclear's number (SNC said 29 of
@@ -223,7 +223,7 @@ namespace DSC.Library.Tests
             target = new DoseMatrixOptimal(new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(targetFile)));
 
 
-            SingleComparison result1 = mathematics.CompareRelative(source, target, dta);
+            SingleComparison result1 = mathematics.CompareGlobal(source, target, dta);
 
 
             // Threshold 0, so every voxel is compared; the 1% global tolerance still admits them all,

@@ -42,7 +42,7 @@ public partial class App : Application
                     window.ShowScans();
                     await viewModel.Scans.ApplyAsync(options);
                 }
-                if (options.ViewerSource is { } source && options.ViewerTarget is { } target)
+                if (options.ViewerReference is { } source && options.ViewerEvaluated is { } target)
                 {
                     window.ShowViewer();
                     await viewModel.Viewer.ShowAsync(source, target);

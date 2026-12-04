@@ -33,11 +33,11 @@ namespace DSC.Library.Matching
         /// <see cref="PlanUids.WithoutSaveTime"/> for the measurement (2026-11-09).
         /// </para>
         /// </summary>
-        PlanAndBeamUid = 2,
+        PlanUidAndBeamNumber = 2,
 
         /// <summary>
         /// The referenced plan's UID, less its save time, with the beam's <b>name</b> from that plan. The same plan as
-        /// <see cref="PlanAndBeamUid"/>, but a renumbered beam still pairs (crcrewso, 2026-11-16: "the match by plan and
+        /// <see cref="PlanUidAndBeamNumber"/>, but a renumbered beam still pairs (crcrewso, 2026-11-16: "the match by plan and
         /// beam number should become plan and beam name"). Needs the plan, for the name.
         /// </summary>
         PlanUidAndBeamName = 3,
@@ -132,7 +132,7 @@ namespace DSC.Library.Matching
                             beamName: rewriteField is null ? field : rewriteField(field))
                         : null,
 
-                DoseMatchStrategy.PlanAndBeamUid =>
+                DoseMatchStrategy.PlanUidAndBeamNumber =>
                     dose.Dose.ReferencedRTPlanSOPInstanceUID is { Length: > 0 } uid
                     && dose.Dose.ReferencedBeamNumber is { } number
                         ? new DoseMatchKey(strategy, planSopInstanceUid: PlanUids.WithoutSaveTime(uid), beamNumber: number)
@@ -164,11 +164,11 @@ namespace DSC.Library.Matching
             var missing = new List<string>();
             bool patient = strategy == DoseMatchStrategy.Identifier;
             bool label = strategy is DoseMatchStrategy.Identifier or DoseMatchStrategy.PlanLabelAndBeamName;
-            bool uid = strategy is DoseMatchStrategy.PlanAndBeamUid or DoseMatchStrategy.PlanUidAndBeamName;
-            bool name = strategy != DoseMatchStrategy.PlanAndBeamUid;   // BeamParameters needs the plan's beam too
+            bool uid = strategy is DoseMatchStrategy.PlanUidAndBeamNumber or DoseMatchStrategy.PlanUidAndBeamName;
+            bool name = strategy != DoseMatchStrategy.PlanUidAndBeamNumber;   // BeamParameters needs the plan's beam too
             if (patient && dose.Dose.PatientID is not { Length: > 0 }) missing.Add("PatientID");
             if (uid && dose.Dose.ReferencedRTPlanSOPInstanceUID is not { Length: > 0 }) missing.Add("ReferencedRTPlanSOPInstanceUID");
-            if (strategy == DoseMatchStrategy.PlanAndBeamUid && dose.Dose.ReferencedBeamNumber is null) missing.Add("ReferencedBeamNumber");
+            if (strategy == DoseMatchStrategy.PlanUidAndBeamNumber && dose.Dose.ReferencedBeamNumber is null) missing.Add("ReferencedBeamNumber");
             if ((label || name) && dose.Plan is null) missing.Add("the plan was not found");
             else
             {
@@ -214,8 +214,8 @@ namespace DSC.Library.Matching
     {
         public DoseMatchStrategy Strategy { get; }
         public IReadOnlyList<MatchedDosePair> Pairs { get; }
-        public IReadOnlyList<UnmatchedDose> UnmatchedSource { get; }
-        public IReadOnlyList<UnmatchedDose> UnmatchedTarget { get; }
+        public IReadOnlyList<UnmatchedDose> UnmatchedReference { get; }
+        public IReadOnlyList<UnmatchedDose> UnmatchedEvaluated { get; }
 
         /// <summary>
         /// Keys that more than one dose in a set claimed. None is picked: when the other set has the key, every
@@ -229,21 +229,21 @@ namespace DSC.Library.Matching
         internal DoseMatchResult(
             DoseMatchStrategy strategy,
             IReadOnlyList<MatchedDosePair> pairs,
-            IReadOnlyList<UnmatchedDose> unmatchedSource,
-            IReadOnlyList<UnmatchedDose> unmatchedTarget,
+            IReadOnlyList<UnmatchedDose> unmatchedReference,
+            IReadOnlyList<UnmatchedDose> unmatchedEvaluated,
             IReadOnlyList<string> ambiguousKeys)
         {
             Strategy = strategy;
             Pairs = pairs;
-            UnmatchedSource = unmatchedSource;
-            UnmatchedTarget = unmatchedTarget;
+            UnmatchedReference = unmatchedReference;
+            UnmatchedEvaluated = unmatchedEvaluated;
             AmbiguousKeys = ambiguousKeys;
         }
 
         public override string ToString() =>
             $"{Strategy}: {Pairs.Count} pair(s)"
             + (PairedKeys < Pairs.Count ? $" for {PairedKeys} key(s), every pairing of an ambiguous key compared and the worst kept" : "")
-            + $", {UnmatchedSource.Count} reference and {UnmatchedTarget.Count} evaluated unmatched, {AmbiguousKeys.Count} ambiguous";
+            + $", {UnmatchedReference.Count} reference and {UnmatchedEvaluated.Count} evaluated unmatched, {AmbiguousKeys.Count} ambiguous";
     }
 
     /// <summary>
@@ -283,8 +283,8 @@ namespace DSC.Library.Matching
             if (rules is null) throw new ArgumentNullException(nameof(rules));
 
             var strategy = rules.Strategy;
-            var unmatchedSource = new List<UnmatchedDose>();
-            var unmatchedTarget = new List<UnmatchedDose>();
+            var unmatchedReference = new List<UnmatchedDose>();
+            var unmatchedEvaluated = new List<UnmatchedDose>();
             var ambiguous = new List<string>();
 
             Func<string, string>? sourceLabel = rules.RewritesLabels ? rules.SourceKeyLabel : null;
@@ -293,8 +293,8 @@ namespace DSC.Library.Matching
             // Algorithms apart unless the rules pair across them ({algorithm}): unknown pairs only with unknown.
             Func<RTDoseWithPlan, string?>? sourceAlg = rules.KeysAlgorithm ? d => rules.Algorithms!.Of(d, sourceAlgorithm) : null;
             Func<RTDoseWithPlan, string?>? targetAlg = rules.KeysAlgorithm ? d => rules.Algorithms!.Of(d, targetAlgorithm) : null;
-            var sourceByKey = Index(source, strategy, sourceLabel, field, sourceAlg, unmatchedSource, ambiguous, "reference");
-            var targetByKey = Index(target, strategy, targetLabel, field, targetAlg, unmatchedTarget, ambiguous, "evaluated");
+            var sourceByKey = Index(source, strategy, sourceLabel, field, sourceAlg, unmatchedReference, ambiguous, "reference");
+            var targetByKey = Index(target, strategy, targetLabel, field, targetAlg, unmatchedEvaluated, ambiguous, "evaluated");
 
             var pairs = new List<MatchedDosePair>();
             foreach (var (key, sources) in sourceByKey)
@@ -307,14 +307,14 @@ namespace DSC.Library.Matching
                             pairs.Add(new MatchedDosePair(key, s, t) { Candidates = sources.Count * targets.Count });
                 }
                 else
-                    foreach (var s in sources) unmatchedSource.Add(new UnmatchedDose(s, $"no evaluated dose has {key}"));
+                    foreach (var s in sources) unmatchedReference.Add(new UnmatchedDose(s, $"no evaluated dose has {key}"));
             }
 
             foreach (var (key, targets) in targetByKey)
                 if (!sourceByKey.ContainsKey(key))
-                    foreach (var t in targets) unmatchedTarget.Add(new UnmatchedDose(t, $"no reference dose has {key}"));
+                    foreach (var t in targets) unmatchedEvaluated.Add(new UnmatchedDose(t, $"no reference dose has {key}"));
 
-            return new DoseMatchResult(strategy, pairs, unmatchedSource, unmatchedTarget, ambiguous);
+            return new DoseMatchResult(strategy, pairs, unmatchedReference, unmatchedEvaluated, ambiguous);
         }
 
         private static Dictionary<DoseMatchKey, List<RTDoseWithPlan>> Index(

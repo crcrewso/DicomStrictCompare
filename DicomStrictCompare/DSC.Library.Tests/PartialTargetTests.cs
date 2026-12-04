@@ -124,7 +124,7 @@ namespace DSC.Library.Tests
             }
 
             // A gamma criterion checks and flips the whole evaluation grid, so its pairs read the target whole.
-            var withGamma = criteria.Append(Criterion.ForGamma(new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 200, RandomSeed: 1))).ToArray();
+            var withGamma = criteria.Append(Criterion.ForGamma(new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 200, RandomSeed: 1))).ToArray();
             var gammaRun = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { SkipIdenticalPairs = false, PartialTargetReads = true }.CompareMany(pairs.Take(1), withGamma).Outcomes;
             Assert.IsTrue(gammaRun.All(o => o.Succeeded && o.TargetFractionRead is null));
         }

@@ -85,7 +85,7 @@ public sealed class ScanSetPage : Panel
         _exclude.TextChanged += (_, _) => _vm.ExcludeFolders = _exclude.Text;
         _dosePercent.TextChanged += (_, _) => { if (Number(_dosePercent) is { } v) _vm.DosePercent = v; };
         _distanceMm.TextChanged += (_, _) => { if (Number(_distanceMm) is { } v) _vm.DistanceMm = v; };
-        _cutoff.TextChanged += (_, _) => { if (Number(_cutoff) is { } v) _vm.CutoffPercent = v; };
+        _cutoff.TextChanged += (_, _) => { if (Number(_cutoff) is { } v) _vm.ThresholdPercent = v; };
         _passRate.TextChanged += (_, _) => { if (Number(_passRate) is { } v) _vm.PassRatePercent = v; };
         _test.SelectedIndexChanged += (_, _) => { if (_test.SelectedIndex >= 0) _vm.Test = _vm.Tests[_test.SelectedIndex]; };
         _reference.SelectedIndexChanged += (_, _) => { if (_reference.SelectedIndex >= 0) _vm.Reference = _vm.References[_reference.SelectedIndex]; };
@@ -269,7 +269,7 @@ public sealed class ScanSetPage : Panel
             {
                 Set(_folderA, _vm.FolderA); Set(_folderB, _vm.FolderB); Set(_aliasA, _vm.AliasA); Set(_aliasB, _vm.AliasB);
                 Set(_exclude, _vm.ExcludeFolders); Set(_find, _vm.Find);
-                Set(_dosePercent, Say(_vm.DosePercent)); Set(_distanceMm, Say(_vm.DistanceMm)); Set(_cutoff, Say(_vm.CutoffPercent)); Set(_passRate, Say(_vm.PassRatePercent));
+                Set(_dosePercent, Say(_vm.DosePercent)); Set(_distanceMm, Say(_vm.DistanceMm)); Set(_cutoff, Say(_vm.ThresholdPercent)); Set(_passRate, Say(_vm.PassRatePercent));
                 _test.SelectedIndex = IndexOf(_vm.Tests, _vm.Test);
                 _reference.SelectedIndex = IndexOf(_vm.References, _vm.Reference);
                 _local.IsGlobal = !_vm.Local;

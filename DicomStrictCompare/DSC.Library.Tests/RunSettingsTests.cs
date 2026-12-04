@@ -26,7 +26,7 @@ namespace DSC.Library.Tests
             var d = Dose("P1Ref.X-100A-10.0-1");
             var r = JawEdgeCheck.For(DoseGridReader.Read(d.Dose.SourcePath), d.Beam);
             Assert.IsTrue(r.Checked, r.NotCheckedReason);
-            Assert.IsTrue(r.Agrees, r.Summary + " " + string.Join(", ", r.Edges.Select(e => $"{e.Jaw} {e.ExpectedMm:0.0}/{e.MeasuredMm:0.0}")));
+            Assert.IsTrue(r.Agrees, r.Summary + " " + string.Join(", ", r.Edges.Select(e => $"{e.Jaw} {e.ExpectedMm:0.0}/{e.DoseEdgeMm:0.0}")));
             Assert.AreEqual(4, r.Edges.Count);
         }
 
@@ -47,7 +47,7 @@ namespace DSC.Library.Tests
             var pair = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs
                 .Single(p => Path.GetFileName(p.Source.Dose.SourcePath) == "RD.UnitTest.P1Ref.X-100A-10.0-1.dcm");
             var batch = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false };
-            var options = new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 2000, RandomSeed: 1);
+            var options = new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 2000, RandomSeed: 1);
             var cax = batch.CompareGamma(new[] { pair }, options, maximum: MaximumKind.CaxMax).Outcomes.Single();
             var global = batch.CompareGamma(new[] { pair }, options).Outcomes.Single();
             Assert.AreEqual(MaximumKind.CaxMax, cax.Maximum!.Used, cax.Maximum.Note);
@@ -63,7 +63,7 @@ namespace DSC.Library.Tests
             var folder = RTFolderReader.Read(TestData.ResourcesDirectory!, headersOnly: true);
             var pair = DoseMatcher.Match(folder.Doses, folder.Doses, DoseMatchStrategy.Identifier).Pairs
                 .Single(p => Path.GetFileName(p.Source.Dose.SourcePath) == "RD.UnitTest.P1Ref.X-100A-10.0-1.dcm");
-            var options = new GammaOptions(3, 3, LowerPercentDoseCutoff: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 2000, RandomSeed: 1);
+            var options = new GammaOptions(3, 3, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true, RandomSubset: 2000, RandomSeed: 1);
             var lean = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false }.CompareGamma(new[] { pair }, options).Outcomes.Single().Gamma!;
             var full = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false, KeepGammaValues = true }.CompareGamma(new[] { pair }, options).Outcomes.Single().Gamma!;
             Assert.IsFalse(lean.HasValues);

@@ -56,20 +56,20 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Scope))] private bool _local;
     public string Scope { get => DisplayNames.Scope(!Local); set => Local = value == DisplayNames.Local; }
     public IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;
-    [ObservableProperty] private double _cutoffPercent = 10;
+    [ObservableProperty] private double _thresholdPercent = 10;
     [ObservableProperty] private bool _depthShift;
     /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95%).</summary>
     [ObservableProperty] private double _passRatePercent = 95;
 
     public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test,
-        Reference == "B" ? ProfileReference.Calculated : ProfileReference.Measured, Local, CutoffPercent, DepthShift, PassRatePercent);
+        Reference == "B" ? ProfileReference.Calculated : ProfileReference.Measured, Local, ThresholdPercent, DepthShift, PassRatePercent);
 
     partial void OnDosePercentChanged(double value) => NoteCriterionChanged();
     partial void OnDistanceMmChanged(double value) => NoteCriterionChanged();
     partial void OnTestChanged(ProfileTest value) => NoteCriterionChanged();
     partial void OnReferenceChanged(string value) => NoteCriterionChanged();
     partial void OnLocalChanged(bool value) => NoteCriterionChanged();
-    partial void OnCutoffPercentChanged(double value) => NoteCriterionChanged();
+    partial void OnThresholdPercentChanged(double value) => NoteCriterionChanged();
     partial void OnDepthShiftChanged(bool value) => NoteCriterionChanged();
     partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 

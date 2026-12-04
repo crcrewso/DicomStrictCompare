@@ -22,7 +22,7 @@ public class CheckRowsTests
     {
         string resources = ComparisonRunnerTests.Resources();
         var session = ComparisonRunner.Run(new ComparisonRequest(resources, resources, "Ref", "Tgt",
-            new[] { new DtaSpec(2, 2, 95, true) }, DoseMatchStrategy.PlanAndBeamUid));
+            new[] { new DtaSpec(2, 2, 95, true) }, DoseMatchStrategy.PlanUidAndBeamNumber));
         Assert.IsTrue(session.Rows.All(r => r.Grid is { Level: GridMismatchLevel.None } && r.Checks!.Findings.Count == 0),
             string.Join("; ", session.Rows.Select(r => r.ChecksText).Distinct()));
         // Each dose against itself: byte identical, so every voxel is compared and no engine runs.
@@ -65,7 +65,7 @@ public class CheckRowsTests
         var none = GridMismatch.Of(new GridGeometry(new double?[] { 1, 1, 1 }, new double[] { 0, 0, 0 }, new[] { 2, 2, 2 }, new double[] { 1, 0, 0, 0, 1, 0 }),
             new GridGeometry(new double?[] { 1, 1, 1 }, new double[] { 0, 0, 0 }, new[] { 2, 2, 2 }, new double[] { 1, 0, 0, 0, 1, 0 }));
         ResultRow R(string plan, bool identical, params HeaderFinding[] f) =>
-            Row(new HeaderCheckResult(f, none)) with { SourcePlan = plan, TargetPlan = plan, Identical = identical };
+            Row(new HeaderCheckResult(f, none)) with { ReferencePlan = plan, EvaluatedPlan = plan, Identical = identical };
         var rows = new[]
         {
             R("P1", false, grid, hetero), R("P1", false, grid, hetero, mu), R("P1", true, hetero),

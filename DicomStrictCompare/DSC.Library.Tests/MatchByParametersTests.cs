@@ -23,7 +23,7 @@ namespace DSC.Library.Tests
             var byLabel = M(DoseMatchStrategy.PlanLabelAndBeamName).Pairs.Select(Files).ToHashSet();
             var byParameters = M(DoseMatchStrategy.BeamParameters);
             Assert.IsTrue(byLabel.IsSubsetOf(byParameters.Pairs.Select(Files)), byParameters.ToString());
-            Assert.AreEqual(0, byParameters.UnmatchedSource.Count);
+            Assert.AreEqual(0, byParameters.UnmatchedReference.Count);
         }
 
         [TestMethod]

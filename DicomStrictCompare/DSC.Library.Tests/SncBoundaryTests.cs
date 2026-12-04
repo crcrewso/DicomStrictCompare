@@ -77,9 +77,9 @@ namespace DSC.Library.Tests
             var target = Target();
             var mathematics = new HandWrittenComparer();
 
-            var justUnder = mathematics.CompareRelative(source, target, new Dta(false, 0.1, 0.0099, 0));
-            var exactly = mathematics.CompareRelative(source, target, new Dta(false, 0.1, 0.01, 0));
-            var justOver = mathematics.CompareRelative(source, target, new Dta(false, 0.1, 0.0101, 0));
+            var justUnder = mathematics.CompareGlobal(source, target, new Dta(false, 0.1, 0.0099, 0));
+            var exactly = mathematics.CompareGlobal(source, target, new Dta(false, 0.1, 0.01, 0));
+            var justOver = mathematics.CompareGlobal(source, target, new Dta(false, 0.1, 0.0101, 0));
 
             // All three compare the same voxels: the threshold does not depend on the tolerance.
             Assert.AreEqual(2854260, justUnder.TotalCompared);
@@ -105,8 +105,8 @@ namespace DSC.Library.Tests
             var target = Target();
             var mathematics = new HandWrittenComparer();
 
-            var justUnder = mathematics.CompareAbsolute(source, target, new Dta(false, 0.1, 0.0099, 0, false));
-            var exactly = mathematics.CompareAbsolute(source, target, new Dta(false, 0.1, 0.01, 0, false));
+            var justUnder = mathematics.CompareLocal(source, target, new Dta(false, 0.1, 0.0099, 0, false));
+            var exactly = mathematics.CompareLocal(source, target, new Dta(false, 0.1, 0.01, 0, false));
 
             Assert.AreEqual(2854260, justUnder.TotalCompared);
             Assert.AreEqual(2854260, justUnder.TotalFailed, "every compared voxel fails together");
@@ -128,8 +128,8 @@ namespace DSC.Library.Tests
             var target = Target();
             var mathematics = new HandWrittenComparer();
 
-            var global = mathematics.CompareRelative(source, target, new Dta(false, 0.1, 0.001, 0, true));
-            var local = mathematics.CompareAbsolute(source, target, new Dta(false, 0.1, 0.001, 0, false));
+            var global = mathematics.CompareGlobal(source, target, new Dta(false, 0.1, 0.001, 0, true));
+            var local = mathematics.CompareLocal(source, target, new Dta(false, 0.1, 0.001, 0, false));
 
             Assert.AreEqual(global.TotalCompared, local.TotalCompared);
             Assert.AreEqual(global.TotalFailed, local.TotalFailed);
@@ -161,12 +161,12 @@ namespace DSC.Library.Tests
 
             var mathematics = new HandWrittenComparer();
 
-            Assert.AreEqual(1, mathematics.CompareAbsolute(source, target, local).TotalFailed,
-                "CompareAbsolute runs the local test the Dta asks for");
-            Assert.AreEqual(0, mathematics.CompareRelative(source, target, local).TotalFailed,
-                "CompareRelative runs the global test and discards the Dta's Local");
+            Assert.AreEqual(1, mathematics.CompareLocal(source, target, local).TotalFailed,
+                "CompareLocal runs the local test the Dta asks for");
+            Assert.AreEqual(0, mathematics.CompareGlobal(source, target, local).TotalFailed,
+                "CompareGlobal runs the global test and discards the Dta's Local");
             Assert.AreEqual(1, HandWrittenComparer.CompareAtPoints(source, target, local, PointsOf(source)).TotalFailed,
-                "CompareAtPoints honours the Dta's Local - and so disagrees with CompareRelative above");
+                "CompareAtPoints honours the Dta's Local - and so disagrees with CompareGlobal above");
         }
 
         /// <summary>
@@ -180,11 +180,11 @@ namespace DSC.Library.Tests
             var source = Row(100, 12.1);
             var target = Row(100, 15.0);
             var dta = new Dta(true, 0, 0.03, 0, relative: false, gamma: true);
-            Assert.AreEqual(Dta.CalcAlgorithm.gamma, dta.Algorithm, "the request is recorded");
+            Assert.AreEqual(Dta.ComparisonTest.gamma, dta.Algorithm, "the request is recorded");
 
             var mathematics = new HandWrittenComparer();
-            var asGamma = mathematics.CompareAbsolute(source, target, dta);
-            var asDta = mathematics.CompareAbsolute(source, target, new Dta(true, 0, 0.03, 0, relative: false));
+            var asGamma = mathematics.CompareLocal(source, target, dta);
+            var asDta = mathematics.CompareLocal(source, target, new Dta(true, 0, 0.03, 0, relative: false));
 
             Assert.AreEqual(asDta.TotalFailed, asGamma.TotalFailed, "and then ignored");
             Assert.AreEqual(asDta.TotalCompared, asGamma.TotalCompared);

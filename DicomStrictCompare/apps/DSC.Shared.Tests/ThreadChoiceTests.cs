@@ -72,8 +72,8 @@ public class ThreadChoiceTests
     public void TheViewerOpensFromTheCommandLineAndNotWithoutARun()
     {
         var options = LaunchOptions.Parse(new[] { "--viewer", "/a/RD.1.dcm", "/b/RD.2.dcm" });
-        Assert.AreEqual("/a/RD.1.dcm", options.ViewerSource);
-        Assert.AreEqual("/b/RD.2.dcm", options.ViewerTarget);
+        Assert.AreEqual("/a/RD.1.dcm", options.ViewerReference);
+        Assert.AreEqual("/b/RD.2.dcm", options.ViewerEvaluated);
         Assert.IsFalse(options.GpuFloat);
         Assert.IsTrue(LaunchOptions.Parse(new[] { "--gpu-float" }).GpuFloat);
         var vm = NewMain(Path.Combine(_dir, "settings.json"));

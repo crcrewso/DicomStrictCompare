@@ -27,17 +27,17 @@ public class GammaRowsTests
     {
         var dta = new DtaSpec(3, 3, 10, true);
         var gamma = dta with { Gamma = true };
-        Assert.AreEqual("dta", dta.Algorithm);
-        Assert.AreEqual("gamma", gamma.Algorithm);
+        Assert.AreEqual("strict", dta.Test);
+        Assert.AreEqual("gamma", gamma.Test);
         Assert.IsTrue(dta.Label.StartsWith("Strict "));
         Assert.IsTrue(gamma.Label.StartsWith("Gamma "));
-        Assert.AreEqual(DSC.Library.Dta.CalcAlgorithm.gamma, gamma.ToDta().Algorithm);
-        Assert.AreEqual(DSC.Library.Dta.CalcAlgorithm.dta, dta.ToDta().Algorithm);
+        Assert.AreEqual(DSC.Library.Dta.ComparisonTest.gamma, gamma.ToDta().Algorithm);
+        Assert.AreEqual(DSC.Library.Dta.ComparisonTest.strict, dta.ToDta().Algorithm);
 
         var options = gamma.ToGammaOptions();
-        Assert.AreEqual(3, options.DosePercentThreshold);
-        Assert.AreEqual(3, options.DistanceThreshold);
-        Assert.AreEqual(10, options.LowerPercentDoseCutoff);
+        Assert.AreEqual(3, options.DoseDifferencePercent);
+        Assert.AreEqual(3, options.DistanceToAgreementMm);
+        Assert.AreEqual(10, options.LowDoseThresholdPercent);
         Assert.IsFalse(options.LocalGamma);
         Assert.IsTrue((dta with { Global = false, Gamma = true }).ToGammaOptions().LocalGamma);
         Assert.AreEqual(1.1, options.MaxGamma);
@@ -51,7 +51,7 @@ public class GammaRowsTests
         string resources = Resources();
         var request = new ComparisonRequest(resources, resources, "Ref", "Tgt",
             new[] { new DtaSpec(3, 3, 95, true), new DtaSpec(3, 3, 95, true, Gamma: true) },
-            DoseMatchStrategy.PlanAndBeamUid, SkipIdenticalPairs: false);   // gamma itself, not the identical-pair shortcut
+            DoseMatchStrategy.PlanUidAndBeamNumber, SkipIdenticalPairs: false);   // gamma itself, not the identical-pair shortcut
 
         var session = ComparisonRunner.Run(request);
 
@@ -76,13 +76,13 @@ public class GammaRowsTests
         string csv = CsvReport.ResultsText(session);
         string[] lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         string[] header = lines[0].TrimEnd('\r').Split(',');
-        int algorithm = Array.IndexOf(header, "Algorithm");
+        int algorithm = Array.IndexOf(header, "Test");
         int maxGamma = Array.IndexOf(header, "MaxGamma");
         Assert.IsTrue(algorithm > 0 && maxGamma > 0);
         var cells = lines.Skip(1).Select(l => l.TrimEnd('\r').Split(',')).ToList();
         Assert.AreEqual(26, cells.Count(c => c[algorithm] == "gamma"));
-        Assert.AreEqual(26, cells.Count(c => c[algorithm] == "dta"));
-        Assert.IsTrue(cells.Where(c => c[algorithm] == "dta").All(c => c[maxGamma] == ""));
+        Assert.AreEqual(26, cells.Count(c => c[algorithm] == "strict"));
+        Assert.IsTrue(cells.Where(c => c[algorithm] == "strict").All(c => c[maxGamma] == ""));
         Assert.IsTrue(cells.Where(c => c[algorithm] == "gamma").All(c => c[maxGamma] != ""));
     }
 }
