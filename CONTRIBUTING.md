@@ -65,7 +65,8 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
 
 1. **Install the .NET SDK** named in `DicomStrictCompare/global.json` (10.0 today).
    - Visual Studio 2022 or later, Rider and VS Code all work.
-2. **Fork and clone the repository.** The clone is large because of the test DICOM.
+2. **Fork and clone the repository**, with [git-lfs](https://git-lfs.com/) installed: the test RT Dose grids (about
+   660 MB) are in Git LFS. Without it the tests read pointer files and fail.
 3. **Run the library tests** from the repository root:
    ```bash
    dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj

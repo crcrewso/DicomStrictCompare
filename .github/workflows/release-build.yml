@@ -20,6 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The RT Dose test grids are in Git LFS (about 0.6 GiB, billed per download): cached, and fetched only on a miss.
+      - name: List the LFS test data
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+      - name: Fetch the LFS test data
+        run: git lfs pull
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: DicomStrictCompare/global.json

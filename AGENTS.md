@@ -168,8 +168,8 @@ Python idioms don't carry over automatically. Watch for:
 
 - **Test DICOM must be phantom or test-patient data**, never real patient data, even if anonymized.
 - If you aren't sure a file qualifies, don't add it; ask.
-- The test files are large, and the clone is big because of them. Add new data only when a test needs it, and
-  prefer the smallest grid that shows the behaviour.
+- The test files are large; the RT Dose grids are in Git LFS (`.gitattributes`), and each download is billed to the
+  maintainer. Add new data only when a test needs it, and prefer the smallest grid that shows the behaviour.
 - Never send DICOM from this repository, or from a user's machine, to an outside service.
 
 ---

@@ -506,7 +506,8 @@ with it.
 a push to `main` that changes it; the screenshots and icon are copied in from `docs/images/` and `apps/Assets/`.
 
 The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, stored once in
-`DicomStrictCompare/resources/` and read at run time. They make the repository large (around 1.5 GB as a clone).
+`DicomStrictCompare/resources/` and read at run time. The RT Dose grids (about 660 MB) are in Git LFS: install
+[git-lfs](https://git-lfs.com/) before cloning, or run `git lfs pull` after, or the tests find pointer files.
 
 ## Using it
 
