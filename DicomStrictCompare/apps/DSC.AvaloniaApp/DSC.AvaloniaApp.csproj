@@ -16,7 +16,7 @@
     <RootNamespace>DSC.AvaloniaApp</RootNamespace>
     <!-- The program people run is named for the product (release to-do SR8). -->
     <AssemblyName>DicomStrictCompare</AssemblyName>
-    <!-- The stand-in icon (2026-11-17), shared with the Eto window; apps\Assets\Make-Icon.ps1 draws it. -->
+    <!-- The stand-in icon (2026-11-17); apps\Assets\Make-Icon.ps1 draws it. -->
     <ApplicationIcon>..\Assets\dsc.ico</ApplicationIcon>
   </PropertyGroup>
 

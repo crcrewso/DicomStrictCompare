@@ -28,7 +28,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 
 ### New
 
-- **Two windows, Avalonia and Eto,** with the same tabs, on Windows and Linux.
+- **A new window,** built with Avalonia, on Windows and Linux. (Earlier 2.0 builds also had an Eto window; it was dropped
+  on 2026-12-04, as its Windows backends need the Windows API Code Pack, whose terms clash with the AGPL fallback.)
 - **Gamma as a criterion,** a port of pymedphys' gamma index, beside the strict test.
 - **Applies to:** a criterion can compare photon beams only, electron beams only, or both.
 - **Global reference dose:** the threshold and a global dose difference can be a percentage of the central-axis maximum, not only the volume
@@ -73,8 +74,8 @@ rest of 0.x, up to commit `aefe49a`, stay under the LGPL-3.0.
 
 ### Release files
 
-- **Windows:** `DSC-v2-Beta.exe` (the Avalonia window) and `DSC-v2-Beta-Alt.exe` (the Eto window).
-- **Linux:** `DSC-v2-Beta.AppImage` and `DSC-v2-Beta-Alt.AppImage`.
+- **Windows:** `DSC-v2-Beta.exe`.
+- **Linux:** `DSC-v2-Beta.AppImage`.
 - **Licences:** `LICENSE.txt`, `LICENSE-AGPL-FALLBACK.md`, `LICENSE-AGPL-3.0.txt`, `THIRD-PARTY-NOTICES.md` and
   `THIRD-PARTY-LICENSES.txt`.
 - **`SHA256SUMS.txt`** beside them, and build provenance from GitHub.

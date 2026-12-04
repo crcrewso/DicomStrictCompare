@@ -107,10 +107,10 @@ which rows these are.
 Every engine gives exactly the reference's counts; the library's tests check this on every reference file and on
 random edge cases.
 
-In the windows' Settings tab they are listed by plain name, with a line describing the chosen one: *Reference: every
+In the window's Settings tab they are listed by plain name, with a line describing the chosen one: *Reference: every
 point, one thread* (HandWritten), *CPU, one thread*, *CPU, several threads* and *Graphics card
 (OpenCL)*. `settings.json` keeps the code names. Hover text on the criteria, the result columns and the settings
-says what each means; it is kept in one place, `apps/DSC.Shared/HelpText.cs`, for both windows.
+says what each means; it is kept in one place, `apps/DSC.Shared/HelpText.cs`.
 
 **Float, on GPUs only, by choice.** Many consumer GPUs run double precision far slower than float, for example
 NVIDIA GeForce RTX 20 series at about 1/32 of the float rate and RTX 30 and 40 series at about 1/64 (vendor figures;
@@ -170,7 +170,7 @@ checked, and the heterogeneity correction (`TissueHeterogeneityCorrection`) are 
 heterogeneity tag records an HU override but not a material one, so it neither shows nor rules out a difference. A
 byte-identical pair is never highlighted: its findings are described, since nothing in the headers changed the dose. The
 grid and the heterogeneity correction are set per plan, so the *Checks* column only names them (`plan: grid`), and the
-**Plans** tab says each once per plan pair, with how many of its field pairs show it and how many were identical. *Only flagged rows* above the table shows just the highlighted rows. In the Avalonia window that row also filters by
+**Plans** tab says each once per plan pair, with how many of its field pairs show it and how many were identical. *Only flagged rows* above the table shows just the highlighted rows. That row also filters by
 plan, criterion, outcome (*Show*) and words (*Find*), as the scans tabs do; and
 the status line counts the flagged pairs by check. The CSV has `Checks`, `ChecksFlagged` and `Identical`, plus
 `Grid`, `GridSpacingRatio` and `GridFlagged`.
@@ -212,22 +212,21 @@ point whose search can't reach any evaluation point is not analyzed, as in pymed
 | Applies to | Photons, Electrons, or Photons and electrons: which beams the criterion compares |
 
 The criteria list shows one line per criterion; choosing a line shows its settings below it, and every setting has
-hover text. The library can also trim voxels off the edge of the overlap; the windows don't offer it.
+hover text. The library can also trim voxels off the edge of the overlap; the window doesn't offer it.
 
-**The windows start with** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, all with a 10% threshold,
+**The window starts with** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, all with a 10% threshold,
 and the **global reference dose** set to the central-axis maximum (crcrewso, 2026-11-18), which falls back to the volume
 maximum where the jaws aren't on the axis.
 
 ### The difference viewer
 
-Shows where two doses disagree, in 3D. It's in both windows: the **3D viewer** tab inside Doses vs doses (a top tab
+Shows where two doses disagree, in 3D. It's the **3D viewer** tab inside Doses vs doses (a top tab
 of its own until 2026-12-01), **View difference** on a result row's right-click menu, or `--viewer REFERENCE EVALUATED` on
 the command line.
 
 - **The row's own comparison:** View difference fills in the row's dose difference, DTA, threshold, gamma or strict
   test, global or local, and global reference dose, and computes with them, so the viewer's counts are the row's. It works while a
-  run is still going. The page's header lists every parameter. Both windows share the viewer's state and code
-  (`ViewerViewModel`).
+  run is still going. The page's header lists every parameter. Its state is in `ViewerViewModel`.
 - **The maps:** gamma (capped at 3) or the strict test's failures, and the signed difference (evaluated minus reference,
   as a % of the maximum used, or of each reference point for a local criterion), on the reference grid, with the reference
   dose underneath. The strict test runs on the comparison's own sample points, so each voxel shows its nearest one.
@@ -253,7 +252,7 @@ the command line.
 
 ### Water-tank scans against each other
 
-The **Scans vs scans** tab, in both windows, compares two folders of PTW scans: a baseline against a later
+The **Scans vs scans** tab compares two folders of PTW scans: a baseline against a later
 measurement, or one detector or tank against another.
 
 - **Pairing.** A scan of set A pairs with every scan of set B of the same beam and the same curve:
@@ -323,7 +322,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   changed. Each scan is read as if its header had said the fixed values, so pairing and the header check use them (a
   right fix clears the check's flag), and every row it gives says what was fixed and what the file said (the results'
   `header_fix` column; the settings file names the fixes file). `DSC.Profiles` uses the scans folder's file when there
-  is one; `--header-fixes FILE` names another, `--no-header-fixes` ignores them. In the windows, *Fix scan header…*
+  is one; `--header-fixes FILE` names another, `--no-header-fixes` ignores them. In the window, *Fix scan header…*
   (also on a row's right-click menu) opens a form filled from the scan's header.
 
   On the TrueBeamA 10 MV `low res wedges` scans, fixes giving each one's wedge and field (taken from the 17 June EDW
@@ -370,7 +369,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - **or the strict rule** of the dose comparison above, along the scan. A distance of 0 makes it a dose difference.
   - The measurement is the reference by default (`--reference calculated` swaps them). The low-dose threshold is a
     percentage of the reference maximum.
-  - **A pair passes** when every evaluated point passes. In the windows, it passes when at least *Pass rate limit %* of
+  - **A pair passes** when every evaluated point passes. In the window, it passes when at least *Pass rate limit %* of
     its evaluated points pass: 95% by default (crcrewso, 2026-11-30). A pair with no evaluated point fails either way.
 - **Also reported:**
   - **constancy:** the mean relative difference over the central 80% of the reference field;
@@ -402,14 +401,14 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     sides' metrics;
   - **below,** each evaluated point: gamma with its pass line at 1, or for the strict test the dose difference with the
     dose-difference band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
-- **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
+- **In the window.** The window has a tab at the top for each kind of comparison, each with its own inputs and
   results: **Doses vs doses**, the comparison above, with the difference viewer as its **3D viewer** tab; **Doses vs
   scans**, which runs this same batch; and **Scans vs scans**. A last top tab, **Settings**, holds this machine's engine, threads and reading options, which serve every
   tab that compares doses, the theme (System, Light or Dark), where the scans tabs put their table (beside the
   figure, or above it with the two plots side by side), and GPU float, which belongs to the comparison. Its
   settings, GPU float included, are saved as they change and reloaded at the next start. *Reset all settings to
-  default* puts the whole tab back. Eto on Windows saves the theme but follows Windows' own.
-  Every table has a right-click menu to copy a value or a row; in the Avalonia window, columns resize by dragging.
+  default* puts the whole tab back.
+  Every table has a right-click menu to copy a value or a row, and columns resize by dragging.
   - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
     doses folder is chosen there, it takes the Doses vs doses reference folder.
   - Its criterion is 1%/1 mm gamma with the measurement as reference by default. The test, the reference, local
@@ -444,15 +443,15 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 
 ## Requirements
 
-- The comparison library (`DSC.Library`), its tests and both windows run on Windows and Linux. macOS is not built or
+- The comparison library (`DSC.Library`), its tests and the window run on Windows and Linux. macOS is not built or
   tested for 2.0.
 - [.NET 10 SDK](https://dotnet.microsoft.com/) to build.
 - NuGet packages restored automatically on build, including
   [EvilDICOM](http://rexcardan.github.io/Evil-DICOM/) (dose grids and headers are now read by the library's own
   reader), MathNet.Numerics, ScottPlot for the plots, Silk.NET.OpenCL for the GPU
-  engine, and Avalonia 12 or Eto.Forms 2.13 for the windows.
+  engine, and Avalonia 12 for the window.
 - **For the difference viewer:** a web view with WebGL2. Windows has WebView2. On Linux, WebKitGTK
-  (`libwebkit2gtk-4.0` for Eto; the Avalonia window sets `GDK_BACKEND=x11` so GTK can embed it).
+  (the window sets `GDK_BACKEND=x11` so GTK can embed it).
 - **For the GPU engines only:** an OpenCL driver for the GPU. On Windows it comes with the graphics driver. On
   Linux the vendor's OpenCL package is needed (for example `intel-opencl-icd`).
 
@@ -464,12 +463,11 @@ From the repository root:
 # Library tests (any OS)
 dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
 
-# The two windows (any OS), at parity since 2026-11-18
+# The window (any OS)
 dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
-dotnet run --project DicomStrictCompare/apps/DSC.EtoApp   # WPF on Windows, GTK elsewhere
 ```
 
-Both take the same command line, so a run can be repeated from a script: `--reference DIR --evaluated DIR`, `--run`,
+It takes a command line, so a run can be repeated from a script: `--reference DIR --evaluated DIR`, `--run`,
 `--export DIR`, `--gamma`, `--gpu-float`, `--scans DIR`, `--viewer REFERENCE EVALUATED` and others
 (`apps/DSC.Shared/LaunchOptions.cs` lists them).
 
@@ -487,21 +485,24 @@ Settings) or F1 opens it in the browser at the current tab's part, served from 1
 first; a build without it serves a page saying how to add it.
 
 **Release files** (2.0 on): `pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1` writes a
-single-file exe for each window on Windows, or an AppImage for each on Linux (with `appimagetool` installed; without it,
-the AppDir folders), and `SHA256SUMS.txt`. Each AppImage carries the AppImage runtime, pinned: pass the file with
-`-AppImageRuntime`, and re-pin it at each release prep (the workflow checks the same file's SHA-256). They're named `DSC-v2-Beta` (Avalonia) and `DSC-v2-Beta-Alt` (Eto), set
-by `-ReleaseName`; the version is inside each program. Beside them go `LICENSE.txt`, `THIRD-PARTY-NOTICES.md` and
-`THIRD-PARTY-LICENSES.txt`: every package's licence as the programs carry it, from the NuGet cache, with the standard
-texts kept in `packaging/licenses/`; each AppImage carries its own in `usr/share/doc`. The *Release build* workflow does the same on GitHub's machines, run by hand,
+single-file exe on Windows, or an AppImage on Linux (with `appimagetool` installed; without it, the AppDir folder), and
+`SHA256SUMS.txt`. The AppImage carries the AppImage runtime, pinned: pass the file with `-AppImageRuntime`, and re-pin
+it at each release prep (the workflow checks the same file's SHA-256). It's named `DSC-v2-Beta`, set by
+`-ReleaseName`; the version is inside the program. Beside it go `LICENSE.txt`, `LICENSE-AGPL-FALLBACK.md`,
+`LICENSE-AGPL-3.0.txt`, `THIRD-PARTY-NOTICES.md` and `THIRD-PARTY-LICENSES.txt`: every package's licence as the
+program carries it, from the NuGet cache, with the standard texts kept in `packaging/licenses/`; the AppImage carries
+its own in `usr/share/doc`. The *Release build* workflow does the same on GitHub's machines, run by hand,
 and attaches build provenance. Neither publishes a release or creates a tag. The old Windows Forms GUI, `DSCcore`, was
-removed for 2.0; the `v0.3` tag keeps it.
+removed for 2.0; the `v0.3` tag keeps it. The Eto window was dropped on 2026-12-04, before 2.0's release: its
+Windows backends need the Windows API Code Pack, whose terms clash with the AGPL fallback. Commit `dff272f` is the last
+with it.
 
 The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, stored once in
 `DicomStrictCompare/resources/` and read at run time. They make the repository large (around 1.5 GB as a clone).
 
 ## Using it
 
-The Avalonia and Eto windows have the same tabs:
+The window has these tabs:
 
 - **Doses vs doses:** choose the **Reference** and **Evaluated** folders, edit the criteria, and **Run**. Results,
   unpaired doses, a log and graphs appear in the tabs beside them. **Export results** writes them as CSV.
@@ -521,9 +522,9 @@ DicomStrictCompare/
   DicomStrictCompare.slnx  the one solution
   DSC.Library/             comparison maths: dose matrix, DTA criteria, comparison results, profile tools
   DSC.Library.Tests/       MSTest tests for the library
-  DSC.Plots/               figures of the library's results (ScottPlot 5), shared by the windows and the tools
-  apps/                    the two windows (DSC.AvaloniaApp, DSC.EtoApp), their shared view models and runners
-                           (DSC.Shared, including Viewer/ with the bundled NiiVue), and their tests
+  DSC.Plots/               figures of the library's results (ScottPlot 5), shared by the window and the tools
+  apps/                    the window (DSC.AvaloniaApp), its view models and runners (DSC.Shared, including
+                           Viewer/ with the bundled NiiVue), and their tests
   tools/                   command-line tools: DSC.Profiles (water-tank scans against doses), DSC.Resample (resampling)
   benchmarks/              the GPU benchmark and its runner, with its own Benchmarks.slnx
   resources/               the test data: RT Plan and RT Dose of test phantoms, and PTW scans

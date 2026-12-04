@@ -1,13 +1,12 @@
 # Command line
 
-Both windows take the same options, so a run can be repeated from a script and checked by its exported CSV. The two
-tools, DSC.Profiles and DSC.Resample, are for scripted batches and the source build; the release files are the windows.
+The window takes options, so a run can be repeated from a script and checked by its exported CSV. The two tools,
+DSC.Profiles and DSC.Resample, are for scripted batches and the source build; the release file is the window.
 
-## The windows
+## The window
 
 ```text
 DicomStrictCompare [options]
-DicomStrictCompare-Eto [options]
 ```
 
 An option the window doesn't know is ignored, so the window still opens.
@@ -70,8 +69,7 @@ An option the window doesn't know is ignored, so the window still opens.
 ### 3D viewer
 
 `--viewer REFERENCE EVALUATED`
-: Opens these two RT Dose files in the difference viewer: the Avalonia window on its *3D viewer* tab (inside Doses vs
-  doses), the Eto window as the viewer alone, in a window of its own.
+: Opens these two RT Dose files in the difference viewer, on the *3D viewer* tab (inside Doses vs doses).
 
 ### Example
 
@@ -105,7 +103,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--session-pdd` | off | Scale each measuring session's curves (same folder, day, detector and beam) by its PDD at dmax, not each curve on its own; with `--depth-shift`, the PDD's shift applies to its profiles (README, MP7) |
 | `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep |
 | `--plans REGEX` | all | Only doses whose plan label matches |
-| `--exclude REGEX` | none | Skip folders that match (the windows' *Skip folders*) |
+| `--exclude REGEX` | none | Skip folders that match (the window's *Skip folders*) |
 | `--threads N` | physical cores | Doses loaded at once; fewer if the largest grids wouldn't fit in half the free memory |
 | `--curves` | off | Also write every compared curve, point by point |
 | `--stem NAME` | profiles | The output files' names begin with it |
@@ -118,7 +116,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--metrics default\|all\|NAME,NAME` | default | The profile metrics in the results: `default` is field width, CAX offset, flatness by variance and symmetry by CAX point difference; names are the column stems (see {doc}`results`) |
 | `--iec-banding full\|half` | full | The IEC metrics' region: on the full field (IEC 60976), or per half-field as FauxPID's code does |
 
-A pair passes only when every evaluated point passes; the tool has no pass-rate option. The windows' *Pass rate limit %* is 95
+A pair passes only when every evaluated point passes; the tool has no pass-rate option. The window's *Pass rate limit %* is 95
 by default. It writes `<stem>-results.csv`, `<stem>-unpaired.csv`, `<stem>-settings.txt`, and with `--curves`,
 `<stem>-curves.csv` (see {doc}`results`).
 

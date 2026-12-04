@@ -1,5 +1,8 @@
 # Where the two windows differ, on purpose
 
+> **Withdrawn 2026-12-04.** The Eto window was dropped: its Windows backends need the Windows API Code Pack, whose
+> terms clash with the AGPL fallback. Kept for the record.
+
 The Avalonia and Eto windows show the same tabs, in the same order, with the same words. A GUI review of both on
 2026-12-03 (UX15) listed every difference; crcrewso kept these, and the rest were fixed. Before "fixing" one of these,
 read why it is there; when you add one, add it here.

@@ -5,7 +5,7 @@ using Avalonia.Controls;
 namespace DSC.AvaloniaApp.Views;
 
 /// <summary>
-/// Sorting with blank cells last both ways, as the Eto table does (crcrewso, 2026-11-30: "Always last"). The grid
+/// Sorting with blank cells last both ways (crcrewso, 2026-11-30: "Always last"). The grid
 /// sorts descending by reversing a column's comparer, so the comparer has to know the direction: the grid's Sorting
 /// event picks it here and the column is sorted that way.
 /// </summary>

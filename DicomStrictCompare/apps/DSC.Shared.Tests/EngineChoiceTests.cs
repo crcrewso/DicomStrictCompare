@@ -11,7 +11,7 @@ public class EngineChoiceTests
     [TestMethod]
     public void EveryEngineHasOnePlainNameInTheEnumsOrder()
     {
-        // The Eto window maps the list's index to the engine, so the order must be the enum's.
+        // A list's index maps to the engine, so the order must be the enum's.
         CollectionAssert.AreEqual(Enum.GetValues<ComparerKind>(), EngineChoice.All.Select(e => e.Kind).ToArray());
         Assert.IsTrue(EngineChoice.All.All(e => e.Label.Length > 0 && e.Description.Length > 40), "every engine is named and described");
         Assert.AreEqual(EngineChoice.All.Count, EngineChoice.All.Select(e => e.Label).Distinct().Count());

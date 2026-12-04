@@ -67,7 +67,7 @@ public sealed class ScanSetRow
 }
 
 /// <summary>
-/// The Scans vs scans tab's work, shared by both windows (crcrewso, 2026-11-30): the library's batch
+/// The Scans vs scans tab's work (crcrewso, 2026-11-30): the library's batch
 /// (<see cref="ScanSetBatch"/>), its rows labelled and filtered as the Doses vs scans tab's are, the figure
 /// (<see cref="ProfilePlot"/>, with the sides named by the sets' aliases) and the export.
 /// </summary>

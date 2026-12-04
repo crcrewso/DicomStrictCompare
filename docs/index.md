@@ -4,7 +4,7 @@ DicomStrictCompare compares RT Dose files and water-tank scans in batches, for t
 commissioning and upgrades. You calculate the same plans two ways, or measure the same beams twice. It answers, field
 by field, how different they are.
 
-It has three comparisons, in two windows that do the same things (Avalonia, and Eto with the system's own controls):
+It has three comparisons, each a tab of its window:
 
 - **Doses vs doses:** two folders of RT Doses, paired by plan and field, at every criterion you set. Its **3D viewer**
   shows where two doses disagree.

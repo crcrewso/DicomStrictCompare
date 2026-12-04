@@ -45,7 +45,7 @@ either.
 | **Runtime** | .NET 10 SDK, pinned in `DicomStrictCompare/global.json` (`rollForward: latestFeature`). **LTS releases only** (crcrewso, 2026-11-15) |
 | **DICOM** | An in-house reader and writer (`DSC.Library/Results/DICOM/`) for plans and dose headers, verified in the tests against [EvilDICOM](https://github.com/rexcardan/Evil-DICOM) 2.0.6.5. Dose grids load through `DoseGridReader` into `DoseMatrixOptimal`, checked voxel for voxel against EvilDICOM; EvilDICOM.CV is used in the GUI |
 | **Maths** | MathNet.Numerics |
-| **GUI** | The cross-platform front ends in `apps/` (Avalonia first, then Eto; Uno was dropped 2026-11-15), all in `DicomStrictCompare/DicomStrictCompare.slnx`. The old Windows Forms GUI, `DSCcore`, and its tests were deleted for 2.0 (crcrewso, 2026-12-01); the `v0.3` tag keeps them |
+| **GUI** | The cross-platform window in `apps/`, Avalonia (Uno was dropped 2026-11-15, Eto 2026-12-04: its Windows backends need the Windows API Code Pack, whose terms clash with the AGPL fallback), in `DicomStrictCompare/DicomStrictCompare.slnx`. The old Windows Forms GUI, `DSCcore`, and its tests were deleted for 2.0 (crcrewso, 2026-12-01); the `v0.3` tag keeps them |
 | **Plots** | ScottPlot 5.1, in `DSC.Plots`, shared by the windows and the tools |
 | **Tests** | MSTest |
 | **API docs** | None for 2.0: the 2021 DocFX output was removed (crcrewso, 2026-12-01) |
@@ -74,7 +74,7 @@ DicomStrictCompare/
     Units/                  dose and length units
   DSC.Library.Tests/        MSTest tests for the library
   DSC.Plots/                figures of the library's results (ScottPlot 5)
-  apps/                     the two windows (DSC.AvaloniaApp, DSC.EtoApp), their shared code (DSC.Shared) and its tests
+  apps/                     the window (DSC.AvaloniaApp), its shared code (DSC.Shared) and its tests
   tools/                    DSC.Profiles (scans against doses) and DSC.Resample (grid resampling)
   benchmarks/               the GPU benchmark and the performance runner (its own Benchmarks.slnx)
   resources/                DICOM test data: RT Plan and RT Dose of test phantoms, PTW scans
@@ -196,8 +196,6 @@ Python idioms don't carry over automatically. Watch for:
     that can share work across criteria (the GPU ones: one upload per pair) overrides `DoseComparer.CompareAll`.
   - **Diagrams:** `design/data-flow.md` draws the data flow in Mermaid (crcrewso, 2026-11-15). A change to a step
     it shows updates that diagram in the same commit, and a new flow worth explaining gets one.
-- **The two windows** (Avalonia and Eto) show the same tabs the same way. Where they differ on purpose,
-  `design/window-differences.md` says so and why; check it before "fixing" a difference, and add to it when you make one.
 - **Commit messages:** start with the area, then an imperative summary (`Gamma: refuse unevenly spaced grids`).
   Put the reasoning in the body, not in code comments.
 - **Comments:** short; a line or two, plus a pointer to the paper or source file.

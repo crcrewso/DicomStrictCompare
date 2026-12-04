@@ -109,7 +109,7 @@
           </WrapPanel>
           </DockPanel>
           <!-- Rows come from code-behind: the view model's Rows through a filter (Only flagged rows). Text columns
-               have fixed widths, as in the Eto table, so the table scrolls sideways: star widths made the grid fit every
+               have fixed widths, so the table scrolls sideways: star widths made the grid fit every
                column into view, and an Auto Global ref. dose column sized to its longest note left the others at zero. -->
           <DataGrid x:Name="ResultsGrid" x:DataType="shared:ResultRow" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
                     CanUserReorderColumns="True" LoadingRow="OnResultRowLoading">
@@ -637,7 +637,7 @@
         <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ThreadChoices}" SelectedItem="{Binding Threads}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Threads}"/>
         <TextBlock Grid.Row="3" Text="Pairs at once" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
-        <!-- Text boxes here, steppers in Eto's Settings: each toolkit's own number control, kept on purpose (UX15 P6). -->
+        <!-- Text boxes for the numbers (UX15 P6). -->
         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PairsAtOnce}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
         <TextBlock Grid.Row="4" Text="Evaluated box only" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>

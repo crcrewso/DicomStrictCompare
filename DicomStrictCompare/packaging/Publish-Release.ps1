@@ -4,10 +4,9 @@
 
 .DESCRIPTION
     Release to-do PK5 and PK9 (crcrewso, 2026-12-01: "a single file exe/app image").
-    - On Windows: DSC-v2-Beta.exe (Avalonia) and DSC-v2-Beta-Alt.exe (Eto), named by -ReleaseName (crcrewso,
-      2026-12-02); the version is inside each program.
-    - On Linux: DSC-v2-Beta.AppImage and DSC-v2-Beta-Alt.AppImage, when appimagetool is found (-AppImageTool, or on
-      PATH); otherwise the AppDir folders, ready for it. The AppImage runtime, which goes inside each AppImage, is a
+    - On Windows: DSC-v2-Beta.exe, named by -ReleaseName (crcrewso, 2026-12-02); the version is inside the program.
+    - On Linux: DSC-v2-Beta.AppImage, when appimagetool is found (-AppImageTool, or on PATH); otherwise the AppDir
+      folder, ready for it. The AppImage runtime, which goes inside the AppImage, is a
       pinned file (-AppImageRuntime; crcrewso, 2026-12-04: "pin it, but it gets re-pinned with new dependencies/each
       release prep"); without one, appimagetool downloads the newest, and the script says so.
     The user guide (docs/) is built first with uv, or Python's Sphinx, and the programs carry it (RD13).
@@ -16,7 +15,7 @@
     written. Nothing is uploaded, signed or tagged here.
     Beside the programs go LICENSE.txt (PolyForm Shield), LICENSE-AGPL-FALLBACK.md and LICENSE-AGPL-3.0.txt (its
     fallback), THIRD-PARTY-NOTICES.md and THIRD-PARTY-LICENSES.txt, every package's licence as the program carries it
-    (PK14); each AppImage carries its own in usr/share/doc.
+    (PK14); the AppImage carries its own in usr/share/doc.
 
 .EXAMPLE
     pwsh packaging/Publish-Release.ps1 -VersionSuffix beta.1
@@ -97,17 +96,6 @@ function Get-LicenceEntry($package) {
         $lines += "Licence: as the package states it:"; $lines += ''
         $lines += (Get-Content (Join-Path $dir $m.license.'#text') -Raw).TrimEnd()
     }
-    elseif ($package.Id -match '^(Atk|Cairo|Gdk|Gio|GLib|Gtk|Pango)Sharp$') {
-        $standard = 'LGPL-2.0'
-        $lines += 'Licence: LGPL-2.0, as GtkSharp states it (github.com/GtkSharp/GtkSharp); the text is under Licence texts, below'
-    }
-    elseif ($package.Id -like 'Microsoft-WindowsAPICodePack-*') {
-        # Under Eto.Platform.Wpf, in the Windows Eto program only. Its nuspec only links the licence, a custom Microsoft one
-        # (RL19 at 1800df5); the text is kept here from github.com/contre/Windows-API-Code-Pack-1.1/LICENSE.
-        $lines += 'Licence: Microsoft Software License Terms for the Windows API Code Pack, from github.com/contre/Windows-API-Code-Pack-1.1:'
-        $lines += ''
-        $lines += (Get-Content (Join-Path $licences 'WindowsAPICodePack-LICENSE.txt') -Raw).TrimEnd()
-    }
     elseif ($package.Id -eq 'EvilDICOM') {
         $lines += 'Licence: X11 (MIT), from github.com/rexcardan/Evil-DICOM/blob/master/X11.LICENSE:'; $lines += ''
         $lines += (Get-Content (Join-Path $licences 'EvilDICOM-X11.txt') -Raw).TrimEnd()
@@ -150,8 +138,7 @@ function Write-Licences($packages, [string] $folder) {
 }
 
 $apps = @(
-    @{ Project = 'apps/DSC.AvaloniaApp'; Name = 'DicomStrictCompare'; File = $ReleaseName; Framework = 'net10.0'; Window = '' },
-    @{ Project = 'apps/DSC.EtoApp'; Name = 'DicomStrictCompare-Eto'; File = "$ReleaseName-Alt"; Framework = $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }); Window = ' (Eto)' }
+    @{ Project = 'apps/DSC.AvaloniaApp'; Name = 'DicomStrictCompare'; File = $ReleaseName; Framework = 'net10.0' }
 )
 $written = @()
 $allPackages = @()
@@ -194,7 +181,7 @@ try {
         @(
             '[Desktop Entry]',
             'Type=Application',
-            "Name=DicomStrictCompare$($app.Window)",
+            'Name=DicomStrictCompare',
             'Comment=Compare RT dose distributions and water-tank scans',
             "Exec=$exe",
             "Icon=$iconName",
@@ -214,7 +201,7 @@ try {
             "  <id>$appId</id>",
             '  <metadata_license>CC0-1.0</metadata_license>',
             '  <project_license>LicenseRef-proprietary=https://polyformproject.org/licenses/shield/1.0.0</project_license>',
-            "  <name>DicomStrictCompare$($app.Window)</name>",
+            '  <name>DicomStrictCompare</name>',
             '  <summary>Compare RT dose distributions and water-tank scans</summary>',
             '  <description>',
             '    <p>For radiotherapy physicists commissioning or upgrading a treatment planning system. DicomStrictCompare',

@@ -2,15 +2,8 @@
 
 ## Download
 
-Each release has one file per window and operating system. Nothing is installed: put the file where you like and
-run it.
-
-| | Windows | Linux |
-|---|---|---|
-| **Avalonia window** | `DSC-v2-Beta.exe` | `DSC-v2-Beta.AppImage` |
-| **Eto window** (the system's own controls) | `DSC-v2-Beta-Alt.exe` | `DSC-v2-Beta-Alt.AppImage` |
-
-The two windows do the same things. 2.0's beta ships both, and the release candidate will choose one.
+Each release has one file per operating system: `DSC-v2-Beta.exe` for Windows and `DSC-v2-Beta.AppImage` for Linux.
+Nothing is installed: put the file where you like and run it.
 
 The licences of what the programs carry are published beside them: `LICENSE.txt` (DicomStrictCompare's own, the
 PolyForm Shield License 1.0.0), `LICENSE-AGPL-FALLBACK.md` and `LICENSE-AGPL-3.0.txt` (its fallback to the AGPL),
@@ -92,7 +85,7 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 Every heading has hover text. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
 3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
 none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
-counts the rows listed, as every table does: "12 of 78 rows listed". In either window, *Columns…* lists the columns: tick
+counts the rows listed, as every table does: "12 of 78 rows listed". *Columns…* lists the columns: tick
 the ones to show, and drag a row by its ≡ (or use ↑ and ↓) to move it; *Default columns* puts them back. Dragging a
 column's header moves it too. Both are kept with the settings, and the export always has every column. Scroll
 right for the counts:
@@ -211,7 +204,7 @@ both folders. **Energy names** do the same for energies, written 6X, 6FFF or 9E:
 
 ## From the command line
 
-Both windows take options, so a run can be repeated from a script:
+The window takes options, so a run can be repeated from a script:
 
 ```text
 DicomStrictCompare --reference old --evaluated new --match label --run --export results

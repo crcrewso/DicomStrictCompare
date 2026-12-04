@@ -9,8 +9,7 @@ namespace DSC.Shared.ViewModels;
 /// <summary>
 /// The difference viewer's state for a window that binds (Avalonia): two RT Dose files, a criterion as the comparison
 /// takes it (tolerance, distance, threshold, gamma or the strict test, global or local, and the Max setting), and the
-/// address of the page showing their maps (<see cref="DifferenceViewer"/>, <see cref="ViewerServer"/>). The Eto app's
-/// ViewerPage does the same in its own style.
+/// address of the page showing their maps (<see cref="DifferenceViewer"/>, <see cref="ViewerServer"/>).
 /// </summary>
 public sealed partial class ViewerViewModel : ObservableObject, IDisposable
 {

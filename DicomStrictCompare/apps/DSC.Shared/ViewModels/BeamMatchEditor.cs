@@ -44,7 +44,7 @@ public sealed partial class BeamParameterRow : ObservableObject
 
 /// <summary>
 /// The beam-parameter pop-up's contents (DM2, crcrewso 2026-12-04): every parameter in the fixed order with Use, Must
-/// match and its tolerance, and the pairing. Both windows show it; OK writes <see cref="ToSettings"/> back.
+/// match and its tolerance, and the pairing. The window shows it; OK writes <see cref="ToSettings"/> back.
 /// </summary>
 public sealed partial class BeamMatchEditor : ObservableObject
 {

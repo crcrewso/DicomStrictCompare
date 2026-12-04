@@ -5,7 +5,7 @@ namespace DSC.Shared;
 /// <summary>
 /// The Unmatched tab's lines (crcrewso, 2026-12-02: "by default unmatched 3d dose files, only the missing source files
 /// should be shown"): each source dose with no target, named by the source's alias; with <c>withTargets</c>, each
-/// target dose with no source too; then the keys more than one dose claimed. Both windows list these.
+/// target dose with no source too; then the keys more than one dose claimed. The window lists these.
 /// </summary>
 public static class UnmatchedList
 {

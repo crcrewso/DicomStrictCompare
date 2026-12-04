@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The view models. Avalonia binds to them throughout; Eto uses them except for Doses vs doses and its Graphs tab. -->
+    <!-- The view models, which the Avalonia window binds to. -->
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 

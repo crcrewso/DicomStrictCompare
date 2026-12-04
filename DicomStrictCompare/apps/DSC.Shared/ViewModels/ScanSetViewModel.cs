@@ -11,7 +11,7 @@ namespace DSC.Shared.ViewModels;
 /// The Scans vs scans tab (crcrewso, 2026-11-30): two folders of water-tank scans, A and B, each scan of A paired with
 /// every scan of B of the same beam and curve (<see cref="ScanSetBatch"/>) and compared at a one-dimensional criterion.
 /// Rows, filters, the figure and the export work as on the Doses vs scans tab, with the sides named by the sets' aliases.
-/// Knows nothing about controls; both windows use it.
+/// Knows nothing about controls.
 /// </summary>
 public sealed partial class ScanSetViewModel : ObservableObject
 {

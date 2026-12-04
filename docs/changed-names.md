@@ -43,9 +43,9 @@ to use now.
 
 | Program | Was | Now |
 |---|---|---|
-| Both windows | `--depth "5 cm"`, `"10 cm"`, `"20 cm"` | `--depth "50 mm"`, `"100 mm"`, `"200 mm"` |
-| Both windows | `--source`, `--target` | `--reference`, `--evaluated` |
-| Both windows | `--source-alias`, `--target-alias` | `--reference-alias`, `--evaluated-alias` |
+| The window | `--depth "5 cm"`, `"10 cm"`, `"20 cm"` | `--depth "50 mm"`, `"100 mm"`, `"200 mm"` |
+| The window | `--source`, `--target` | `--reference`, `--evaluated` |
+| The window | `--source-alias`, `--target-alias` | `--reference-alias`, `--evaluated-alias` |
 | DSC.Profiles | `--metrics aapm` | `--metrics default` |
 | DSC.Profiles | `--cutoff` | `--threshold` |
 | DSC.Profiles | `--pdd-cutoff` | `--pdd-threshold` |

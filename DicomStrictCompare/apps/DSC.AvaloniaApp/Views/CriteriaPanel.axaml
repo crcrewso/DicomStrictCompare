@@ -6,7 +6,7 @@
              x:Class="DSC.AvaloniaApp.Views.CriteriaPanel"
              x:DataType="vm:MainViewModel">
 
-  <!-- The criteria list and Max for Doses vs doses. Hover text comes from HelpText, which the Eto window shares. -->
+  <!-- The criteria list and Max for Doses vs doses. Hover text comes from HelpText. -->
   <DockPanel>
     <TextBlock DockPanel.Dock="Top" Text="{Binding $parent[views:CriteriaPanel].Title}" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"/>
     <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">

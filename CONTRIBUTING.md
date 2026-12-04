@@ -35,8 +35,8 @@ You don't need to write C# to help.
 - **Port an algorithm.** Much of the maths here is ported from Python. See
   [AGENTS.md](AGENTS.md#python-as-the-reference-implementation) for how ports are done and credited.
 - **Improve the documentation.** If the README left you guessing, the fix helps the next person.
-- **Try the windows.** 2.0 has two, Avalonia and Eto, in `DicomStrictCompare/apps/`. An opinion from someone who'll
-  use them is worth having.
+- **Try the window.** It's in `DicomStrictCompare/apps/DSC.AvaloniaApp`. An opinion from someone who'll use it is
+  worth having.
 
 ## Reporting bugs
 

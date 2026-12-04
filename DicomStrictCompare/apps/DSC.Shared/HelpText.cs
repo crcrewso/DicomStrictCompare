@@ -227,7 +227,7 @@ public static class HelpText
         + "more than 15% off the header's, or a photon field the header calls open slopes more than 3% from side to side. "
         + "Pairing trusts the header, so such a scan may be paired with the wrong dose; it is still compared. "
         + "The row's details say what disagrees; Show, Header disagrees lists them.";
-    // ---- hover text added for 2.0 (release to-do HT1-HT7); one place, so both windows say the same ----
+    // ---- hover text added for 2.0 (release to-do HT1-HT7); one place ----
 
     // Doses vs doses
     public const string ReferenceFolder =

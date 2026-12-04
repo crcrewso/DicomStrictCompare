@@ -1,5 +1,5 @@
-# Builds DicomStrictCompare's release files on GitHub's machines (release to-do PK9): a single-file exe for each window
-# on Windows, an AppImage for each on Linux, with SHA-256 checksums and build provenance (gh attestation verify).
+# Builds DicomStrictCompare's release files on GitHub's machines (release to-do PK9): a single-file exe on Windows, an
+# AppImage on Linux, with SHA-256 checksums and build provenance (gh attestation verify).
 # Run by hand only (Actions, "Release build", Run workflow). It uploads the files as the run's artifacts; it never
 # creates a release or a tag, which stay crcrewso's.
 name: Release build

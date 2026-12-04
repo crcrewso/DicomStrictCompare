@@ -63,7 +63,7 @@ public sealed class ScanPairRow
 }
 
 /// <summary>
-/// The Doses vs scans tab's work, shared by both windows: the library's batch (<see cref="ProfileBatch"/>, the same one
+/// The Doses vs scans tab's work: the library's batch (<see cref="ProfileBatch"/>, the same one
 /// <c>DSC.Profiles</c> runs, so the window and the command line give the same rows), its rows labelled and filtered, the
 /// figure (<see cref="ProfilePlot"/>) and the export (<see cref="ProfileBatchReport"/>, <see cref="ProfilePlotExport"/>:
 /// the files <c>DSC.Profiles</c> writes). Separate from the dose-versus-dose controls since 2026-11-17: a scan comparison
@@ -501,7 +501,7 @@ public static class ScanRows
 
     /// <summary>
     /// "4 rows chosen (17, 18, 19, 20), 2 drawn together: " for several chosen rows, counting those not compared, which
-    /// aren't drawn; both windows say it the same way (RL28 at ecc2061).
+    /// aren't drawn (RL28 at ecc2061).
     /// </summary>
     public static string Chosen(IReadOnlyList<ScanPairRow> rows)
     {

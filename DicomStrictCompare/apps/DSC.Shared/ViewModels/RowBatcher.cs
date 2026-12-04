@@ -6,7 +6,7 @@ namespace DSC.Shared.ViewModels;
 /// Puts rows reported during a run into a grid's collection in batches, at most every <see cref="Interval"/>, so a long
 /// run shows results as it goes without adding thousands of rows one at a time (D30). Rows still waiting are added
 /// once the interval passes, even if no more arrive. Everything touching the collection runs through
-/// <c>post</c>: the UI thread's synchronization context by default, or a front end's own dispatcher (Eto).
+/// <c>post</c>: the UI thread's synchronization context by default, or a front end's own dispatcher.
 /// </summary>
 public sealed class RowBatcher<T>
 {
