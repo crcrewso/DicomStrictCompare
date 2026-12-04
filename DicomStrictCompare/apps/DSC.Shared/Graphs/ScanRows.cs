@@ -132,7 +132,7 @@ public static class ScanRows
             nameof(ProfileComparisonOptions.DosePercent) => "Dose difference %",
             nameof(ProfileComparisonOptions.DistanceMm) => "DTA mm",
             nameof(ProfileComparisonOptions.ProfileCutoffPercent) or nameof(ProfileComparisonOptions.DepthDoseCutoffPercent) => "Threshold %",
-            nameof(ProfileComparisonOptions.PassRatePercent) => "Pass rate %",
+            nameof(ProfileComparisonOptions.PassRatePercent) => "Pass rate limit %",
             { } other => other,
             null => "A value",
         };

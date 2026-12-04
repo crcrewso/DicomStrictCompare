@@ -115,6 +115,9 @@ public sealed record ResultRow(
     string? SourcePlan = null,
     string? TargetPlan = null)
 {
+    /// <summary>Passed points as a percentage of evaluated points (the Pass % column); null when nothing was evaluated.</summary>
+    public double? PassRatePercent => PercentFailed is { } p ? 100 - p : null;
+
     /// <summary>What the Checks column says first for a pair whose grids were byte identical.</summary>
     public const string IdenticalText = "identical, byte for byte";
 

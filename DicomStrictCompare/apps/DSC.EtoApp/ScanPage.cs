@@ -155,7 +155,7 @@ public sealed class ScanPage : Panel
         layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
             new Control[] { Caption("Dose difference %", _dosePercent), _dosePercent }, new Control[] { Caption("DTA mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
             new Control[] { Caption("Reference", _reference), _reference }, new Control[] { Caption("% of", _local), _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
-            new Control[] { Caption("Pass rate %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
+            new Control[] { Caption("Pass rate limit %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();
         layout.Add(new WrapRow(8, new Control[] { Caption("Energy", _energy), _energy }, new Control[] { Caption("Field", _field), _field },

@@ -27,7 +27,7 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `Candidates`
 : How many pairings the row was chosen from; *Ambiguous* in the table ("worst of N"). Above 1, several doses shared
   the key. Every pairing was compared, and the row is the worst: a pairing that failed to load or compare first, then
-  the highest % failed, then the most failed points.
+  the lowest pass rate, then the most failed points.
 
 `ReferenceMU`, `EvaluatedMU`
 : Each plan beam's monitor units. A difference suggests the doses weren't planned alike.
@@ -88,11 +88,12 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `TotalVoxels`
 : Voxels in the region where the two grids overlap, on the coarser grid.
 
-`Compared`
+`Evaluated`
 : Points at or above the threshold. For an identical pair, every voxel.
 
-`Failed`, `PercentFailed`
-: Compared points that failed, as a count and as a % of `Compared`.
+`Failed`, `PassRatePercent`
+: Evaluated points that failed, as a count; and the pass rate, the points that passed as a % of `Evaluated` (*Pass %*
+  in the table).
 
 `MaxGamma`
 : The largest gamma found (gamma criteria only). The search stops at 1.1, so 1.1 means 1.1 or more. It also stops at a
@@ -130,8 +131,9 @@ The tab's *Export*, and DSC.Profiles, write the same files, named from a stem (`
 - `<stem>-curves.csv`, with DSC.Profiles' `--curves`: every compared curve, point by point;
 - `<stem>-plots/`: the plots chosen.
 
-A pair passes when at least *Pass rate %* of its tested points pass: 95% by default in the windows, and every point in
-DSC.Profiles. A pair with no tested points fails.
+A pair passes when at least *Pass rate limit %* of its evaluated points pass: 95% by default in the windows, and every
+point in DSC.Profiles. A pair with no evaluated points fails. TG-218 calls such a limit a tolerance limit; its 95% is
+for gamma at 3%/2 mm/10%, global, in IMRT QA, a much looser test than these defaults.
 
 ### `<stem>-results.csv`
 
@@ -183,12 +185,12 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 `normalisation`
 : How both curves were normalised: `Maximum`, or `CentralAxis` (the value at position 0).
 
-`points`, `outside_grid`, `analysed`, `passed`
-: The scan's points; those outside the dose grid, left out; those tested (at or above the threshold); and those that
+`points`, `outside_grid`, `evaluated`, `passed`
+: The scan's points; those outside the dose grid, left out; those evaluated (at or above the threshold); and those that
   passed.
 
-`pass_rate`
-: `passed` as a % of `analysed`.
+`pass_rate_percent`
+: `passed` as a % of `evaluated`.
 
 `mean_gamma`, `max_gamma`
 : Gamma test only.
@@ -250,7 +252,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 : Each measured point, and the calculation at the same position, both normalised.
 
 `point_value`
-: The point's gamma, or for the strict test 0 for a pass and 1 for a failure. Empty where the point wasn't tested.
+: The point's gamma, or for the strict test 0 for a pass and 1 for a failure. Empty where the point wasn't evaluated.
 
 ## Scans vs scans
 
@@ -280,7 +282,7 @@ sets' names; below, A and B.
 : The criterion as the windows write it: the test, dose difference, DTA and low-dose threshold, global or local,
   the reference set and the pass rate. For example `Gamma 1%/1 mm/10%, global, A reference, pass rate 95%`.
 
-`Analysed`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`
+`Evaluated`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`
 : As for doses vs scans.
 
 `Constancy %`

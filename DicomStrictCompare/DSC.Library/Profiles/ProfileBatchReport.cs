@@ -85,7 +85,7 @@ namespace DSC.Library.Profiles
             "row", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
             "beam", "detector", "dose_file", "plan_label", "beam_name", "algorithm", "grid_mm", "surface", "pairing_notes",
             "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_slope_percent",
-            "normalisation", "points", "outside_grid", "analysed", "passed", "pass_rate", "mean_gamma", "max_gamma",
+            "normalisation", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
             "depth_shift_mm", "constancy_percent",
             "dmax_measured_mm", "dmax_calculated_mm", "d100_measured", "d100_calculated", "d200_measured", "d200_calculated",
             "r50_measured_mm", "r50_calculated_mm", "notes", "failure", "plot"

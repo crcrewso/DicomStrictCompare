@@ -44,7 +44,7 @@ The tool then:
 
    **When several doses share a key** on either side (two copies of a plan, or a recalculation kept beside the
    original), none is picked. Every reference x evaluated pairing of that key is compared, and for each criterion only
-   the **worst** is kept: a pairing that fails to load or compare first, then the highest % failed, then the most
+   the **worst** is kept: a pairing that fails to load or compare first, then the lowest pass rate, then the most
    failed points. The row names the two files that gave it, and *Ambiguous* (CSV column `Candidates`) says how
    many pairings it was chosen from. The doses are also listed as ambiguous. *Before 2026-11-16 such a key was
    left out of the comparison entirely, so a folder with duplicates now gives more rows, and stricter ones.*
@@ -258,7 +258,7 @@ measurement, or one detector or tank against another.
   - constancy in the central field, and each set's profile or depth-dose metrics.
 
   Set A is the reference unless *Reference set* says B. *Depth shift* fits B's depth dose deeper or shallower,
-  for detectors with different effective points. A pair passes when at least *Pass rate %* of its points pass
+  for detectors with different effective points. A pair passes when at least *Pass rate limit %* of its points pass
   (95% by default).
 - **Results:** the table with energy, field, curve and *Find* filters, the figure (the sides named by the sets'
   names), saved plots, and **Export**:
@@ -355,8 +355,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - **or the strict rule** of the dose comparison above, along the scan. A distance of 0 makes it a dose difference.
   - The measurement is the reference by default (`--reference calculated` swaps them). The low-dose threshold is a
     percentage of the reference maximum.
-  - **A pair passes** when every tested point passes. In the windows, it passes when at least *Pass rate %* of its
-    tested points pass: 95% by default (crcrewso, 2026-11-30). A pair with no tested point fails either way.
+  - **A pair passes** when every evaluated point passes. In the windows, it passes when at least *Pass rate limit %* of
+    its evaluated points pass: 95% by default (crcrewso, 2026-11-30). A pair with no evaluated point fails either way.
 - **Also reported:**
   - **constancy:** the mean relative difference over the central 80% of the reference field;
   - **FauxPID's profile metrics** for both sides, the ones chosen on the Settings tab (`--metrics`): by default field
@@ -376,7 +376,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **Plots.** The figure (`DSC.Plots/ProfilePlot`) has two parts:
   - **above,** the measured and calculated curves as compared, normalised, with the threshold line and a box of both
     sides' metrics;
-  - **below,** each tested point: gamma with its pass line at 1, or for the strict test the dose difference with the
+  - **below,** each evaluated point: gamma with its pass line at 1, or for the strict test the dose difference with the
     dose-difference band. Points are marked pass or fail; a strict point outside the band can still pass on distance.
 - **In the windows.** The windows have a tab at the top for each kind of comparison, each with its own inputs and
   results: **Doses vs doses**, the comparison above, with the difference viewer as its **3D viewer** tab; **Doses vs
@@ -401,7 +401,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 
     *Unpaired* lists the scans no dose pairs with, and why. The chosen pair's figure is drawn beside the table.
     Ctrl or Shift click chooses several pairs, drawn together as the Graphs tab draws depths: one colour each, measured
-    solid and calculated dashed, and below, each pair's tested points, a failing one crossed (crcrewso, 2026-12-02).
+    solid and calculated dashed, and below, each pair's evaluated points, a failing one crossed (crcrewso, 2026-12-02).
   - *Save plot* writes the figure shown as PNG or SVG; for several pairs, the file is named after the first, with "+N". *Save plots of listed pairs* writes one for every pair the
     filters list.
   - *Export results (CSV)* writes the files `DSC.Profiles` writes (stem `profiles`), with no plots, the failing pairs'

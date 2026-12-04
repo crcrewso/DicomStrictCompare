@@ -252,7 +252,7 @@ namespace DSC.Library.Profiles
                 var finite = pointValues.Where(double.IsFinite).ToArray();
                 meanGamma = finite.Length > 0 ? finite.Average() : null;
                 maxGamma = finite.Length > 0 ? finite.Max() : null;
-                if (gamma.NotReached > 0) notes.Add($"{gamma.NotReached} reference point(s) out of the evaluated curve's reach, not analysed");
+                if (gamma.NotReached > 0) notes.Add($"{gamma.NotReached} reference point(s) out of the evaluated curve's reach, not evaluated");
             }
             else
             {
@@ -371,7 +371,7 @@ namespace DSC.Library.Profiles
                 var finite = pointValues.Where(double.IsFinite).ToArray();
                 meanGamma = finite.Length > 0 ? finite.Average() : null;
                 maxGamma = finite.Length > 0 ? finite.Max() : null;
-                if (gamma.NotReached > 0) notes.Add($"{gamma.NotReached} reference point(s) out of the other scan's reach, not analysed");
+                if (gamma.NotReached > 0) notes.Add($"{gamma.NotReached} reference point(s) out of the other scan's reach, not evaluated");
             }
             else
             {

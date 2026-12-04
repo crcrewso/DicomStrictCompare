@@ -97,7 +97,7 @@ namespace DSC.Library.Gamma
 
             if (options.LocalGamma && analysed.Any(i => refDose[i] == 0))
                 throw new ArgumentException(
-                    "Local gamma is undefined where the reference dose is zero, and some analysed reference points have zero dose. Raise the lower dose cutoff above zero to exclude them.");
+                    "Local gamma is undefined where the reference dose is zero, and some evaluated reference points have zero dose. Raise the low-dose threshold above zero to exclude them.");
 
             // Coordinates of a reference point on every axis, and on the free axes only.
             double RefCoordinate(int index, int axis) => reference.Axes[axis][(index / refStrides[axis]) % reference.Shape[axis]];

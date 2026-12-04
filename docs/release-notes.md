@@ -19,7 +19,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Gamma leaves out a point the search can't reach,** as pymedphys does, instead of failing it.
 - **An unstated patient position is taken as head first supine,** and the frame's note says so. Other positions are
   refused.
-- **The scans tabs pass a pair at *Pass rate %* of its points,** 95% by default. DSC.Profiles still asks for every
+- **The scans tabs pass a pair at *Pass rate limit %* of its points,** 95% by default. DSC.Profiles still asks for every
   point.
 - **Diagonal scans are read along the diagonal.** A PTW file marks one with `SCAN_DIAGONAL` or a 45° `SCAN_ANGLE`;
   earlier 2.0 builds read it as an axis profile, so it failed. See the README's *Geometry*.

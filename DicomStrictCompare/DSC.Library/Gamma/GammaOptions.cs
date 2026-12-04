@@ -140,6 +140,6 @@ namespace DSC.Library.Gamma
         public GammaResult WithoutValues() => HasValues ? new GammaResult(this) : this;
 
         public override string ToString() =>
-            $"{Options}: {Passed} of {Analysed} analysed points pass ({PassRate:0.0}%), max gamma {MaxGammaFound:0.00}";
+            $"{Options}: {Passed} of {Analysed} evaluated points pass ({PassRate:0.0}%), max gamma {MaxGammaFound:0.00}";
     }
 }

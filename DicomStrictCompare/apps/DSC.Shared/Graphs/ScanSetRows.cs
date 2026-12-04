@@ -282,7 +282,7 @@ public static class ScanSetRows
         var choice = ProfileMetricChoice.Current;
         string[] metricNames = choice.ShownInfo.Select(m => m.SetName).Concat(new[] { "dmax mm", "D100%", "D200%", "R50 mm", "R80 mm" }).ToArray();
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
-            "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} chamber", $"{aliasB} chamber", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
+            "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} chamber", $"{aliasB} chamber", "Criterion", "Evaluated", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalisation" };
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
         header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Failure", "Notes", "Plot", "DSC version" });

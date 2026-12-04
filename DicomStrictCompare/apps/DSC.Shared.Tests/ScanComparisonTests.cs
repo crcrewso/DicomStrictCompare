@@ -51,7 +51,7 @@ public class ScanComparisonTests
         Assert.AreEqual(11, vm.Unpaired.Count, string.Join(Environment.NewLine, vm.Unpaired));
         Assert.IsTrue(vm.Unpaired.All(u => u.StartsWith("PTW_6MV_30x30.mcc scan ", StringComparison.Ordinal) || u.Contains(".mcc scan ")), vm.Unpaired[0]);
         Assert.IsTrue(vm.Unpaired.All(u => u.Contains("energy")), "each reason names the first difference: " + vm.Unpaired[0]);
-        Assert.IsTrue(vm.Status.StartsWith("Gamma 1%/1 mm/10%, global, measured reference, pass rate 95%: 0 pair(s) of 11 scan(s) in 1 file(s)"), vm.Status);
+        Assert.IsTrue(vm.Status.StartsWith("Gamma 1%/1 mm/10%, global, measured reference, pass rate limit 95%: 0 pair(s) of 11 scan(s) in 1 file(s)"), vm.Status);
         Assert.IsNull(vm.SelectedResult);
         Assert.IsFalse(vm.CanSavePlot);
     }
@@ -136,7 +136,7 @@ public class ScanComparisonTests
         vm.DistanceMm = 1;
         vm.PassRatePercent = 150;
         await vm.RunCommand.ExecuteAsync(null);
-        Assert.AreEqual("Invalid criterion: Pass rate % must be above 0 and at most 100.", vm.Status);
+        Assert.AreEqual("Invalid criterion: Pass rate limit % must be above 0 and at most 100.", vm.Status);
         vm.PassRatePercent = 95;
         vm.CutoffPercent = 100;
         await vm.RunCommand.ExecuteAsync(null);
@@ -208,7 +208,7 @@ public class ScanComparisonTests
         var overOwn = ProfileComparison.Compare(pdd, grid, frame!, strict with { PassRatePercent = above }, dose.Dose.SourcePath);
         Assert.IsTrue(atOwn.Passes && !ProfileBatchReport.IsFailing(atOwn), ProfilePlot.Verdict(atOwn));
         Assert.IsFalse(overOwn.Passes, ProfilePlot.Verdict(overOwn));
-        StringAssert.Contains(ProfilePlot.Verdict(atOwn), FormattableString.Invariant($"pass rate {own:0.##}%"));
+        StringAssert.Contains(ProfilePlot.Verdict(atOwn), FormattableString.Invariant($"pass rate limit {own:0.##}%"));
         var notes = Array.Empty<string>();
         var batch = new ProfileBatchResult
         {

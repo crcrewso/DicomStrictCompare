@@ -530,9 +530,9 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Norm. dose", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
         _resultsGrid.Columns.Add(Col("Edge check", HelpText.EdgeCheck, r => r.EdgeCheck, 120));
         _resultsGrid.Columns.Add(Col("Checks", HelpText.Checks, r => r.ChecksDisplay, 300));
-        _resultsGrid.Columns.Add(Col("Compared", HelpText.Compared, r => r.Compared.ToString("N0"), key: r => r.Compared));
+        _resultsGrid.Columns.Add(Col("Evaluated", HelpText.Compared, r => r.Compared.ToString("N0"), key: r => r.Compared));
         _resultsGrid.Columns.Add(Col("Failed", HelpText.Failed, r => r.Failed.ToString("N0"), key: r => r.Failed));
-        _resultsGrid.Columns.Add(Col("% failed", HelpText.PercentFailed, r => r.PercentFailed is { } p ? p.ToString("0.000") : "", key: r => r.PercentFailed));
+        _resultsGrid.Columns.Add(Col("Pass %", HelpText.PassRateDoses, r => r.PassRatePercent is { } p ? p.ToString("0.000") : "", key: r => r.PassRatePercent));
         _resultsGrid.Columns.Add(Col("Max γ", HelpText.MaxGammaDoses, r => r.MaxGamma is { } g ? g.ToString("0.00") : "", 60, r => r.MaxGamma));
         _resultsGrid.Columns.Add(Col("Ref. MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.SourceMonitorUnits));
         _resultsGrid.Columns.Add(Col("Eval. MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70, r => r.TargetMonitorUnits));

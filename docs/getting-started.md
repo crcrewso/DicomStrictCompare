@@ -80,7 +80,7 @@ counts the rows listed, as every table does: "12 of 78 rows listed". In either w
 drag a column's header to move it. Both are kept with the settings, and the export always has every column. Scroll
 right for the counts:
 
-![The same results scrolled right: the Checks column, points compared, failed, % failed, and each side's monitor units](images/doses-counts.png)
+![The same results scrolled right: the Checks column, points evaluated, failed, the pass rate, and each side's monitor units](images/doses-counts.png)
 
 The {doc}`results` page describes every column.
 

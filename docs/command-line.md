@@ -87,9 +87,9 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--dose %` | 2 | Dose-difference criterion, % of the reference maximum (of each reference point with `--local`) |
 | `--distance mm` | 2 | Distance-to-agreement (DTA) criterion |
 | `--test gamma\|strict` | gamma | Gamma (pymedphys' method), or the strict test: dose difference, else agreement within the distance. With distance 0, dose difference only |
-| `--reference measured\|calculated` | measured | The curve whose points are tested, and whose maximum the percentages are of |
+| `--reference measured\|calculated` | measured | The curve whose points are evaluated, and whose maximum the percentages are of |
 | `--local` | off | Dose difference as a % of each reference point |
-| `--threshold %` | 10 | Low-dose threshold: profile points below this % of the reference maximum aren't tested |
+| `--threshold %` | 10 | Low-dose threshold: profile points below this % of the reference maximum aren't evaluated |
 | `--pdd-threshold %` | 10 | The same, for depth doses |
 | `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
@@ -108,7 +108,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--metrics aapm\|all\|NAME,NAME` | aapm | The profile metrics in the results: `aapm` is field width, CAX offset, flatness by variance and symmetry by CAX point difference; names are the column stems (see {doc}`results`) |
 | `--iec-banding full\|half` | full | The IEC metrics' region: on the full field (IEC 60976), or per half-field as FauxPID's code does |
 
-A pair passes only when every tested point passes; the tool has no pass-rate option. The windows' *Pass rate %* is 95
+A pair passes only when every evaluated point passes; the tool has no pass-rate option. The windows' *Pass rate limit %* is 95
 by default. It writes `<stem>-results.csv`, `<stem>-unpaired.csv`, `<stem>-settings.txt`, and with `--curves`,
 `<stem>-curves.csv` (see {doc}`results`).
 

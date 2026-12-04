@@ -330,7 +330,7 @@ public static class ProfilePlot
     public static string Verdict(ProfileComparisonResult r, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(r);
-        string pass = r.Analysed == 0 ? "no points tested" : F($"{r.PassRate:0.00}% of {r.Analysed} points pass");
+        string pass = r.Analysed == 0 ? "no points evaluated" : F($"{r.PassRate:0.00}% of {r.Analysed} points pass");
         string gamma = r.MeanGamma is { } mean && r.MaxGammaFound is { } max ? F($" (mean {mean:0.00}, max {max:0.00})") : "";
         return $"{Criterion(r.Options, labels)}: {pass}{gamma}";
     }
@@ -343,7 +343,7 @@ public static class ProfilePlot
         string criterion = CriterionText.Format(o.Test == ProfileTest.Gamma, o.DosePercent, o.DistanceMm, o.ProfileCutoffPercent, !o.Local)
             + (o.DepthDoseCutoffPercent != o.ProfileCutoffPercent ? F($" (depth doses {o.DepthDoseCutoffPercent:0.###}%)") : "");
         string reference = o.Reference == ProfileReference.Measured ? labels?.MeasuredSide ?? "measured" : labels?.CalculatedSide ?? "calculated";
-        string passRate = o.PassRatePercent < 100 ? F($", pass rate {o.PassRatePercent:0.##}%") : "";
+        string passRate = o.PassRatePercent < 100 ? F($", pass rate limit {o.PassRatePercent:0.##}%") : "";
         return $"{criterion}, {reference} reference{passRate}";
     }
 

@@ -19,6 +19,10 @@ to use now.
 | Doses vs doses results CSV | `SourcePlan`, `TargetPlan` | `ReferencePlan`, `EvaluatedPlan` |
 | Doses vs doses results CSV | `EdgeCheck` cells `source:`, `target:` | `reference:`, `evaluated:` |
 | Doses vs doses unmatched CSV | `Side` values `source`, `target` | `reference`, `evaluated` |
+| Doses vs doses results CSV | `Compared` | `Evaluated` |
+| Doses vs doses results CSV | `PercentFailed` (% of points that failed) | `PassRatePercent` (% that passed: 100 less the old value) |
+| Doses vs scans `<stem>-results.csv` | `analysed`, `pass_rate` | `evaluated`, `pass_rate_percent` |
+| Scans vs scans results CSV | `Analysed` | `Evaluated` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
 | Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
 
@@ -50,4 +54,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Source (reference)* and *Target* (folders, viewer doses, aliases) | *Reference* and *Evaluated*, TG-218's words |
 | *Src MU*, *Tgt MU* | *Ref. MU*, *Eval. MU* |
 | *Target box only* | *Evaluated box only* |
+| *Compared* and *% failed* columns (Doses vs doses) | *Evaluated* and *Pass %* (the pass rate, as on the scans tabs) |
+| *Pass rate %*, the setting on the scans tabs | *Pass rate limit %* (the result stays *Pass %*) |
+| "tested", "analysed" points | "evaluated" points |
 | 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |

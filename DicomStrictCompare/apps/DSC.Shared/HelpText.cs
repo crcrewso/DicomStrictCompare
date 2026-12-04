@@ -90,11 +90,11 @@ public static class HelpText
     public const string OnlyFlaggedLabel = "Only flagged rows";
     public const string OnlyFlagged = "Show only the rows a header check flagged (\u26A0 in the Checks column).";
     public const string Compared =
-        "Points compared: those at or above the threshold. For a pair whose grids are identical byte for byte, every "
-        + "voxel, since every voxel was compared (the Checks column says so) and no engine ran.";
-    public const string Failed = "Compared points that failed.";
-    public const string PercentFailed = "Failed points as a percentage of compared points.";
-    public const string PassRate = "Passed points as a percentage of compared points.";
+        "Points evaluated: those at or above the threshold. For a pair whose grids are identical byte for byte, every "
+        + "voxel, since every voxel was evaluated (the Checks column says so) and no engine ran.";
+    public const string Failed = "Evaluated points that failed.";
+    public const string PassRateDoses = "Pass rate: passed points as a percentage of evaluated points (100 less the failed percentage).";
+    public const string PassRate = "Pass rate: passed points as a percentage of evaluated points.";
     public const string ScansLayout =
         "The scans tabs' table beside the figure, or above it with the curves and the points side by side, to see more of "
         + "each row. Both scans tabs follow it. Saved plot files keep the figure as it is beside. Kept with the settings.";
@@ -141,7 +141,8 @@ public static class HelpText
     };
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
     public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
-    public const string PassRateSetting = "A pair passes when at least this percentage of its tested points pass; 100 asks for every point.";
+    public const string PassRateSetting = "The pass rate limit: a pair passes when at least this percentage of its evaluated points pass; 100 asks for every "
+        + "point. TG-218 calls such a limit a tolerance limit; its 95% is for gamma 3%/2 mm/10%, global, in IMRT QA, not for this test.";
     public const string MaxGammaDoses =
         "The largest gamma index found (gamma criteria only). To save time the search stops at 1.1, so 1.1 means 1.1 or "
         + "more, and stops at a point once it passes, so a value of 1 or less is an upper bound.";
@@ -175,12 +176,12 @@ public static class HelpText
         + "Strict: this program's dose comparison along the scan; a point passes on dose difference, else if the reference's "
         + "doses within the distance bracket the other curve's dose. With distance 0, a dose difference only.";
     public const string ScanReference =
-        "The reference curve: its points are the ones tested, and the dose difference and threshold are percentages of its maximum. "
+        "The reference curve: its points are the ones evaluated, and the dose difference and threshold are percentages of its maximum. "
         + "Measured: the scan. Calculated: the dose.";
-    public const string ScanPoints = "Points passed / points tested.";
+    public const string ScanPoints = "Points passed / points evaluated.";
     public const string ScanMaxGamma = "The largest gamma index found (gamma test only).";
     public const string ScanOutcome =
-        "pass: at least Pass rate % of the tested points passed. fail: fewer did, or none could be tested. not compared: and why.";
+        "pass: at least Pass rate limit % of the evaluated points passed. fail: fewer did, or none could be evaluated. not compared: and why.";
     public const string ScanFind =
         "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, chamber, energy, field, "
         + "curve, depth, dose file, plan, beam or outcome. Case and spaces are ignored: \"10FFF 6x6\" keeps the 10FFF folder's "
@@ -237,7 +238,7 @@ public static class HelpText
     public const string ScanDose = "The dose-difference criterion, in % of the reference maximum, or of each reference point (local).";
     public const string ScanDistance = "The distance-to-agreement (DTA) criterion, in mm. 0 with the strict test: dose difference only.";
     public const string ScanLocal = "What the dose difference is a percentage of: the reference maximum (global), or the reference dose at each point (local).";
-    public const string ScanCutoff = "The low-dose threshold: points below this percentage of the reference maximum aren't tested.";
+    public const string ScanCutoff = "The low-dose threshold: points below this percentage of the reference maximum aren't evaluated.";
     public const string ScanEnergyFilter = "List only the pairs at the ticked energies; All and None tick or clear them all.";
     public const string ScanAlgorithmFilter =
         "List only the pairs whose dose is from the ticked algorithms, read from the plan label and beam name. Each scan "
@@ -318,7 +319,7 @@ public static class HelpText
     public const string ScanSetAliasA = "What set A is called in the table, figure and export: Commissioning, say.";
     public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
     public const string ScanSetReference =
-        "The set whose points are tested, and whose maximum the threshold and a global dose difference are percentages of.";
+        "The set whose points are evaluated, and whose maximum the threshold and a global dose difference are percentages of.";
     public const string SaveListedPlots = "One image per pair the filters list, named by its row.";
     /// <summary>A table's count, the same in every tab (UX15 C12): "12 of 78 rows listed", "1 of 1 pair listed".</summary>
     public static string Listed(int shown, int total, string noun) => $"{shown} of {total} {noun}{(total == 1 ? "" : "s")} listed";

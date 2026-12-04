@@ -132,13 +132,13 @@
                 <DataGridTextColumn.Header><TextBlock Text="Checks" ToolTip.Tip="{x:Static shared:HelpText.Checks}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding Compared, StringFormat=N0}" Width="Auto">
-                <DataGridTextColumn.Header><TextBlock Text="Compared" ToolTip.Tip="{x:Static shared:HelpText.Compared}"/></DataGridTextColumn.Header>
+                <DataGridTextColumn.Header><TextBlock Text="Evaluated" ToolTip.Tip="{x:Static shared:HelpText.Compared}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding Failed, StringFormat=N0}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="Failed" ToolTip.Tip="{x:Static shared:HelpText.Failed}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding PercentFailed, StringFormat=0.000}" Width="Auto">
-                <DataGridTextColumn.Header><TextBlock Text="% failed" ToolTip.Tip="{x:Static shared:HelpText.PercentFailed}"/></DataGridTextColumn.Header>
+              <DataGridTextColumn Binding="{Binding PassRatePercent, StringFormat=0.000}" Width="Auto">
+                <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRateDoses}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding MaxGamma, StringFormat=0.00}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="Max γ" ToolTip.Tip="{x:Static shared:HelpText.MaxGammaDoses}"/></DataGridTextColumn.Header>
@@ -314,7 +314,7 @@
         <ComboBox ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding Scope}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
         <TextBlock Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
-        <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
+        <TextBlock Text="Pass rate limit %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanDepthShift}"/>
@@ -478,7 +478,7 @@
         <ComboBox ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding Scope}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
         <TextBlock Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
-        <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
+        <TextBlock Text="Pass rate limit %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanSetDepthShift}"/>

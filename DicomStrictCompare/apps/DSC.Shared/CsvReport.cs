@@ -16,7 +16,7 @@ public static class CsvReport
         "ReferenceAlias", "EvaluatedAlias", "Key", "ReferenceFile", "EvaluatedFile",
         "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Algorithm", "AppliesTo", "NormalizationDoseUsed", "NormalizationDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
-        "TotalVoxels", "Compared", "Failed", "PercentFailed", "MaxGamma",
+        "TotalVoxels", "Evaluated", "Failed", "PassRatePercent", "MaxGamma",
         "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Failure", "Candidates", "ReferencePlan", "EvaluatedPlan",
         // Which build wrote the row, version and commit, so a row copied elsewhere keeps it (release to-do PK7).
         "DscVersion",
@@ -48,7 +48,7 @@ public static class CsvReport
                 r.TotalVoxels.ToString(CultureInfo.InvariantCulture),
                 r.Compared.ToString(CultureInfo.InvariantCulture),
                 r.Failed.ToString(CultureInfo.InvariantCulture),
-                r.PercentFailed is { } p ? p.ToString("0.0000", CultureInfo.InvariantCulture) : "",
+                r.PassRatePercent is { } p ? p.ToString("0.0000", CultureInfo.InvariantCulture) : "",
                 r.MaxGamma is { } g ? g.ToString("0.000", CultureInfo.InvariantCulture) : "",
                 r.SourceMonitorUnits is { } s ? F(s) : "",
                 r.TargetMonitorUnits is { } t ? F(t) : "",
