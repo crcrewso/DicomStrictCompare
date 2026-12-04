@@ -49,7 +49,7 @@ either.
 | **Plots** | ScottPlot 5.1, in `DSC.Plots`, shared by the windows and the tools |
 | **Tests** | MSTest |
 | **API docs** | None for 2.0: the 2021 DocFX output was removed (crcrewso, 2026-12-01) |
-| **Licence** | PolyForm Shield 1.0.0, falling back to AGPL-3.0-or-later after 36 months without a commit or release (`LICENSE-AGPL-FALLBACK.md`); LGPL-3.0 for 0.x (to `aefe49a`). Code ported from other projects keeps its own notice in `THIRD-PARTY-NOTICES.md` |
+| **Licence** | PolyForm Shield 1.0.0, falling back to AGPL-3.0-or-later after 36 months without a commit or release (`LICENSE-AGPL-FALLBACK.md`); LGPL-3.0 for 0.x (to `aefe49a`). Outside contributions come in under MIT (`CONTRIBUTING.md`). Code ported from other projects keeps its own notice in `THIRD-PARTY-NOTICES.md` |
 | **Target branch** | `master` |
 
 ---

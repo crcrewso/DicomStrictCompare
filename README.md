@@ -544,7 +544,7 @@ with it: selling it, or a reskin of it, is not allowed. If the project goes 36 m
 every version is also licensed under the GNU Affero General Public License, version 3 or later; see
 [`LICENSE-AGPL-FALLBACK.md`](LICENSE-AGPL-FALLBACK.md). PolyForm Shield is source-available, not an OSI open-source
 licence. 0.x, up to commit `aefe49a` (the `releases/0.x` branch), remains under the GNU Lesser General Public License
-v3.0.
+v3.0. Outside contributions are MIT-licensed by their authors (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 It uses [EvilDICOM](https://github.com/rexcardan/Evil-DICOM), which has its own
 licence. The difference viewer bundles NiiVue 0.69.0 (BSD 2-Clause;

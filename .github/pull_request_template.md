@@ -23,7 +23,7 @@ _Confirm which branch this targets (`master` unless the maintainer has said othe
 - [ ] AI tools were used:
   - **Tools / where used:** _e.g. Claude Code for the port and its tests_
   - [ ] I've read and understood every changed line as if I wrote it myself, and confirm: no patient data shared, no
-    licence-incompatible content (PolyForm Shield with an AGPL-3.0 fallback; see THIRD-PARTY-NOTICES.md for ported code).
+    licence-incompatible content (contributions are MIT; see CONTRIBUTING.md, and THIRD-PARTY-NOTICES.md for ported code).
 
 ---
 

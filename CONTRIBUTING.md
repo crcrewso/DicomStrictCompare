@@ -9,9 +9,12 @@ medical physicists have never contributed to an open-source project. If that's y
 is written for. Please assume everyone is acting in good faith. Extend the patience you'd want yourself,
 including to people writing in a second language, whose words may read more bluntly than they mean.
 
-By submitting a contribution, you agree it is licensed under the project's licence: the
-[PolyForm Shield License 1.0.0](LICENSE), with its fallback to the GNU Affero General Public License v3.0 or later
-([`LICENSE-AGPL-FALLBACK.md`](LICENSE-AGPL-FALLBACK.md)).
+By submitting a contribution, you license it under the [MIT License](https://opensource.org/license/mit). DSC ships
+it as part of the program under the project's own licence, the [PolyForm Shield License 1.0.0](LICENSE) with its
+fallback to the AGPL-3.0 or later ([`LICENSE-AGPL-FALLBACK.md`](LICENSE-AGPL-FALLBACK.md)). Your contribution itself
+stays MIT, and your copyright notice goes in the *Contributions* section of
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), which ships with every release; add your line in the same pull
+request.
 
 If you use an AI coding tool, read the **AI policy** in [AGENTS.md](AGENTS.md#ai-policy). In short: AI-assisted
 contributions are welcome when a person has read, understood and tested them.
