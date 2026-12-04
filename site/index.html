@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DicomStrictCompare: compare RT doses and water-tank scans in batches</title>
+  <meta name="description" content="DicomStrictCompare compares RT Dose files and water-tank scans in batches, for treatment planning system commissioning and upgrades.">
+  <link rel="icon" href="images/dsc.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <img class="logo" src="images/dsc.png" alt="" width="72" height="72">
+      <h1>DicomStrictCompare</h1>
+      <p class="lede">Compare RT Dose files and water-tank scans in batches, for treatment planning system
+        commissioning and upgrades. Calculate the same plans two ways, or measure the same beams twice: it answers,
+        field by field, how different they are.</p>
+      <p class="actions">
+        <a class="button primary" href="https://github.com/crcrewso/DicomStrictCompare/releases">Download</a>
+        <a class="button" href="https://dicomstrictcompare.readthedocs.io/">User guide</a>
+        <a class="button" href="https://github.com/crcrewso/DicomStrictCompare">Source</a>
+      </p>
+      <p class="note">Windows and Linux. One file you run where it is: an <code>.exe</code> or an AppImage. Nothing
+        is installed.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>Three comparisons</h2>
+      <div class="cards">
+        <article>
+          <h3>Doses vs doses</h3>
+          <p>Two folders of RT Doses, paired by plan and field, or by what each beam delivers, at every criterion you
+            set: the strict dose-difference and distance test, or gamma. A 3D viewer shows where two doses
+            disagree.</p>
+        </article>
+        <article>
+          <h3>Doses vs scans</h3>
+          <p>PTW water-tank scans against the calculated doses of the same beams: depth doses and profiles, with
+            profile metrics and the depth placed from the water surface.</p>
+        </article>
+        <article>
+          <h3>Scans vs scans</h3>
+          <p>Two folders of water-tank scans against each other: a baseline against a later measurement, or one
+            detector or tank against another.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>What it looks like</h2>
+      <figure>
+        <img src="images/doses.png" alt="Doses vs doses: a table of paired doses with each criterion's pass rate" width="1600" height="1000" loading="lazy">
+        <figcaption>Doses vs doses: every pair at every criterion, with header checks and the global reference dose
+          each used.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/viewer.png" alt="The 3D difference viewer showing gamma over a dose" width="1600" height="1000" loading="lazy">
+        <figcaption>The 3D viewer: where two doses disagree.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/scansets.png" alt="Scans vs scans: a table of scan pairs above two curves and their gamma" width="1600" height="1000" loading="lazy">
+        <figcaption>Scans vs scans: each pair's curves above its gamma, point by point.</figcaption>
+      </figure>
+    </section>
+
+    <section class="two">
+      <div>
+        <h2>Every number accounted for</h2>
+        <p>Each result row names its criterion, its global reference dose and the checks made of the files' headers,
+          and is exported as CSV. Nothing is rescaled out of sight: a dose scaled by its MU ratio, or a scan by its
+          session's depth dose, says so on its row.</p>
+      </div>
+      <div>
+        <h2>Questions and bugs</h2>
+        <p>Ask in <a href="https://github.com/crcrewso/DicomStrictCompare/discussions">Discussions</a>, report bugs
+          in <a href="https://github.com/crcrewso/DicomStrictCompare/issues">issues</a>, or message u/crcrewso on
+          <a href="https://www.reddit.com/user/crcrewso">Reddit</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>DicomStrictCompare is licensed under the
+        <a href="https://github.com/crcrewso/DicomStrictCompare/blob/main/LICENSE">PolyForm Shield License 1.0.0</a>,
+        falling back to the AGPL-3.0 or later if the project goes 36 months without a commit or release. Free to use,
+        change and share, paid clinical work included; not to sell as a competing product.</p>
+    </div>
+  </footer>
+</body>
+</html>

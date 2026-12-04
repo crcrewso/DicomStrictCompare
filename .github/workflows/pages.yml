@@ -1,0 +1,53 @@
+# Publishes the project's landing page (site/) to GitHub Pages, with the guide's screenshots and the app icon.
+# The user guide itself is on Read the Docs. Needs Settings > Pages > Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/images/**"
+      - "DicomStrictCompare/apps/Assets/dsc.png"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push replaces one still queued.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # No LFS: the page needs only small files, so the test data isn't downloaded.
+      - uses: actions/checkout@v7
+        with:
+          lfs: false
+      - uses: actions/configure-pages@v6
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/images
+          cp site/index.html site/style.css _site/
+          cp docs/images/doses.png docs/images/viewer.png docs/images/scansets.png _site/images/
+          cp DicomStrictCompare/apps/Assets/dsc.png _site/images/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

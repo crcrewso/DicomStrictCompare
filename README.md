@@ -502,6 +502,9 @@ removed for 2.0; the `v0.3` tag keeps it. The Eto window was dropped on 2026-12-
 Windows backends need the Windows API Code Pack, whose terms clash with the AGPL fallback. Commit `dff272f` is the last
 with it.
 
+**The project page** is `site/` (one HTML page and its stylesheet), published to GitHub Pages by the *Pages* workflow on
+a push to `main` that changes it; the screenshots and icon are copied in from `docs/images/` and `apps/Assets/`.
+
 The tests use real RT Dose and RT Plan files of a test phantom, and a PTW scan, stored once in
 `DicomStrictCompare/resources/` and read at run time. They make the repository large (around 1.5 GB as a clone).
 
