@@ -12,6 +12,7 @@ namespace DSC.Library.Tests
     /// machine and tell nobody anything.
     /// </summary>
     [TestClass]
+    [TestCategory("WholeGrid")]   // every engine over whole reference grids: left out of coverage runs (CONTRIBUTING)
     public class ComparisonThroughputTests
     {
         private static DoseMatrixOptimal Load(byte[] bytes) =>

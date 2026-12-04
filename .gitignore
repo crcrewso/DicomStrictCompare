@@ -155,6 +155,9 @@ coverage*.json
 coverage*.xml
 coverage*.info
 
+# Coverage runs (CONTRIBUTING.md, "Test coverage")
+DicomStrictCompare/coverage/
+
 # Visual Studio code coverage results
 *.coverage
 *.coveragexml

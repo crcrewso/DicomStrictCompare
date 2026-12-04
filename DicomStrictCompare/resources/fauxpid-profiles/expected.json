@@ -1,0 +1,282 @@
+{
+ "pylinac": "3.50.0",
+ "numpy": "2.5.5",
+ "pixel_mm": 0.336,
+ "cases": {
+  "perfect-100": {
+   "note": "FauxPID's own test field",
+   "crossplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.0,
+    "flatness_iec": 100.0,
+    "flatness_cax_variance": 0.0,
+    "flatness_cax_ratio": 1.0,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.0,
+    "flatness_iec": 100.0,
+    "flatness_cax_variance": 0.0,
+    "flatness_cax_ratio": 1.0,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-30": {
+   "note": "small field",
+   "crossplane": {
+    "field_size": 30.240000000000002,
+    "cax_offset": 0.0,
+    "flatness_variance": 2.770060731360641,
+    "flatness_iec": "error: zero-size array to reduction operation minimum which has no identity",
+    "flatness_cax_variance": 0.4659074822655992,
+    "flatness_cax_ratio": 1.0007864479292825,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 30.240000000000002,
+    "cax_offset": 0.0,
+    "flatness_variance": 2.770060731360641,
+    "flatness_iec": "error: zero-size array to reduction operation minimum which has no identity",
+    "flatness_cax_variance": 0.4659074822655992,
+    "flatness_cax_ratio": 1.0007864479292825,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-50": {
+   "note": "",
+   "crossplane": {
+    "field_size": 50.400000000000006,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.21737253886416963,
+    "flatness_iec": 100.03460370888844,
+    "flatness_cax_variance": 0.46697705144942353,
+    "flatness_cax_ratio": 1.0043569215282255,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 50.400000000000006,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.21737253886416963,
+    "flatness_iec": 100.03460370888844,
+    "flatness_cax_variance": 0.46697705144942353,
+    "flatness_cax_ratio": 1.0043569215282255,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-100": {
+   "note": "",
+   "crossplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.8205544202299424,
+    "flatness_iec": 101.0758607672586,
+    "flatness_cax_variance": 0.47339446655236955,
+    "flatness_cax_ratio": 1.0180883023735,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.8205544202299424,
+    "flatness_iec": 101.0758607672586,
+    "flatness_cax_variance": 0.47339446655236955,
+    "flatness_cax_ratio": 1.0180883023735,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-200x100": {
+   "note": "rectangular",
+   "crossplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.8205544202299424,
+    "flatness_iec": 101.0758607672586,
+    "flatness_cax_variance": 0.47339446655236955,
+    "flatness_cax_ratio": 1.0180883023735,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 200.25600000000003,
+    "cax_offset": 0.0,
+    "flatness_variance": 1.449342757936508,
+    "flatness_iec": 102.94131525551693,
+    "flatness_cax_variance": 0.4805039558330843,
+    "flatness_cax_ratio": 1.030199600484452,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-250": {
+   "note": "IEC band 100-300",
+   "crossplane": {
+    "field_size": 249.98400000000004,
+    "cax_offset": 0.0,
+    "flatness_variance": 1.504306872405032,
+    "flatness_iec": 103.05456375733363,
+    "flatness_cax_variance": 0.4808185350047973,
+    "flatness_cax_ratio": 1.0307343850763642,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 249.98400000000004,
+    "cax_offset": 0.0,
+    "flatness_variance": 1.504306872405032,
+    "flatness_iec": 103.05456375733363,
+    "flatness_cax_variance": 0.4808185350047973,
+    "flatness_cax_ratio": 1.0307343850763642,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-100-offset": {
+   "note": "beam centre off the CAX",
+   "crossplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": -7.056000000000001,
+    "flatness_variance": 0.9680911547777596,
+    "flatness_iec": 101.48481369048555,
+    "flatness_cax_variance": 0.47871085455431994,
+    "flatness_cax_ratio": 1.0215014863865863,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.79831276363069,
+    "symmetry_area": -0.5759739371251918
+   },
+   "inplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 5.040000000000001,
+    "flatness_variance": 0.9264237239272886,
+    "flatness_iec": 101.36841939695172,
+    "flatness_cax_variance": 0.47723233244726865,
+    "flatness_cax_ratio": 1.0205892067886184,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.57429110941183,
+    "symmetry_area": 0.4152624595232678
+   }
+  },
+  "filtered-100-slope": {
+   "note": "tilted: asymmetric",
+   "crossplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.8294356096039913,
+    "flatness_iec": 101.08948559929568,
+    "flatness_cax_variance": 0.47372971953213433,
+    "flatness_cax_ratio": 1.0182838636649478,
+    "symmetry_point": -0.037731103005911204,
+    "symmetry_iec": 100.02800118227213,
+    "symmetry_area": 0.01879657550546315
+   },
+   "inplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 0.8247969190950621,
+    "flatness_iec": 101.08319708212804,
+    "flatness_cax_variance": 0.47357250660294303,
+    "flatness_cax_ratio": 1.018189535907433,
+    "symmetry_point": 0.018865551502955602,
+    "symmetry_iec": 100.01401825488303,
+    "symmetry_area": -0.009411418176677521
+   }
+  },
+  "fff-100": {
+   "note": "flattening-filter free",
+   "crossplane": {
+    "field_size": 99.45600000000002,
+    "cax_offset": 0.0,
+    "flatness_variance": 2.344653066325096,
+    "flatness_iec": 102.67987274522403,
+    "flatness_cax_variance": 0.4402692348784322,
+    "flatness_cax_ratio": 1.0,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 99.45600000000002,
+    "cax_offset": 0.0,
+    "flatness_variance": 2.344653066325096,
+    "flatness_iec": 102.67987274522403,
+    "flatness_cax_variance": 0.4402692348784322,
+    "flatness_cax_ratio": 1.0,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "fff-200": {
+   "note": "flattening-filter free",
+   "crossplane": {
+    "field_size": 198.91200000000003,
+    "cax_offset": 0.0,
+    "flatness_variance": 8.378271082145101,
+    "flatness_iec": 118.28882991207641,
+    "flatness_cax_variance": 0.4772661365405455,
+    "flatness_cax_ratio": 1.0,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   },
+   "inplane": {
+    "field_size": 198.91200000000003,
+    "cax_offset": 0.0,
+    "flatness_variance": 8.378271082145101,
+    "flatness_iec": 118.28882991207641,
+    "flatness_cax_variance": 0.4772661365405455,
+    "flatness_cax_ratio": 1.0,
+    "symmetry_point": 0.0,
+    "symmetry_iec": 100.0,
+    "symmetry_area": 0.0
+   }
+  },
+  "filtered-100-noise": {
+   "note": "noisy (Gaussian, sigma 0.002, seeded)",
+   "crossplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 1.2362433800531936,
+    "flatness_iec": 101.71212863077093,
+    "flatness_cax_variance": 0.47806948592988524,
+    "flatness_cax_ratio": 1.0208772205628045,
+    "symmetry_point": 0.790756170413457,
+    "symmetry_iec": 100.76103260440514,
+    "symmetry_area": 0.008360672722188735
+   },
+   "inplane": {
+    "field_size": 100.12800000000001,
+    "cax_offset": 0.0,
+    "flatness_variance": 1.0232935993375931,
+    "flatness_iec": 101.85623638602141,
+    "flatness_cax_variance": 0.481321137891406,
+    "flatness_cax_ratio": 1.0230002676280285,
+    "symmetry_point": 0.732041372144645,
+    "symmetry_iec": 100.73267576340088,
+    "symmetry_area": 0.004997971093009319
+   }
+  }
+ }
+}

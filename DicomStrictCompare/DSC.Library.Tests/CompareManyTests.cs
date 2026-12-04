@@ -46,6 +46,7 @@ namespace DSC.Library.Tests
                 .Where(p => Files.Contains(Path.GetFileName(p.Source.Dose.SourcePath))).ToArray();
         }
 
+        [TestCategory("WholeGrid")]
         [TestMethod]
         public void CompareAllMatchesEachCriterionAloneForEveryComparer()
         {

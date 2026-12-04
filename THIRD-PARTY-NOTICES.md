@@ -41,6 +41,11 @@ IEC 60976, as FauxPID's documentation states.
 <!-- TODO(crcrewso): FauxPID's repository states no licence. Say here that the port is contributed under this project's
 licence, or name FauxPID's licence. -->
 
+**Test profiles.** `DicomStrictCompare/resources/fauxpid-profiles/` holds field profiles drawn with pylinac's image
+generator (pylinac 3.50.0, MIT, [jrkerns/pylinac](https://github.com/jrkerns/pylinac)), as FauxPID's tests draw them,
+and FauxPID's metric values for them, made by `generate.py` there from FauxPID commit `1014da2`. No pylinac code is in
+the repository; the profiles are its output.
+
 ## NiiVue (BSD 2-Clause)
 
 The difference viewer bundles NiiVue 0.69.0, built into the program

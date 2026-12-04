@@ -15,6 +15,7 @@ namespace DSC.Library.Tests
     /// GPU comparers in double precision join these where a device is present (see <see cref="Comparers"/>).
     /// </summary>
     [TestClass]
+    [TestCategory("WholeGrid")]   // every engine over whole reference grids: left out of coverage runs (CONTRIBUTING)
     public class DoseComparerEquivalenceTests
     {
         private static readonly HandWrittenComparer Reference = new();

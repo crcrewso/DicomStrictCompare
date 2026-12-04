@@ -103,6 +103,7 @@ namespace DSC.Library.Tests
                 $"CAX {m.Dose} against volume maximum {grid.MaxPointDose.Dose}");
         }
 
+        [TestCategory("WholeGrid")]
         [TestMethod]
         public void EveryComparerAgreesWhenTheMaximumIsChosen()
         {

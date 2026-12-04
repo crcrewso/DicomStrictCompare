@@ -70,6 +70,34 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
    dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
    ```
 
+### Test coverage
+
+Coverage is measured with coverlet and reported with ReportGenerator, a local tool pinned in
+`DicomStrictCompare/dotnet-tools.json`. From `DicomStrictCompare/`:
+
+```bash
+dotnet tool restore
+dotnet test DicomStrictCompare.slnx --settings coverage.runsettings --results-directory coverage/raw --filter "TestCategory!=WholeGrid"
+dotnet reportgenerator -reports:"coverage/raw/*/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:"Html;TextSummary"
+```
+
+`coverage/report/index.html` shows each file line by line; `Summary.txt` has the totals. `coverage.runsettings` counts
+the library, the shared window code and the plots, not the tests. The tests in category `WholeGrid` (every engine over
+the whole reference grids: the equivalence tests, the throughput report and two every-comparer runs) are left out: with
+coverage counting each line of their voxel loops they take over an hour, and the smaller tests reach the same code.
+
+Even so the whole run is slow. **One area at a time** is quick: run that area's tests and count only its code. For the
+profile metrics (seconds):
+
+```bash
+dotnet test DSC.Library.Tests --settings coverage.runsettings --results-directory coverage/profiles --filter "FullyQualifiedName~Profile|FullyQualifiedName~FauxPid|FullyQualifiedName~DepthDose" -- "DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=[DSC.Library]DSC.Library.Profiles.ProfileMetrics*,[DSC.Library]DSC.Library.Profiles.ProfileLine,[DSC.Library]DSC.Library.Profiles.DepthDoseMetrics"
+dotnet reportgenerator -reports:"coverage/profiles/*/coverage.cobertura.xml" -targetdir:coverage/profiles-report -reporttypes:"Html;TextSummary"
+```
+
+The same pattern works for any area: a test filter, and an `Include` naming its classes (`[DSC.Library]DSC.Library.Gamma.*`). The `coverage/` folder isn't committed. A new test
+that covers what wasn't covered is welcome; a test of numbers should check them against an independent source (a
+hand calculation, the Python a method was ported from), as `FauxPidProfileTests` does with FauxPID's.
+
 ### Guidelines
 
 Do your best with these, and don't worry if you miss one. Reviewers are here to help get your work in.
