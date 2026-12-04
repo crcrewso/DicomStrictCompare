@@ -25,10 +25,11 @@ namespace DSC.Library.Tests
     [TestClass]
     public class X86MathRelAlg
     {
-        DoseMatrixOptimal source, target;
-        DoseComparer mathematics;
+        // Set in Initialize; null! as MSTest builds the class before it runs.
+        DoseMatrixOptimal source = null!, target = null!;
+        DoseComparer mathematics = null!;
 
-        byte[] sourceFile, targetFile;
+        byte[] sourceFile = null!, targetFile = null!;
 
         /// <summary>
         /// Threshold: 0
@@ -78,10 +79,10 @@ namespace DSC.Library.Tests
         [TestCleanup()]
         public void Cleanup()
         {
-            source = null;
-            target = null;
-            sourceFile = null;
-            targetFile = null;
+            source = null!;
+            target = null!;
+            sourceFile = null!;
+            targetFile = null!;
 
         }
 

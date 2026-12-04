@@ -21,7 +21,7 @@ namespace DSC.Library.Tests
         [TestMethod()]
         public void ExceptionInitializationTest()
         {
-            Assert.ThrowsExactly<ArgumentNullException>(() => new Dta(null));
+            Assert.ThrowsExactly<ArgumentNullException>(() => new Dta(null!));
         }
 
         /// <summary>The main constructor: what each argument sets, and the defaults.</summary>

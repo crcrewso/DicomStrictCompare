@@ -17,12 +17,13 @@ namespace DSC.Library.Tests
     public class X86MathSimpleTests : HandWrittenComparer
     {
 
-        DoseMatrixOptimal source;
-        DoseComparer mathematics;
+        // Set in Initialize; null! as MSTest builds the class before it runs.
+        DoseMatrixOptimal source = null!;
+        DoseComparer mathematics = null!;
 
-        byte[] sourceFile;
+        byte[] sourceFile = null!;
 
-        Dta dta00a;
+        Dta dta00a = null!;
 
         [TestInitialize]
         public void Initialize()

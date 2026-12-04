@@ -40,7 +40,7 @@ public class SingleComparisonTests
     [TestMethod()]
     public void CreateWithNullExceptionTest()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => new SingleComparison(null, 0, 0, 0));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new SingleComparison(null!, 0, 0, 0));
     }
 
     [TestMethod()]
@@ -48,7 +48,7 @@ public class SingleComparisonTests
     {
         var dta = new Dta(false, 0, 0);
         var ret = new SingleComparison(dta, 0, 0, 0);
-        Assert.ThrowsExactly<ArgumentNullException>(() => ret.Equals(null));
+        Assert.ThrowsExactly<ArgumentNullException>(() => ret.Equals(null!));
     }
 
     [TestMethod()]

@@ -12,7 +12,7 @@ namespace DSC.Library.Tests
     {
         const int threadMin = 1;
         int ThreadMax => Environment.ProcessorCount;
-        HandWrittenComparer mathematics;
+        HandWrittenComparer mathematics = null!;
         enum DtaTypes { t0d0p0mm, t0d0p0vox, t10d0p0vox, t10d10p10vox, t10d10p10voxRel, t0d0p0mmTrim10, t0d0p0voxTrim10 };
 
         Dictionary<DtaTypes, Dta> dtas =
@@ -27,7 +27,7 @@ namespace DSC.Library.Tests
                 [DtaTypes.t0d0p0voxTrim10] = new Dta(false, 0, 0, 0, false, false, 10)
             };
 
-        DoseMatrixOptimal refDose, targetDose;
+        DoseMatrixOptimal refDose = null!, targetDose = null!;
 
         [TestInitialize()]
         public void Initialize()
@@ -38,7 +38,7 @@ namespace DSC.Library.Tests
         [TestCleanup()]
         public void Cleanup()
         {
-            mathematics = null;
+            mathematics = null!;
         }
 
 

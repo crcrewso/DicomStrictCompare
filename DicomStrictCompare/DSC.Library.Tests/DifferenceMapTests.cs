@@ -132,7 +132,7 @@ namespace DSC.Library.Tests
         private static readonly Func<double, double, double, double> Shifted =
             (x, y, z) => 1.03 * Peak(x + 0.7, y - 0.4, z + 1.1);
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(true, 2.0, DisplayName = "global, 2 mm")]
         [DataRow(false, 2.0, DisplayName = "local, 2 mm")]
         [DataRow(true, 0.0, DisplayName = "global, dose difference only")]

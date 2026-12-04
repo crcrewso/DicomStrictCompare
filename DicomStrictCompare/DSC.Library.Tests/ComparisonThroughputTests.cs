@@ -46,9 +46,9 @@ namespace DSC.Library.Tests
                     $"  {label,-24} {seconds,6:0.00}s  "
                     + $"{result.TotalCompared:N0} compared, {result.TotalFailed:N0} failed  "
                     + $"=> {result.TotalCompared / seconds / 1e6:0.0}M points/s");
+                // A report, not a gate on speed; it checks only that each configuration compared something.
+                Assert.IsTrue(result.TotalCompared > 0, label);
             }
-
-            Assert.IsTrue(true, "a report, not a gate");
         }
 
         [TestMethod]
@@ -78,7 +78,8 @@ namespace DSC.Library.Tests
             Console.WriteLine($"  gen0 collections: {gen0After - gen0Before}");
             Console.WriteLine($"  DoseValue is a {(typeof(EvilDICOM.RT.DoseValue).IsValueType ? "STRUCT" : "CLASS")}");
 
-            Assert.IsTrue(true, "a report, not a gate");
+            // A report, not a gate on allocation; it checks only that the comparison ran.
+            Assert.IsTrue(result.TotalCompared > 0);
         }
 
         [TestMethod]
@@ -94,7 +95,7 @@ namespace DSC.Library.Tests
             var rng = new Random(42);
             for (int i = 0; i < samples.Length; i++) samples[i] = x0 + rng.Next(0, 200) * res;
 
-            int sink = 0;
+            int sink = 0, truncated = 0;
             var asWritten = Stopwatch.StartNew();
             for (int i = 0; i < iterations; i++)
             {
@@ -108,7 +109,7 @@ namespace DSC.Library.Tests
             {
                 double x = samples[i & 4095];
                 double steps = (x - x0) / res;
-                if (steps != (int)steps) sink++;
+                if (steps != (int)steps) truncated++;
             }
             viaTruncation.Stop();
 
@@ -119,7 +120,8 @@ namespace DSC.Library.Tests
                            / Math.Max(1.0, viaTruncation.Elapsed.TotalMilliseconds);
             Console.WriteLine($"    ratio              : {ratio:0.0}x   (sink {sink})");
 
-            Assert.IsTrue(true, "a report, not a gate");
+            // A report, not a gate on speed; the two ways must still decide alike, or the faster one is no replacement.
+            Assert.AreEqual(sink, truncated, "fmod and truncation disagree on which positions interpolate");
         }
 
         [TestMethod]

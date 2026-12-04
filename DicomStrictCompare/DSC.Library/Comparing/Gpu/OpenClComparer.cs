@@ -201,6 +201,8 @@ namespace DSC.Library.Comparing.Gpu
                     throw new InvalidOperationException($"A grid block of {largest / 1048576.0:0} MB exceeds {DeviceName}'s {_maxAllocation / 1048576.0:0} MB per buffer.");
                 nint sb = Block(ref _sourceBlock, s), tb = Block(ref _targetBlock, tv);
                 var results = new (int, int)[setups.Length];
+                // FX21: the work size, allocated once outside the loop (CA2014: a stackalloc per criterion grows the stack).
+                nuint* global = stackalloc nuint[2];
                 for (int n = 0; n < setups.Length; n++)
                 {
                     cancellation.ThrowIfCancellationRequested();
@@ -219,7 +221,8 @@ namespace DSC.Library.Comparing.Gpu
                             nint arg = args[a];
                             Check(_cl.SetKernelArg(_kernel, a, (nuint)sizeof(nint), &arg), "SetKernelArg");
                         }
-                        nuint* global = stackalloc nuint[2] { (nuint)(t.Lines / t.LinesY), (nuint)t.LinesY };
+                        global[0] = (nuint)(t.Lines / t.LinesY);
+                        global[1] = (nuint)t.LinesY;
                         Check(_cl.EnqueueNdrangeKernel(_queue, _kernel, 2, null, global, null, 0, null, null), "EnqueueNdrangeKernel");
                         var c = new int[t.Lines];
                         var f = new int[t.Lines];

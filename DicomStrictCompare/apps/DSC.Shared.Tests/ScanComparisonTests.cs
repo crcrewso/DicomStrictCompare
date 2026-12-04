@@ -228,7 +228,7 @@ public class ScanComparisonTests
         };
 
         string? pick = outDir;
-        var vm = new ScanComparisonViewModel((_, _) => Task.FromResult(pick));
+        var vm = new ScanComparisonViewModel((_, _) => Task.FromResult<string?>(pick));
         vm.SetResult(batch, folder, scansDir, null, null, gamma);
         try
         {
