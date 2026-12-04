@@ -109,14 +109,14 @@ namespace DSC.Library.Profiles
     {
         /// <summary>
         /// On the nominal full field size, as the standard and FauxPID's documentation state it: a
-        /// field up to 10 cm less 2 cm, 80 % of one up to 30 cm, a larger one less 6 cm; each side
+        /// field up to 10 cm less 2 cm, 80% of one up to 30 cm, a larger one less 6 cm; each side
         /// gives up half the reduction. The default.
         /// </summary>
         FullField,
 
         /// <summary>
         /// On each half-field, as FauxPID's <c>metrics.py</c> does it: a side under 100 mm less 20 mm,
-        /// 80 % of one under 300 mm, a longer one less 60 mm. Matches FauxPID's numbers.
+        /// 80% of one under 300 mm, a longer one less 60 mm. Matches FauxPID's numbers.
         /// </summary>
         HalfField,
     }
@@ -284,7 +284,7 @@ namespace DSC.Library.Profiles
             return (roi.Max() - roi.Min()) / cax;
         }
 
-        /// <summary>max / CAX over 90 % of the field about the CAX. Sun Nuclear "CAX Ratio".</summary>
+        /// <summary>max / CAX over 90% of the field about the CAX. Sun Nuclear "CAX Ratio".</summary>
         public static double FlatnessByCaxRatio(ProfileLine line, double caxPosition = 0)
         {
             var roi = RegionAboutCax(line, caxPosition, 0.9);
@@ -292,7 +292,7 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// The largest (left - right) / CAX x 100 over mirrored sample pairs within 80 % of the field
+        /// The largest (left - right) / CAX x 100 over mirrored sample pairs within 80% of the field
         /// about the CAX, sign kept: negative means the right (higher position) side is higher.
         /// Sun Nuclear "CAX Point Difference".
         /// </summary>
@@ -399,12 +399,12 @@ namespace DSC.Library.Profiles
         /// <para>
         /// <see cref="IecBanding.FullField"/>: the standard's wording and FauxPID's
         /// <c>docs/ALGORITHMS.md</c>. A field up to 10 cm is reduced by 2 cm, one up to 30 cm is taken
-        /// at 80 %, a larger one is reduced by 6 cm; each side gives up half the reduction, so an
+        /// at 80%, a larger one is reduced by 6 cm; each side gives up half the reduction, so an
         /// asymmetric field keeps its asymmetry.
         /// </para>
         /// <para>
         /// <see cref="IecBanding.HalfField"/>: FauxPID's <c>metrics.py</c>. The side itself is banded:
-        /// under 100 mm less 20 mm, under 300 mm at 80 %, otherwise less 60 mm. Matches FauxPID's
+        /// under 100 mm less 20 mm, under 300 mm at 80%, otherwise less 60 mm. Matches FauxPID's
         /// numbers; takes 2 cm off each side of a 10 cm field.
         /// </para>
         /// </summary>

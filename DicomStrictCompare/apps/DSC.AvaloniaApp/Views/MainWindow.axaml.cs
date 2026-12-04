@@ -291,7 +291,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Moved to a monitor of other scaling, WebView2 kept drawing the page at the first monitor's scale until the
-    /// Viewer tab was left and re-entered (2026-11-30, 150 % to 100 %). That re-creates the web view, so this
+    /// Viewer tab was left and re-entered (2026-11-30, 150% to 100%). That re-creates the web view, so this
     /// does the same: out of the layout and back on a later pass, at the current pair's address.
     /// </summary>
     /// <summary>The viewer's browser data under %LOCALAPPDATA%\DicomStrictCompare (~/.local/share on Linux), never beside the program.</summary>

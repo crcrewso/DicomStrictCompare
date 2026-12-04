@@ -133,7 +133,7 @@ namespace DSC.Library
         /// Shorter Summary 
         /// </summary>
         /// <returns></returns>
-        public string ShortToString() => (Tolerance * 100.0).ToString("0.0") + " % " + Distance.ToString() + (Global? " Global": " Local") +  (UseMM ? " mm" : " voxels");
+        public string ShortToString() => (Tolerance * 100.0).ToString("0.0") + "% " + Distance.ToString() + (Global? " Global": " Local") +  (UseMM ? " mm" : " voxels");
 
         /// <summary>
         /// Impliments standard tostring with comma. old way of reporting results

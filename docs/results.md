@@ -56,7 +56,7 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 ### Before any dose is compared
 
 `EdgeCheck`
-: Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50 % points within 2 mm of the jaws.
+: Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50% points within 2 mm of the jaws.
   `agree`; `source:` or `target:` with each jaw that disagrees; or `not checked` and why. Only static open photon
   fields at gantry and couch 0 are checked, not FFF, wedged or MLC-shaped ones. It's a warning; the pair is still
   compared.
@@ -130,7 +130,7 @@ The tab's *Export*, and DSC.Profiles, write the same files, named from a stem (`
 - `<stem>-curves.csv`, with DSC.Profiles' `--curves`: every compared curve, point by point;
 - `<stem>-plots/`: the plots chosen.
 
-A pair passes when at least *Pass rate %* of its tested points pass: 95 % by default in the windows, and every point in
+A pair passes when at least *Pass rate %* of its tested points pass: 95% by default in the windows, and every point in
 DSC.Profiles. A pair with no tested points fails.
 
 ### `<stem>-results.csv`
@@ -173,7 +173,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 `header_check`
 : Empty when the scan agrees with its header. Otherwise what disagrees: the field measured between the penumbrae is
-  more than 15 % off the header's, or an open photon field slopes more than 3 % from side to side, or a wedged scan
+  more than 15% off the header's, or an open photon field slopes more than 3% from side to side, or a wedged scan
   slopes the opposite way to its dose (*looks mirrored*: a header fix can mirror it). Pairing trusts the header, so such
   a scan may be paired with the wrong dose.
 
@@ -198,7 +198,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   shallower).
 
 `constancy_percent`
-: Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80 % of the reference field.
+: Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80% of the reference field.
 
 Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
 : Profiles only: the metrics ticked on the Settings tab (`--metrics` on the command line), in this order. **Bold**
@@ -206,20 +206,20 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 
 | Metric | Column stem | Meaning |
 |---|---|---|
-| Field size (FauxPID, to the sample) | `field_size` | Between the outermost samples above 50 %, plus one sample spacing |
-| **Field width (interpolated)** | `field_width` | Between the 50 % points, interpolated between samples |
+| Field size (FauxPID, to the sample) | `field_size` | Between the outermost samples above 50%, plus one sample spacing |
+| **Field width (interpolated)** | `field_width` | Between the 50% points, interpolated between samples |
 | **CAX offset** | `cax_offset` | The field centre's offset from the central axis |
-| **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80 % of the field |
+| **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80% of the field |
 | Flatness by ratio (IEC 60976) | `flatness_iec` | max / min × 100 over the IEC 60976 region |
 | Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field |
-| Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90 % of the field |
-| **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80 % of the field; negative: the higher-position side is higher |
+| Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90% of the field |
+| **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80% of the field; negative: the higher-position side is higher |
 | Symmetry by point ratio (IEC 60976) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
-| Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80 % of the field |
+| Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field |
 
 `dmax_*`, `d100_*`, `d200_*`, `r50_*`
 : Depth doses: the depth of maximum; the dose at 100 and 200 mm, in % of the maximum; and the depth beyond the maximum
-  where the dose falls to 50 %.
+  where the dose falls to 50%.
 
 `notes`
 : Metrics that couldn't be taken, and fallbacks.
@@ -277,13 +277,14 @@ sets' names; below, A and B.
 : Each scan's detector, as `detector` above.
 
 `Criterion`
-: The test, dose-difference and DTA criteria, threshold, reference set and pass rate.
+: The criterion as the windows write it: the test, dose difference, DTA and low-dose threshold, global or local,
+  the reference set and the pass rate. For example `Gamma 1%/1 mm/10%, global, A reference, pass rate 95%`.
 
 `Analysed`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`
 : As for doses vs scans.
 
 `Constancy %`
-: The mean of |other − reference| / reference, in %, over the central 80 % of the reference field. The reference is
+: The mean of |other − reference| / reference, in %, over the central 80% of the reference field. The reference is
   set A unless *Reference set* says B.
 
 `Depth shift mm`
@@ -298,8 +299,8 @@ For each metric, three columns: A's, B's, and B − A:
 |---|---|
 | The ticked profile metrics | As in the Doses vs scans table above, named as on the Settings tab ("field width mm", "flatness IEC %") |
 | dmax mm | The depth of maximum |
-| D100 %, D200 % | The dose at 100 and 200 mm, in % of the maximum |
-| R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50 % and 80 % |
+| D100%, D200% | The dose at 100 and 200 mm, in % of the maximum |
+| R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50% and 80% |
 
 `A header check`, `B header check`
 : `agrees`, or what disagrees, as in `header_check` above.

@@ -30,7 +30,7 @@ An option the window doesn't know is ignored, so the window still opens.
   guide). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
 
 `--gamma`
-: Adds a 3 %/3 mm global gamma criterion, 10 % threshold, to the three the windows start with.
+: Adds a 3%/3 mm global gamma criterion, 10% threshold, to the three the windows start with.
 
 `--gpu-float`
 : Ticks *Float on the graphics card*, for the GPU engines.
@@ -132,5 +132,5 @@ DSC.Resample verify <sourceDir> <resampledDir> [--sample 12] [--seed 1]
 
 `verify`
 : A random sample (`--sample`, from `--seed`) of resampled files against their sources. Every node is
-  re-interpolated and must agree within the rounding. The fine and coarse grids are also compared at 0.1 % with no
+  re-interpolated and must agree within the rounding. The fine and coarse grids are also compared at 0.1% with no
   distance, and must fail nowhere.

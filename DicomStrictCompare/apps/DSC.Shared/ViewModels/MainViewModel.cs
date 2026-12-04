@@ -16,7 +16,7 @@ public sealed partial class CriterionViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private bool _gamma;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private BeamsCompared _appliesTo = BeamsCompared.Both;
 
-    /// <summary>The criterion in one line, as the criteria list shows it: "3% / 2 mm / 10% global gamma" (crcrewso, 2026-11-30).</summary>
+    /// <summary>The criterion in one line, as the criteria list shows it: "Gamma 3%/2 mm/10%, global" (crcrewso, 2026-11-30).</summary>
     public string Label => ToSpec().Label;
 
     /// <summary>The choices for the "Applies to" column.</summary>

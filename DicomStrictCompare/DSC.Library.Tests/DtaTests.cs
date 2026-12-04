@@ -68,9 +68,9 @@ namespace DSC.Library.Tests
         [TestMethod()]
         public void ShortToStringTest()
         {
-            Assert.AreEqual("3.0 % 2 Global mm", new Dta(true, 0.10, 0.03, 2).ShortToString());
-            Assert.AreEqual("0.1 % 0.5 Local mm", new Dta(true, 0.10, 0.001, 0.5, relative: false).ShortToString());
-            Assert.AreEqual("2.0 % 1 Global voxels", new Dta(false, 0.10, 0.02, 1).ShortToString());
+            Assert.AreEqual("3.0% 2 Global mm", new Dta(true, 0.10, 0.03, 2).ShortToString());
+            Assert.AreEqual("0.1% 0.5 Local mm", new Dta(true, 0.10, 0.001, 0.5, relative: false).ShortToString());
+            Assert.AreEqual("2.0% 1 Global voxels", new Dta(false, 0.10, 0.02, 1).ShortToString());
         }
 
         [TestMethod()]

@@ -20,7 +20,7 @@ F9 ("where it fails") and F13 (provenance).
   Reopening means running everything again; E15V11 vs E15V15 alone is about 3.5 minutes. CSV export is one-way.
 - **A cancelled or crashed run starts over.** Adding a set or a comparison reruns every pair.
 - **Results say how bad a pair is, never where.** Every engine returns counts (`SingleComparison`: count,
-  compared, failed). Finding out where a 0.1 %/0 mm comparison fails (46 % of 655 million points for E15V11 vs
+  compared, failed). Finding out where a 0.1%/0 mm comparison fails (46% of 655 million points for E15V11 vs
   E15V15) means opening the two doses elsewhere.
 - **Memory:** the result rows are small (1,266 rows is a few hundred kilobytes). The costs are dose grids (review
   RV1, RV21) and the folder headers
@@ -102,7 +102,7 @@ edge.
   - **Exact, up to a budget:** the failing points themselves, 16 bytes each (index, two doses, metric), compressed,
     up to a limit per pair (for example 2 million points, 32 MB). Above it, the exact list keeps a deterministic
     sample, and the row says so.
-  - **Sizing example:** E15V11 vs E15V15 at 0.1 %/0 mm fails 303,698,355 points over 422 pairs, about 720,000 a
+  - **Sizing example:** E15V11 vs E15V15 at 0.1%/0 mm fails 303,698,355 points over 422 pairs, about 720,000 a
     pair. Keeping exact lists for every pair would be several gigabytes. Hence the threshold and worst-N choice, and
     a study-wide budget (SS-Q2).
 - **The "why" is derived when viewing, not stored.** Each failing point's context comes from the DICOM files if
@@ -110,7 +110,7 @@ edge.
   - dose relative to the maximum;
   - the local dose gradient;
   - depth below the surface;
-  - distance from the central axis and from the nearest 50 % edge;
+  - distance from the central axis and from the nearest 50% edge;
   - its F9 region (in-field, penumbra, low dose, build-up).
 
   If the files are gone, the stored maps still open, without the dose underneath.
@@ -194,7 +194,7 @@ the study folders for future recall. This is mostly so that if data is stored on
   - When the original can't be reached, or a file there no longer matches its recorded size and hash, the study uses
     the copy and says so.
   - A per-set switch picks either one.
-- **Budget:** the copy is its own figure, outside SS-Q2's 10 % (it *is* the source data). The study shows both.
+- **Budget:** the copy is its own figure, outside SS-Q2's 10% (it *is* the source data). The study shows both.
 
 ### SS8: a 3D viewer for any difference map
 
@@ -208,7 +208,7 @@ crcrewso, 2026-11-18: *"can we have a 3D viewer for any difference map?"*
   - axial, coronal and sagittal slices of the map over the target dose, with crosshairs that move all three
     together;
   - a maximum-intensity projection along each axis, showing where the worst points are at a glance;
-  - clicking a point gives its context (SS4: dose level, gradient, depth, distance from the axis and the 50 % edge);
+  - clicking a point gives its context (SS4: dose level, gradient, depth, distance from the axis and the 50% edge);
   - drawn with ScottPlot heatmaps, which both GUIs already use, so it ports to Eto unchanged. *Superseded
     2026-11-18:* NiiVue in a WebView, with the maps as NIfTI in the beam frame; see `difference-viewer.md`.
 - **Step 2, true 3D, Avalonia only for now (SS-Q5):**
@@ -246,12 +246,12 @@ crcrewso, 2026-11-18: *"can we have a 3D viewer for any difference map?"*
 
 ## Decided, 2026-11-18 (crcrewso)
 
-- **SS-Q1:** a percent pass threshold, *"defaulting to 97.5 % (3D) or 95 % (2D) that's beside the 'Save to Study'
+- **SS-Q1:** a percent pass threshold, *"defaulting to 97.5% (3D) or 95% (2D) that's beside the 'Save to Study'
   feature"*. A pair below it at a criterion is kept (SS4). "2D" is a single-plane dose such as the repository's
   `P4 E 2D` file.
-  - **Measured on E15V11 vs E15V15** (the WC2 run, 422 pairs): below 97.5 %, 40 pairs at 3 %/2 mm, 163 at 1 %/1 mm,
-    and all 422 at 0.1 %/0 mm. So the strict criteria keep everything; SS-Q6 asks whether that is wanted.
-- **SS-Q2:** *"I wouldn't worry about any study that's < 10% of the source data"*. The budget is 10 % of the study's
+  - **Measured on E15V11 vs E15V15** (the WC2 run, 422 pairs): below 97.5%, 40 pairs at 3%/2 mm, 163 at 1%/1 mm,
+    and all 422 at 0.1%/0 mm. So the strict criteria keep everything; SS-Q6 asks whether that is wanted.
+- **SS-Q2:** *"I wouldn't worry about any study that's < 10% of the source data"*. The budget is 10% of the study's
   DICOM bytes. For E15V11 (20 GB) and E15V15 Prod (129 GB) that's about 15 GB.
   - A dense float32 delta for one 1 mm pair is about 0.4 GB, about the size of the target dose file. So deltas for
     every pair would pass the budget; deltas for the kept pairs, sparse, would not (SS4, revised). Since SS-Q7 a kept
@@ -310,12 +310,12 @@ crcrewso: E11V11 against E15V15 failing everywhere at the strict criteria is exp
 He asked for E11V11 vs E15V11 and E15V15 Prod vs TrueBeamA, ignoring the wedges, and then agreed the rule below.
 
 - **Measured:**
-  - Pairing was by patient, plan label and field name, at 3 %/2 mm, 1 %/1 mm and 0.1 %/0 mm, with an 8 % threshold.
+  - Pairing was by patient, plan label and field name, at 3%/2 mm, 1%/1 mm and 0.1%/0 mm, with an 8% threshold.
   - "TrueBeamA" is `TrueBeamACommissioning/DICOM/PRD-After`.
-  - Pairs below 97.5 %, without wedges:
+  - Pairs below 97.5%, without wedges:
     - E11V11 vs E15V11: 2, 107 and 107 of 329;
     - E15V15 Prod vs TrueBeamA: 12, 22 and 34 of 40.
-  - In E11V11 vs E15V11, 222 of 329 pass 100 % even at 0.1 %/0 mm. At 1 %/1 mm, 80 of the 107 are the electron
+  - In E11V11 vs E15V11, 222 of 329 pass 100% even at 0.1%/0 mm. At 1%/1 mm, 80 of the 107 are the electron
     flat-field plans (`STBflatE`, `AiXflatE`, `ClinacAflatE`).
 - **Decided:** the threshold applies to each criterion separately. A pair is kept when any criterion falls below it,
   and it keeps one result volume (gamma or percent difference, SS-Q7) with a failed-points mask for each criterion
@@ -323,7 +323,7 @@ He asked for E11V11 vs E15V11 and E15V15 Prod vs TrueBeamA, ignoring the wedges,
 
 ### New questions
 
-- ~~**SS-Q6:**~~ *Decided above.* **SS-Q6 (as asked):** At the strict criteria every pair falls below 97.5 % (all 422 at 0.1 %/0 mm). Should the threshold
+- ~~**SS-Q6:**~~ *Decided above.* **SS-Q6 (as asked):** At the strict criteria every pair falls below 97.5% (all 422 at 0.1%/0 mm). Should the threshold
   apply per criterion, with some criteria exempt from saving, or should a pair be kept only by its loosest criterion?
 - **SS-Q7, decided 2026-11-18 (crcrewso):** *"store the data in Gamma or gamma (capped at 3) or percent difference if
   a percent is computed"*. That replaces his first answer, Gy, the same day. So the stored value is the criterion's

@@ -92,11 +92,10 @@ public static class DifferenceViewer
     {
         var inv = CultureInfo.InvariantCulture;
         string test = c.Gamma is { } g
-            ? string.Create(inv, $"gamma {g.DosePercentThreshold:0.##} % / {g.DistanceThreshold:0.##} mm")
-            : c.Dta.UseMM && c.Dta.Distance > 0
-                ? string.Create(inv, $"strict test {c.Dta.Tolerance * 100:0.##} % / {c.Dta.Distance:0.##} mm")
-                : string.Create(inv, $"strict test {c.Dta.Tolerance * 100:0.##} %, dose difference only");
-        return string.Create(inv, $"{test}, {(c.Global ? "global" : "local")}, threshold {thresholdPercent:0.##} % of {reference.Dose:0.###} Gy ({reference.Note})")
+            ? CriterionText.Format(true, g.DosePercentThreshold, g.DistanceThreshold, thresholdPercent, c.Global)
+            : CriterionText.Format(false, c.Dta.Tolerance * 100, c.Dta.UseMM ? c.Dta.Distance : 0, thresholdPercent, c.Global)
+              + (c.Dta.UseMM && c.Dta.Distance > 0 ? "" : " (dose difference only)");
+        return string.Create(inv, $"{test}; percentages of {reference.Dose:0.###} Gy ({reference.Note})")
             + (c.Gamma is null ? "" : string.Create(inv, $", gamma capped at {DifferenceMap.GammaCap:0}"));
     }
 

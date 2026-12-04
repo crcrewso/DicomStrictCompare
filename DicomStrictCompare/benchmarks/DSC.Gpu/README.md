@@ -27,7 +27,7 @@ resampled with `GridResampler` so both sides share the chosen resolution:
 | `2` | AAA resampled to 2 mm | AXB at 2 mm, as exported |
 | anything else, e.g. `3` or `5` | both resampled to that spacing | |
 
-**Criteria:** 2 %/2 mm/10 % global, then 1 %/1 mm/10 % global.
+**Criteria:** 2%/2 mm/10% global, then 1%/1 mm/10% global.
 
 **Backends:**
 - **The engine** (`HandWrittenComparer`, then called `X86Mathematics`), one pair at a time on one thread. This is the reference: every other row's

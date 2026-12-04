@@ -14,7 +14,7 @@ namespace DSC.Library.Profiles
         PlanSsd,
         /// <summary>The measurement's own SSD, placed the same way. The plan states neither, as in isocentric phantom plans.</summary>
         MeasuredSsd,
-        /// <summary>The dose: the first voxel on the beam axis above 1 % of that column's maximum.</summary>
+        /// <summary>The dose: the first voxel on the beam axis above 1% of that column's maximum.</summary>
         Dose
     }
 

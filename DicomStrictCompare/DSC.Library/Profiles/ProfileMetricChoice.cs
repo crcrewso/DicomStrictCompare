@@ -42,7 +42,7 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// The AAPM-style set: the interpolated FWHM width, the CAX offset, flatness as (max - min) / (max + min) and symmetry
-        /// as the largest point difference over the CAX dose, both within 80 % of the field, as North American practice
+        /// as the largest point difference over the CAX dose, both within 80% of the field, as North American practice
         /// (the Varian definitions pylinac names) states them. The IEC metrics are the European alternative.
         /// </summary>
         public static IReadOnlyList<ProfileMetric> AapmDefault { get; } = new[]

@@ -86,7 +86,7 @@ namespace DSC.Library.Tests
             if (!OperatingSystem.IsLinux()) return;
             long kernel = long.Parse(File.ReadLines("/proc/meminfo").First(l => l.StartsWith("MemAvailable:"))
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]) * 1024;
-            Assert.AreEqual(Math.Min(kernel, total), free, 0.05 * total, "within 5 % of the kernel's MemAvailable, read a moment apart");
+            Assert.AreEqual(Math.Min(kernel, total), free, 0.05 * total, "within 5% of the kernel's MemAvailable, read a moment apart");
         }
 
         [TestMethod]

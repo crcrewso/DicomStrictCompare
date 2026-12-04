@@ -36,7 +36,7 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
 - **NiiVue 0.69.0** (BSD-2), vendored as `Viewer/assets/niivue.umd.js`, with its licence and sha512 check noted in
   `NIIVUE-LICENSE.txt`. It works offline, and needs WebGL2.
 - **Threshold** (crcrewso): values whose size is below it are transparent. At 1, gamma under 1 is hidden, and so is
-  every difference between −1 % and +1 %. Positive differences are drawn warm and negative ones cool, gamma yellow to
+  every difference between −1% and +1%. Positive differences are drawn warm and negative ones cool, gamma yellow to
   red, all opaque from the threshold up (NiiVue's own warm and winter stop at half opacity, which left 3D mostly grey).
 - **Views:** slices and 3D, 3D alone, or slices alone. In 3D, "Dose only" draws the phantom as a lit surface, with
   low dose half-clear so a ray looks past the under-dosed edge voxel. "Cut" (crcrewso: "it should follow the viewer crosshair in that axis and completely remove one side") removes everything on one
@@ -50,11 +50,11 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
 - **Orientation, static:** E15V15 Prod `AllMFields 15x`, gantry 0. "Dose only" in 3D shows the 10 × 10 field as a
   bright square on the phantom's top face. The slices along the beam put the source at the top.
 - **Orientation, arc:** TrueBeamA `CalcJT 06 MV`, field JT C, a clockwise arc from gantry 181. It shows a bright band
-  around the phantom's curved surface. Surface dose is 18–33 % of the maximum over frame y −86 to +2 mm, against
-  1–5 % outside that band.
+  around the phantom's curved surface. Surface dose is 18–33% of the maximum over frame y −86 to +2 mm, against
+  1–5% outside that band.
 - **A poorly matching pair:** E15V15 Prod vs TrueBeamA (PRD-After), `AllMFields 15x`.
-  - Gamma 3 %/2 mm (10 % cutoff) passes 30.6 %; the 2026-11-18 SS-Q6 run's 3 %/2 mm DTA gave 28.5 %.
-  - On the central axis the difference runs from −17 % at the surface, through 0 near dmax, to +11 % at 15 cm. The
+  - Gamma 3%/2 mm (10% cutoff) passes 30.6%; the 2026-11-18 SS-Q6 run's 3%/2 mm DTA gave 28.5%.
+  - On the central axis the difference runs from −17% at the surface, through 0 near dmax, to +11% at 15 cm. The
     target penetrates further: a depth-dose difference, not a scale factor.
   - That run's Energy column reads 6 MV for this "15x" field; the plan itself isn't checked.
 - **Hosts:**
@@ -67,5 +67,5 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
 ## Not done
 
 - Gamma for one pair at 2.5 mm against a finer target took about 3 minutes, and nothing is cached between opens.
-- The point context of SS4 (depth from the surface, distance from the 50 % edge) is not shown: those wait on the surface
+- The point context of SS4 (depth from the surface, distance from the 50% edge) is not shown: those wait on the surface
   and field-edge conventions being unified.

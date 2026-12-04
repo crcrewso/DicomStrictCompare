@@ -80,7 +80,7 @@ Do your best with these, and don't worry if you miss one. Reviewers are here to 
   question, not a failure.
 - **Say when results change.** If your change alters what passes or fails, update the README and say so plainly
   in the PR.
-- **Follow the existing style.** `.editorconfig` covers most of it.
+- **Follow the existing style.** `.editorconfig` covers most of it. Write "3%/2 mm", no space before "%".
 - **Keep PRs focused.** One idea per PR is easier to review and quicker to merge.
 - **Write clear commit messages:** the area, a colon, then an imperative summary (`Matching: ignore Eclipse save
   time in plan UIDs`). Put the detail in the body.

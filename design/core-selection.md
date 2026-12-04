@@ -49,7 +49,7 @@ Raised 2026-11-15; 1 and 2 are now mostly handled, 3 and 4 are open:
    | E11V11 vs E15V11 AiXflatXaaa 06x10x10 (2 mm against 2 mm) | 0.075 s | 0.085 s | 0.077 s |
    | E15V11 vs E15V15 STBflatXaaa 06f10x10 (2 mm against 1 mm) | 0.061 s | 0.088 s | 0.077 s |
 
-   Unpinned, 12 threads are 13–44 % slower than pinned, and slower than 16. *Inferred:* the scheduler puts some
+   Unpinned, 12 threads are 13–44% slower than pinned, and slower than 16. *Inferred:* the scheduler puts some
    of the 12 on the LP-E cores, which work at a third of the speed, and the others then wait. W2 measures the
    same on Windows. Two DSC instances at once aren't supported (crcrewso, 2026-11-15).
 4. **Fewer threads than cores take the lowest-numbered cores** when pinned. Only matters for measuring now.

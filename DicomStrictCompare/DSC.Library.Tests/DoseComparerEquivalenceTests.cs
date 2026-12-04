@@ -57,10 +57,10 @@ namespace DSC.Library.Tests
 
         private static readonly (Dta Dta, bool Global)[] ReferenceCriteria =
         {
-            (new Dta(true, 0.00, 0.0001, 0, relative: true), true),             // 0.01 %, no distance, no threshold
-            (new Dta(true, 0.10, 0.001, 0.5, relative: false), false),          // 0.1 % / 0.5 mm local
-            (new Dta(true, 0.10, 0.02, 2, relative: true), true),               // 2 % / 2 mm global
-            (new Dta(true, 0.01, 0.03, 2, relative: false, trim: 2), false),    // 3 % / 2 mm local, 1 % threshold, trimmed
+            (new Dta(true, 0.00, 0.0001, 0, relative: true), true),             // 0.01%, no distance, no threshold
+            (new Dta(true, 0.10, 0.001, 0.5, relative: false), false),          // 0.1% / 0.5 mm local
+            (new Dta(true, 0.10, 0.02, 2, relative: true), true),               // 2% / 2 mm global
+            (new Dta(true, 0.01, 0.03, 2, relative: false, trim: 2), false),    // 3% / 2 mm local, 1% threshold, trimmed
         };
 
         private static string Dose(string stem) =>
@@ -128,7 +128,7 @@ namespace DSC.Library.Tests
         /// <summary>
         /// GPU comparers in float, a user's choice. Float rounding may move points that sit within rounding of a
         /// tolerance or the threshold, so this bound is a placeholder until crcrewso decides the policy: at most 5 points,
-        /// or 0.001 % of points compared, whichever is larger. Every difference is printed.
+        /// or 0.001% of points compared, whichever is larger. Every difference is printed.
         /// </summary>
         [TestMethod]
         public void GpuFloatStaysWithinAProvisionalBoundOfTheHandWrittenOne()

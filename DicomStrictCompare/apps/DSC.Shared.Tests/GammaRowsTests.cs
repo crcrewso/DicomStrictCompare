@@ -29,8 +29,8 @@ public class GammaRowsTests
         var gamma = dta with { Gamma = true };
         Assert.AreEqual("dta", dta.Algorithm);
         Assert.AreEqual("gamma", gamma.Algorithm);
-        Assert.IsFalse(dta.Label.Contains("gamma"));
-        Assert.IsTrue(gamma.Label.EndsWith(" gamma"));
+        Assert.IsTrue(dta.Label.StartsWith("Strict "));
+        Assert.IsTrue(gamma.Label.StartsWith("Gamma "));
         Assert.AreEqual(DSC.Library.Dta.CalcAlgorithm.gamma, gamma.ToDta().Algorithm);
         Assert.AreEqual(DSC.Library.Dta.CalcAlgorithm.dta, dta.ToDta().Algorithm);
 

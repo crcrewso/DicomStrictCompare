@@ -105,7 +105,7 @@ Float on the GPU engines is a user's choice and may differ from the reference on
 flowchart TD
     scans["Scans folder: every *.mcc, recursive<br/>MCCParser, MCCMeasurementMapper: a Profile per scan"] --> fixes
     fixes["ScanHeaderFixes (dsc-header-fixes.json in the scans folder, or --header-fixes):<br/>a person's corrections to energy, FFF, field, wedge,<br/>applied as if the header had said them; the scan keeps what the file said"] --> check
-    check["ScanHeaderCheck: the curve against its own header<br/>(field between the penumbrae within 15 %; a photon field called open<br/>level within 3 %); a flag carried on the scan's rows, nothing else changes"] --> pair
+    check["ScanHeaderCheck: the curve against its own header<br/>(field between the penumbrae within 15%; a photon field called open<br/>level within 3%); a flag carried on the scan's rows, nothing else changes"] --> pair
     doses["Doses folder: RTFolderReader, headers only<br/>optional plan-label filter"] --> pair
     pair["ScanDoseMatching.Match<br/>field on the tank axes (jaws turned by the collimator, or the applicator),<br/>energy, FFF, EDW angle and IN/OUT, SSD if the plan has one"] --> unpaired["Unpaired scans, with the closest miss"]
     pair --> group["Pairs grouped by dose; doses at once:<br/>physical cores, capped by half the free memory"]
@@ -114,12 +114,12 @@ flowchart TD
     frame --> sample["DoseLineSampler: the dose at the scan's positions<br/>(trilinear, as the engine); outside the grid dropped and counted"]
     sample --> shift{"Depth dose and<br/>a shift search?"}
     shift -- yes --> best["Read the dose at depth + s, best fit beyond dmax"] --> norm
-    shift -- no --> norm["Normalise both: depth dose to max;<br/>profile to CAX, or max when CAX &lt; 80 % of max"]
+    shift -- no --> norm["Normalise both: depth dose to max;<br/>profile to CAX, or max when CAX &lt; 80% of max"]
     norm --> test{"Test"}
     test -- gamma --> gamma["GammaShell in 1D: reference points;<br/>evaluated side on an even grid (dose nodes, or the scan interpolated)"]
     test -- strict --> strict["HandWrittenComparer's rule along the line:<br/>dose difference, else the reference's range at +-distance"]
     gamma --> extra
-    strict --> extra["Constancy over the central 80 % of the reference field;<br/>FauxPID metrics or depth-dose metrics, both sides"]
+    strict --> extra["Constancy over the central 80% of the reference field;<br/>FauxPID metrics or depth-dose metrics, both sides"]
     extra --> csv["ProfileBatchReport: results, unpaired, curves and settings files"]
     extra --> figure["DSC.Plots.ProfilePlot: curves above, gamma or dose difference per point below"]
     figure --> files["ProfilePlotExport (--plots / --plots-failing):<br/>one PNG or SVG per pair, named in the results' plot column"]

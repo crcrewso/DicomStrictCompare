@@ -2,7 +2,7 @@ using DSC.Library.Results.DICOM;
 
 namespace DSC.Library.Checks
 {
-    /// <summary>One field edge: where the plan's jaw puts it at the check depth, and where the dose's 50 % point is.</summary>
+    /// <summary>One field edge: where the plan's jaw puts it at the check depth, and where the dose's 50% point is.</summary>
     public sealed record FieldEdge(string Jaw, double ExpectedMm, double MeasuredMm)
     {
         public double DifferenceMm => MeasuredMm - ExpectedMm;
@@ -15,24 +15,24 @@ namespace DSC.Library.Checks
         public bool Agrees => Checked && !Disagreeing.Any();
 
         public string Summary => !Checked ? $"not checked: {NotCheckedReason}"
-            : Agrees ? "jaws and 50 % edges agree"
-            : string.Join("; ", Disagreeing.Select(e => $"{e.Jaw} jaw {e.ExpectedMm:0.0} mm, 50 % edge {e.MeasuredMm:0.0} mm"));
+            : Agrees ? "jaws and 50% edges agree"
+            : string.Join("; ", Disagreeing.Select(e => $"{e.Jaw} jaw {e.ExpectedMm:0.0} mm, 50% edge {e.MeasuredMm:0.0} mm"));
     }
 
     /// <summary>
-    /// Does the dose's field match its plan's jaws? crcrewso, 2026-11-15: the jaw position and the profile's 50 % point
+    /// Does the dose's field match its plan's jaws? crcrewso, 2026-11-15: the jaw position and the profile's 50% point
     /// should agree within 2 mm, at 10 cm depth. A larger difference suggests the dose and plan don't belong
     /// together, or the geometry was read wrongly (design/withdrawn/comparison-studies.md, F10).
     /// <para>
     /// <b>How:</b> at 10 cm below the surface, a profile along each jaw pair's axis runs through the field centre.
-    /// For a symmetric field that is the CAX. The 50 % level is half the dose at the field centre, and each edge is
+    /// For a symmetric field that is the CAX. The 50% level is half the dose at the field centre, and each edge is
     /// interpolated between samples. Jaw positions are defined at the isocentre plane, so they are scaled by
     /// (SSD + 100 mm) / SAD.
     /// </para>
     /// <para>
     /// <b>The surface</b> is the plan's SurfaceEntryPoint, else its SSD, else, as in isocentric phantom plans that
-    /// state neither, the first voxel on the CAX column with dose above 1 % of that column's maximum. A voxel's error
-    /// there moves the plane about 1 mm and the scaling by about 0.1 %.
+    /// state neither, the first voxel on the CAX column with dose above 1% of that column's maximum. A voxel's error
+    /// there moves the plane about 1 mm and the scaling by about 0.1%.
     /// </para>
     /// <para>
     /// <b>Axes</b> (IEC 61217, head-first supine, gantry 0): at collimator 0 the X jaws lie along +DICOM x and the Y
@@ -65,7 +65,7 @@ namespace DSC.Library.Checks
             if (beam is null) return (null, "no plan");
             if (string.Equals(beam.RadiationType, "ELECTRON", StringComparison.OrdinalIgnoreCase)) return (null, "electron: the applicator defines the field");
             if (beam.WedgeIDs.Count > 0) return (null, "wedged field");
-            // FFF field size is quoted as if the beam had been flattened, so neither the plain 50 % point nor the
+            // FFF field size is quoted as if the beam had been flattened, so neither the plain 50% point nor the
             // jaw is directly comparable. Left out for now (crcrewso, 2026-11-15); see design/withdrawn/comparison-studies.md, F10.
             if (beam.IsFluenceModeFff == true) return (null, "FFF");
             if (beam.IsArc) return (null, "arc");
@@ -148,7 +148,7 @@ namespace DSC.Library.Checks
             double step = Math.Min(dose.XRes, dose.ZRes);
             var (x1, x2) = Edges(dose, centre / 2, centreX, plane, centreZ, xAxis, step);
             var (y1, y2) = Edges(dose, centre / 2, centreX, plane, centreZ, yAxis, step);
-            if (x1 is null || x2 is null || y1 is null || y2 is null) return NotChecked("a 50 % edge is outside the grid");
+            if (x1 is null || x2 is null || y1 is null || y2 is null) return NotChecked("a 50% edge is outside the grid");
             // Edges are distances along each axis from the field centre; expected ones from the jaws, the same way.
             var edges = new[]
             {
@@ -177,7 +177,7 @@ namespace DSC.Library.Checks
             return a > x[0] + ToleranceMm || b < x[1] - ToleranceMm ? "MLC-shaped: the leaves, not the jaws, define the field" : null;
         }
 
-        /// <summary>The first y on the CAX column (nearest voxels to the isocentre's x and z) with dose above 1 % of the column's maximum.</summary>
+        /// <summary>The first y on the CAX column (nearest voxels to the isocentre's x and z) with dose above 1% of the column's maximum.</summary>
         internal static double? SurfaceFromDose(DoseMatrixOptimal g, Position3 iso)
         {
             int ix = (int)Math.Round((iso.X - g.X0) / g.XRes), iz = (int)Math.Round((iso.Z - g.Z0) / g.ZRes);
@@ -192,7 +192,7 @@ namespace DSC.Library.Checks
         }
 
         /// <summary>
-        /// The two 50 % points either side of the centre along one axis, as signed distances from it: walk out in
+        /// The two 50% points either side of the centre along one axis, as signed distances from it: walk out in
         /// steps until the dose falls below <paramref name="level"/>, then interpolate linearly.
         /// </summary>
         private static (double? Low, double? High) Edges(DoseMatrixOptimal g, double level, double cx, double y, double cz,

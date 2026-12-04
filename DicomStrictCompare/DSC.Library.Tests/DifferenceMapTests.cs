@@ -114,14 +114,14 @@ namespace DSC.Library.Tests
             Assert.AreEqual(0, same.Failed);
             Assert.AreEqual(0, same.PercentDifference.Where(v => !float.IsNaN(v)).Max(v => Math.Abs(v)), 1e-5);
 
-            // A 10 % hotter target fails gamma 3 %/2 mm near the peak, and the difference reads +10 % of the maximum there.
+            // A 10% hotter target fails gamma 3%/2 mm near the peak, and the difference reads +10% of the maximum there.
             var hot = DifferenceMap.Compute(source, Grid(15, 15, 10, (x, y, z) => 1.1 * peak(x, y, z)), new GammaOptions(3, 2));
             Assert.IsTrue(hot.Failed > 0);
             int atPeak = source.DoseValues.Select((v, i) => (v, i)).MaxBy(p => p.v).i;
             Assert.AreEqual(10, hot.PercentDifference[atPeak], 0.01);
             float worst = hot.Gamma!.Where(v => !float.IsNaN(v)).Max();
             Assert.IsTrue(worst > 1 && worst <= DifferenceMap.GammaCap + 1e-6, $"max gamma {worst}");
-            Assert.IsTrue(float.IsNaN(hot.PercentDifference[0]), "below the 10 % cutoff");
+            Assert.IsTrue(float.IsNaN(hot.PercentDifference[0]), "below the 10% cutoff");
         }
 
         // The viewer computes with a result row's own criterion and maximum (crcrewso, 2026-11-30), so its counts must
@@ -180,7 +180,7 @@ namespace DSC.Library.Tests
             Assert.IsTrue(map.LocalPercent);
             var evaluated = map.PercentDifference.Where(v => !float.IsNaN(v)).ToArray();
             Assert.IsTrue(evaluated.Length > 0);
-            Assert.IsTrue(evaluated.All(v => Math.Abs(v - 10) < 1e-3), "every point is 10 % hotter than itself");
+            Assert.IsTrue(evaluated.All(v => Math.Abs(v - 10) < 1e-3), "every point is 10% hotter than itself");
         }
     }
 }

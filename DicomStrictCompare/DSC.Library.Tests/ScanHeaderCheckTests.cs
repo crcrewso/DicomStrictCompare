@@ -54,7 +54,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void ASlopedFieldIsFlaggedOnlyWhenTheHeaderSaysNoWedge()
         {
-            // Rises linearly by 20 % across the field: a wedge the header doesn't mention.
+            // Rises linearly by 20% across the field: a wedge the header doesn't mention.
             var wedged = Field(100, inside: p => 1 + 0.2 * p / 110);
             var open = ScanHeaderCheck.Check(Scan(wedged));
             StringAssert.Contains(open.Summary, "the header says no wedge, but the dose is");
@@ -66,7 +66,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void AnFffFieldIsMeasuredBetweenItsPenumbraeNotAtHalfItsAxisDose()
         {
-            // Falls to 45 % of the axis dose at the edge of a 40 x 40 field: 50 % of the axis would make it about 36 cm.
+            // Falls to 45% of the axis dose at the edge of a 40 x 40 field: 50% of the axis would make it about 36 cm.
             var fff = Field(400, inside: p => 1 - 0.55 * Math.Abs(p) / 220);
             var check = ScanHeaderCheck.Check(Scan(fff, headerFieldMm: 400, fff: true, from: -300, to: 300));
             Assert.IsTrue(check.Agrees, check.Summary);
@@ -76,7 +76,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void AScanThatStopsInsideItsFieldIsNotMeasured()
         {
-            // The negative end is at 28 % of the axis dose, still in the field, as a 40 x 40 FFF scan at 20 cm depth ends.
+            // The negative end is at 28% of the axis dose, still in the field, as a 40 x 40 FFF scan at 20 cm depth ends.
             var fff = Field(400, inside: p => 1 - 0.72 * Math.Abs(p) / 220);
             var check = ScanHeaderCheck.Check(Scan(fff, headerFieldMm: 400, fff: true, from: -219, to: 300));
             Assert.IsNull(check.MeasuredFieldMm);

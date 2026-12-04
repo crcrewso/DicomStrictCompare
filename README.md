@@ -63,7 +63,7 @@ on the coarser of the two grids.
    source maximum. The target dose plays no part in this, so a target that drops far below the
    reference is counted as a failure, not skipped.
 2. **Dose difference.** The point passes if |target − source| is within the allowed difference:
-   - **Global** (Global? ticked): *Dose difference* % of the **source maximum**. With a 100 Gy maximum and 3 %,
+   - **Global** (Global? ticked): *Dose difference* % of the **source maximum**. With a 100 Gy maximum and 3%,
      a point of 12.1 Gy in the source and 15.0 Gy in the target passes (2.9 Gy ≤ 3 Gy).
    - **Local**: *Dose difference* % of the **source dose at that point**. The same point fails
      (2.9 Gy > 0.363 Gy).
@@ -76,8 +76,8 @@ on the coarser of the two grids.
 DTA distances are in mm. Voxel-based distances are reserved for a future feature: if a criterion is set
 to voxels, the dose difference alone decides pass or fail and the DTA distance is ignored.
 
-The result for each pair is the percentage of evaluated points that failed: 0 % means the distributions
-agree everywhere under your criteria, 100 % means no point agreed.
+The result for each pair is the percentage of evaluated points that failed: 0% means the distributions
+agree everywhere under your criteria, 100% means no point agreed.
 
 **Byte-identical pairs skip the comparison.** As each pair is read, before it is queued for comparison, its two grids
 are compared byte for byte: the same geometry and every dose the same bits. An identical pair passes every
@@ -119,7 +119,7 @@ left at Both. A dose with no source plan is compared only by Both criteria. The 
 **Threads use physical cores only.** Every default thread count is one per physical core: SMT siblings are ignored,
 and so are Intel's low-power E-cores (a core with no L3 cache when other cores have one). The operating system
 schedules the threads; they aren't pinned to cores. On a 4 P + 8 E + 4 LP-E laptop, pinning 12 threads would be
-13–44 % faster (design/core-selection.md), but letting the OS schedule is the goal. The **Threads** list (Settings tab) runs from 1 to
+13–44% faster (design/core-selection.md), but letting the OS schedule is the goal. The **Threads** list (Settings tab) runs from 1 to
 every logical processor, in steps of 1 to 4, then 2 to 12, then 4, and defaults to that count, marked "(recommended)". The L3 rule is a stand-in under review:
 [design/core-selection.md](design/core-selection.md).
 
@@ -142,7 +142,7 @@ as many as half of it holds, up to the physical core count, or 2 for the multi-t
 Max, the default), or the central-axis maximum (CAX), used only when the plan's jaws are on axis. Global gamma uses
 the same maximum; local gamma uses each reference voxel's dose. Each result says which maximum it used.
 
-**Edge check.** For static flattened photon fields, each dose's 50 % edges at 10 cm depth are compared with its
+**Edge check.** For static flattened photon fields, each dose's 50% edges at 10 cm depth are compared with its
 plan's jaws, and a difference over 2 mm is reported on the result. Wedged, MLC-shaped, FFF and electron fields are
 not checked yet.
 
@@ -171,8 +171,8 @@ every point is still counted.
 This strict test is a dose-difference / distance-to-agreement (DTA) test, applied point by point; it is not gamma.
 
 **Gamma** is a separate choice per criterion (the Gamma column): `GammaShell`, a port of pymedphys' gamma. On
-2026-11-15 it gave pymedphys 0.41.0's counts exactly in all 70 cases of a sweep: 7 E##V## pairs, 0.1 %/0.1 mm to
-10 %/10 mm, global and local, run by an agent that never saw this code. **At the edge of a phantom,** a reference
+2026-11-15 it gave pymedphys 0.41.0's counts exactly in all 70 cases of a sweep: 7 E##V## pairs, 0.1%/0.1 mm to
+10%/10 mm, global and local, run by an agent that never saw this code. **At the edge of a phantom,** a reference
 point whose search can't reach any evaluation point is not analysed, as in pymedphys: it is left out, not failed
 (`GammaResult.NotReached` counts them).
 
@@ -199,7 +199,7 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 The criteria list shows one line per criterion; choosing a line shows its settings below it, and every setting has
 hover text. The library can also trim voxels off the edge of the overlap; the windows don't offer it.
 
-**The windows start with** 0.1 %/0 mm global, 3 %/2 mm local, and 3 %/2 mm global gamma, all with a 10 % threshold,
+**The windows start with** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, all with a 10% threshold,
 and **Max** set to CAX Max (crcrewso, 2026-11-18). CAX Max falls back to the global maximum where the jaws aren't on
 the axis.
 
@@ -225,7 +225,7 @@ the command line.
 - **Shown by [NiiVue](https://github.com/niivue/niivue)** (BSD-2, bundled) in the window's web view: linked slices
   and a 3D render. Each slice fills its quarter of the pane, outlined at the edge of the dose grid, so the slices
   don't share one mm scale. **Hide below** hides values whose size is below it (at 1: gamma under 1, and differences between
-  −1 % and +1 %). **Cut** removes everything on one side of a plane through the crosshair. A click reads out the
+  −1% and +1%). **Cut** removes everything on one side of a plane through the crosshair. A click reads out the
   position, dose, gamma and difference. **Open in browser** shows the same page in the system browser; its address
   keeps the settings and the 3D angle (`?show=&threshold=&top=&view=&azimuth=&elevation=`), so a view can be linked.
   The 3D view opens at azimuth 225°, elevation 20° (crcrewso, 2026-12-02) unless the address gives an angle.
@@ -256,7 +256,7 @@ measurement, or one detector or tank against another.
 
   Set A is the reference unless *Reference set* says B. *Depth shift* fits B's depth dose deeper or shallower,
   for detectors with different effective points. A pair passes when at least *Pass rate %* of its points pass
-  (95 % by default).
+  (95% by default).
 - **Results:** the table with energy, field, curve and *Find* filters, the figure (the sides named by the sets'
   names), saved plots, and **Export**:
   - `scans-results.csv`: each pair's counts, constancy, depth shift, and each metric for both sets with B − A;
@@ -292,12 +292,12 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   **A header fix takes effect when it's saved:** that scan, or every scan in its file, is recalculated at once.
 - **Header check.** Pairing trusts each scan's header, so each crossplane and inplane scan's curve is first checked
   against it (`ScanHeaderCheck`). A scan is flagged when:
-  - its field, measured between the steepest points of its two penumbrae and projected to the SSD, is more than 15 %
-    off the header's (the steepest point, not 50 % of the axis dose, so FFF and wedged fields measure true);
-  - or the header says no wedge but a photon field slopes more than 3 % from side to side. Not checked for
+  - its field, measured between the steepest points of its two penumbrae and projected to the SSD, is more than 15%
+    off the header's (the steepest point, not 50% of the axis dose, so FFF and wedged fields measure true);
+  - or the header says no wedge but a photon field slopes more than 3% from side to side. Not checked for
     electrons, fields under 3 cm, or fields centred off the axis, none of which is level;
-  - or, for a wedged pair, the measured and calculated doses slope opposite ways, each by more than 3 % over the central
-    80 % of the field: the scan *looks mirrored* (the tank, or its software, set up the other way round, or the wedge's
+  - or, for a wedged pair, the measured and calculated doses slope opposite ways, each by more than 3% over the central
+    80% of the field: the scan *looks mirrored* (the tank, or its software, set up the other way round, or the wedge's
     IN and OUT swapped). This one is per pair, so it shows only in Doses vs scans.
 
 - **Header fixes.** A wrong header can be corrected per scan, or for every scan in a file: energy, FFF, field size,
@@ -312,8 +312,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   (also on a row's right-click menu) opens a form filled from the scan's header.
 
   On the TrueBeamA 10 MV `low res wedges` scans, fixes giving each one's wedge and field (taken from the 17 June EDW
-  scans' order and shapes) clear every flag, and the scans pass 90 to 100 % at 1 %/1 mm against the EDW doses, apart
-  from the 45 and 60 degree scans at 5 cm (54 to 68 %); the same fixes with the 60 degree directions swapped pass 0 to 3 %.
+  scans' order and shapes) clear every flag, and the scans pass 90 to 100% at 1%/1 mm against the EDW doses, apart
+  from the 45 and 60 degree scans at 5 cm (54 to 68%); the same fixes with the 60 degree directions swapped pass 0 to 3%.
 
   A header-check flag changes nothing else: the scan is still paired and compared as its header says. It is written in the results'
   `header_check` column (with `header_field_mm`, `scan_field_mm` and `scan_slope_percent`) and the unpaired file. On the
@@ -337,13 +337,13 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     type still saying crossplane or inplane. A crossplane label is read as the crossplane axis turned 45° toward
     +inplane, an inplane label as the inplane axis turned the same way, so the two labels are the two diagonals.
     `SECOND_DIAGONAL` or -45° swaps them, and any other angle goes unpaired. Which label is which diagonal is
-    unconfirmed: an open square field reads the same along either (to 0.01 % on TrueBeamA 40 x 40). The field-size,
-    wedge-slope and mirror checks are for axis profiles and skip a diagonal; a diagonal's field size is its own 50 %
+    unconfirmed: an open square field reads the same along either (to 0.01% on TrueBeamA 40 x 40). The field-size,
+    wedge-slope and mirror checks are for axis profiles and skip a diagonal; a diagonal's field size is its own 50%
     width along the diagonal. *Mirrored* on one axis turns a diagonal into the other one.
-    - **Measured:** the TrueBeamA 40 x 40 diagonals (5 energies, 3 to 4 depths, both diagonals) pass 92.9 to 100 % at
-      2 %/2 mm gamma against E18V15 `STBjawAAA`; read as axis profiles, as 2.0 did before, 10 MV passed 55 to 74 %.
+    - **Measured:** the TrueBeamA 40 x 40 diagonals (5 energies, 3 to 4 depths, both diagonals) pass 92.9 to 100% at
+      2%/2 mm gamma against E18V15 `STBjawAAA`; read as axis profiles, as 2.0 did before, 10 MV passed 55 to 74%.
 - **Normalisation.** A depth dose goes to its maximum. A profile goes to its central axis, or to its maximum when either
-  side's central-axis value is under 80 % of its maximum (an off-axis field).
+  side's central-axis value is under 80% of its maximum (an off-axis field).
 - **Tests:**
   - **Gamma** (`GammaShell`, the pymedphys port, in one dimension). The port takes only evenly spaced points, so a
     measured evaluated curve is put on an even grid whose step lands on every measured point: gamma follows the scan
@@ -353,9 +353,9 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - The measurement is the reference by default (`--reference calculated` swaps them). The low-dose threshold is a
     percentage of the reference maximum.
   - **A pair passes** when every tested point passes. In the windows, it passes when at least *Pass rate %* of its
-    tested points pass: 95 % by default (crcrewso, 2026-11-30). A pair with no tested point fails either way.
+    tested points pass: 95% by default (crcrewso, 2026-11-30). A pair with no tested point fails either way.
 - **Also reported:**
-  - **constancy:** the mean relative difference over the central 80 % of the reference field;
+  - **constancy:** the mean relative difference over the central 80% of the reference field;
   - **FauxPID's profile metrics** for both sides, the ones chosen on the Settings tab (`--metrics`): by default field
     width, CAX offset, flatness by variance and symmetry by CAX point difference;
   - **depth-dose metrics** (dmax, D100, D200, R50) for both sides;
@@ -385,8 +385,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   Every table has a right-click menu to copy a value or a row; in the Avalonia window, columns resize by dragging.
   - The Doses vs scans tab has its own *Doses* and *Scans* folders, plan-label filter and folders to skip. Until a
     doses folder is chosen there, it takes the Doses vs doses source folder.
-  - Its criterion is 1 %/1 mm gamma with the measurement as reference by default. The test, the reference, local
-    dose difference, the threshold, the pass rate (95 %) and the depth-dose shift search can be changed. A change
+  - Its criterion is 1%/1 mm gamma with the measurement as reference by default. The test, the reference, local
+    dose difference, the threshold, the pass rate (95%) and the depth-dose shift search can be changed. A change
     shows only after *Run*.
   - The table lists every pair by its results row. Filters:
     - *Energy* and *Field*: dropdowns of check boxes with All and None, any number ticked. *Field* offers only the

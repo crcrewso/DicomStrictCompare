@@ -60,7 +60,7 @@ namespace DSC.Library.Tests
                 var source = DoseGridReader.Read(File(s));
                 var full = DoseGridReader.Read(File(t));
                 var beam = doses[$"RD.UnitTest.{t}.dcm"].Beam;
-                foreach (var subset in new[] { Criteria, Criteria.Skip(3).Take(1).ToArray() })   // all, and the 95 % one alone
+                foreach (var subset in new[] { Criteria, Criteria.Skip(3).Take(1).ToArray() })   // all, and the 95% one alone
                 {
                     var runs = subset.Select(c => new ComparisonRun(c.Dta, c.Global, source.MaxPointDose.Dose)).ToArray();
                     using var partial = BatchComparer.OpenTarget(File(t), source, runs, beam);

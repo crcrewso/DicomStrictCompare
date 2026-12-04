@@ -2,6 +2,7 @@ using System.Globalization;
 using DSC.Library.Profiles;
 using ScottPlot;
 using SkiaSharp;
+using DSC.Library.Comparing;
 
 namespace DSC.Plots;
 
@@ -334,19 +335,16 @@ public static class ProfilePlot
         return $"{Criterion(r.Options, labels)}: {pass}{gamma}";
     }
 
-    /// <summary>The criterion in words: "Gamma 1%/1 mm, measured reference", "Dose difference 1% local, calculated reference",
-    /// with ", pass rate 95%" when a pair passes on less than every point.</summary>
+    /// <summary>The criterion in words: "Gamma 1%/1 mm/10%, global, measured reference", "Strict 1%/0 mm/10%, local, calculated
+    /// reference", with the depth-dose threshold when it differs and ", pass rate 95%" when a pair passes on less than every point.</summary>
     public static string Criterion(ProfileComparisonOptions o, ProfilePlotLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(o);
-        string test = o.Test == ProfileTest.Gamma ? "Gamma" : o.DistanceMm > 0 ? "Strict (dose, then distance)" : "Dose difference";
-        string criterion = o.Test == ProfileTest.Strict && o.DistanceMm == 0
-            ? F($"{o.DosePercent:0.###}%")
-            : F($"{o.DosePercent:0.###}%/{o.DistanceMm:0.###} mm");
-        string local = o.Local ? " local" : "";
+        string criterion = CriterionText.Format(o.Test == ProfileTest.Gamma, o.DosePercent, o.DistanceMm, o.ProfileCutoffPercent, !o.Local)
+            + (o.DepthDoseCutoffPercent != o.ProfileCutoffPercent ? F($" (depth doses {o.DepthDoseCutoffPercent:0.###}%)") : "");
         string reference = o.Reference == ProfileReference.Measured ? labels?.MeasuredSide ?? "measured" : labels?.CalculatedSide ?? "calculated";
         string passRate = o.PassRatePercent < 100 ? F($", pass rate {o.PassRatePercent:0.##}%") : "";
-        return $"{test} {criterion}{local}, {reference} reference{passRate}";
+        return $"{criterion}, {reference} reference{passRate}";
     }
 
     /// <summary>The metrics box: normalisation, constancy and FauxPID metrics for a profile, depth-dose metrics for a PDD.</summary>
@@ -364,8 +362,8 @@ public static class ProfilePlot
             var c = r.CalculatedDepthDose;
             lines.Add($"{ms} / {cs}:");
             lines.Add($"  dmax {Pair(m?.DmaxMm, c?.DmaxMm, "0.0")} mm");
-            lines.Add($"  D100 {Pair(m?.D100Percent, c?.D100Percent, "0.00")} %");
-            lines.Add($"  D200 {Pair(m?.D200Percent, c?.D200Percent, "0.00")} %");
+            lines.Add($"  D100 {Pair(m?.D100Percent, c?.D100Percent, "0.00")}%");
+            lines.Add($"  D200 {Pair(m?.D200Percent, c?.D200Percent, "0.00")}%");
             if (m?.R50Mm is not null || c?.R50Mm is not null) lines.Add($"  R50 {Pair(m?.R50Mm, c?.R50Mm, "0.0")} mm");
         }
         if (r.MeasuredMetrics is not null || r.CalculatedMetrics is not null)
@@ -381,7 +379,7 @@ public static class ProfilePlot
                 lines.Add($"  {info.Short} {Side(choice.Value(m, info.Metric))} / {Side(choice.Value(c, info.Metric))}{(info.Unit.Length > 0 ? " " + info.Unit : "")}");
             }
         }
-        if (r.ConstancyPercent is { } constancy) lines.Add(F($"constancy {constancy:0.000} %"));
+        if (r.ConstancyPercent is { } constancy) lines.Add(F($"constancy {constancy:0.000}%"));
         if (r.DepthShiftMm is { } shift) lines.Add(F($"depth shift: {ms} {shift:+0.0;-0.0;0.0} mm deeper"));
         if (r.PointsOutsideGrid > 0) lines.Add($"{r.PointsOutsideGrid} {labels?.Outside ?? "scan point(s) outside the dose grid"}, left out");
         return lines;
@@ -390,7 +388,7 @@ public static class ProfilePlot
     /// <summary>
     /// A short figure's box (no room for the legend): three lines, the ones that matter for the curve, the first saying
     /// which side is which. A profile keeps its first chosen field size or width, flatness and symmetry; a photon depth dose dmax, D100 and D200; an
-    /// electron one dmax, R50 and D100. Above at 1900 x 1250 px on a 150 % monitor left the curves plot about 70 px, and five
+    /// electron one dmax, R50 and D100. Above at 1900 x 1250 px on a 150% monitor left the curves plot about 70 px, and five
     /// lines at font 9 didn't fit (RL38 at 485549f). The export and a larger figure keep every line.
     /// </summary>
     public static IReadOnlyList<string> ShortSummary(IReadOnlyList<string> lines, ProfileComparisonResult r, ProfilePlotLabels labels)

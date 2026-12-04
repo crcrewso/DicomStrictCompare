@@ -62,8 +62,8 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
    *Beam parameters (prototype)* ignores names: two doses pair when their beams match in the image set they were
    planned on, machine, energy, angles, jaws, every leaf position, wedge, applicator, blocks, isocentre and MU. Rows
    are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
-4. **Check the criteria.** The window starts with 0.1 %/0 mm global, 3 %/2 mm local and 3 %/2 mm global gamma, each
-   with a 10 % threshold. Choose a line to change it; *Add* and *Remove* change the list.
+4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
+   with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
    give. What doesn't pair is listed on the *Unmatched* tab, with the reason: the source doses with no target, and
    with *Also target doses with no source* ticked, the target's too.
@@ -100,7 +100,7 @@ grid, so the doses agree there and nothing fails. The *Checks* column flags the 
 Right-click a result row and choose **View difference**. The *3D viewer* tab, beside *Graphs*, opens that pair with the row's own
 criterion, and shows where its points fail: linked slices and a 3D view, in the beam's frame.
 
-![The 3D viewer inside Doses vs doses: gamma above 1 for two doses of the same field 6 % apart in monitor units, as slices and in 3D](images/viewer.png)
+![The 3D viewer inside Doses vs doses: gamma above 1 for two doses of the same field 6% apart in monitor units, as slices and in 3D](images/viewer.png)
 
 - **Show:** gamma (or the strict test's failures), the signed % difference, or the dose alone.
 - **View:** slices and 3D, either alone, or both.

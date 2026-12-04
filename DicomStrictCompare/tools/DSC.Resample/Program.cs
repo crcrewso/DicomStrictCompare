@@ -14,7 +14,7 @@ using DSC.Resample;
 //   DSC.Resample verify <sourceDir> <resampledDir> [--sample 12] [--seed 1]
 //       A random sample of resampled files against their sources: every node re-interpolated
 //       (must agree within the half-unit rounding), and a fine-versus-coarse run through the
-//       comparison engine at 0.1 % with no DTA, which must fail nowhere.
+//       comparison engine at 0.1% with no DTA, which must fail nowhere.
 
 if (args.Length == 0)
 {

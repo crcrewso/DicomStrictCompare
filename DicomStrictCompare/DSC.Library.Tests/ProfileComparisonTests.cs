@@ -181,7 +181,7 @@ namespace DSC.Library.Tests
             var strict = new ProfileComparisonOptions(1, 2, ProfileTest.Strict, CentralAxisFallbackFraction: 0);
             Assert.AreEqual(100.0, ProfileComparison.Compare(scan, grid, Frame, strict, gridInGray: false).PassRate, 1e-12);
             var doseOnly = ProfileComparison.Compare(scan, grid, Frame, strict with { DistanceMm = 0 }, gridInGray: false);
-            // Each penumbra point is off by 0.98/5 per mm = 19.6 %: the 10 points of each 5 mm penumbra fail, less those below the cutoff.
+            // Each penumbra point is off by 0.98/5 per mm = 19.6%: the 10 points of each 5 mm penumbra fail, less those below the cutoff.
             Assert.IsTrue(doseOnly.Passed < doseOnly.Analysed);
             int expectedFailures = doseOnly.PointPositionsMm.Select((p, i) => (p, v: doseOnly.PointValues[i]))
                 .Count(t => !double.IsNaN(t.v) && Math.Abs(Field(t.p - 1) - Field(t.p)) > 0.01);
@@ -195,7 +195,7 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => Field(x), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-70, 70, 1).Select(p => (p, Field(p) * (1 + 1e-4 * p * p))));
             var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo, gridInGray: false);
-            // The measured reference's 50 % edges are the samples at +-50 (the last above half), so the central 80 % is +-40.
+            // The measured reference's 50% edges are the samples at +-50 (the last above half), so the central 80% is +-40.
             double expected = 100 * Range(-40, 40, 1).Average(p => 1e-4 * p * p / (1 + 1e-4 * p * p));
             Assert.AreEqual(expected, result.ConstancyPercent!.Value, 1e-9);
         }
@@ -245,7 +245,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void DepthDoseMetricsReadTheCurve()
         {
-            // A straight fall from 100 % at 10 mm to 0 at 210 mm: D100 = 55 %, D200 = 5 %, R80 = 50 mm, R50 = 110 mm.
+            // A straight fall from 100% at 10 mm to 0 at 210 mm: D100 = 55%, D200 = 5%, R80 = 50 mm, R50 = 110 mm.
             var points = new[] { (0.0, 50.0), (10.0, 100.0), (210.0, 0.0) };
             var pdd = Scan(CurveType.Pdd, null, points);
             var m = DepthDoseMetrics.Of(pdd);

@@ -76,7 +76,7 @@ namespace DSC.Library.Tests
         {
             // Linear tilt from 0.98 at -50 mm to 1.02 at +50 mm: value = 1 + 0.0004 x.
             var line = Field(100, x => 1 + 0.0004 * x);
-            // 80 % region is +-40 mm: 0.984 .. 1.016.
+            // 80% region is +-40 mm: 0.984 .. 1.016.
             Assert.AreEqual(100 * (1.016 - 0.984) / (1.016 + 0.984), ProfileMetrics.FlatnessByVariance(line), 1e-9);
             // IEC region for a 10 cm field: field - 2 cm, so +-40 mm: 0.984 .. 1.016 (full-field banding,
             // the default); FauxPID's half-field banding takes 2 cm off each side, +-30 mm: 0.988 .. 1.012.
@@ -86,9 +86,9 @@ namespace DSC.Library.Tests
             Assert.AreEqual(IecBanding.HalfField, ProfileMetrics.All(line, banding: IecBanding.HalfField).Banding);
             // Whole field over the CAX value 1: (1.02 - 0.98) / 1.
             Assert.AreEqual(0.04, ProfileMetrics.FlatnessByCaxVariance(line), 1e-9);
-            // 90 % region: +-45 mm, max 1.018.
+            // 90% region: +-45 mm, max 1.018.
             Assert.AreEqual(1.018, ProfileMetrics.FlatnessByCaxRatio(line), 1e-9);
-            // The tilt is also an asymmetry: the largest mirrored difference is at +-40 mm (80 % region).
+            // The tilt is also an asymmetry: the largest mirrored difference is at +-40 mm (80% region).
             Assert.AreEqual((0.984 - 1.016) / 1.0 * 100, ProfileMetrics.SymmetryByCaxPointDifference(line), 1e-9);
             Assert.AreEqual(100 * 1.016 / 0.984, ProfileMetrics.SymmetryByPointRatioIec(line), 1e-9, "IEC region +-40 mm");
             Assert.AreEqual(100 * 1.012 / 0.988, ProfileMetrics.SymmetryByPointRatioIec(line, banding: IecBanding.HalfField), 1e-9, "half-field: +-30 mm");
@@ -176,11 +176,11 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void TheIecRegionHasBothBandings()
         {
-            // Full field (default): IEC 60976 and FauxPID's docs, X - 2 cm up to 10 cm, 80 % up to 30 cm,
+            // Full field (default): IEC 60976 and FauxPID's docs, X - 2 cm up to 10 cm, 80% up to 30 cm,
             // X - 6 cm beyond, on the field size X; each side gives up half the reduction.
             Assert.AreEqual(40, ProfileMetrics.IecRegion(100, 50));    // 10 cm field: 8 cm region, 40 mm per side
-            Assert.AreEqual(80, ProfileMetrics.IecRegion(200, 100));   // 20 cm field: 80 %
-            Assert.AreEqual(120, ProfileMetrics.IecRegion(300, 150));  // 30 cm field: 80 %
+            Assert.AreEqual(80, ProfileMetrics.IecRegion(200, 100));   // 20 cm field: 80%
+            Assert.AreEqual(120, ProfileMetrics.IecRegion(300, 150));  // 30 cm field: 80%
             Assert.AreEqual(170, ProfileMetrics.IecRegion(400, 200));  // 40 cm field: 34 cm region
             Assert.AreEqual(20, ProfileMetrics.IecRegion(60, 30));     // 6 cm field: 4 cm region
             // An asymmetric 10 cm field, 40 mm one side and 60 the other, keeps its asymmetry.
@@ -190,9 +190,9 @@ namespace DSC.Library.Tests
             // Half field: FauxPID's code, each side banded on its own length with the whole reduction.
             var half = IecBanding.HalfField;
             Assert.AreEqual(30, ProfileMetrics.IecRegion(100, 50, half));    // 10 cm field: 20 mm off each side
-            Assert.AreEqual(80, ProfileMetrics.IecRegion(200, 100, half));   // 20 cm field: 80 %
-            Assert.AreEqual(120, ProfileMetrics.IecRegion(300, 150, half));  // 30 cm field: 80 %
-            Assert.AreEqual(160, ProfileMetrics.IecRegion(400, 200, half));  // 40 cm field: still 80 % (band changes at 60 cm)
+            Assert.AreEqual(80, ProfileMetrics.IecRegion(200, 100, half));   // 20 cm field: 80%
+            Assert.AreEqual(120, ProfileMetrics.IecRegion(300, 150, half));  // 30 cm field: 80%
+            Assert.AreEqual(160, ProfileMetrics.IecRegion(400, 200, half));  // 40 cm field: still 80% (band changes at 60 cm)
             Assert.AreEqual(240, ProfileMetrics.IecRegion(600, 300, half));  // 60 cm field: 60 mm off each side
             Assert.AreEqual(20, ProfileMetrics.IecRegion(100, 40, half));
             Assert.AreEqual(40, ProfileMetrics.IecRegion(100, 60, half));

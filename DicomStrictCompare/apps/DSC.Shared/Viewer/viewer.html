@@ -100,7 +100,7 @@ async function main() {
   $("criterion").textContent = `${info.SourceFile} vs ${info.TargetFile}`;
   // Every parameter of the comparison, as computed here (crcrewso, 2026-11-30), and its counts.
   $("params").textContent = info.Criterion + (info.Evaluated
-    ? ` · ${(100 * (info.Evaluated - info.Failed) / info.Evaluated).toFixed(1)} % pass (${info.Failed.toLocaleString("en")} of ${info.Evaluated.toLocaleString("en")} fail)` : "");
+    ? ` · ${(100 * (info.Evaluated - info.Failed) / info.Evaluated).toFixed(1)}% pass (${info.Failed.toLocaleString("en")} of ${info.Evaluated.toLocaleString("en")} fail)` : "");
   if (info.Test === "dta") $("overlay").options[0].textContent = "Strict test failures";
   $("frame").textContent = "· origin: " + info.FrameNote;
 
@@ -225,7 +225,7 @@ function apply() {
   // Dose alone: the phantom surface. With an overlay, the dose turns see-through so the overlay inside shows.
   const dose = volume("dose");
   dose.colormap = show === "none" ? "phantom" : "gray";
-  // The surface shows entrance dose, a few to tens of % of the maximum: the phantom ramp tops out at 30 %.
+  // The surface shows entrance dose, a few to tens of % of the maximum: the phantom ramp tops out at 30%.
   dose.cal_max = (show === "none" ? 0.3 : 1) * info.SourceMaximumGy;
   dose.opacity = show === "none" ? 1 : 0.25;
   // Less shading on the phantom surface, so voxel steps on a curved phantom don't read as dose contours.
@@ -289,7 +289,7 @@ function where(data) {
   const value = name => raw[name] ? raw[name][at] : NaN;
   const dose = value("dose"), g = value("gamma"), d = value("dta"), p = value("percent");
   $("where").textContent = `x ${fmt(x, 1)}  y ${fmt(y, 1)}  z ${fmt(z, 1)} mm · off axis ${fmt(Math.hypot(x, y), 1)} mm · `
-    + `dose ${fmt(dose, 3)} Gy (${fmt(100 * dose / info.SourceMaximumGy, 1)} %) · `
+    + `dose ${fmt(dose, 3)} Gy (${fmt(100 * dose / info.SourceMaximumGy, 1)}%) · `
     + (raw.gamma ? `gamma ${Number.isNaN(g) ? "not evaluated" : fmt(g)} · ` : "")
     + (raw.dta ? `strict test ${Number.isNaN(d) ? "not evaluated" : d ? "failed" : "passed"} · ` : "")
     + `difference ${Number.isNaN(p) ? "not evaluated" : fmt(p) + (info.Local ? " % (local)" : " %")}`;

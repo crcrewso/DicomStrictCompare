@@ -48,7 +48,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty] private string _aliasB = "B";
     [ObservableProperty] private string _excludeFolders = "";
 
-    // The Doses vs scans tab's defaults: 1 %/1 mm gamma, A (the baseline) as reference.
+    // The Doses vs scans tab's defaults: 1%/1 mm gamma, A (the baseline) as reference.
     [ObservableProperty] private double _dosePercent = 1;
     [ObservableProperty] private double _distanceMm = 1;
     [ObservableProperty] private ProfileTest _test = ProfileTest.Gamma;
@@ -56,7 +56,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty] private bool _local;
     [ObservableProperty] private double _cutoffPercent = 10;
     [ObservableProperty] private bool _depthShift;
-    /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95 %).</summary>
+    /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95%).</summary>
     [ObservableProperty] private double _passRatePercent = 95;
 
     public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test,

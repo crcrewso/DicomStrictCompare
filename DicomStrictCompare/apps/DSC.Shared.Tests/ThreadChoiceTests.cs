@@ -56,7 +56,7 @@ public class ThreadChoiceTests
     [TestMethod]
     public void TheWindowStartsAtTheAgreedCriteriaAndCaxMax()
     {
-        // crcrewso, 2026-11-18: 0.1 %/0 mm, 3 %/2 mm local, 3 %/2 mm global gamma, CAX normalisation.
+        // crcrewso, 2026-11-18: 0.1%/0 mm, 3%/2 mm local, 3%/2 mm global gamma, CAX normalisation.
         CollectionAssert.AreEqual(new[]
         {
             new DtaSpec(0.1, 0, 10, Global: true),

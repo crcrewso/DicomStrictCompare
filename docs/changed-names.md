@@ -11,6 +11,8 @@ to use now.
 |---|---|---|
 | Doses vs doses results CSV | `TolerancePercent` | `DoseDifferencePercent` |
 | Doses vs doses results CSV | `DistanceMm` | `DtaMm` |
+| Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
+| Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
 
 ## Command line
 
@@ -30,3 +32,5 @@ These break nothing, but a guide or a habit may use the old words.
 | *Cutoff %*, *Thr %* | *Threshold %* (the low-dose threshold) |
 | The 3D viewer page's *Threshold* | *Hide below* (the address keeps `threshold=`) |
 | "cutoff" in the settings line of the scans exports | "threshold" |
+| Criteria written `3% / 2 mm / 10% global gamma`, `gamma 3 % / 2 mm`, `Gamma 1%/1 mm` | One form everywhere: `Gamma 3%/2 mm/10%, global`, `Strict 3%/2 mm/10%, local` |
+| A space before "%" (`3 %`) | None (`3%`) |

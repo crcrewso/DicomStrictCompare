@@ -13,7 +13,7 @@ namespace DSC.Library.Comparing
     /// The cores compute threads use by default: one thread per physical core, SMT siblings ignored (crcrewso, 2026-11-15:
     /// "SMT threads should always be ignored"), and low-power E-cores left out ("limit yourself to not use low power e
     /// cores"). Measured on a Ryzen 9 5900XT, a sibling adds nothing to this double-precision work and can cost up to
-    /// 40 %. A low-power core is one with no L3 cache when other cores have one; on AMD every CCD has its own L3, so none
+    /// 40%. A low-power core is one with no L3 cache when other cores have one; on AMD every CCD has its own L3, so none
     /// is left out. Linux reads sysfs, Windows asks the OS, macOS asks sysctl; anything else, or a failure, falls back to
     /// every logical processor. The L3 rule is a stand-in, kept for review: see design/core-selection.md.
     /// </summary>

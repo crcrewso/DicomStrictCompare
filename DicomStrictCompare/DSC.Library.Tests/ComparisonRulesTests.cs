@@ -28,7 +28,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void GlobalToleranceIsFractionOfReferenceMaximum()
         {
-            // Reference max 100 Gy, 3 % global allows 3 Gy anywhere: 12.1 vs 15.0 differs by 2.9 Gy and passes.
+            // Reference max 100 Gy, 3% global allows 3 Gy anywhere: 12.1 vs 15.0 differs by 2.9 Gy and passes.
             var source = Row(100, 12.1);
             var target = Row(100, 15.0);
             var result = mathematics.CompareRelative(source, target, Global(0.03));
@@ -39,7 +39,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void LocalToleranceIsFractionOfReferenceDoseAtThePoint()
         {
-            // 3 % local of 12.1 Gy is 0.363 Gy, so the same 2.9 Gy difference fails.
+            // 3% local of 12.1 Gy is 0.363 Gy, so the same 2.9 Gy difference fails.
             var source = Row(100, 12.1);
             var target = Row(100, 15.0);
             var result = mathematics.CompareAbsolute(source, target, Local(0.03));
@@ -57,7 +57,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void ThresholdDependsOnlyOnReferenceDose()
         {
-            // Threshold 10 % of 100 Gy. The second point's reference (50 Gy) is above it; its target (5 Gy) is
+            // Threshold 10% of 100 Gy. The second point's reference (50 Gy) is above it; its target (5 Gy) is
             // below it. The point must still be evaluated, and fail, in both modes.
             var source = Row(100, 50);
             var target = Row(100, 5);
@@ -73,7 +73,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void PointsBelowReferenceThresholdAreNotEvaluated()
         {
-            // Second point: reference 5 Gy is below 10 % of 100 Gy, even though the target is high.
+            // Second point: reference 5 Gy is below 10% of 100 Gy, even though the target is high.
             var result = mathematics.CompareRelative(Row(100, 5), Row(100, 60), Global(0.03, threshold: 0.10));
             Assert.AreEqual(2, result.TotalCount);
             Assert.AreEqual(1, result.TotalCompared);
@@ -94,7 +94,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void DtaRescuesPointWithinNeighbourRange()
         {
-            // Middle point fails 3 % global (55 vs 50 is 5 Gy > 1.8 Gy), but 55 lies within [40, 60].
+            // Middle point fails 3% global (55 vs 50 is 5 Gy > 1.8 Gy), but 55 lies within [40, 60].
             var source = Row(40, 50, 60);
             var target = Row(40, 55, 60);
             Assert.AreEqual(0, mathematics.CompareRelative(source, target, Global(0.03, distance: 1)).TotalFailed);

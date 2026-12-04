@@ -179,7 +179,7 @@ Python idioms don't carry over automatically. Watch for:
 - **Style:** follow `DicomStrictCompare/.editorconfig` (CRLF line endings, 4-space indent) and the style of the
   surrounding code. `.gitattributes` normalises line endings.
 - **Numbers carry units.** Use the `Units/` types, or put the unit in the name (`distanceMm`, `dosePercent`).
-  A bare `double` called `tolerance` is how a 3 % criterion becomes 0.03 mm.
+  A bare `double` called `tolerance` is how a 3% criterion becomes 0.03 mm.
 - **A change to comparison semantics needs three things:** a README update in the same PR, a test, and a line in
   the PR description saying a user's numbers will change. Comparison semantics are what passes, what fails, and
   what counts.
@@ -203,6 +203,9 @@ Python idioms don't carry over automatically. Watch for:
 - **Comments:** short; a line or two, plus a pointer to the paper or source file.
 - **Language:** Canadian English, which mostly follows British spelling (*behaviour*, *colour*). Consistency
   within a file wins over that preference. Write plainly: many readers are physicists, not developers.
+- **Numbers and terms:** no space before "%" ("3%/2 mm", "10%") unless readability needs one; a space before other
+  units ("2 mm"). A criterion is written "Gamma 3%/2 mm/10%, global" (`CriterionText`). Use the reports' terms (dose
+  difference, DTA, low-dose threshold); a renamed export column or option goes in `docs/changed-names.md`.
 
 ---
 

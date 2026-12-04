@@ -298,7 +298,7 @@ namespace DSC.Library.Profiles
         /// <summary>
         /// A wedged scan's IN or OUT when its header gives the angle alone (MP5: crcrewso, 2026-12-01, "automatic … wedge
         /// direction matching"): the COMMENT's word, as PTW's EDW scans write "Y1 IN" there; else, for an inplane profile at
-        /// collimator 0, the measured slope over the central 80 % of the field, IN falling toward +inplane (away from the
+        /// collimator 0, the measured slope over the central 80% of the field, IN falling toward +inplane (away from the
         /// gantry) and OUT rising, by more than <see cref="ScanHeaderCheck.SlopeTolerancePercent"/>. Null, with no source,
         /// when neither says. A slope can't tell a mirrored session from the other direction (FX9), which is why the
         /// header's own direction, and then the comment, come first.

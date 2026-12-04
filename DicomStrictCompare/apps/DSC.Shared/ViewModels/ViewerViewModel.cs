@@ -85,7 +85,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
             Url = new Uri(_server.Url + "?t=" + Ticks());
             double pass = maps.Evaluated > 0 ? 100.0 * (maps.Evaluated - maps.Failed) / maps.Evaluated : double.NaN;
             Status = string.Create(CultureInfo.InvariantCulture,
-                $"{maps.Title}: {pass:0.0} % pass ({maps.Failed:N0} of {maps.Evaluated:N0} fail), {maps.Criterion}. Frame: {maps.FrameNote}.");
+                $"{maps.Title}: {pass:0.0}% pass ({maps.Failed:N0} of {maps.Evaluated:N0} fail), {maps.Criterion}. Frame: {maps.FrameNote}.");
         }
         catch (OperationCanceledException) { Status = "Cancelled."; ShowMessage(Status); }
         catch (Exception ex) { Status = "Couldn't compute the maps: " + ex.Message; ShowMessage(Status); }

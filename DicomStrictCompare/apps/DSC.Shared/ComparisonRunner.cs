@@ -51,12 +51,12 @@ public sealed record DtaSpec(double TolerancePercent, double DistanceMm, double 
         : new Criterion(ToDta(), Global, null, AppliesTo);
 
     public string Label =>
-        $"{TolerancePercent:0.#}% / {DistanceMm:0.#} mm / {ThresholdPercent:0.#}% {(Global ? "global" : "local")}{(Gamma ? " gamma" : "")}"
+        CriterionText.Format(Gamma, TolerancePercent, DistanceMm, ThresholdPercent, Global)
         + (AppliesTo == BeamsCompared.Both ? "" : $" ({AppliesTo.ToString().ToLowerInvariant()}s)");
 
     public string Algorithm => Gamma ? "gamma" : "dta";
 
-    /// <summary>The windows' starting criteria (crcrewso, 2026-11-18): 0.1 %/0 mm, 3 %/2 mm local, 3 %/2 mm global gamma.</summary>
+    /// <summary>The windows' starting criteria (crcrewso, 2026-11-18): 0.1%/0 mm, 3%/2 mm local, 3%/2 mm global gamma.</summary>
     public static IReadOnlyList<DtaSpec> Defaults { get; } = new[]
     {
         new DtaSpec(0.1, 0.0, 10.0, Global: true),
@@ -64,7 +64,7 @@ public sealed record DtaSpec(double TolerancePercent, double DistanceMm, double 
         new DtaSpec(3.0, 2.0, 10.0, Global: true, Gamma: true),
     };
 
-    /// <summary>The gamma criterion a window adds on <c>--gamma</c>: 3 %/3 mm, 10 % cutoff, global.</summary>
+    /// <summary>The gamma criterion a window adds on <c>--gamma</c>: 3%/3 mm/10%, global.</summary>
     public static DtaSpec DefaultGamma { get; } = new(3.0, 3.0, 10.0, Global: true, Gamma: true);
 
     public override string ToString() => Label;

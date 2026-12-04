@@ -51,7 +51,7 @@ public class ScanComparisonTests
         Assert.AreEqual(11, vm.Unpaired.Count, string.Join(Environment.NewLine, vm.Unpaired));
         Assert.IsTrue(vm.Unpaired.All(u => u.StartsWith("PTW_6MV_30x30.mcc scan ", StringComparison.Ordinal) || u.Contains(".mcc scan ")), vm.Unpaired[0]);
         Assert.IsTrue(vm.Unpaired.All(u => u.Contains("energy")), "each reason names the first difference: " + vm.Unpaired[0]);
-        Assert.IsTrue(vm.Status.StartsWith("Gamma 1%/1 mm, measured reference, pass rate 95%: 0 pair(s) of 11 scan(s) in 1 file(s)"), vm.Status);
+        Assert.IsTrue(vm.Status.StartsWith("Gamma 1%/1 mm/10%, global, measured reference, pass rate 95%: 0 pair(s) of 11 scan(s) in 1 file(s)"), vm.Status);
         Assert.IsNull(vm.SelectedResult);
         Assert.IsFalse(vm.CanSavePlot);
     }
@@ -165,8 +165,8 @@ public class ScanComparisonTests
     }
 
     /// <summary>
-    /// Three rows: a crossplane scan taken from the dose itself (passes everywhere), a depth dose 2 % hotter beyond 50 mm
-    /// under the strict 1 % test (fails beyond), and a pair the batch couldn't compare. The tab lists, filters and draws
+    /// Three rows: a crossplane scan taken from the dose itself (passes everywhere), a depth dose 2% hotter beyond 50 mm
+    /// under the strict 1% test (fails beyond), and a pair the batch couldn't compare. The tab lists, filters and draws
     /// them, and the export writes DSC.Profiles' files with the failing pair's plot named in its row.
     /// </summary>
     [TestMethod]
@@ -394,7 +394,7 @@ public class ScanComparisonTests
             Assert.IsFalse(shown.CanSetCurve, "a depth dose's curve can't be set");
 
             vm.DosePercent = 2;
-            Assert.IsTrue(vm.Status.StartsWith("The rows are at Gamma 1%/1 mm, measured reference; run again to compare at Gamma 2%/1 mm"), vm.Status);
+            Assert.IsTrue(vm.Status.StartsWith("The rows are at Gamma 1%/1 mm/10%, global, measured reference; run again to compare at Gamma 2%/1 mm/10%"), vm.Status);
 
             // Export: DSC.Profiles' files, with the failing pair's plot named in its row.
             vm.ExportPlots = PlotSelection.Failing;

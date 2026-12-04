@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DSC.Library.Gamma;
 using DSC.Library.Units;
+using DSC.Library.Comparing;
 
 namespace DSC.Library.Profiles
 {
@@ -93,10 +94,11 @@ namespace DSC.Library.Profiles
             DepthShift?.Validate();
         }
 
-        /// <summary>The criterion as text: "2%/2 mm gamma, measured reference, 10% threshold".</summary>
+        /// <summary>The criterion as text: "Gamma 2%/2 mm/10%, global, measured reference".</summary>
         public override string ToString() =>
-            FormattableString.Invariant($"{DosePercent:0.###}%/{DistanceMm:0.###} mm {(Test == ProfileTest.Gamma ? "gamma" : "strict")}{(Local ? " local" : "")}, ")
-            + FormattableString.Invariant($"{Reference.ToString().ToLowerInvariant()} reference, threshold {ProfileCutoffPercent:0.#}% profile / {DepthDoseCutoffPercent:0.#}% depth dose")
+            CriterionText.Format(Test == ProfileTest.Gamma, DosePercent, DistanceMm, ProfileCutoffPercent, !Local)
+            + (DepthDoseCutoffPercent != ProfileCutoffPercent ? FormattableString.Invariant($" (depth doses {DepthDoseCutoffPercent:0.###}%)") : "")
+            + FormattableString.Invariant($", {Reference.ToString().ToLowerInvariant()} reference")
             + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search +-{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
     }
@@ -581,7 +583,7 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>Mean |evaluated - reference| / reference in %, at the reference points within the central
-        /// <paramref name="fraction"/> of the reference field (between its 50 % edges, about their midpoint).</summary>
+        /// <paramref name="fraction"/> of the reference field (between its 50% edges, about their midpoint).</summary>
         internal static double? Constancy(Profile reference, Profile evaluated, double fraction, List<string> notes)
         {
             try

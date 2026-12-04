@@ -30,7 +30,7 @@ public sealed class ScanPage : Panel
     private readonly TextBox _planFilter = new() { Width = 220, PlaceholderText = "regex, optional", ToolTip = DSC.Shared.HelpText.ScanPlanFilter };
     private readonly TextBox _exclude = new() { Width = 220, PlaceholderText = "regex, for example ^zz", ToolTip = DSC.Shared.HelpText.ScanExclude };
 
-    // The criterion: 1 %/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1 % or tighter for analysis and validation").
+    // The criterion: 1%/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1% or tighter for analysis and validation").
     // Text boxes, as Scans vs scans has them (UX15 C13): GTK steppers pushed the criterion row past the window.
     private readonly TextBox _dosePercent = new() { Text = "1", Width = 50, ToolTip = DSC.Shared.HelpText.ScanDose };
     private readonly TextBox _distanceMm = new() { Text = "1", Width = 50, ToolTip = DSC.Shared.HelpText.ScanDistance };

@@ -90,7 +90,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private string _planFilter = "";
     [ObservableProperty] private string _excludeFolders = "";
 
-    // The criterion: 1 %/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1 % or tighter for
+    // The criterion: 1%/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1% or tighter for
     // analysis and validation").
     [ObservableProperty] private double _dosePercent = 1;
     [ObservableProperty] private double _distanceMm = 1;
@@ -99,7 +99,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private bool _local;
     [ObservableProperty] private double _cutoffPercent = 10;
     [ObservableProperty] private bool _depthShift;
-    /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95 %).</summary>
+    /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95%).</summary>
     [ObservableProperty] private double _passRatePercent = 95;
 
     public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test, Reference, Local, CutoffPercent, DepthShift, PassRatePercent);

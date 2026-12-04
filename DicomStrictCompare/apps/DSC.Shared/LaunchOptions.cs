@@ -13,7 +13,7 @@ namespace DSC.Shared;
 /// (<c>--doses</c>, else <c>--source</c>, which that tab offers as its doses folder), leaving out the scan folders that
 /// <c>--exclude</c> matches, as DSC.Profiles' <c>--exclude</c> does; <c>--curve</c> and
 /// <c>--depth</c> pick the dose-versus-dose curve, so each of crcrewso's five plots can be captured;
-/// <c>--gamma</c> adds a 3 %/3 mm gamma criterion to the default three, so a scripted run exercises
+/// <c>--gamma</c> adds a 3%/3 mm gamma criterion to the default three, so a scripted run exercises
 /// the gamma path too.
 /// <c>--viewer SOURCE TARGET</c> opens that pair in the difference viewer; <c>--gpu-float</c> ticks GPU float.
 /// <c>--match uid|label|patient</c> picks how doses pair (plan UID, plan label, or patient and plan label, each with

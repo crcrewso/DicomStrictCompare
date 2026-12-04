@@ -29,7 +29,7 @@ namespace DSC.Library.Tests
             new ScanKey(CurveType.Inplane, Distance.FromMillimetres(100)),
             Enumerable.Range(-300, 601).Select(p => new ProfilePoint(Distance.FromMillimetres(p), dose(p), null)));
 
-        /// <summary>20 x 20 at 100 mm depth (220 mm wide), sloping 20 % across, S-shaped penumbrae.</summary>
+        /// <summary>20 x 20 at 100 mm depth (220 mm wide), sloping 20% across, S-shaped penumbrae.</summary>
         private static double WedgedTwenty(double p) => 0.98 / (1 + Math.Exp(-(110 - Math.Abs(p)) / 1.5)) * (1 - 0.2 * p / 220) + 0.02;
 
         [TestMethod]

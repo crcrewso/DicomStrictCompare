@@ -12,7 +12,7 @@ namespace DSC.Library.Profiles
     /// <param name="HeaderFieldMm">The header's field size along the scan's direction.</param>
     /// <param name="MeasuredFieldMm">The scan's field size: the distance between the steepest points of its two penumbrae, projected to the SSD.</param>
     /// <param name="SlopePercent">How much higher the dose is on the scan's positive side than its negative side, over the
-    /// central 80 % of the measured field: (right - left) / (right + left) x 200 of the two halves' mean doses.</param>
+    /// central 80% of the measured field: (right - left) / (right + left) x 200 of the two halves' mean doses.</param>
     /// <param name="Disagreements">One sentence per disagreement; empty when the header and the data agree.</param>
     public sealed record ScanHeaderCheckResult(
         double? HeaderFieldMm,
@@ -39,12 +39,12 @@ namespace DSC.Library.Profiles
     /// <list type="bullet">
     /// <item><b>Field size.</b> The distance between the steepest points of the two penumbrae (<see cref="SteepestEdges"/>),
     /// projected to the SSD as field sizes are named (<see cref="ProfileLine.MagnificationOf"/>), must be within
-    /// <see cref="FieldTolerance"/> of the header's field along the scan. Skipped when the axis value is under 20 %
+    /// <see cref="FieldTolerance"/> of the header's field along the scan. Skipped when the axis value is under 20%
     /// of the scan's maximum (a scan outside the field) or an edge lies outside the scan.</item>
     /// <item><b>Wedge.</b> A photon header with no wedge must give a level field: the two halves' mean doses over the
-    /// central 80 % of the measured field, about its measured centre, may differ by at most
+    /// central 80% of the measured field, about its measured centre, may differ by at most
     /// <see cref="SlopeTolerancePercent"/>. Not checked for a header with a wedge (the gradient's direction depends on
-    /// the wedge), electrons (small electron fields slope up to 3.4 % on the TrueBeamA scans), fields under
+    /// the wedge), electrons (small electron fields slope up to 3.4% on the TrueBeamA scans), fields under
     /// <see cref="SlopeMinimumFieldMm"/> (no level region), or a field centred more than a tenth of its width off the
     /// axis (a half-blocked field isn't level).</item>
     /// </list>
@@ -96,7 +96,7 @@ namespace DSC.Library.Profiles
                 bool level = scan.Beam.Modality == Modality.Photon && measured >= SlopeMinimumFieldMm
                     && Math.Abs((l + r) / 2) <= 0.1 * (r - l);
                 if (slope is { } s && level && Math.Abs(s) > SlopeTolerancePercent && !HasWedge(scan))
-                    disagreements.Add($"the header says no wedge, but the dose is {Math.Abs(s).ToString("0.#", ci)} % higher on the "
+                    disagreements.Add($"the header says no wedge, but the dose is {Math.Abs(s).ToString("0.#", ci)}% higher on the "
                         + $"{(s > 0 ? "positive" : "negative")} {axis} side");
             }
             return new ScanHeaderCheckResult(header, measured, slope, disagreements);
@@ -111,11 +111,11 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// Each field edge as the middle of the steepest falling step on its side of the axis. Unlike 50 % of the axis
+        /// Each field edge as the middle of the steepest falling step on its side of the axis. Unlike 50% of the axis
         /// value, this finds the edge of an FFF field (whose dose falls from the centre, so a 40 x 40 FFF field is about
-        /// 29 cm wide at 50 % of its axis) and of a wedged one, as well as of a flattened field, where the two agree.
+        /// 29 cm wide at 50% of its axis) and of a wedged one, as well as of a flattened field, where the two agree.
         /// An edge is null when the scan's end on that side is still at or above <see cref="EdgeTailFraction"/> of the
-        /// axis value: the scan stops in the field (a 40 x 40 FFF scan at 20 cm depth ends at 28 %), so its steepest
+        /// axis value: the scan stops in the field (a 40 x 40 FFF scan at 20 cm depth ends at 28%), so its steepest
         /// step need not be the penumbra.
         /// </summary>
         internal static (double? Left, double? Right) SteepestEdges(ProfileLine line)
@@ -148,7 +148,7 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// A wedged profile whose measured and calculated doses slope opposite ways, each by more than
-        /// <see cref="SlopeTolerancePercent"/> over the central 80 % of the measured field: the scan looks mirrored. Null
+        /// <see cref="SlopeTolerancePercent"/> over the central 80% of the measured field: the scan looks mirrored. Null
         /// when they agree, or the pair isn't a wedged crossplane or inplane profile, or the field's edges aren't found.
         /// Found by crcrewso's EDW scans, 2026-12-01: whole sessions taken with the tank, or its software, the other way round.
         /// </summary>
@@ -168,8 +168,8 @@ namespace DSC.Library.Profiles
             if (Math.Abs(m) <= SlopeTolerancePercent || Math.Abs(c) <= SlopeTolerancePercent || Math.Sign(m) == Math.Sign(c)) return null;
             var ci = CultureInfo.InvariantCulture;
             string axis = curve == CurveType.Inplane ? "inplane" : "crossplane";
-            return $"the scan looks mirrored: the measured dose is {Math.Abs(m).ToString("0.#", ci)} % higher on the "
-                + $"{(m > 0 ? "positive" : "negative")} {axis} side, the calculated {Math.Abs(c).ToString("0.#", ci)} % higher on the "
+            return $"the scan looks mirrored: the measured dose is {Math.Abs(m).ToString("0.#", ci)}% higher on the "
+                + $"{(m > 0 ? "positive" : "negative")} {axis} side, the calculated {Math.Abs(c).ToString("0.#", ci)}% higher on the "
                 + $"{(c > 0 ? "positive" : "negative")}; the tank, or its software, set up the other way round, or the wedge's "
                 + "IN and OUT swapped. A header fix can mirror the scan";
         }

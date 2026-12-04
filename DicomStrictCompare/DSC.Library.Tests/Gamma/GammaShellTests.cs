@@ -122,7 +122,7 @@ namespace DSC.Library.Tests.Gamma
         [TestMethod]
         public void TheLowerDoseCutoffLeavesPointsUnanalysed()
         {
-            // test_lower_dose_threshold: NaN exactly where the reference is below 20 % of its maximum.
+            // test_lower_dose_threshold: NaN exactly where the reference is below 20% of its maximum.
             double[] reference = { 0, 1, 1.9, 2, 2.1, 3, 4, 5, 10, 10 };
             var coordsRef = new[] { Enumerable.Range(0, 10).Select(i => (double)i).ToArray() };
             double[] evaluation = Enumerable.Repeat(10.0, 12).ToArray();
@@ -141,7 +141,7 @@ namespace DSC.Library.Tests.Gamma
         public void ShellPointsAreNoFurtherApartThanTheStep()
         {
             // test_coords_stepsize: the largest nearest-neighbour gap on a 3D shell of radius 1 at
-            // step 0.1 is at most the step and more than 90 % of it.
+            // step 0.1 is at most the step and more than 90% of it.
             double[][] shell = ShellCoordinates.Calculate(1, 3, 0.1);
             int n = shell[0].Length;
             double largest = 0;
@@ -178,7 +178,7 @@ namespace DSC.Library.Tests.Gamma
         {
             // A 2D ramp on a 1 mm grid, the evaluation the same ramp shifted by 1 mm in x. Gamma trades
             // dose against distance: along the gradient g = (1, 0.5) Gy/mm the dose difference at
-            // displacement u is 1 - |g| u, so gamma at 3 %/3 mm (normalised to the maximum, 105 Gy) is
+            // displacement u is 1 - |g| u, so gamma at 3%/3 mm (normalised to the maximum, 105 Gy) is
             // the minimum over u of sqrt(((1 - |g| u) / 105 / 0.03)^2 + (u / 3)^2). The shells sample
             // displacements every 0.3 mm in all directions, so the found value sits at or a little
             // above that minimum, and is the same at every interior point. (A first draft of this
@@ -244,7 +244,7 @@ namespace DSC.Library.Tests.Gamma
         /// <summary>
         /// At the edge of a phantom: a reference point whose search reaches no evaluation point is not analysed (NaN),
         /// as in pymedphys, rather than compared with the grid's edge and failed (crcrewso, 2026-11-15). Found by the
-        /// pymedphys sweep: at 0.1 %/0.1 mm, 377 such points were NaN in pymedphys and failed here.
+        /// pymedphys sweep: at 0.1%/0.1 mm, 377 such points were NaN in pymedphys and failed here.
         /// </summary>
         [TestMethod]
         public void PointsTheSearchCantReachAreNotAnalysedAsInPymedphys()
@@ -273,7 +273,7 @@ namespace DSC.Library.Tests.Gamma
         public void MaxGammaCapsTheValuesWithoutChangingWhoPasses()
         {
             // The reference block against an evaluation of zeros: every point in the block fails by
-            // a dose difference of 100 %, far beyond the cap; the points outside it pass at 0.
+            // a dose difference of 100%, far beyond the cap; the points outside it pass at 0.
             var set = new DummySet();
             var zeros = new GammaGrid(set.Coords, new double[set.Reference.Length]);
             var full = GammaShell.Compute(set.ReferenceGrid, zeros, new GammaOptions(3, 0.3, LowerPercentDoseCutoff: 0));

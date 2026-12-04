@@ -76,7 +76,7 @@ public static class HelpText
         + "worst (a failure first, then the highest % failed).";
     public const string MaximumUsed = "What Max was for this row: the volume maximum, or the central-axis maximum and why.";
     public const string EdgeCheck =
-        "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50 % points should lie within 2 mm of "
+        "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50% points should lie within 2 mm of "
         + "the jaws. Checked only for static open photon fields at gantry and couch 0, not FFF, wedged or MLC-shaped.";
     public const string Checks =
         "What the two sides' headers and plans disagree on, before any dose is compared, led by \"identical, byte for "
@@ -103,7 +103,7 @@ public static class HelpText
     public const string IecHalfFieldLabel = "IEC region by half-field, as FauxPID's code does";
     public const string IecBanding =
         "The region the two IEC metrics use. Unticked, the full field, as IEC 60976 and FauxPID's documentation state it "
-        + "(fields up to 10 cm less 2 cm, up to 30 cm 80 %, larger less 6 cm). Ticked, each half-field banded on its own, "
+        + "(fields up to 10 cm less 2 cm, up to 30 cm 80%, larger less 6 cm). Ticked, each half-field banded on its own, "
         + "as FauxPID's code does, which matches its numbers.";
 
     /// <summary>A profile metric's hover text.</summary>
@@ -116,16 +116,16 @@ public static class HelpText
             "FWHM interpolated between samples (pylinac's Field Width, in FauxPID's results): sees sub-sample edge shifts. At the nominal plane.",
         DSC.Library.Profiles.ProfileMetric.CaxOffset => "Beam centre (the midpoint of the FWHM edges) minus the central axis, in mm.",
         DSC.Library.Profiles.ProfileMetric.FlatnessVariance =>
-            "(max - min) / (max + min) x 100 over the central 80 % of the field: the usual North American (AAPM, Varian) definition.",
+            "(max - min) / (max + min) x 100 over the central 80% of the field: the usual North American (AAPM, Varian) definition.",
         DSC.Library.Profiles.ProfileMetric.FlatnessIec => "max / min x 100 over IEC 60976's region, which depends on the field size.",
         DSC.Library.Profiles.ProfileMetric.FlatnessCaxVariance => "(max - min) / CAX over the whole field (Sun Nuclear's CAX variance).",
-        DSC.Library.Profiles.ProfileMetric.FlatnessCaxRatio => "max / CAX over 90 % of the field (Sun Nuclear's CAX ratio).",
+        DSC.Library.Profiles.ProfileMetric.FlatnessCaxRatio => "max / CAX over 90% of the field (Sun Nuclear's CAX ratio).",
         DSC.Library.Profiles.ProfileMetric.SymmetryCaxPoint =>
-            "The largest difference between two points mirrored about the axis, over the CAX dose, x 100, within 80 % of the "
+            "The largest difference between two points mirrored about the axis, over the CAX dose, x 100, within 80% of the "
             + "field: the usual North American (AAPM, Varian) definition. Negative: the right side is higher.",
         DSC.Library.Profiles.ProfileMetric.SymmetryIec => "The largest ratio of mirrored points, higher / lower x 100, over IEC 60976's region.",
         DSC.Library.Profiles.ProfileMetric.SymmetryArea =>
-            "The difference of the two halves' areas over their sum, x 200, within 80 % of the field (Sun Nuclear's area symmetry).",
+            "The difference of the two halves' areas over their sum, x 200, within 80% of the field (Sun Nuclear's area symmetry).",
         _ => "",
     };
     /// <summary>A match mode's hover text.</summary>
@@ -190,7 +190,7 @@ public static class HelpText
         + "touches, paired and checked as fixed, and every row they give says what was fixed. Also on a row's right-click menu.";
     public const string ScanHeader =
         "\"check\" when the scan's own curve disagrees with its file's header: the field measured between the penumbrae is "
-        + "more than 15 % off the header's, or a photon field the header calls open slopes more than 3 % from side to side. "
+        + "more than 15% off the header's, or a photon field the header calls open slopes more than 3% from side to side. "
         + "Pairing trusts the header, so such a scan may be paired with the wrong dose; it is still compared. "
         + "The row's details say what disagrees; Show, Header disagrees lists them.";
     // ---- hover text added for 2.0 (release to-do HT1-HT7); one place, so both windows say the same ----
@@ -259,7 +259,7 @@ public static class HelpText
     public const string ScanField = "The field size at the isocentre.";
     public const string ScanDoseFile = "The calculated RT Dose file the scan is compared with.";
     public const string ScanConstancy =
-        "Mean |other - reference| / reference, in %, over the central 80 % of the reference field. The reference is set A "
+        "Mean |other - reference| / reference, in %, over the central 80% of the reference field. The reference is set A "
         + "unless Reference set says B.";
     public const string ScanSetAmbiguous =
         "How many of set B's scans share this scan's beam and curve. Above 1, each is its own row: check which is meant.";
