@@ -59,9 +59,24 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
-   *Beam parameters (prototype)* ignores names: two doses pair when their beams match in the image set they were
-   planned on, machine, energy, angles, jaws, every leaf position, wedge, applicator, blocks, isocentre and MU. Rows
-   are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
+   *Beam parameters (prototype)* ignores names: two doses pair when their beams match. *Parameters…* opens the list:
+   - **Use** and **Must match** for each parameter, in a fixed order: image set, energy, applicator, wedge, blocks,
+     gantry, collimator, couch, jaws, MLC leaves, isocentre, isocentre depth on the CAX, MU, dose grid spacing,
+     algorithm, machine name, plan label and beam name. Each shows its **tolerance**: angles ±0.1°, jaws ±0.1 mm,
+     leaves ±1 mm, isocentre ±1 mm, isocentre depth ±3 mm, MU ±1 MU; the others match exactly.
+   - **Isocentre depth on the CAX** is for doses planned on different image sets, whose isocentre coordinates differ:
+     how far the isocentre is below where the central axis enters the dose, read from each dose along the axis. Untick
+     *Image set* and *Isocentre* and tick it. It's good to about half a voxel, hence ±3 mm.
+   - A dose that pairs with nothing is tried again without the lowest ticked parameter not marked *Must match*, then
+     the next up. By default that drops the machine's name, then MU, then the isocentre. Its row says what it left out.
+   - **Many to one:** each evaluated dose pairs with the closest reference dose. **Many to many:** every matching
+     combination, each its own row; once an evaluated dose has matched, nothing more is dropped for it. In many to
+     many, *MLC field may match a jaw field* pairs a reference field shaped by its jaws with an evaluated field whose
+     MLC makes the same opening.
+   - Plan label and beam name can be used too, with *Ignore trailing numbers on evaluated*: Plan-01, Plan02 and Plan3
+     match Plan.
+
+   Rows are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
 4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
    with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
@@ -134,6 +149,13 @@ are ticked. **Table** puts the table beside the figure, or above it with the cur
 see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
 in Doses vs doses.
 
+**Profile metrics…**, beside *Export results (CSV)* on both scans tabs, chooses which of FauxPID's profile metrics the
+figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
+default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
+(AAPM TG-45's equation) and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile
+constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
+defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
+
 ![Scans vs scans: one row per pair of scans, and the chosen pair's curves above its gamma, point by point](images/scansets.png)
 
 Here, the repository's scan file is compared with a copy of itself, so every point passes with gamma 0.
@@ -166,16 +188,16 @@ The Settings tab holds what applies to this machine and this user. Each control 
 |---|---|
 | **Theme** | Light, dark, or the system's choice. |
 
-**Profile metrics.** Which of FauxPID's profile metrics the scans tabs' figures and exports show, for both curves of
-a pair: two field widths, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
-default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
-(AAPM TG-45's equation) and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile
-constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
-defines symmetry. A change shows at once, with no run. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
+**Profile metrics** are on this tab too, with what each default is and why: the same setting as *Profile metrics…* on
+the scans tabs (see [Water-tank scans](#water-tank-scans)), so a tick in either place shows in both.
 
 **Pairing.** **Algorithm names** say which words in a plan label or beam name mark an algorithm, as
 `Algorithm = token, token; …`. This changes which doses pair, so it can change counts: AAA pairs only with AAA, and a
-dose with no algorithm only with others that have none.
+dose with no algorithm only with others that have none. **Machine names** give a renamed machine its other names, as
+`Machine = other name, other name; …` (`TrueBeamB = TrueBeamC; TrueBeamD = TrueBeamA`), so beams on either name count as on the
+same machine when matching by beam parameters. Whole names, ignoring case; a name not listed is its own. It applies to
+both folders. **Energy names** do the same for energies, written 6X, 6FFF or 9E: `15X = 16X` pairs a 16X beam with a
+15X one.
 
 **Reset all settings to default** puts every setting back at once. Where the settings file is kept is under
 [Where it keeps things](#where-it-keeps-things).

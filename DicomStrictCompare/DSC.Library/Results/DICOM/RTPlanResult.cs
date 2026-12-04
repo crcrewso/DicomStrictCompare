@@ -400,10 +400,13 @@ namespace DSC.Library.Results.DICOM
         /// leaf boundaries, or with no leaf pair open. For the Graphs tab's field size (FX12: crcrewso, 2026-12-02, "why
         /// aren't the mlc defined fields visible"), where the jaws, 1 cm back, filed a 10 cm MLC field as 12 x 10.
         /// </summary>
-        public (double CrossplaneMm, double InplaneMm)? MlcOpeningAtIsocentre =>
-            MlcOpening(LeafJawPositions, _beam.GetSequence(DicomTags.BeamLimitingDeviceSequence)
+        public (double CrossplaneMm, double InplaneMm)? MlcOpeningAtIsocentre => MlcOpening(LeafJawPositions, MlcxLeafBoundaries);
+
+        /// <summary>The MLCX's LeafPositionBoundaries (300A,00BE), in mm at the isocentre; null without an MLCX.</summary>
+        public IReadOnlyList<double>? MlcxLeafBoundaries =>
+            _beam.GetSequence(DicomTags.BeamLimitingDeviceSequence)
                 .FirstOrDefault(d => string.Equals(d.GetString(DicomTags.RTBeamLimitingDeviceType), "MLCX", StringComparison.OrdinalIgnoreCase))
-                ?.GetDecimals(DicomTags.LeafPositionBoundaries));
+                ?.GetDecimals(DicomTags.LeafPositionBoundaries);
 
         /// <summary><see cref="MlcOpeningAtIsocentre"/> from the positions by device type and the MLCX leaf boundaries.</summary>
         public static (double CrossplaneMm, double InplaneMm)? MlcOpening(IReadOnlyDictionary<string, IReadOnlyList<double>> positions,

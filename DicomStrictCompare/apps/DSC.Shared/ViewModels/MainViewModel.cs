@@ -135,6 +135,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _evaluatedAlgorithm = "";
     /// <summary>How doses pair: one of <see cref="MatchModes.Window"/>, plan label and beam name by default; plan UID only from the command line.</summary>
     [ObservableProperty] private DoseMatchStrategy _matchStrategy = DoseMatchStrategy.PlanLabelAndBeamName;
+    /// <summary>The beam-parameter match's settings as text (<see cref="BeamMatchSettings.Format"/>), chosen in its pop-up.</summary>
+    [ObservableProperty] private string _beamMatch = BeamMatchSettings.Default.Format();
+    public BeamMatchSettings BeamMatchSettings => BeamMatchSettings.Parse(BeamMatch) ?? BeamMatchSettings.Default;
 
     // One per radio button: a radio sets the strategy when checked.
     public bool MatchByPlanLabelAndBeamName { get => MatchStrategy == DoseMatchStrategy.PlanLabelAndBeamName; set { if (value) MatchStrategy = DoseMatchStrategy.PlanLabelAndBeamName; } }
@@ -202,6 +205,30 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>How a dose's algorithm is read from its names: <c>Algorithm = token, token; ...</c> (Settings tab).</summary>
     [ObservableProperty] private string _algorithmNames = DSC.Library.Matching.AlgorithmTokens.Default.ToString();
+    /// <summary>Machines' other names, for matching by beam parameters (crcrewso, 2026-12-04); empty for none.</summary>
+    [ObservableProperty] private string _machineNames = "";
+
+    /// <summary>The Machine names setting, or none when it doesn't parse (the status line says why).</summary>
+    public NameAliases ParsedMachineNames
+    {
+        get
+        {
+            try { return NameAliases.Parse(MachineNames); }
+            catch (FormatException ex) { Status = $"Machine names not understood, so none are used: {ex.Message}"; return NameAliases.None; }
+        }
+    }
+
+    /// <summary>Energies' other names, as 15X = 16X (crcrewso, 2026-12-04); empty for none.</summary>
+    [ObservableProperty] private string _energyNames = "";
+
+    public NameAliases ParsedEnergyNames
+    {
+        get
+        {
+            try { return NameAliases.Parse(EnergyNames); }
+            catch (FormatException ex) { Status = $"Energy names not understood, so none are used: {ex.Message}"; return NameAliases.None; }
+        }
+    }
 
     /// <summary>The list as parsed, or the default when the text doesn't parse (the Status line says why).</summary>
     public DSC.Library.Matching.AlgorithmTokens ParsedAlgorithmTokens
@@ -261,6 +288,8 @@ public sealed partial class MainViewModel : ObservableObject
         Readers = Math.Max(0, Readers),
         PairsHeld = Math.Max(1, PairsHeld),
         AlgorithmTokens = AlgorithmNames == DSC.Library.Matching.AlgorithmTokens.Default.ToString() ? null : AlgorithmNames,
+        MachineNames = string.IsNullOrWhiteSpace(MachineNames) ? null : MachineNames,
+        EnergyNames = string.IsNullOrWhiteSpace(EnergyNames) ? null : EnergyNames,
         Theme = Theme,
         ScansLayout = ScansLayout,
         GpuFloat = GpuFloat,
@@ -272,6 +301,7 @@ public sealed partial class MainViewModel : ObservableObject
         ScanSetPairsHiddenColumns = ScanSetPairsHiddenColumns,
         ProfileMetrics = MachineSettings.MetricsToSave(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric)),
         IecBanding = IecBanding,
+        BeamMatch = BeamMatchSettings.Format() == BeamMatchSettings.Default.Format() ? null : BeamMatchSettings.Format(),
     };
 
     private void LoadSettings(MachineSettings s)
@@ -286,6 +316,8 @@ public sealed partial class MainViewModel : ObservableObject
             Readers = s.Readers;
             PairsHeld = s.PairsHeld;
             AlgorithmNames = s.AlgorithmTokens ?? DSC.Library.Matching.AlgorithmTokens.Default.ToString();
+            MachineNames = s.MachineNames ?? "";
+            EnergyNames = s.EnergyNames ?? "";
             Theme = s.Theme;
             ScansLayout = s.ScansLayout;
             GpuFloat = s.GpuFloat;
@@ -295,6 +327,7 @@ public sealed partial class MainViewModel : ObservableObject
             ScanPairsHiddenColumns = s.ScanPairsHiddenColumns;
             ScanSetPairsColumnOrder = s.ScanSetPairsColumnOrder;
             ScanSetPairsHiddenColumns = s.ScanSetPairsHiddenColumns;
+            BeamMatch = (BeamMatchSettings.Parse(s.BeamMatch) ?? BeamMatchSettings.Default).Format();
             var chosen = s.MetricChoice();
             foreach (var item in ProfileMetricItems) item.IsChecked = chosen.Shown.Contains(item.Metric);
             IecBanding = chosen.Banding;
@@ -326,8 +359,11 @@ public sealed partial class MainViewModel : ObservableObject
         SaveSettings();
     }
     partial void OnAlgorithmNamesChanged(string value) => SaveSettings();
+    partial void OnMachineNamesChanged(string value) => SaveSettings();
+    partial void OnEnergyNamesChanged(string value) => SaveSettings();
     partial void OnThreadsChanged(ThreadChoice value) => SaveSettings();
     partial void OnPairsAtOnceChanged(int value) => SaveSettings();
+    partial void OnBeamMatchChanged(string value) => SaveSettings();
     partial void OnPartialTargetReadsChanged(bool value) => SaveSettings();
     partial void OnReadersChanged(int value) => SaveSettings();
     partial void OnPairsHeldChanged(int value) => SaveSettings();
@@ -449,6 +485,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (options.AddGamma) Criteria.Add(new CriterionViewModel(DtaSpec.DefaultGamma));
         if (options.GpuFloat) GpuFloat = true;
         if (options.Match is { } match) MatchStrategy = match;
+        if (options.BeamMatch is { } beamMatch && BeamMatchSettings.Parse(beamMatch) is { } parsed) BeamMatch = parsed.Format();
     }
 
     /// <summary>
@@ -505,7 +542,7 @@ public sealed partial class MainViewModel : ObservableObject
         PartialTargetReads: PartialTargetReads, Queue: RunSettings.Queue,
         ReferenceAlgorithm: string.IsNullOrWhiteSpace(ReferenceAlgorithm) ? null : ReferenceAlgorithm,
         EvaluatedAlgorithm: string.IsNullOrWhiteSpace(EvaluatedAlgorithm) ? null : EvaluatedAlgorithm,
-        Algorithms: ParsedAlgorithmTokens);
+        Algorithms: ParsedAlgorithmTokens, BeamMatch: BeamMatchSettings, MachineNames: ParsedMachineNames, EnergyNames: ParsedEnergyNames);
 
     /// <summary>
     /// Match without comparing (crcrewso, 2026-11-30): the pairs and the rows a run would give, and what doesn't pair,

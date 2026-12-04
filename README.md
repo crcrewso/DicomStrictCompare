@@ -26,8 +26,14 @@ The tool then:
 2. Pairs each evaluated dose with the reference dose that has the same key. You choose the key:
    - **plan label and beam name** (the default): the same plan label and beam name under any patient;
    - **patient, plan label and beam name**;
-   - **beam parameters** (a prototype, `--match params`): what each beam delivers (image set, machine, energy,
-     angles, jaws, leaves, wedge, applicator, blocks, isocentre, MU), whatever it is called;
+   - **beam parameters** (a prototype, `--match params`): what each beam delivers, whatever it is called. *Parameters…*
+     chooses which of image set, energy, applicator, wedge, blocks, angles, jaws, leaves, isocentre, isocentre depth on
+     the central axis (for doses planned on different image sets), MU, grid,
+     algorithm, machine, plan label and beam name are used, each one's tolerance (MU ±1 MU, leaves ±1 mm by default),
+     and which must match. A dose that pairs with nothing is tried again without the lowest parameter that needn't
+     match, and its row says what was left out. *Many to one* gives each evaluated dose its closest reference dose;
+     *many to many* gives every matching combination, and can pair a reference field shaped by the jaws with an
+     evaluated field shaped by the MLC to the same opening;
    - **plan UID and beam name**, on the command line only (`--match uid`): the same plan, by its UID less Eclipse's
      save time, and the beam by name, so a renumbered beam still pairs.
 
@@ -367,7 +373,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
     its evaluated points pass: 95% by default (crcrewso, 2026-11-30). A pair with no evaluated point fails either way.
 - **Also reported:**
   - **constancy:** the mean relative difference over the central 80% of the reference field;
-  - **FauxPID's profile metrics** for both sides, the ones chosen on the Settings tab (`--metrics`): by default field
+  - **FauxPID's profile metrics** for both sides, the ones chosen with *Profile metrics…* beside the export (`--metrics`): by default field
     width, CAX offset, flatness by variance and symmetry by CAX point difference;
   - **depth-dose metrics** (dmax, PDD(10 cm), PDD(20 cm), R50) for both sides;
   - **an optional depth-dose shift search** (`--depth-shift 3,0.1`), off by default: the calculation read at depth + s,

@@ -36,7 +36,8 @@ public sealed record LaunchOptions(
     string? ViewerReference = null,
     string? ViewerEvaluated = null,
     bool GpuFloat = false,
-    DoseMatchStrategy? Match = null)
+    DoseMatchStrategy? Match = null,
+    string? BeamMatch = null)
 {
     public static LaunchOptions None { get; } = new(null, null, null, null, null, false);
 
@@ -50,6 +51,7 @@ public sealed record LaunchOptions(
         string? source = null, target = null, referenceAlias = null, evaluatedAlias = null, export = null, scans = null, curve = null, depth = null, doses = null, exclude = null, viewerSource = null, viewerTarget = null;
         bool run = false, showGraphs = false, gamma = false, gpuFloat = false;
         DoseMatchStrategy? match = null;
+        string? beamMatch = null;
         var list = args.ToList();
         for (int i = 0; i < list.Count; i++)
         {
@@ -72,6 +74,7 @@ public sealed record LaunchOptions(
                 case "--gamma": gamma = true; break;
                 case "--viewer": viewerSource = Next(); viewerTarget = Next(); break;
                 case "--gpu-float": gpuFloat = true; break;
+                case "--beam-match": beamMatch = Next(); match ??= DoseMatchStrategy.BeamParameters; break;
                 case "--match":
                     match = Next()?.ToLowerInvariant() switch
                     {
@@ -85,6 +88,6 @@ public sealed record LaunchOptions(
             }
         }
         return new LaunchOptions(source, target, referenceAlias, evaluatedAlias, export, run, showGraphs, scans, curve, depth, gamma, doses, exclude,
-            viewerSource, viewerTarget, gpuFloat, match);
+            viewerSource, viewerTarget, gpuFloat, match, beamMatch);
     }
 }

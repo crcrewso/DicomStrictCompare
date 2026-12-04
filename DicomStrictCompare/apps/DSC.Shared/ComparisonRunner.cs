@@ -87,7 +87,10 @@ public sealed record ComparisonRequest(
     string? ReferenceAlgorithm = null,
     string? EvaluatedAlgorithm = null,
     AlgorithmTokens? Algorithms = null,
-    bool SkipIdenticalPairs = true);
+    bool SkipIdenticalPairs = true,
+    BeamMatchSettings? BeamMatch = null,
+    NameAliases? MachineNames = null,
+    NameAliases? EnergyNames = null);
 
 /// <summary>A result as a grid row: one matched pair under one criterion, flattened for display and CSV.</summary>
 public sealed record ResultRow(
@@ -309,7 +312,7 @@ public static class ComparisonRunner
         cancellation.ThrowIfCancellationRequested();
 
         // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).
-        var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default };
+        var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default, BeamMatch = request.BeamMatch, MachineNames = request.MachineNames, EnergyNames = request.EnergyNames };
         var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.ReferenceAlgorithm, request.EvaluatedAlgorithm);
         progress?.Report(match.ToString());
         return (source, target, match);
@@ -376,7 +379,7 @@ public static class ComparisonRunner
         {
             if (o.Key.Strategy != DoseMatchStrategy.BeamParameters) return null;
             string s = Named(o.SourcePath) ?? "?", t = Named(o.TargetPath) ?? "?";
-            return (s == t ? s : $"{s} = {t}") + (o.Key.Algorithm is { } a ? $" [{a}]" : "");
+            return (s == t ? s : $"{s} = {t}") + (o.Key.Algorithm is { } a ? $" [{a}]" : "") + (o.Key.MatchNote is { } n ? $" ({n})" : "");
         }
         ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o), PlanOf(o.SourcePath), PlanOf(o.TargetPath), KeyText(o));
 

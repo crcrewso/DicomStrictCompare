@@ -45,6 +45,12 @@ public sealed record MachineSettings
     /// <summary>How a dose's algorithm is read from its names (<see cref="AlgorithmTokens"/>); null for the default list.</summary>
     public string? AlgorithmTokens { get; init; }
 
+    /// <summary>Machines' other names (<see cref="DSC.Library.Matching.NameAliases"/>), for matching by beam parameters; null for none.</summary>
+    public string? MachineNames { get; init; }
+
+    /// <summary>Energies' other names, as <c>15X = 16X</c>, for matching by beam parameters; null for none.</summary>
+    public string? EnergyNames { get; init; }
+
     /// <summary>Light, dark, or the system's choice (the default).</summary>
     public AppTheme Theme { get; init; } = AppTheme.System;
 
@@ -73,6 +79,9 @@ public sealed record MachineSettings
     /// default set (crcrewso, 2026-12-03).
     /// </summary>
     public string[]? ProfileMetrics { get; init; }
+
+    /// <summary>The beam-parameter match's settings (<see cref="DSC.Library.Matching.BeamMatchSettings.Format"/>), or null for the defaults.</summary>
+    public string? BeamMatch { get; init; }
 
     /// <summary>How the two IEC metrics band their region: on the full field (IEC 60976, the default) or per half-field (FauxPID's code).</summary>
     public DSC.Library.Profiles.IecBanding IecBanding { get; init; } = DSC.Library.Profiles.IecBanding.FullField;

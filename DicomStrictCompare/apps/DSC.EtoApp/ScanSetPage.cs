@@ -61,6 +61,8 @@ public sealed class ScanSetPage : Panel
     private readonly Button _fixA = new() { Text = "Fix set A's scan header…", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderA };
     private readonly Button _fixB = new() { Text = "Fix set B's scan header…", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderB };
     private readonly DropDown _exportPlots = new() { ToolTip = DSC.Shared.HelpText.ExportPlots };
+    /// <summary>Profile metrics…, beside the export; the window opens the pop-up (crcrewso, 2026-12-04).</summary>
+    public Button MetricsButton { get; } = new() { Text = "Profile metrics…", ToolTip = DSC.Shared.HelpText.ProfileMetricsButton };
     private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportScanSets, Text = "Export results (CSV)" };
     private readonly Label _status = new() { Wrap = WrapMode.Word };
     private readonly Label _details = new() { Wrap = WrapMode.Word, TextColor = Eto.Drawing.Colors.Gray, Font = SystemFonts.Default(9) };
@@ -94,7 +96,7 @@ public sealed class ScanSetPage : Panel
         _curve.SelectedIndexChanged += (_, _) => { if (_curve.SelectedIndex >= 0 && _curve.SelectedIndex < _vm.Curves.Count) _vm.SelectedCurve = _vm.Curves[_curve.SelectedIndex]; };
         _show.SelectedIndexChanged += (_, _) => { if (_show.SelectedIndex >= 0) _vm.Show = _vm.Shows[_show.SelectedIndex]; };
         _find.TextChanged += (_, _) => _vm.Find = _find.Text;
-        // The Settings tab's profile metrics: the figure's box follows at once.
+        // The profile metrics (MetricsButton's pop-up): the figure's box follows at once.
         // The page lives as long as the window, so the handler is never removed (WPF unloads a hidden tab).
         ProfileMetricChoice.Changed += () => Application.Instance.AsyncInvoke(DrawPlot);
         _tableChoice.SelectedIndexChanged += (_, _) => { if (!_settingLayout) LayoutChosen?.Invoke(_tableChoice.SelectedIndex == 1); };
@@ -207,7 +209,7 @@ public sealed class ScanSetPage : Panel
         layout.AddRow(new TableLayout(new TableRow(new TableCell(_status, true), new StackLayout
         {
             Orientation = Orientation.Horizontal, Spacing = 8, VerticalContentAlignment = VerticalAlignment.Top,   // not stretched by a long status
-            Items = { _busy, _run, _cancel, _clear, _export },
+            Items = { _busy, _run, _cancel, _clear, MetricsButton, _export },
         })) { Spacing = new Size(8, 0) });
         layout.EndVertical();
         layout.BeginVertical();

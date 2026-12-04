@@ -73,6 +73,8 @@ public sealed class ScanPage : Panel
     private readonly Button _saveListed = new() { Text = "Save plots of listed pairs", Enabled = false, ToolTip = DSC.Shared.HelpText.SaveListedPlots };
     private readonly DropDown _exportPlots = new() { ToolTip = DSC.Shared.HelpText.ExportPlots, Width = 100 };
     private readonly Button _fixHeader = new() { Text = "Fix scan header…", Enabled = false, ToolTip = HelpText.FixHeader };
+    /// <summary>Profile metrics…, beside the export; the window opens the pop-up (crcrewso, 2026-12-04).</summary>
+    public Button MetricsButton { get; } = new() { Text = "Profile metrics…", ToolTip = DSC.Shared.HelpText.ProfileMetricsButton };
     private readonly Button _export = new() { Text = "Export results (CSV)", Enabled = false,
         ToolTip = DSC.Shared.HelpText.ExportProfiles };
 
@@ -116,7 +118,7 @@ public sealed class ScanPage : Panel
         _chamber.List.Changed += (_, _) => Refilter();
         _field.List.Changed += (_, _) => Refilter();
         _find.TextChanged += (_, _) => Refilter();
-        // The Settings tab's profile metrics: the figure's box follows at once.
+        // The profile metrics (MetricsButton's pop-up): the figure's box follows at once.
         // The page lives as long as the window, so the handler is never removed (WPF unloads a hidden tab).
         ProfileMetricChoice.Changed += () => Application.Instance.AsyncInvoke(ShowSelected);
         _tableChoice.SelectedIndexChanged += (_, _) => { if (!_settingLayout) LayoutChosen?.Invoke(_tableChoice.SelectedIndex == 1); };
@@ -217,7 +219,7 @@ public sealed class ScanPage : Panel
         layout.AddRow(new TableLayout(new TableRow(new TableCell(_status, true), new StackLayout
         {
             Orientation = Orientation.Horizontal, Spacing = 8, VerticalContentAlignment = VerticalAlignment.Top,   // not stretched by a long status
-            Items = { _busy, _run, _cancel, _clear, _export },
+            Items = { _busy, _run, _cancel, _clear, MetricsButton, _export },
         })) { Spacing = new Size(8, 0) });
         layout.EndVertical();
         layout.BeginVertical();

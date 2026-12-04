@@ -108,6 +108,15 @@ namespace DSC.Library.Matching
         /// </summary>
         public AlgorithmTokens? Algorithms { get; init; } = AlgorithmTokens.Default;
 
+        /// <summary>The beam-parameter match's settings (DM2); <see cref="BeamMatchSettings.Default"/> when null.</summary>
+        public BeamMatchSettings? BeamMatch { get; init; }
+
+        /// <summary>Machines' other names, for the beam-parameter match's machine (crcrewso, 2026-12-04); none when null.</summary>
+        public NameAliases? MachineNames { get; init; }
+
+        /// <summary>Energies' other names, as <c>15X = 16X</c>, for the beam-parameter match's energy; none when null.</summary>
+        public NameAliases? EnergyNames { get; init; }
+
         /// <summary>True when a rule rewrites to <c>{algorithm}</c>: the rules exist to pair across algorithms.</summary>
         public bool PairsAcrossAlgorithms =>
             LabelRules.Concat(FieldRules).Any(r => r.Replacement.Contains("{algorithm}", StringComparison.Ordinal));

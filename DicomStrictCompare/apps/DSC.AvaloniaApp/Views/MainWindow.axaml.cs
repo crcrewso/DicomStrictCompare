@@ -115,7 +115,7 @@ public partial class MainWindow : Window
         // The filters act on Pairs only, so they rest while Unpaired shows (UX15 S2).
         ScanTables.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, ScanTables)) ScanFilters.IsEnabled = ScanTables.SelectedIndex == 0; };
         ScanSetTables.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, ScanSetTables)) ScanSetFilters.IsEnabled = ScanSetTables.SelectedIndex == 0; };
-        // The Settings tab's profile metrics: the figures' boxes follow at once.
+        // The profile metrics (Profile metrics… beside the scans exports): the figures' boxes follow at once.
         Action redraw = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { DrawScan(); DrawScanSet(); });
         DSC.Library.Profiles.ProfileMetricChoice.Changed += redraw;
         Closed += (_, _) => DSC.Library.Profiles.ProfileMetricChoice.Changed -= redraw;
@@ -209,6 +209,22 @@ public partial class MainWindow : Window
         var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header…" } };
         fix.Click += (_, _) => { if (_scans.FixHeaderCommand.CanExecute(row)) _scans.FixHeaderCommand.Execute(row); };
         yield return fix;
+    }
+
+    /// <summary>The profile metrics' pop-up, from either scans tab: ticks apply at once.</summary>
+    private async void OnProfileMetrics(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm) await new ProfileMetricsWindow(vm) { Icon = Icon }.ShowDialog(this);
+    }
+
+    /// <summary>The beam-parameter pop-up (DM2); OK keeps the choice and picks matching by beam parameters.</summary>
+    private async void OnBeamParametersClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var editor = new BeamMatchEditor(vm.BeamMatchSettings);
+        if (!await new BeamMatchWindow(editor) { Icon = Icon }.ShowDialog<bool>(this)) return;
+        vm.BeamMatch = editor.ToSettings().Format();
+        vm.MatchStrategy = DSC.Library.Matching.DoseMatchStrategy.BeamParameters;
     }
 
     private async Task<HeaderFixOutcome> ShowHeaderFixAsync(HeaderFixViewModel form) =>

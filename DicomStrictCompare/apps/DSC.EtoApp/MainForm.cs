@@ -74,6 +74,10 @@ public sealed class MainForm : Form
     private readonly TextBox _evaluatedAlgorithm = new() { PlaceholderText = "if names lack it", Width = 140, ToolTip = DSC.Shared.HelpText.FolderAlgorithm };
     private readonly TextBox _algorithmNames = new() { Text = AlgorithmTokens.Default.ToString(), Width = 420,
         ToolTip = DSC.Shared.HelpText.AlgorithmNames };
+    private readonly TextBox _machineNames = new() { Width = 420, PlaceholderText = "e.g. TrueBeamB = TrueBeamC; TrueBeamD = TrueBeamA",
+        ToolTip = DSC.Shared.HelpText.MachineNames };
+    private readonly TextBox _energyNames = new() { Width = 420, PlaceholderText = "e.g. 15X = 16X",
+        ToolTip = DSC.Shared.HelpText.EnergyNames };
     private readonly RadioButtonList _strategy = new()
     {
         Orientation = Orientation.Horizontal,
@@ -82,6 +86,9 @@ public sealed class MainForm : Form
     };
     /// <summary>A mode the command line chose that the list doesn't show (<c>--match uid</c>), until a choice is clicked.</summary>
     private DoseMatchStrategy? _hiddenStrategy;
+    /// <summary>The beam-parameter match's settings, chosen in its pop-up (DM2) and kept with the settings.</summary>
+    private BeamMatchSettings _beamMatch = BeamMatchSettings.Default;
+    private readonly Button _beamParameters = new() { Text = "Parameters…", ToolTip = DSC.Shared.HelpText.BeamMatchButton };
 
     private readonly ObservableCollection<CriterionRow> _criteria = new();
     private readonly ListBox _criteriaList = new() { ToolTip = DSC.Shared.HelpText.CriteriaList };
@@ -159,6 +166,32 @@ public sealed class MainForm : Form
         m => new CheckBox { Text = m.Label, ToolTip = HelpText.ProfileMetric(m.Metric) });
     private readonly CheckBox _iecHalfField = new() { Text = HelpText.IecHalfFieldLabel, ToolTip = HelpText.IecBanding };
 
+    /// <summary>
+    /// The profile metrics' pop-up, opened by either scans tab's Profile metrics… (crcrewso, 2026-12-04): one setting in
+    /// three places. Its boxes are its own, each tied to the Settings tab's, which the settings are saved from.
+    /// </summary>
+    private void ShowMetrics()
+    {
+        var pairs = _metricBoxes.Append(new KeyValuePair<ProfileMetric, CheckBox>((ProfileMetric)(-1), _iecHalfField))
+            .Select(kv => (Source: kv.Value, Box: new CheckBox { Text = kv.Value.Text, ToolTip = kv.Value.ToolTip, Checked = kv.Value.Checked }))
+            .ToArray();
+        foreach (var (source, box) in pairs) box.CheckedChanged += (_, _) => source.Checked = box.Checked;
+        var metrics = new TableLayout { Spacing = new Size(24, 4) };
+        var shown = ProfileMetricChoice.Metrics.Select(m => pairs.First(p => ReferenceEquals(p.Source, _metricBoxes[m.Metric])).Box).ToArray();
+        for (int i = 0; i < shown.Length; i += 2)
+            metrics.Rows.Add(new TableRow(shown[i], i + 1 < shown.Length ? shown[i + 1] : null, null));
+        var close = new Button { Text = "Close" };
+        var dialog = new Dialog { Title = "Profile metrics", Resizable = true, DefaultButton = close, AbortButton = close };
+        close.Click += (_, _) => dialog.Close();
+        dialog.Content = new DynamicLayout(
+            new Label { Text = HelpText.ProfileMetricsSection, Wrap = WrapMode.Word, Width = 680 },
+            metrics,
+            new TableLayout(new TableRow(pairs[^1].Box, null)),
+            new TableLayout(new TableRow(null, close)))
+        { Padding = new Padding(16), DefaultSpacing = new Size(6, 10) };
+        dialog.ShowModal(this);
+    }
+
     private ProfileMetricChoice MetricChoice() => new(_metricBoxes.Where(b => b.Value.Checked == true).Select(b => b.Key),
         _iecHalfField.Checked == true ? IecBanding.HalfField : IecBanding.FullField);
 
@@ -175,6 +208,8 @@ public sealed class MainForm : Form
         _graphs = new GraphPage(ComparisonRunner.LoadGrid, () => (_referenceAlias.Text, _evaluatedAlias.Text));
         _scans = new ScanPage(PickFolder);
         _scanSets = new ScanSetPage(PickFolder);
+        _scans.MetricsButton.Click += (_, _) => ShowMetrics();
+        _scanSets.MetricsButton.Click += (_, _) => ShowMetrics();
         _resultColumns = new ColumnChooser(_resultsGrid, ColumnLayout.Results, ColumnName, HelpText.ResultColumns);
         // The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.
         _referenceFolder.TextChanged += (_, _) => _scans.OfferDosesFolder(_referenceFolder.Text);
@@ -219,7 +254,7 @@ public sealed class MainForm : Form
         FolderRow("Evaluated", _evaluatedFolder, "Evaluated folder", _evaluatedAlias, _evaluatedAlgorithm);
         layout.BeginHorizontal();
         layout.Add(new Label { Text = "Match doses by", Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = _strategy.ToolTip });
-        layout.Add(_strategy, xscale: true);
+        layout.Add(new StackLayout(_strategy, _beamParameters) { Orientation = Orientation.Horizontal, Spacing = 16, VerticalContentAlignment = VerticalAlignment.Center }, xscale: true);
         layout.EndHorizontal();
         layout.EndVertical();
 
@@ -314,6 +349,7 @@ public sealed class MainForm : Form
         if (options.EvaluatedAlias is not null) _evaluatedAlias.Text = options.EvaluatedAlias;
         if (options.AddGamma) _criteria.Add(CriterionRow.From(DtaSpec.DefaultGamma));
         if (options.GpuFloat) _gpuFloat.Checked = true;
+        if (options.BeamMatch is { } beamText && BeamMatchSettings.Parse(beamText) is { } beamSettings) _beamMatch = beamSettings;
         if (options.Match is { } match)
         {
             int at = MatchModes.Window.ToList().FindIndex(m => m.Strategy == match);
@@ -571,6 +607,15 @@ public sealed class MainForm : Form
         foreach (var m in MatchModes.Window) _strategy.Items.Add(m.Label);
         _strategy.SelectedIndex = 0;
         _strategy.SelectedIndexChanged += (_, _) => { if (_strategy.SelectedIndex >= 0) _hiddenStrategy = null; };
+        _beamParameters.Click += (_, _) =>
+        {
+            var editor = new BeamMatchEditor(_beamMatch);
+            if (!new BeamMatchDialog(editor).ShowModal(this)) return;
+            _beamMatch = editor.ToSettings();
+            _hiddenStrategy = null;
+            _strategy.SelectedIndex = MatchModes.Window.ToList().FindIndex(m => m.Strategy == DoseMatchStrategy.BeamParameters);
+            SaveSettings();
+        };
         _run.Click += async (_, _) => await RunAsync();
         _match.Click += async (_, _) => await MatchAsync();
         _cancel.Click += (_, _) => _cancelSource?.Cancel();
@@ -604,6 +649,8 @@ public sealed class MainForm : Form
         _readers.ValueChanged += (_, _) => SaveSettings();
         _pairsHeld.ValueChanged += (_, _) => SaveSettings();
         _algorithmNames.TextChanged += (_, _) => SaveSettings();
+        _machineNames.TextChanged += (_, _) => SaveSettings();
+        _energyNames.TextChanged += (_, _) => SaveSettings();
         _theme.SelectedIndexChanged += (_, _) => { ApplyTheme(SelectedTheme()); SaveSettings(); };
         foreach (var page in new Action<Action<bool>>[] { h => _scans.LayoutChosen += h, h => _scanSets.LayoutChosen += h })
             page(above => { _tableAbove = above; ApplyScansLayout(); SaveSettings(); });
@@ -636,10 +683,13 @@ public sealed class MainForm : Form
             _readers.Value = settings.Readers;
             _pairsHeld.Value = settings.PairsHeld;
             _algorithmNames.Text = settings.AlgorithmTokens ?? AlgorithmTokens.Default.ToString();
+            _machineNames.Text = settings.MachineNames ?? "";
+            _energyNames.Text = settings.EnergyNames ?? "";
             _theme.SelectedIndex = Array.IndexOf(Enum.GetValues<AppTheme>(), settings.Theme);
             _tableAbove = settings.ScansLayout == ScansLayout.Above;
             _gpuFloat.Checked = settings.GpuFloat;
             _resultColumns.Load(settings.ResultsColumnOrder, settings.ResultsHiddenColumns);
+            _beamMatch = BeamMatchSettings.Parse(settings.BeamMatch) ?? BeamMatchSettings.Default;
             _scans.Columns.Load(settings.ScanPairsColumnOrder, settings.ScanPairsHiddenColumns);
             _scanSets.Columns.Load(settings.ScanSetPairsColumnOrder, settings.ScanSetPairsHiddenColumns);
             var chosen = settings.MetricChoice();
@@ -773,6 +823,19 @@ public sealed class MainForm : Form
     }
 
     /// <summary>The Algorithm names setting, or the default list when it doesn't parse (the status line says why).</summary>
+    /// <summary>The Machine names setting, or none when it doesn't parse (the status line says why).</summary>
+    private NameAliases ParsedMachineNames()
+    {
+        try { return NameAliases.Parse(_machineNames.Text); }
+        catch (FormatException ex) { _status.Text = $"Machine names not understood, so none are used: {ex.Message}"; return NameAliases.None; }
+    }
+
+    private NameAliases ParsedEnergyNames()
+    {
+        try { return NameAliases.Parse(_energyNames.Text); }
+        catch (FormatException ex) { _status.Text = $"Energy names not understood, so none are used: {ex.Message}"; return NameAliases.None; }
+    }
+
     private AlgorithmTokens ParsedAlgorithmNames()
     {
         try { return AlgorithmTokens.Parse(_algorithmNames.Text); }
@@ -791,6 +854,8 @@ public sealed class MainForm : Form
             Readers = (int)_readers.Value,
             PairsHeld = Math.Max(1, (int)_pairsHeld.Value),
             AlgorithmTokens = _algorithmNames.Text == AlgorithmTokens.Default.ToString() ? null : _algorithmNames.Text,
+            MachineNames = string.IsNullOrWhiteSpace(_machineNames.Text) ? null : _machineNames.Text,
+            EnergyNames = string.IsNullOrWhiteSpace(_energyNames.Text) ? null : _energyNames.Text,
             Theme = SelectedTheme(),
             ScansLayout = _tableAbove ? ScansLayout.Above : ScansLayout.Beside,
             GpuFloat = _gpuFloat.Checked == true,
@@ -802,6 +867,7 @@ public sealed class MainForm : Form
             ScanSetPairsHiddenColumns = _scanSets.Columns.Hidden,
             ProfileMetrics = MachineSettings.MetricsToSave(MetricChoice().Shown),
             IecBanding = _iecHalfField.Checked == true ? IecBanding.HalfField : IecBanding.FullField,
+            BeamMatch = _beamMatch.Format() == BeamMatchSettings.Default.Format() ? null : _beamMatch.Format(),
         };
     }
 
@@ -838,27 +904,30 @@ public sealed class MainForm : Form
         if (OperatingSystem.IsWindows())
             Row(W(new Label()), new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray, Width = 560 });
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };
-        layout.AddRow(new Label { Text = "Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine.", Wrap = WrapMode.Word });
+        layout.AddRow(new Label { Text = "Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine.", Wrap = WrapMode.Word, Width = 720 });
         layout.AddRow(table);
         // GPU float moved here from beside Max (crcrewso, 2026-11-17); not a machine setting, as the label says.
         layout.AddRow(new Label { Text = "Graphics-card precision", Font = SystemFonts.Bold() });
-        layout.AddRow(new Label { Text = HelpText.GpuFloatSection, Wrap = WrapMode.Word });
+        layout.AddRow(new Label { Text = HelpText.GpuFloatSection, Wrap = WrapMode.Word, Width = 720 });
         layout.AddRow(new TableLayout(new TableRow(_gpuFloat, null)));
         layout.AddRow(new Label { Text = "Pairing", Font = SystemFonts.Bold() });
-        layout.AddRow(new Label { Text = "Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none.", Wrap = WrapMode.Word });
-        layout.AddRow(new TableLayout(new TableRow(W(L("Algorithm names", _algorithmNames)), _algorithmNames, new TableCell(null, true))) { Spacing = new Size(12, 8) });
+        layout.AddRow(new Label { Text = DSC.Shared.HelpText.PairingSection, Wrap = WrapMode.Word, Width = 720 });
+        layout.AddRow(new TableLayout(new TableRow(W(L("Algorithm names", _algorithmNames)), _algorithmNames, new TableCell(null, true)),
+            new TableRow(W(L("Machine names", _machineNames)), _machineNames, new TableCell(null, true)),
+            new TableRow(W(L("Energy names", _energyNames)), _energyNames, new TableCell(null, true))) { Spacing = new Size(12, 8) });
         layout.AddRow(new Label { Text = "Profile metrics", Font = SystemFonts.Bold() });
-        layout.AddRow(new Label { Text = HelpText.ProfileMetricsSection, Wrap = WrapMode.Word });
+        layout.AddRow(new Label { Text = HelpText.ProfileMetricsSettings, Wrap = WrapMode.Word, Width = 720 });
         var metrics = new TableLayout { Spacing = new Size(24, 4) };
         var boxes = ProfileMetricChoice.Metrics.Select(m => _metricBoxes[m.Metric]).ToArray();
         for (int i = 0; i < boxes.Length; i += 2)
             metrics.Rows.Add(new TableRow(boxes[i], i + 1 < boxes.Length ? boxes[i + 1] : null, null));
         layout.AddRow(metrics);
         layout.AddRow(new TableLayout(new TableRow(_iecHalfField, null)));
-        layout.AddRow(new Label { Text = "Kept in " + MachineSettings.DefaultPath, Wrap = WrapMode.Word });
+        layout.AddRow(new Label { Text = "Kept in " + MachineSettings.DefaultPath, Wrap = WrapMode.Word, Width = 720 });
         layout.AddRow(new TableLayout(new TableRow(_resetSettings, _help, null)) { Spacing = new Size(8, 0) });
         layout.Add(null, yscale: true);
-        return new TabPage(layout) { Text = "Settings" };
+        // Scrolls: the profile metrics' account runs past a short window (2026-12-04).
+        return new TabPage(new Scrollable { Content = layout, Border = BorderType.None, ExpandContentWidth = true }) { Text = "Settings" };
     }
 
     /// <summary>All rows (live while a run adds them), or a sorted copy, of all or of the flagged ones.</summary>
@@ -905,7 +974,7 @@ public sealed class MainForm : Form
             PartialTargetReads: run.PartialTargetReads, Queue: run.Queue,
             ReferenceAlgorithm: string.IsNullOrWhiteSpace(_referenceAlgorithm.Text) ? null : _referenceAlgorithm.Text,
             EvaluatedAlgorithm: string.IsNullOrWhiteSpace(_evaluatedAlgorithm.Text) ? null : _evaluatedAlgorithm.Text,
-            Algorithms: ParsedAlgorithmNames());
+            Algorithms: ParsedAlgorithmNames(), BeamMatch: _beamMatch, MachineNames: ParsedMachineNames(), EnergyNames: ParsedEnergyNames());
     }
 
     /// <summary>

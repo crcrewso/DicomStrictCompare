@@ -83,6 +83,16 @@ namespace DSC.Library.Matching
         /// </summary>
         public string? Algorithm { get; internal init; }
 
+        /// <summary>
+        /// A beam-parameter pair's note: what was left out to find it, or "MLC field for jaws"; null when it matched on
+        /// everything in use.
+        /// </summary>
+        public string? MatchNote { get; private init; }
+
+        /// <summary>The key of one beam-parameter pair, named by its two files so every pairing is its own row.</summary>
+        internal static DoseMatchKey ForBeamPair(string files, string? note) =>
+            new(DoseMatchStrategy.BeamParameters) { Parameters = files, MatchNote = note };
+
         private DoseMatchKey(
             DoseMatchStrategy strategy,
             string? patientId = null,
@@ -184,7 +194,7 @@ namespace DSC.Library.Matching
             DoseMatchStrategy.Identifier => $"{PatientId} / {PlanLabel} / {BeamName}",
             DoseMatchStrategy.PlanUidAndBeamName => $"plan {PlanSopInstanceUid} / {BeamName}",
             DoseMatchStrategy.PlanLabelAndBeamName => $"{PlanLabel} / {BeamName}",
-            DoseMatchStrategy.BeamParameters => Parameters ?? "",
+            DoseMatchStrategy.BeamParameters => (Parameters ?? "") + (MatchNote is null ? "" : $" ({MatchNote})"),
             _ => $"plan {PlanSopInstanceUid} beam {BeamNumber}",
         } + (Algorithm is null ? "" : $" [{Algorithm}]");
     }
@@ -283,6 +293,10 @@ namespace DSC.Library.Matching
             if (rules is null) throw new ArgumentNullException(nameof(rules));
 
             var strategy = rules.Strategy;
+            if (strategy == DoseMatchStrategy.BeamParameters)
+                return BeamParameterMatcher.Match(source, target, rules.BeamMatch ?? BeamMatchSettings.Default,
+                    rules.Algorithms is { } a ? d => a.Of(d, sourceAlgorithm) : null,
+                    rules.Algorithms is { } b ? d => b.Of(d, targetAlgorithm) : null, rules.MachineNames, rules.EnergyNames);
             var unmatchedReference = new List<UnmatchedDose>();
             var unmatchedEvaluated = new List<UnmatchedDose>();
             var ambiguous = new List<string>();

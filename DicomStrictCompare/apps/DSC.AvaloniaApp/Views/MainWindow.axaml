@@ -73,6 +73,7 @@
         <RadioButton Content="plan label and beam name" IsChecked="{Binding MatchByPlanLabelAndBeamName}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}" GroupName="match"/>
         <RadioButton Content="patient, plan label and beam name" IsChecked="{Binding MatchByIdentifier}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPatient}" GroupName="match"/>
         <RadioButton Content="beam parameters (prototype)" IsChecked="{Binding MatchByBeamParameters}" ToolTip.Tip="{x:Static shared:HelpText.MatchByParameters}" GroupName="match"/>
+        <Button Content="Parameters…" Click="OnBeamParametersClick" ToolTip.Tip="{x:Static shared:HelpText.BeamMatchButton}" VerticalAlignment="Center"/>
       </StackPanel>
     </Grid>
 
@@ -428,6 +429,7 @@
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
           <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
+          <Button Content="Profile metrics…" Click="OnProfileMetrics" ToolTip.Tip="{x:Static shared:HelpText.ProfileMetricsButton}"/>
           <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
         </StackPanel>
         <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="0,0,12,0" VerticalAlignment="Center"/>
@@ -594,6 +596,7 @@
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
           <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
+          <Button Content="Profile metrics…" Click="OnProfileMetrics" ToolTip.Tip="{x:Static shared:HelpText.ProfileMetricsButton}"/>
           <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
         </StackPanel>
         <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="0,0,12,0" VerticalAlignment="Center"/>
@@ -611,6 +614,8 @@
   <!-- Its own tab since 2026-11-17 (crcrewso: "move it"): these settings serve every tab that compares doses. -->
   <!-- This machine's settings (MachineSettings, saved as they change). None changes a count. -->
   <TabItem Header="Settings">
+    <!-- Scrolls: the profile metrics' account runs past a short window (2026-12-04). -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
       <!-- A label shows its setting's hover text too (crcrewso, 2026-12-02). -->
@@ -651,15 +656,21 @@
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.GpuFloatSection}"/>
       <CheckBox Content="{x:Static shared:HelpText.GpuFloatLabel}" IsChecked="{Binding GpuFloat}" ToolTip.Tip="{x:Static shared:HelpText.GpuFloat}"/>
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Pairing"/>
-      <TextBlock TextWrapping="Wrap" Text="Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none."/>
-      <Grid ColumnDefinitions="160,*" ColumnSpacing="0">
+      <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.PairingSection}"/>
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="0" RowSpacing="8">
         <TextBlock Text="Algorithm names" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
         <TextBox Grid.Column="1" Text="{Binding AlgorithmNames}"
                  ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
+        <TextBlock Grid.Row="1" Text="Machine names" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.MachineNames}"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MachineNames}" PlaceholderText="e.g. TrueBeamB = TrueBeamC; TrueBeamD = TrueBeamA"
+                 ToolTip.Tip="{x:Static shared:HelpText.MachineNames}"/>
+        <TextBlock Grid.Row="2" Text="Energy names" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.EnergyNames}"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding EnergyNames}" PlaceholderText="e.g. 15X = 16X"
+                 ToolTip.Tip="{x:Static shared:HelpText.EnergyNames}"/>
       </Grid>
-      <!-- Which FauxPID profile metrics the scans tabs show and export (crcrewso, 2026-12-03). -->
+      <!-- Which FauxPID profile metrics the scans tabs show and export (crcrewso, 2026-12-03); also behind each scans tab's Profile metrics… (2026-12-04). -->
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Profile metrics"/>
-      <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.ProfileMetricsSection}"/>
+      <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.ProfileMetricsSettings}"/>
       <ItemsControl ItemsSource="{Binding ProfileMetricItems}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -677,6 +688,7 @@
         <Button Content="Help (F1)" Click="OnHelp" ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
       </StackPanel>
     </StackPanel>
+    </ScrollViewer>
   </TabItem>
   </TabControl>
   <!-- On every tab, beside the tab headers: F1 needn't work everywhere (crcrewso, 2026-12-02). -->

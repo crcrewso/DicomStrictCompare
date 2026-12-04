@@ -104,7 +104,28 @@ public static class HelpText
         "Which profile metrics the scans tabs' plots and exports show, for both curves of a pair. The comparison computes "
         + "them all, so a change shows at once. The default set: field width, CAX offset, flatness by "
         + "variance and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile constancy (the "
-        + "Constancy column); flatness and symmetry are here for those who work to them. The metrics are ported from FauxPID.";
+        + "Constancy column); flatness and symmetry are here for those who work to them. The same choice is on the Settings tab, "
+        + "which says what each default is.";
+    /// <summary>The Settings tab's fuller account of the profile metrics and their defaults (crcrewso, 2026-12-04).</summary>
+    public const string ProfileMetricsSettings =
+        "Which profile metrics the scans tabs' figures and exports show, for both curves of a pair. The same choice is behind "
+        + "Profile metrics… beside each scans tab's export: a tick in any of the three places shows in all of them, in the "
+        + "figures at once and in the next export, with no run, since the comparison computes every metric. Kept with the "
+        + "settings.\n\n"
+        + "Ticked by default: Field width (FWHM), interpolated between samples so a sub-millimetre edge shift shows; CAX "
+        + "offset, the field centre less the central axis, in half-sample steps; Flatness by variance, (max - min) / "
+        + "(max + min) × 100 over the central 80% of the field, AAPM TG-45's equation 1; and Symmetry by CAX point "
+        + "difference, the largest difference between mirrored points over the CAX dose, × 100. No report read defines "
+        + "symmetry: TG-45, TG-142 and TG-198 test its change from baseline.\n\n"
+        + "Not ticked by default: Field width, to the sample (FauxPID's count of whole samples); Flatness by ratio and "
+        + "Symmetry by point ratio (IEC 60976), ratios where 100 is perfect; Flatness by CAX variance and by CAX ratio; and "
+        + "Symmetry by area. IEC region by half-field, off by default, bands the two IEC metrics as FauxPID's code does "
+        + "instead of as IEC 60976 states.\n\n"
+        + "CPQR's and TG-142's routine test is beam profile constancy (the Constancy column); flatness and symmetry are here "
+        + "for those who work to them. DSC.Profiles takes --metrics default, all, or names. Reset all settings to default "
+        + "puts these defaults back. The metrics are ported from FauxPID.";
+    public const string ProfileMetricsButton =
+        "Which profile metrics the plots and exports show, for both scans tabs. Kept with the settings.";
     public const string IecHalfFieldLabel = "IEC region by half-field, as FauxPID's code does";
     public const string IecBanding =
         "The region the two IEC metrics use. Unticked, the full field, as IEC 60976 and FauxPID's documentation state it "
@@ -219,8 +240,42 @@ public static class HelpText
         "The same plan label and beam name under any patient: for two systems, whose UIDs differ (--match label).";
     public const string MatchByPatient = "The same patient, plan label and beam name.";
     public const string MatchByParameters =
-        "A prototype: the same beam, whatever its names: the image set it was planned on, machine, energy, angles, jaws, "
-        + "every leaf position, wedge, applicator, blocks, isocentre and MU. Names and UIDs are ignored.";
+        "A prototype: the same beam, whatever its names, on the parameters chosen with Parameters…: by default the image set, "
+        + "energy, angles, jaws, leaves, wedge, applicator, blocks, isocentre, MU, algorithm and machine.";
+
+    public const string BeamMatchButton = "Choose which beam parameters pair doses, each one's tolerance, and many to one or many to many.";
+
+    public const string BeamMatchIntro =
+        "A dose pairs on every parameter ticked in Use. One that pairs with nothing is tried again without the lowest ticked "
+        + "parameter not marked Must match, then the next up; its row says what was left out. The order is fixed.";
+
+    public const string BeamMustMatch = "Never dropped: a dose that doesn't match on this pairs with nothing.";
+
+    public const string BeamManyToOne = "Each evaluated dose pairs with one reference dose, the closest; a reference dose may take several.";
+
+    public const string BeamManyToMany =
+        "Every matching combination, each its own row. Once an evaluated dose has matched, no more parameters are dropped for it.";
+
+    /// <summary>A parameter's hover text in the beam-parameter pop-up.</summary>
+    public static string BeamParameter(DSC.Library.Matching.BeamParameter p) => p switch
+    {
+        DSC.Library.Matching.BeamParameter.ImageSet => "The plan's frame of reference: the image set (phantom) it was planned on.",
+        DSC.Library.Matching.BeamParameter.Energy => "Radiation type, nominal energy and FFF.",
+        DSC.Library.Matching.BeamParameter.Gantry => "Gantry angle; for an arc, its direction and end angle too.",
+        DSC.Library.Matching.BeamParameter.Jaws => "X and Y jaw positions, each edge to the tolerance.",
+        DSC.Library.Matching.BeamParameter.Mlc => "Every control point's leaf positions, each to the tolerance, and its meterset weight.",
+        DSC.Library.Matching.BeamParameter.Isocentre => "The isocentre's distance apart, in the image set's coordinates.",
+        DSC.Library.Matching.BeamParameter.IsocentreDepth =>
+            "How deep the isocentre is on the central axis, from where the axis enters the dose: the same across image sets, "
+            + "where the isocentre's coordinates aren't. Read from each dose, to about half a voxel.",
+        DSC.Library.Matching.BeamParameter.MonitorUnits => "The beam's monitor units from the plan.",
+        DSC.Library.Matching.BeamParameter.Grid => "The dose grid's spacing on each axis.",
+        DSC.Library.Matching.BeamParameter.Algorithm => "The algorithm, from the names or the folder's Algorithm box: unticked, AAA pairs with AXB.",
+        DSC.Library.Matching.BeamParameter.Machine => "The treatment machine's name, not case-sensitive; Settings, Machine names, gives a renamed machine its other names.",
+        DSC.Library.Matching.BeamParameter.PlanLabel => "The plan label. Ticked loose: Plan-01, Plan02 and Plan3 on the evaluated side match Plan.",
+        DSC.Library.Matching.BeamParameter.BeamName => "The beam name. Ticked loose: a trailing number on the evaluated side is ignored.",
+        _ => "Matched exactly.",
+    };
     public const string Unmatched =
         "Reference doses with no partner in the evaluated set (and, ticked, evaluated doses with no reference), and doses that share a key, "
         + "each with the reason.";
@@ -309,6 +364,17 @@ public static class HelpText
         "For doses whose plan label and beam name name no algorithm (Settings, Algorithm names). AAA pairs only with AAA; "
         + "unknown only with unknown.";
     public const string AlgorithmNames = "Algorithm = token, token; ... Tokens are matched anywhere in a name, ignoring case.";
+    public const string MachineNames =
+        "Machine = other name, other name; ... For matching by beam parameters: a beam on any of the names counts as on the "
+        + "machine. Whole names, ignoring case; a name not listed is its own. TrueBeamB = TrueBeamC; TrueBeamD = TrueBeamA, ClinacA.";
+    public const string EnergyNames =
+        "Energy = other name; ... For matching by beam parameters: a beam at any of the names counts as at that energy, "
+        + "written 6X, 6FFF, 9E. Whole names, ignoring case. 15X = 16X.";
+    public const string PairingSection =
+        "Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label "
+        + "and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others "
+        + "that have none. Machine names and Energy names give a renamed machine or energy its other names, for matching by beam "
+        + "parameters.";
     public const string MatchButton =
         "Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in "
         + "the Unpaired tab.";

@@ -29,6 +29,15 @@ An option the window doesn't know is ignored, so the window still opens.
   line, as the windows don't offer it. `params` (a prototype): what each beam delivers, whatever it is called (see the
   guide). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
 
+`--beam-match "SETTINGS"`
+: The beam-parameter match's settings, as the *Parameters…* window sets them; it implies `--match params`. `one` or
+  `many` for the pairing, then any parameters to change: `-` before one not to use, `!` after one that must match,
+  `=` and a tolerance, `~` for the loose choice (names: a trailing number on the evaluated side is ignored; jaws: an
+  MLC field may match a jaw field). Each parameter named is set in full, so `mu=2` alone makes MU one that may be
+  dropped. The names: `image`, `energy`, `applicator`, `wedge`, `blocks`, `gantry`, `collimator`, `couch`, `jaws`,
+  `mlc`, `isocentre`, `depth` (isocentre depth on the CAX), `mu`, `grid`, `algorithm`, `machine`, `plan`, `beam`. For example
+  `--beam-match "many; jaws!~, -machine, plan~"`. The windows save the same text with their settings.
+
 `--gamma`
 : Adds a 3%/3 mm global gamma criterion, 10% threshold, to the three the windows start with.
 

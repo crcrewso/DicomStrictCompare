@@ -16,7 +16,8 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 
 `Key`
 : What the two doses were paired on: the plan (by UID, label, or patient and label, as *Match doses by* says), the
-  beam name and the algorithm.
+  beam name and the algorithm. Paired by beam parameters, the two beams' names, and in brackets what was left out to
+  pair them ("without MU, machine name") or "MLC field for jaws".
 
 `ReferenceFile`, `EvaluatedFile`
 : The two RT Dose files.
@@ -25,7 +26,8 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 : Each dose's plan label.
 
 `Candidates`
-: How many pairings the row was chosen from; *Ambiguous* in the table ("worst of N"). Above 1, several doses shared
+: Always 1 when paired by beam parameters, where every pairing is its own row. Otherwise, how many pairings the row
+  was chosen from; *Ambiguous* in the table ("worst of N"). Above 1, several doses shared
   the key. Every pairing was compared, and the row is the worst: a pairing that failed to load or compare first, then
   the lowest pass rate, then the most failed points.
 
@@ -210,7 +212,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   as the mean difference over the central 80%.
 
 Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
-: Profiles only: the metrics ticked on the Settings tab (`--metrics` on the command line), in this order. **Bold**
+: Profiles only: the metrics ticked in *Profile metrics…* (`--metrics` on the command line), in this order. **Bold**
   ones are the default set; the settings file says which were written. Flatness by variance is AAPM TG-45's
   equation (1); TG-45, TG-142 and TG-198 give no formula for symmetry and test its change from baseline. The two
   IEC metrics are ratios: 100 is perfect, larger is worse. Sizes are projected to the nominal plane (100 cm from the
@@ -313,7 +315,7 @@ For each metric, three columns: A's, B's, and B − A:
 
 | Metric | Meaning |
 |---|---|
-| The ticked profile metrics | As in the Doses vs scans table above, named as on the Settings tab ("field width mm", "flatness IEC %") |
+| The ticked profile metrics | As in the Doses vs scans table above, named as in *Profile metrics…* ("field width mm", "flatness IEC %") |
 | dmax mm | The depth of maximum |
 | PDD(10 cm) %, PDD(20 cm) % | The percentage depth dose at 10 and 20 cm, of the maximum |
 | R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50% and 80% |
