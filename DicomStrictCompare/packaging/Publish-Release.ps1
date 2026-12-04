@@ -184,6 +184,8 @@ try {
         Copy-Item (Join-Path $out $exe) (Join-Path $appDir "usr/bin/$exe")
         & chmod +x (Join-Path $appDir "usr/bin/$exe")
         $iconName = $app.Name.ToLowerInvariant()
+        # A reverse-domain ID names the desktop entry and the AppStream component alike, as AppStream asks.
+        $appId = 'io.github.crcrewso.' + ($app.Name -replace '-', '.')
         Write-Licences $packages (Join-Path $appDir "usr/share/doc/$iconName")
         Copy-Item (Join-Path $root 'apps/Assets/dsc.png') (Join-Path $appDir "$iconName.png")
         @(
@@ -195,7 +197,40 @@ try {
             "Icon=$iconName",
             'Categories=Science;MedicalSoftware;',
             'Terminal=false'
-        ) | Set-Content -Path (Join-Path $appDir "$iconName.desktop") -Encoding utf8NoBOM
+        ) | Set-Content -Path (Join-Path $appDir "$appId.desktop") -Encoding utf8NoBOM
+        # Also where desktops and AppStream look for it.
+        New-Item -ItemType Directory -Force -Path (Join-Path $appDir 'usr/share/applications') | Out-Null
+        Copy-Item (Join-Path $appDir "$appId.desktop") (Join-Path $appDir "usr/share/applications/$appId.desktop")
+        # AppStream metadata, which software centres and appimagetool read (crcrewso, 2026-12-04). project_license is the
+        # repository's LICENSE: change both together.
+        $metainfo = Join-Path $appDir 'usr/share/metainfo'
+        New-Item -ItemType Directory -Force -Path $metainfo | Out-Null
+        @(
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<component type="desktop-application">',
+            "  <id>$appId</id>",
+            '  <metadata_license>CC0-1.0</metadata_license>',
+            '  <project_license>LicenseRef-proprietary=https://polyformproject.org/licenses/shield/1.0.0</project_license>',
+            "  <name>DicomStrictCompare$($app.Window)</name>",
+            '  <summary>Compare RT dose distributions and water-tank scans</summary>',
+            '  <description>',
+            '    <p>For radiotherapy physicists commissioning or upgrading a treatment planning system. DicomStrictCompare',
+            '    compares calculated dose distributions (DICOM RT Dose) point by point, by a strict dose-difference and',
+            '    distance test or by gamma, and compares water-tank scans (PTW mcc) with the doses or with each other.</p>',
+            '    <p>Every comparison is listed with its criterion, its global reference dose and checks of the files'' headers,',
+            '    and exported as CSV. A 3D viewer shows where doses differ.</p>',
+            '  </description>',
+            "  <launchable type=`"desktop-id`">$appId.desktop</launchable>",
+            '  <url type="homepage">https://github.com/crcrewso/DicomStrictCompare</url>',
+            '  <url type="bugtracker">https://github.com/crcrewso/DicomStrictCompare/issues</url>',
+            '  <url type="help">https://github.com/crcrewso/DicomStrictCompare#readme</url>',
+            '  <developer id="io.github.crcrewso"><name>crcrewso</name></developer>',
+            '  <content_rating type="oars-1.1"/>',
+            '  <releases>',
+            "    <release version=`"$version`" date=`"$((Get-Date).ToString('yyyy-MM-dd'))`"/>",
+            '  </releases>',
+            '</component>'
+        ) | Set-Content -Path (Join-Path $metainfo "$appId.appdata.xml") -Encoding utf8NoBOM
         @(
             '#!/bin/sh',
             '# Starts the program inside the AppImage with any arguments it was given.',
