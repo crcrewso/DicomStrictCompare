@@ -80,5 +80,5 @@ internal static class GridCopy
 
     private static string Clean(string s) => s.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
-    private static string Shorten(string s) => s.Length <= 40 ? s : s[..37] + "...";
+    private static string Shorten(string s) => s.Length <= 40 ? s : s[..39] + "…";
 }

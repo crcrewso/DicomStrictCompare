@@ -31,7 +31,7 @@ public sealed class GraphPage : Panel
     private readonly TextBox _depthsOffered = new() { Text = DepthSettings.Default.ToString(), Width = 220,
         ToolTip = DSC.Shared.HelpText.GraphDepths };
 
-    private readonly ScottPlot.Eto.EtoPlot _plot = new();
+    private readonly ScottPlot.Eto.EtoPlot _plot = new PlatformEtoPlot();
     private readonly Label _status = new() { Text = "Run a comparison, then choose a beam.", Wrap = WrapMode.Word };
     private readonly Label _note = new() { Text = BeamLines.ConventionNote, Wrap = WrapMode.Word, TextColor = Colors.Gray, Font = SystemFonts.Default(9) };
 
@@ -49,6 +49,7 @@ public sealed class GraphPage : Panel
         _loader = loader;
         _aliases = aliases;
 
+        _kind.ItemTextBinding = Binding.Delegate<object, string>(DSC.Shared.DisplayNames.Of);   // "Depth dose", not "DepthDose" (UX15 C10)
         _kind.DataStore = new object[] { CurveKind.DepthDose, CurveKind.Crossplane, CurveKind.Inplane };
         _kind.SelectedIndex = 0;
         RebuildDepthChoices();   // dmax is the default (crcrewso, 2026-11-09)
@@ -65,10 +66,10 @@ public sealed class GraphPage : Panel
         // (measured 2026-11-09: in one section the field-size box took the slider's width).
         var layout = new DynamicLayout { DefaultSpacing = new Size(8, 6), Padding = new Padding(0, 6, 0, 0) };
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field size"), _fieldSize, Caption("Beam"), _beam, _busy, null);
+        layout.AddRow(Caption("Energy", _energy), _energy, Caption("Field", _fieldSize), _fieldSize, Caption("Beam", _beam), _beam, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Curve"), _kind, Caption("Depth"), _depth, _depthText, Caption("Depths offered"), _depthsOffered, null);
+        layout.AddRow(Caption("Curve", _kind), _kind, Caption("Depth", _depth), _depth, _depthText, Caption("Depths offered", _depthsOffered), _depthsOffered, null);
         layout.EndVertical();
         layout.BeginVertical(yscale: true);
         layout.Add(_plot, xscale: true, yscale: true);
@@ -81,6 +82,15 @@ public sealed class GraphPage : Panel
 
         Draw(null);
         SetSession(null);
+    }
+
+    /// <summary>A caption that shows its control's hover text too (UX15 C14), as the Settings tab's labels do.</summary>
+    private static Label Caption(string text, Control tipFrom)
+    {
+        var label = Caption(text);
+        label.ToolTip = tipFrom.ToolTip;
+        label.LoadComplete += (_, _) => label.ToolTip = tipFrom.ToolTip;   // a tip set after the layout still counts
+        return label;
     }
 
     private static Label Caption(string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };

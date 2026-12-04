@@ -204,7 +204,7 @@ public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Mat
     public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedSource.Concat(Match.UnmatchedTarget);
 
     public string Summary =>
-        $"Matched, not compared: {Match.Pairs.Count} pair(s) by {Match.Strategy} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
+        $"Matched, not compared: {Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)} would give {Rows} result row(s) at {Request.Dtas.Count} criteria"
         + (Request.Dtas.Count > 1 ? $" ({string.Join(", ", Request.Dtas.Select((d, i) => $"{d.Label}: {RowsPerCriterion[i]}"))})" : "")
         + $"; {Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
         // Up to: a pair that turns out byte identical isn't flagged, and only a run reads the grids to know.
@@ -227,7 +227,7 @@ public sealed class ComparisonSession
     public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedSource.Concat(Match.UnmatchedTarget);
 
     public string Summary =>
-        $"{Match.Pairs.Count} pair(s) by {Match.Strategy}, {Request.Dtas.Count} criteria, "
+        $"{Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)}, {Request.Dtas.Count} criteria, "
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
         + $"{Match.UnmatchedSource.Count} source and {Match.UnmatchedTarget.Count} target doses unmatched"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")

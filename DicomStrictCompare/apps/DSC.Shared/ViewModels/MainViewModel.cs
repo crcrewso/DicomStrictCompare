@@ -129,17 +129,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Each folder's algorithm, for doses whose plan label and beam name name none (crcrewso, 2026-11-16).</summary>
     [ObservableProperty] private string _sourceAlgorithm = "";
     [ObservableProperty] private string _targetAlgorithm = "";
-    /// <summary>How doses pair: one of <see cref="MatchModes.Window"/>; plan UID and beam name by default.</summary>
-    [ObservableProperty] private DoseMatchStrategy _matchStrategy = DoseMatchStrategy.PlanUidAndBeamName;
+    /// <summary>How doses pair: one of <see cref="MatchModes.Window"/>, plan label and beam name by default; plan UID only from the command line.</summary>
+    [ObservableProperty] private DoseMatchStrategy _matchStrategy = DoseMatchStrategy.PlanLabelAndBeamName;
 
     // One per radio button: a radio sets the strategy when checked.
-    public bool MatchByPlanUidAndBeamName { get => MatchStrategy == DoseMatchStrategy.PlanUidAndBeamName; set { if (value) MatchStrategy = DoseMatchStrategy.PlanUidAndBeamName; } }
     public bool MatchByPlanLabelAndBeamName { get => MatchStrategy == DoseMatchStrategy.PlanLabelAndBeamName; set { if (value) MatchStrategy = DoseMatchStrategy.PlanLabelAndBeamName; } }
     public bool MatchByIdentifier { get => MatchStrategy == DoseMatchStrategy.Identifier; set { if (value) MatchStrategy = DoseMatchStrategy.Identifier; } }
 
     partial void OnMatchStrategyChanged(DoseMatchStrategy value)
     {
-        OnPropertyChanged(nameof(MatchByPlanUidAndBeamName));
         OnPropertyChanged(nameof(MatchByPlanLabelAndBeamName));
         OnPropertyChanged(nameof(MatchByIdentifier));
     }
@@ -361,7 +359,7 @@ public sealed partial class MainViewModel : ObservableObject
     public RunSettings RunSettings => MachineSettings.ToRun(Maximum, GpuFloat ? GpuPrecision.Float : GpuPrecision.Double);
     [ObservableProperty] private string _status = "Choose two folders of RT Dose and RT Plan files.";
     [ObservableProperty] private string _log = "";
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(MatchCommand), nameof(CancelCommand), nameof(ExportCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(MatchCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(ClearCommand))]
     private bool _isRunning;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     private ComparisonSession? _session;
@@ -380,7 +378,7 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<string> ResultShows => DoseRows.Shows;
     [ObservableProperty] private string _resultShow = DoseRows.AllRows;
     [ObservableProperty] private string _resultFind = "";
-    /// <summary>"12 of 78 rows" when a filter hides some, else "78 rows".</summary>
+    /// <summary>"12 of 78 rows listed", as every table says it (UX15 C12).</summary>
     [ObservableProperty] private string _resultsListed = "";
     public event EventHandler? ResultsFilterChanged;
     private IReadOnlyList<string> _findWords = Array.Empty<string>();
@@ -399,7 +397,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void RefilterResults()
     {
         int shown = Rows.Count(Keeps);
-        ResultsListed = Rows.Count == 0 ? "" : shown == Rows.Count ? $"{Rows.Count} rows" : $"{shown} of {Rows.Count} rows";
+        ResultsListed = Rows.Count == 0 ? "" : HelpText.Listed(shown, Rows.Count, "row");
         ResultsFilterChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -597,6 +595,20 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel() => _cancel?.Cancel();
+
+    /// <summary>The last run's results gone, as the scans tabs' Clear (UX15 C6); the folders and criteria stay.</summary>
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private void Clear()
+    {
+        Rows.Clear();
+        FillUnmatched(null);
+        PlanFindings.Clear();
+        Log = "";
+        Session = null;
+        Graph.SetSession(null);
+        FillResultFilters();
+        Status = "Cleared. The folders and criteria stay, ready to run again.";
+    }
 
     private bool CanExport() => Session is not null && !IsRunning;
 

@@ -77,21 +77,27 @@ public sealed class MainForm : Form
     private readonly RadioButtonList _strategy = new()
     {
         Orientation = Orientation.Horizontal,
-        Items = { MatchModes.Window[0].Label, MatchModes.Window[1].Label, MatchModes.Window[2].Label },
-        // One hover text for the list: Eto gives its choices none of their own.
-        ToolTip = $"{MatchModes.Window[0].Label}: {DSC.Shared.HelpText.MatchByPlanUid}\n"
-            + $"{MatchModes.Window[1].Label}: {DSC.Shared.HelpText.MatchByPlanLabel}\n"
-            + $"{MatchModes.Window[2].Label}: {DSC.Shared.HelpText.MatchByPatient}",
-        SelectedIndex = 0,
+        // One hover text for the list: Eto gives its choices none of their own. Plan UID is hidden (crcrewso, 2026-12-03).
+        ToolTip = string.Join("\n", MatchModes.Window.Select(m => $"{m.Label}: {DSC.Shared.HelpText.MatchHelp(m.Strategy)}")),
     };
+    /// <summary>A mode the command line chose that the list doesn't show (<c>--match uid</c>), until a choice is clicked.</summary>
+    private DoseMatchStrategy? _hiddenStrategy;
 
     private readonly ObservableCollection<CriterionRow> _criteria = new();
-    private readonly ListBox _criteriaList = new() { ToolTip = DSC.Shared.HelpText.CriteriaList, Height = 120 };
+    private readonly ListBox _criteriaList = new() { ToolTip = DSC.Shared.HelpText.CriteriaList };
     private readonly ObservableCollection<ResultRow> _rows = new();
     private readonly GridView _resultsGrid = new();
     // Which Results columns show, and their order, kept with the settings (crcrewso, 2026-12-02).
     private readonly ColumnChooser _resultColumns;
     private readonly CheckBox _onlyFlagged = new() { Text = HelpText.OnlyFlaggedLabel, ToolTip = HelpText.OnlyFlagged };
+    // The Results filters, as Avalonia's (UX15 P2; rules in DoseRows): plans and criteria ticked, what to show, words to find.
+    private readonly CheckListButton _planFilter = new(new CheckList("plans")) { Enabled = false, ToolTip = HelpText.ResultPlanFilter };
+    private readonly CheckListButton _criterionFilter = new(new CheckList("criteria")) { Enabled = false, ToolTip = HelpText.ResultCriterionFilter };
+    private readonly DropDown _resultShow = new() { ToolTip = HelpText.ResultShow, Width = 130 };
+    private readonly TextBox _resultFind = new() { ToolTip = HelpText.ResultFind, Width = 200, PlaceholderText = "e.g. STBjaw 10x10" };
+
+    /// <summary>"12 of 78 rows listed", as every table says it (UX15 C12).</summary>
+    private readonly Label _resultsListed = new() { VerticalAlignment = VerticalAlignment.Center };
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
     private readonly ListBox _unmatched = new() { ToolTip = DSC.Shared.HelpText.Unmatched };
@@ -114,8 +120,9 @@ public sealed class MainForm : Form
     private readonly ProgressBar _progress = new() { Indeterminate = true, Visible = false, Width = 160 };
 
     private readonly Button _match = new() { Text = "Match", ToolTip = DSC.Shared.HelpText.MatchButton };
-    private readonly Button _run = new() { ToolTip = DSC.Shared.HelpText.RunComparison, Text = "Run comparison" };
+    private readonly Button _run = new() { ToolTip = DSC.Shared.HelpText.RunComparison, Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
+    private readonly Button _clearResults = new() { Text = "Clear", ToolTip = DSC.Shared.HelpText.ClearResults };
     private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportResults, Text = "Export results (CSV)", Enabled = false };
 
     private ComparisonSession? _session;
@@ -140,6 +147,8 @@ public sealed class MainForm : Form
     private readonly DropDown _engine = new() { ToolTip = HelpText.Engine, Width = 280 };
     private readonly Label _engineDescription = new() { Wrap = WrapMode.Word, Width = 560, TextColor = Colors.Gray };
     private readonly DropDown _threads = new() { ToolTip = HelpText.Threads };
+    // Steppers here, text boxes in Avalonia's Settings: each toolkit's own number control, kept on purpose (UX15 P6;
+    // design/window-differences.md). The scans tabs use text boxes in both, as a stepper row didn't fit (C13).
     private readonly NumericStepper _pairsAtOnce = new() { MinValue = 0, MaxValue = 256, Width = 90, ToolTip = HelpText.PairsAtOnce };
     private readonly CheckBox _partialTargetReads = new() { ToolTip = HelpText.TargetBoxOnly };
     private readonly NumericStepper _readers = new() { MinValue = 0, MaxValue = 64, Width = 90, ToolTip = HelpText.Readers };
@@ -197,19 +206,19 @@ public sealed class MainForm : Form
         void FolderRow(string caption, TextBox folder, string dialogTitle, TextBox alias, TextBox algorithm)
         {
             layout.BeginHorizontal();
-            layout.Add(new Label { Text = caption, Width = 130, VerticalAlignment = VerticalAlignment.Center });
+            layout.Add(new Label { Text = caption, Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = folder.ToolTip });
             layout.Add(folder, xscale: true);
             layout.Add(BrowseButton(folder, dialogTitle, ReferenceEquals(folder, _sourceFolder) ? _targetFolder : _sourceFolder));
-            layout.Add(new Label { Text = "Alias", VerticalAlignment = VerticalAlignment.Center });
+            layout.Add(new Label { Text = "Alias", VerticalAlignment = VerticalAlignment.Center, ToolTip = alias.ToolTip });
             layout.Add(alias);
-            layout.Add(new Label { Text = "Algorithm", VerticalAlignment = VerticalAlignment.Center });
+            layout.Add(new Label { Text = "Algorithm", VerticalAlignment = VerticalAlignment.Center, ToolTip = algorithm.ToolTip });
             layout.Add(algorithm);
             layout.EndHorizontal();
         }
         FolderRow("Source (reference)", _sourceFolder, "Source (reference) folder", _sourceAlias, _sourceAlgorithm);
         FolderRow("Target", _targetFolder, "Target folder", _targetAlias, _targetAlgorithm);
         layout.BeginHorizontal();
-        layout.Add(new Label { Text = "Match doses by", Width = 130, VerticalAlignment = VerticalAlignment.Center });
+        layout.Add(new Label { Text = "Match doses by", Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = _strategy.ToolTip });
         layout.Add(_strategy, xscale: true);
         layout.EndHorizontal();
         layout.EndVertical();
@@ -219,7 +228,16 @@ public sealed class MainForm : Form
         var tabs = _tabs;
         var results = new DynamicLayout { DefaultSpacing = new Size(6, 6) };
         // Its own table, so the button's column doesn't narrow the grid below (a DynamicLayout shares column widths).
-        results.Add(new TableLayout(new TableRow(_onlyFlagged, new TableCell(null, true), _resultColumns.Button)));
+        Label Caption(string text, Control c) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center, ToolTip = c.ToolTip };
+        results.Add(new WrapRow(8, new Control[] { Caption("Plan", _planFilter), _planFilter }, new Control[] { Caption("Criterion", _criterionFilter), _criterionFilter },
+            new Control[] { Caption("Show", _resultShow), _resultShow }, new Control[] { Caption("Find", _resultFind), _resultFind }, new Control[] { _onlyFlagged },
+            new Control[] { _resultsListed }, null, new Control[] { _resultColumns.Button }));
+        _resultShow.DataStore = DoseRows.Shows;
+        _resultShow.SelectedIndex = 0;
+        _planFilter.List.Changed += (_, _) => ShowRows();
+        _criterionFilter.List.Changed += (_, _) => ShowRows();
+        _resultShow.SelectedIndexChanged += (_, _) => ShowRows();
+        _resultFind.TextChanged += (_, _) => ShowRows();
         results.Add(_resultsGrid, yscale: true);
         tabs.Pages.Add(new TabPage(results) { Text = "Results" });
         _unmatchedTargets.CheckedChanged += (_, _) => FillUnmatched(_lastMatch);
@@ -241,6 +259,17 @@ public sealed class MainForm : Form
             Panel2 = tabs,
         };
 
+        // The 3D viewer has its own doses, Max and tolerance: the criteria step aside while it shows (UX15 S1).
+        int criteriaWidth = splitter.Position;
+        tabs.SelectedIndexChanged += (_, _) =>
+        {
+            bool viewer = ReferenceEquals(tabs.SelectedPage, _viewerTab);
+            if (viewer == !criteriaPanel.Visible) return;
+            if (viewer) criteriaWidth = splitter.Position;
+            criteriaPanel.Visible = !viewer;
+            splitter.Position = viewer ? 0 : criteriaWidth;
+        };
+
         // The section itself must scale vertically, or it takes its preferred height and pushes the
         // action bar below the window (measured 2026-11-08).
         layout.BeginVertical(yscale: true);
@@ -257,6 +286,7 @@ public sealed class MainForm : Form
         layout.Add(_match);
         layout.Add(_run);
         layout.Add(_cancel);
+        layout.Add(_clearResults);
         layout.Add(_export);
         layout.EndHorizontal();
         layout.EndVertical();
@@ -284,8 +314,12 @@ public sealed class MainForm : Form
         if (options.TargetAlias is not null) _targetAlias.Text = options.TargetAlias;
         if (options.AddGamma) _criteria.Add(CriterionRow.From(DtaSpec.DefaultGamma));
         if (options.GpuFloat) _gpuFloat.Checked = true;
-        if (options.Match is { } match && MatchModes.Window.ToList().FindIndex(m => m.Strategy == match) is var at and >= 0)
-            _strategy.SelectedIndex = at;
+        if (options.Match is { } match)
+        {
+            int at = MatchModes.Window.ToList().FindIndex(m => m.Strategy == match);
+            if (at >= 0) _strategy.SelectedIndex = at;
+            else { _hiddenStrategy = match; _strategy.SelectedIndex = -1; }
+        }
         if (options.CanAutoRun)
         {
             Shown += async (_, _) =>
@@ -344,7 +378,7 @@ public sealed class MainForm : Form
 
     private Button BrowseButton(TextBox target, string title, TextBox other)
     {
-        var button = new Button { Text = "Browse" };
+        var button = new Button { Text = "Browse", ToolTip = target.ToolTip };
         button.Click += (_, _) =>
         {
             var picked = PickFolder(title, StartFor(target.Text, other.Text));
@@ -399,12 +433,12 @@ public sealed class MainForm : Form
             Spacing = new Size(8, 6),
             Rows =
             {
-                new TableRow(Caption("Tolerance %"), new TableCell(tolerance, true)),
-                new TableRow(Caption("DTA mm"), new TableCell(distance, true)),
-                new TableRow(Caption("Threshold %"), new TableCell(threshold, true)),
+                new TableRow(Caption("Tolerance %", HelpText.Tolerance), new TableCell(tolerance, true)),
+                new TableRow(Caption("DTA mm", HelpText.Distance), new TableCell(distance, true)),
+                new TableRow(Caption("Threshold %", HelpText.Threshold), new TableCell(threshold, true)),
                 new TableRow(null, global),
                 new TableRow(null, gamma),
-                new TableRow(Caption("Applies to"), new TableCell(appliesTo, true)),
+                new TableRow(Caption("Applies to", HelpText.AppliesTo), new TableCell(appliesTo, true)),
             },
         };
         bool showing = false;
@@ -452,20 +486,21 @@ public sealed class MainForm : Form
         list.SelectedIndexChanged += (_, _) => { if (!showing) Show(); };
         Show();
 
+        // As Avalonia's panel (UX15 C4): the list takes the height; the editor, Add and Remove side by side, and Max sit
+        // below it, so they don't move when a criterion is chosen.
         var panel = new DynamicLayout { DefaultSpacing = new Size(8, 6) };
         panel.AddRow(new Label { Text = "Criteria", Font = SystemFonts.Bold() });
-        panel.AddRow(list);
+        panel.Add(list, yscale: true);
         panel.AddRow(editor);
         var add = new Button { Text = "Add" };
         var remove = new Button { Text = "Remove" };
         add.Click += (_, _) => { _criteria.Add(new CriterionRow()); list.SelectedIndex = _criteria.Count - 1; };
         remove.Click += (_, _) => { if (Selected() is { } r) _criteria.Remove(r); Show(); };
-        panel.AddRow(new TableLayout(add, remove, null));
-        panel.AddRow(new TableLayout(new TableRow(new Label { Text = "Max", VerticalAlignment = VerticalAlignment.Center, ToolTip = HelpText.Maximum }, _maximum, null)));
-        panel.Add(null, yscale: true);
+        panel.AddRow(new TableLayout(new TableRow(add, remove, null)) { Spacing = new Size(8, 0) });
+        panel.AddRow(new TableLayout(new TableRow(new Label { Text = "Max", VerticalAlignment = VerticalAlignment.Center, ToolTip = HelpText.Maximum }, _maximum, null)) { Spacing = new Size(8, 0) });
         return panel;
 
-        static Label Caption(string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };
+        static Label Caption(string text, string tip) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center, ToolTip = tip };
     }
 
     private void BuildResultsGrid()
@@ -532,9 +567,13 @@ public sealed class MainForm : Form
 
     private void WireEvents()
     {
+        foreach (var m in MatchModes.Window) _strategy.Items.Add(m.Label);
+        _strategy.SelectedIndex = 0;
+        _strategy.SelectedIndexChanged += (_, _) => { if (_strategy.SelectedIndex >= 0) _hiddenStrategy = null; };
         _run.Click += async (_, _) => await RunAsync();
         _match.Click += async (_, _) => await MatchAsync();
         _cancel.Click += (_, _) => _cancelSource?.Cancel();
+        _clearResults.Click += (_, _) => ClearResults();
         _export.Click += (_, _) => Export();
     }
 
@@ -542,7 +581,7 @@ public sealed class MainForm : Form
 
     private void BuildSettings()
     {
-        foreach (var m in Enum.GetValues<MaximumKind>()) _maximum.Items.Add(m.ToString());
+        foreach (var m in Enum.GetValues<MaximumKind>()) _maximum.Items.Add(DisplayNames.Of(m));
         // CAX Max by default (crcrewso, 2026-11-18), as MainViewModel.
         _maximum.SelectedIndex = Array.IndexOf(Enum.GetValues<MaximumKind>(), MaximumKind.CaxMax);
         foreach (var e in EngineChoice.All) _engine.Items.Add(e.Label);
@@ -780,17 +819,23 @@ public sealed class MainForm : Form
     {
         // A label shows its setting's hover text too (crcrewso, 2026-12-02).
         Label L(string text, Control setting) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center, ToolTip = setting.ToolTip };
-        var table = new TableLayout { Spacing = new Size(12, 8) };
-        table.Rows.Add(new TableRow(L("Engine", _engine), _engine, null));
-        table.Rows.Add(new TableRow(null, _engineDescription, null));
-        table.Rows.Add(new TableRow(L("Threads", _threads), _threads, null));
-        table.Rows.Add(new TableRow(L("Pairs at once", _pairsAtOnce), _pairsAtOnce, null));
-        table.Rows.Add(new TableRow(L("Target box only", _partialTargetReads), _partialTargetReads, null));
-        table.Rows.Add(new TableRow(L("Readers", _readers), _readers, null));
-        table.Rows.Add(new TableRow(L("Held", _pairsHeld), _pairsHeld, null));
-        table.Rows.Add(new TableRow(L("Theme", _theme), _theme, null));
+        // A row each, labels 160 wide and each control at its own width, as Avalonia's (UX15 C3): in one table the engine's
+        // description widened the whole column and every control with it.
+        var table = new DynamicLayout { DefaultSpacing = new Size(12, 8) };
+        void Row(Control? label, Control control) =>
+            table.AddRow(new TableLayout(new TableRow(new TableCell(label ?? new Label()) , control, new TableCell(null, true))) { Spacing = new Size(12, 0) });
+        Label W(Label label) { label.Width = 160; return label; }
+        _engineDescription.Width = 560;
+        Row(W(L("Engine", _engine)), _engine);
+        Row(W(new Label()), _engineDescription);
+        Row(W(L("Threads", _threads)), _threads);
+        Row(W(L("Pairs at once", _pairsAtOnce)), _pairsAtOnce);
+        Row(W(L("Target box only", _partialTargetReads)), _partialTargetReads);
+        Row(W(L("Readers", _readers)), _readers);
+        Row(W(L("Held", _pairsHeld)), _pairsHeld);
+        Row(W(L("Theme", _theme)), _theme);
         if (OperatingSystem.IsWindows())
-            table.Rows.Add(new TableRow(null, new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray }, null));
+            Row(W(new Label()), new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray, Width = 560 });
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };
         layout.AddRow(new Label { Text = "Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine.", Wrap = WrapMode.Word });
         layout.AddRow(table);
@@ -800,7 +845,7 @@ public sealed class MainForm : Form
         layout.AddRow(new TableLayout(new TableRow(_gpuFloat, null)));
         layout.AddRow(new Label { Text = "Pairing", Font = SystemFonts.Bold() });
         layout.AddRow(new Label { Text = "Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none.", Wrap = WrapMode.Word });
-        layout.AddRow(new TableLayout(new TableRow(L("Algorithm names", _algorithmNames), _algorithmNames, null)) { Spacing = new Size(12, 8) });
+        layout.AddRow(new TableLayout(new TableRow(W(L("Algorithm names", _algorithmNames)), _algorithmNames, new TableCell(null, true))) { Spacing = new Size(12, 8) });
         layout.AddRow(new Label { Text = "Profile metrics", Font = SystemFonts.Bold() });
         layout.AddRow(new Label { Text = HelpText.ProfileMetricsSection, Wrap = WrapMode.Word });
         var metrics = new TableLayout { Spacing = new Size(24, 4) };
@@ -816,9 +861,21 @@ public sealed class MainForm : Form
     }
 
     /// <summary>All rows (live while a run adds them), or a sorted copy, of all or of the flagged ones.</summary>
+    /// <summary>The plan and criterion lists from the rows, keeping ticks; after a run ends or is cleared.</summary>
+    private void FillResultFilters()
+    {
+        _planFilter.List.SetChoices(DoseRows.Plans(_rows));
+        _criterionFilter.List.SetChoices(DoseRows.Criteria(_rows));
+        _planFilter.Enabled = _criterionFilter.Enabled = _rows.Count > 0;
+    }
+
     private void ShowRows()
     {
-        IEnumerable<ResultRow> rows = _onlyFlagged.Checked == true ? _rows.Where(r => r.Flagged) : _rows;
+        var words = DSC.Shared.Graphs.ScanRows.Words(_resultFind.Text);
+        bool filtered = _onlyFlagged.Checked == true || _planFilter.List.Checked is not null || _criterionFilter.List.Checked is not null
+            || _resultShow.SelectedIndex > 0 || words.Length > 0;
+        IEnumerable<ResultRow> rows = !filtered ? _rows : _rows.Where(r => DoseRows.Keeps(r, _planFilter.List.Checked, _criterionFilter.List.Checked,
+            _resultShow.SelectedValue as string, words, _onlyFlagged.Checked == true)).ToList();
         if (_sortColumn is not null && _sortKeys.TryGetValue(_sortColumn, out var sort))
         {
             // Empty cells last either way; ties keep the run's order.
@@ -830,13 +887,15 @@ public sealed class MainForm : Form
             rows = (_sortDescending ? keyed.OrderByDescending(p => p.Key, order) : keyed.OrderBy(p => p.Key, order))
                 .Concat(withKey.Where(p => p.Key is null)).Select(p => p.Row);
         }
-        _resultsGrid.DataStore = _sortColumn is null && _onlyFlagged.Checked != true ? _rows : rows.ToList();
+        var shown = _sortColumn is null && !filtered ? (IList<ResultRow>)_rows : rows.ToList();
+        _resultsGrid.DataStore = shown;
+        _resultsListed.Text = _rows.Count == 0 ? "" : HelpText.Listed(shown.Count, _rows.Count, "row");
     }
 
     /// <summary>The run as the controls describe it, for a run or a preview.</summary>
     private ComparisonRequest BuildRequest()
     {
-        var strategy = MatchModes.Window[Math.Max(0, _strategy.SelectedIndex)].Strategy;
+        var strategy = _hiddenStrategy ?? MatchModes.Window[Math.Max(0, _strategy.SelectedIndex)].Strategy;
         var run = RunSettings();
         return new ComparisonRequest(
             _sourceFolder.Text, _targetFolder.Text, _sourceAlias.Text, _targetAlias.Text,
@@ -893,6 +952,7 @@ public sealed class MainForm : Form
         SetRunning(true);
         _rows.Clear();
         _onlyFlagged.Checked = false;
+        FillResultFilters();
         FillUnmatched(null);
         _planFindings.Items.Clear();
         _log.Text = "";
@@ -924,7 +984,6 @@ public sealed class MainForm : Form
             _session = session;
             _graphs.SetSession(session);
             _status.Text = session.Summary;
-            ShowRows();
         }
         catch (OperationCanceledException)
         {
@@ -939,6 +998,8 @@ public sealed class MainForm : Form
         finally
         {
             SetRunning(false);
+            FillResultFilters();   // also after a cancel, for the rows finished
+            ShowRows();
             _cancelSource.Dispose();
             _cancelSource = null;
         }
@@ -954,8 +1015,25 @@ public sealed class MainForm : Form
         _status.Text = "Wrote " + string.Join(" and ", written.Select(Path.GetFileName));
     }
 
+    /// <summary>The last run's results gone, as the scans tabs' Clear (UX15 C6); the folders and criteria stay.</summary>
+    private void ClearResults()
+    {
+        _rows.Clear();
+        _onlyFlagged.Checked = false;
+        FillUnmatched(null);
+        _planFindings.Items.Clear();
+        _log.Text = "";
+        _session = null;
+        _graphs.SetSession(null);
+        FillResultFilters();
+        ShowRows();
+        SetRunning(false);
+        _status.Text = "Cleared. The folders and criteria stay, ready to run again.";
+    }
+
     private void SetRunning(bool running)
     {
+        _clearResults.Enabled = !running;
         _run.Enabled = !running;
         _match.Enabled = !running;
         _cancel.Enabled = running;

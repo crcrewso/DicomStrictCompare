@@ -110,7 +110,7 @@ public static class ScanRows
     {
         if (!Directory.Exists(dosesFolder)) return "Choose a doses folder of RT Dose and RT Plan files.";
         if (!Directory.Exists(scansFolder)) return "Choose a scans folder of PTW mcc files.";
-        foreach (var (name, pattern) in new[] { ("Plan label filter", planFilter), ("Skip scan folders", excludeFolders) })
+        foreach (var (name, pattern) in new[] { ("Plan label filter", planFilter), ("Skip folders", excludeFolders) })
         {
             if (string.IsNullOrWhiteSpace(pattern)) continue;
             try { _ = new Regex(pattern); }
@@ -343,6 +343,10 @@ public static class ScanRows
         chambers.Distinct().OrderBy(c => c == NoChamber).ThenBy(NaturalOrder.Key, StringComparer.OrdinalIgnoreCase).ToArray();
 
     public static IReadOnlyList<string> Chambers(IEnumerable<ScanPairRow> rows) => Chambers(rows.Select(r => r.Chamber));
+
+    /// <summary>The figure's text when no pair is drawn: before a run, after one that paired nothing, or for a row not compared.</summary>
+    public static string EmptyFigure(bool hasResult, bool hasRows) =>
+        !hasResult ? "Run, then choose a pair" : !hasRows ? "No pairs: see Unpaired" : "No comparison for this row";
 
     /// <summary>The Algorithm filter's entry for doses whose names give no algorithm.</summary>
     public const string NoAlgorithm = "unknown";

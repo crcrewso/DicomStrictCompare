@@ -35,8 +35,8 @@ public sealed record BeamDescriptor(
 
 public static class PairCatalog
 {
-    public const string AnyEnergy = "(all energies)";
-    public const string AnyFieldSize = "(all field sizes)";
+    public const string AnyEnergy = "All energies";
+    public const string AnyFieldSize = "All field sizes";
     public const string Unknown = "unknown";
 
     /// <summary>"6 MV", "10 MV FFF", "12 MeV"; <see cref="Unknown"/> when the plan is absent or silent.</summary>

@@ -19,11 +19,11 @@ namespace DSC.EtoApp;
 public sealed class ScanSetPage : Panel
 {
     private readonly ScanSetViewModel _vm;
-    private readonly TextBox _folderA = new() { ToolTip = DSC.Shared.HelpText.ScanSetFolderA, PlaceholderText = "Folder of PTW mcc files, the reference by default" };
-    private readonly TextBox _folderB = new() { ToolTip = DSC.Shared.HelpText.ScanSetFolderB, PlaceholderText = "Folder of PTW mcc files" };
+    private readonly TextBox _folderA = new() { ToolTip = DSC.Shared.HelpText.ScanSetFolderA, PlaceholderText = "Folder of PTW mcc files, the reference by default (searched with its subfolders)" };
+    private readonly TextBox _folderB = new() { ToolTip = DSC.Shared.HelpText.ScanSetFolderB, PlaceholderText = "Folder of PTW mcc files (searched with its subfolders)" };
     private readonly TextBox _aliasA = new() { Width = 120, ToolTip = DSC.Shared.HelpText.ScanSetAliasA };
     private readonly TextBox _aliasB = new() { Width = 120, ToolTip = DSC.Shared.HelpText.ScanSetAliasB };
-    private readonly TextBox _exclude = new() { PlaceholderText = "regex, for example ^zz", ToolTip = DSC.Shared.HelpText.ScanSetExclude };
+    private readonly TextBox _exclude = new() { Width = 220, PlaceholderText = "regex, for example ^zz", ToolTip = DSC.Shared.HelpText.ScanSetExclude };
     private readonly TextBox _dosePercent = new() { ToolTip = DSC.Shared.HelpText.ScanDose, Width = 50 };
     private readonly TextBox _distanceMm = new() { Width = 50, ToolTip = DSC.Shared.HelpText.ScanDistance };
     private readonly DropDown _test = new() { ToolTip = DSC.Shared.HelpText.ScanTest };
@@ -54,16 +54,16 @@ public sealed class ScanSetPage : Panel
     internal ColumnChooser Columns { get; private set; } = null!;
     private readonly GridView _grid = new() { AllowMultipleSelection = false };
     private readonly ListBox _unpaired = new() { ToolTip = DSC.Shared.HelpText.Unpaired };
-    private readonly ScottPlot.Eto.EtoPlot _plot = new();
+    private readonly ScottPlot.Eto.EtoPlot _plot = new PlatformEtoPlot();
     private readonly DropDown _format = new() { ToolTip = DSC.Shared.HelpText.PlotFormat };
     private readonly Button _savePlot = new() { Text = "Save plot" };
-    private readonly Button _saveListed = new() { Text = "Save plots of listed pairs" };
-    private readonly Button _fixA = new() { Text = "Fix set A's scan header...", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderA };
-    private readonly Button _fixB = new() { Text = "Fix set B's scan header...", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderB };
+    private readonly Button _saveListed = new() { Text = "Save plots of listed pairs", ToolTip = DSC.Shared.HelpText.SaveListedPlots };
+    private readonly Button _fixA = new() { Text = "Fix set A's scan header…", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderA };
+    private readonly Button _fixB = new() { Text = "Fix set B's scan header…", Enabled = false, ToolTip = DSC.Shared.HelpText.FixHeaderB };
     private readonly DropDown _exportPlots = new() { ToolTip = DSC.Shared.HelpText.ExportPlots };
     private readonly Button _export = new() { ToolTip = DSC.Shared.HelpText.ExportScanSets, Text = "Export results (CSV)" };
     private readonly Label _status = new() { Wrap = WrapMode.Word };
-    private readonly Label _details = new() { Wrap = WrapMode.Word, Font = SystemFonts.Default(8) };
+    private readonly Label _details = new() { Wrap = WrapMode.Word, TextColor = Eto.Drawing.Colors.Gray, Font = SystemFonts.Default(9) };
 
     public ScanSetPage(Func<string, string?, string?> pickFolder)
     {
@@ -115,9 +115,9 @@ public sealed class ScanSetPage : Panel
         GridCopy.Attach(_grid, item =>
         {
             if (item is not ScanSetRow row) return Array.Empty<MenuItem>();
-            var fixA = new ButtonMenuItem { Text = "Fix set A's scan header..." };
+            var fixA = new ButtonMenuItem { Text = "Fix set A's scan header…" };
             fixA.Click += (_, _) => { if (_vm.FixHeaderACommand.CanExecute(row)) _vm.FixHeaderACommand.Execute(row); };
-            var fixB = new ButtonMenuItem { Text = "Fix set B's scan header..." };
+            var fixB = new ButtonMenuItem { Text = "Fix set B's scan header…" };
             fixB.Click += (_, _) => { if (_vm.FixHeaderBCommand.CanExecute(row)) _vm.FixHeaderBCommand.Execute(row); };
             return new MenuItem[] { new SeparatorMenuItem(), fixA, fixB };
         });
@@ -146,7 +146,7 @@ public sealed class ScanSetPage : Panel
         // View model to controls, now and on every change.
         _vm.PropertyChanged += (_, e) => Application.Instance.AsyncInvoke(() => Refresh(e.PropertyName));
         BuildGrid();
-        Content = Layout(BrowseButton("Set A: a folder of PTW mcc scans", _vm.BrowseACommand), BrowseButton("Set B: a folder of PTW mcc scans", _vm.BrowseBCommand));
+        Content = Layout(BrowseButton(_folderA.ToolTip, _vm.BrowseACommand), BrowseButton(_folderB.ToolTip, _vm.BrowseBCommand));
         Refresh(null);
     }
 
@@ -161,42 +161,58 @@ public sealed class ScanSetPage : Panel
     {
         var layout = new DynamicLayout { DefaultSpacing = new Size(8, 6), Padding = new Padding(6, 12, 6, 12) };
         layout.BeginVertical();
-        void FolderRow(string caption, TextBox folder, Button? browse, string nameCaption, Control? name)
-        {
-            layout.BeginHorizontal();
-            layout.Add(Caption(caption, 80));
-            layout.Add(folder, xscale: true);
-            if (browse is not null) layout.Add(browse);
-            layout.Add(Caption(nameCaption));
-            layout.Add(name);
-            layout.EndHorizontal();
-        }
-        FolderRow("Set A", _folderA, browseA, "Name", _aliasA);
-        FolderRow("Set B", _folderB, browseB, "Name", _aliasB);
-        FolderRow("Skip folders", _exclude, null, "", null);
+        // As Doses vs scans: the folder runs to Browse, the short boxes sit on the right (UX15 C2, C9). One table, so the
+        // two rows line up and only the folder column stretches.
+        layout.Add(new TableLayout(
+            new TableRow(Caption("Set A", _folderA, 60), new TableCell(_folderA, true), browseA, Caption("Alias", _aliasA), _aliasA, Caption("Skip folders", _exclude), _exclude),
+            new TableRow(Caption("Set B", _folderB, 60), new TableCell(_folderB, true), browseB, Caption("Alias", _aliasB), _aliasB, new Label(), new Label()))   // not null: a null cell stretches
+        { Spacing = new Size(8, 6) });
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center },
-            Caption("Dose %"), _dosePercent, Caption("Distance mm"), _distanceMm, Caption("Test"), _test, Caption("Reference set"), _reference,
-            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
+        // Wrapping rows, as Avalonia's (UX15 S4): at the 900 px minimum neither row fits on one line.
+        layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
+            new Control[] { Caption("Dose %", _dosePercent), _dosePercent }, new Control[] { Caption("Distance mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
+            new Control[] { Caption("Reference set", _reference), _reference }, new Control[] { _local }, new Control[] { Caption("Cutoff %", _cutoff), _cutoff },
+            new Control[] { Caption("Pass rate %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Chamber"), _chamber, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null, Caption("Table"), _tableChoice, Columns.Button);
+        layout.Add(new WrapRow(8, new Control[] { Caption("Energy", _energy), _energy }, new Control[] { Caption("Field", _field), _field },
+            new Control[] { Caption("Chamber", _chamber), _chamber }, new Control[] { Caption("Curve", _curve), _curve }, new Control[] { Caption("Show", _show), _show },
+            new Control[] { Caption("Find", _find), _find }, new Control[] { _listed }, null,
+            new Control[] { Caption("Table", _tableChoice), _tableChoice, Columns.Button }), xscale: true);
         layout.EndVertical();
 
-        var tables = new TabControl();
+        var tables = _tables = new TabControl();
+        // The filters act on Pairs only, so they rest while Unpaired shows (UX15 S2).
+        tables.SelectedIndexChanged += (_, _) => EnableFilters();
+        // The legend comes and goes with the figure's height, as in Avalonia (UX15 C7).
+        double drawnHeight = 0;
+        _plot.SizeChanged += (_, _) =>
+        {
+            if (ProfilePlot.RoomForLegend(_plot.Height) != ProfilePlot.RoomForLegend(drawnHeight)) DrawPlot();
+            drawnHeight = _plot.Height;
+        };
         tables.Pages.Add(new TabPage(_grid) { Text = "Pairs" });
         tables.Pages.Add(new TabPage(_unpaired) { Text = "Unpaired" });
         layout.BeginVertical(yscale: true);
-        layout.Add(_split = new Splitter { Orientation = Orientation.Horizontal, Position = 560, Panel1 = tables, Panel2 = _plot }, xscale: true, yscale: true);
+        layout.Add(_split = new Splitter { Orientation = Orientation.Horizontal, FixedPanel = SplitterFixedPanel.None, RelativePosition = BesideShare,
+            Panel1 = tables, Panel2 = _plot }, xscale: true, yscale: true);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Format"), _format, _savePlot, _fixA, _fixB, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
+        layout.Add(new WrapRow(8, new Control[] { Caption("Format", _format), _format, _savePlot }, new Control[] { _fixA }, new Control[] { _fixB },
+            new Control[] { _saveListed }, new Control[] { Caption("Plots in the export", _exportPlots), _exportPlots }), xscale: true);
+        layout.EndVertical();
+        // Actions and status, as Doses vs doses has them (UX15 C6).
+        layout.BeginVertical();
+        layout.AddRow(new TableLayout(new TableRow(new TableCell(_status, true), new StackLayout
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8, VerticalContentAlignment = VerticalAlignment.Top,   // not stretched by a long status
+            Items = { _busy, _run, _cancel, _clear, _export },
+        })) { Spacing = new Size(8, 0) });
         layout.EndVertical();
         layout.BeginVertical();
-        layout.Add(_status);
         layout.Add(_details);
-        layout.Add(new Label { Text = _vm.ConventionNote, Wrap = WrapMode.Word, Font = SystemFonts.Default(8) });
+        layout.Add(new Label { Text = _vm.ConventionNote, Wrap = WrapMode.Word, TextColor = Eto.Drawing.Colors.Gray, Font = SystemFonts.Default(9) });
         layout.EndVertical();
         return layout;
     }
@@ -266,15 +282,18 @@ public sealed class ScanSetPage : Panel
             if (all || name is nameof(ScanSetViewModel.FolderB)) Set(_folderB, _vm.FolderB);
             if (all || name is nameof(ScanSetViewModel.Status)) _status.Text = _vm.Status;
             if (all || name is nameof(ScanSetViewModel.Details)) _details.Text = _vm.Details;
-            if (all || name is nameof(ScanSetViewModel.IsRunning) or nameof(ScanSetViewModel.HasResult))
+            if (all || name is nameof(ScanSetViewModel.IsRunning) or nameof(ScanSetViewModel.HasResult) or nameof(ScanSetViewModel.HasRows)
+                or nameof(ScanSetViewModel.SelectedRow))
             {
                 _busy.Visible = _vm.IsRunning;
                 _run.Enabled = !_vm.IsRunning;
                 _cancel.Enabled = _vm.IsRunning;
                 _clear.Enabled = _vm.HasResult && !_vm.IsRunning;
-                bool use = _vm.HasResult && !_vm.IsRunning;
-                _export.Enabled = _saveListed.Enabled = _fixA.Enabled = _fixB.Enabled = use;
-                _energy.Enabled = _field.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = _vm.HasResult;
+                _export.Enabled = _vm.HasResult && !_vm.IsRunning;
+                // Rows, not a result (UX15 S3); the header fixes need a chosen row, as Avalonia (C8).
+                _saveListed.Enabled = _vm.HasRows && !_vm.IsRunning;
+                _fixA.Enabled = _fixB.Enabled = _vm.SelectedRow is not null && !_vm.IsRunning;
+                EnableFilters();
             }
             if (all || name is nameof(ScanSetViewModel.CanSavePlot)) _savePlot.Enabled = _vm.CanSavePlot;
             // Listed changes last in a refilter, so the rows, curves and unpaired lists are copied over then.
@@ -313,6 +332,15 @@ public sealed class ScanSetPage : Panel
 
     private static string Say(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
+    /// <summary>A caption that shows its control's hover text too (UX15 C14), as the Settings tab's labels do.</summary>
+    private static Label Caption(string text, Control tipFrom, int? width = null)
+    {
+        var label = Caption(text, width);
+        label.ToolTip = tipFrom.ToolTip;
+        label.LoadComplete += (_, _) => label.ToolTip = tipFrom.ToolTip;   // a tip set after the layout still counts
+        return label;
+    }
+
     private static Label Caption(string text, int? width = null)
     {
         var label = new Label { Text = text, VerticalAlignment = VerticalAlignment.Center };
@@ -321,12 +349,24 @@ public sealed class ScanSetPage : Panel
     }
 
     private Splitter? _split;
+    private TabControl? _tables;
+
+    /// <summary>The table's share of the panel, as Avalonia's grid: 5 of 11 beside the figure, 5 of 9 above it (UX15 C7).</summary>
+    private const double BesideShare = 5.0 / 11, AboveShare = 5.0 / 9;
+
+    /// <summary>The filters need rows, and act on Pairs only (UX15 S2, S3).</summary>
+    private void EnableFilters()
+    {
+        bool on = _vm.HasRows && !_vm.IsRunning && (_tables?.SelectedIndex ?? 0) == 0;
+        _energy.Enabled = _field.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = on;
+    }
     private bool _tableAbove;
 
     private void DrawPlot()
     {
-        if (_vm.SelectedResult is { } result && _vm.SelectedLabels is { } labels) ProfilePlot.Fill(_plot.Multiplot, result, labels, _tableAbove);
-        else ProfilePlot.Empty(_plot.Multiplot, _vm.HasResult ? "No comparison for this row" : "Run, then choose a pair", _tableAbove);
+        if (_vm.SelectedResult is { } result && _vm.SelectedLabels is { } labels)
+            ProfilePlot.Fill(_plot.Multiplot, result, labels, _tableAbove, ProfilePlot.RoomForLegend(_plot.Height));
+        else ProfilePlot.Empty(_plot.Multiplot, _vm.EmptyFigure, _tableAbove);
         _plot.Refresh();
     }
 
@@ -340,7 +380,7 @@ public sealed class ScanSetPage : Panel
         if (_split is { } split)
         {
             split.Orientation = tableAbove ? Orientation.Vertical : Orientation.Horizontal;
-            split.Position = tableAbove ? 320 : 560;
+            split.RelativePosition = tableAbove ? AboveShare : BesideShare;
         }
         DrawPlot();
     }

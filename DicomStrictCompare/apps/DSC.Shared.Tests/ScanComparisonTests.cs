@@ -286,7 +286,7 @@ public class ScanComparisonTests
 
             vm.Show = ScanRows.FailingPairs;
             Assert.AreEqual(2, vm.Rows.Single().Row);
-            Assert.AreEqual("1 of 3 pair(s) listed", vm.Listed);
+            Assert.AreEqual("1 of 3 pairs listed", vm.Listed);
             vm.Show = ScanRows.NotComparedPairs;
             Assert.AreEqual(3, vm.Rows.Single().Row);
             vm.Show = ScanRows.AllPairs;
@@ -311,7 +311,7 @@ public class ScanComparisonTests
             Assert.AreEqual(3, vm.Rows.Count, "two words, 10 and mv, each found whole");
             vm.Find = "nothing-like-this";
             Assert.AreEqual(0, vm.Rows.Count);
-            Assert.AreEqual("0 of 3 pair(s) listed", vm.Listed);
+            Assert.AreEqual("0 of 3 pairs listed", vm.Listed);
             vm.Find = "";
 
             // Energy and field size: dropdowns of check boxes with All and None; fields follow the ticked energies.

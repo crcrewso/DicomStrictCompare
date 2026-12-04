@@ -7,7 +7,8 @@ namespace DSC.EtoApp;
 /// <summary>
 /// A <see cref="CheckList"/> as a button that says what is ticked and opens a small window of check boxes with All and
 /// None (crcrewso, 2026-11-17), as the Avalonia window's dropdown does. Eto has no dropdown of check boxes, and a menu of
-/// check items closes at each click, so the choices open in their own window, closed by Done or Escape.
+/// check items closes at each click, so the choices open in their own window, closed by Done or Escape, and titled
+/// with what they are (UX15 P1).
 /// </summary>
 internal sealed class CheckListButton : Button
 {
@@ -24,7 +25,7 @@ internal sealed class CheckListButton : Button
 
     private void Open()
     {
-        var dialog = new Dialog { Title = "Choose", Resizable = true, MinimumSize = new Size(260, 200) };
+        var dialog = new Dialog { Title = List.Title, Resizable = true, MinimumSize = new Size(260, 200) };
         var boxes = new StackLayout { Spacing = 4, Padding = new Padding(4) };
         var pairs = new List<(CheckBox Box, CheckChoice Item)>();
         foreach (var item in List.Items)

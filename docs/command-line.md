@@ -24,9 +24,10 @@ An option the window doesn't know is ignored, so the window still opens.
 : Short names for the two sides, used in the results and the export's file name.
 
 `--match uid|label|patient`
-: How doses pair. `uid` (the default): the plan UID, ignoring Eclipse's save time, and the beam name. `label`: the
-  plan label and beam name under any patient. `patient`: the patient, plan label and beam name. Two planning systems
-  give the same plans different UIDs, so their folders pair only by `label`.
+: How doses pair. `label` (the default): the plan label and beam name under any patient. `patient`: the patient,
+  plan label and beam name. `uid`: the plan UID, ignoring Eclipse's save time, and the beam name; only from the command
+  line, as the windows don't offer it. Two planning systems give the same plans different UIDs, so their folders pair
+  only by `label`.
 
 `--gamma`
 : Adds a 3 %/3 mm global gamma criterion, 10 % threshold, to the three the windows start with.
@@ -94,7 +95,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
 | `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep |
 | `--plans REGEX` | all | Only doses whose plan label matches |
-| `--exclude REGEX` | none | Skip scan folders that match |
+| `--exclude REGEX` | none | Skip folders that match (the windows' *Skip folders*) |
 | `--threads N` | physical cores | Doses loaded at once; fewer if the largest grids wouldn't fit in half the free memory |
 | `--curves` | off | Also write every compared curve, point by point |
 | `--stem NAME` | profiles | The output files' names begin with it |

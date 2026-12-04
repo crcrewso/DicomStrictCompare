@@ -128,6 +128,14 @@ public static class HelpText
             "The difference of the two halves' areas over their sum, x 200, within 80 % of the field (Sun Nuclear's area symmetry).",
         _ => "",
     };
+    /// <summary>A match mode's hover text.</summary>
+    public static string MatchHelp(DSC.Library.Matching.DoseMatchStrategy strategy) => strategy switch
+    {
+        DSC.Library.Matching.DoseMatchStrategy.PlanUidAndBeamName => MatchByPlanUid,
+        DSC.Library.Matching.DoseMatchStrategy.PlanLabelAndBeamName => MatchByPlanLabel,
+        DSC.Library.Matching.DoseMatchStrategy.Identifier => MatchByPatient,
+        _ => "",
+    };
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
     public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
     public const string PassRateSetting = "A pair passes when at least this percentage of its tested points pass; 100 asks for every point.";
@@ -306,6 +314,9 @@ public static class HelpText
     public const string ScanSetReference =
         "The set whose points are tested, and whose maximum the cutoff and a global tolerance are percentages of.";
     public const string SaveListedPlots = "One image per pair the filters list, named by its row.";
+    /// <summary>A table's count, the same in every tab (UX15 C12): "12 of 78 rows listed", "1 of 1 pair listed".</summary>
+    public static string Listed(int shown, int total, string noun) => $"{shown} of {total} {noun}{(total == 1 ? "" : "s")} listed";
+    public const string ClearResults = "Empty the results, the unmatched list, the plans, the log and the graphs. The folders and criteria stay, ready to run again.";
     public const string ClearScanResults = "Empty the pairs, the unpaired scans and the plot. The folders and the criterion stay, ready to run again.";
     public const string ExportProfiles =
         "The files DSC.Profiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots "

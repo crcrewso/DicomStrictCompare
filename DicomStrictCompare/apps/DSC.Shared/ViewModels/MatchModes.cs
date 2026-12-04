@@ -18,6 +18,15 @@ public static class MatchModes
     public static MatchMode PlanLabelAndBeamName { get; } = new(DoseMatchStrategy.PlanLabelAndBeamName, "plan label and beam name");
     public static MatchMode Identifier { get; } = new(DoseMatchStrategy.Identifier, "patient, plan label and beam name");
 
-    /// <summary>The comparison window's choices, the first being the default.</summary>
-    public static IReadOnlyList<MatchMode> Window { get; } = new[] { PlanUidAndBeamName, PlanLabelAndBeamName, Identifier };
+    /// <summary>A strategy in words, as its radio button says it.</summary>
+    public static string Label(DoseMatchStrategy strategy) => All.FirstOrDefault(m => m.Strategy == strategy)?.Label ?? strategy.ToString();
+
+    /// <summary>Every mode, the hidden ones too.</summary>
+    public static IReadOnlyList<MatchMode> All { get; } = new[] { PlanUidAndBeamName, PlanLabelAndBeamName, Identifier };
+
+    /// <summary>
+    /// The windows' choices, the first being the default. Plan UID is hidden (crcrewso, 2026-12-03: "hide the match by uid
+    /// option in both GUIs"); <c>--match uid</c> still selects it.
+    /// </summary>
+    public static IReadOnlyList<MatchMode> Window { get; } = new[] { PlanLabelAndBeamName, Identifier };
 }

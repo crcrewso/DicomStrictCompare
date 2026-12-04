@@ -58,23 +58,23 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
    for the reference calculation, one for the calculation under test.
 2. **Choose the folders:** *Source (reference)* and *Target*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
-3. **Choose how doses pair** (*Match doses by*). Plan UID suits one system's recalculations. Two planning systems
-   give the same plans different UIDs, so pair those by plan label.
+3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
+   Pairing by plan UID is left to the command line (`--match uid`).
 4. **Check the criteria.** The window starts with 0.1 %/0 mm global, 3 %/2 mm local and 3 %/2 mm global gamma, each
    with a 10 % threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
    give. What doesn't pair is listed on the *Unmatched* tab, with the reason: the source doses with no target, and
    with *Also target doses with no source* ticked, the target's too.
-6. **Run comparison.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second.
+6. **Run.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second, and *Clear*
+   empties the results, keeping the folders and criteria.
 7. **Export results (CSV)** writes the rows, and any unmatched doses, into a folder you choose.
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
 Every heading has hover text. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
-3 times apart in spacing. *Only flagged rows* lists just those. In the Avalonia window, the row above the table also
-filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
+3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
 none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
-counts the rows shown. In either window, *Columns…* chooses which columns show and *Default columns* puts them back;
+counts the rows listed, as every table does: "12 of 78 rows listed". In either window, *Columns…* chooses which columns show and *Default columns* puts them back;
 drag a column's header to move it. Both are kept with the settings, and the export always has every column. Scroll
 right for the counts:
 
@@ -118,9 +118,14 @@ The maps are computed when the pair opens. A 1 mm grid with a gamma criterion ca
   (and plans) and a folder of scans, then *Run*. Choose a row to see its curves and gamma; Ctrl or Shift click several
   rows, for example one field's profiles at every depth, to draw them together.
 - **Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against
-  another.
+  another. It takes one row at a time.
 
-In both tabs, **Chamber** filters by the detector each scan was measured with (a chamber, diode or array, as its
+In both scans figures, the mouse wheel zooms along the position axis only, about the pointer, with each plot's height
+following the data in view; a double click shows the whole scan again.
+
+Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) and *Skip folders* on the right; the
+criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
+*Export results (CSV)* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Chamber** filters by the detector each scan was measured with (a chamber, diode or array, as its
 header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' chambers
 are ticked. **Table** puts the table beside the figure, or above it with the curves and the points side by side, to
 see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as

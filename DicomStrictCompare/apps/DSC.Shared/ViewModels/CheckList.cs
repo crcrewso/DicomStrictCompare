@@ -34,6 +34,9 @@ public sealed partial class CheckList : ObservableObject
         _summary = $"All {noun}";
     }
 
+    /// <summary>What the choices are, capitalised: "Energies", "Field sizes"; Eto's dialog title (UX15 P1).</summary>
+    public string Title => _noun.Length == 0 ? "" : char.ToUpperInvariant(_noun[0]) + _noun[1..];
+
     public ObservableCollection<CheckChoice> Items { get; } = new();
 
     /// <summary>The dropdown's label: "All energies", "None", "6 MV, 10 MV FFF", or "3 of 9 field sizes".</summary>

@@ -24,13 +24,12 @@ The tool then:
 
 1. Finds every DICOM file in each folder (sub-folders included) and sorts them into dose and plan files.
 2. Pairs each target dose with the source dose that has the same key. You choose the key:
-   - **plan UID and beam name** (the default): the same plan, by its UID less Eclipse's save time, and the field
-     by name, so a renumbered beam still pairs;
-   - **plan label and beam name**: the same plan and field names under any patient;
-   - **patient, plan label and beam name**.
+   - **plan label and beam name** (the default): the same plan and field names under any patient;
+   - **patient, plan label and beam name**;
+   - **plan UID and beam name**, on the command line only (`--match uid`): the same plan, by its UID less Eclipse's
+     save time, and the field by name, so a renumbered beam still pairs.
 
-   Two TPS systems give the same plans different UIDs, so their folders pair only by label (`--match label` on the
-   command line).
+   Two TPS systems give the same plans different UIDs, so their folders pair only by label.
 
    Doses with no match are listed rather than silently skipped.
 
@@ -307,7 +306,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   changed. Each scan is read as if its header had said the fixed values, so pairing and the header check use them (a
   right fix clears the check's flag), and every row it gives says what was fixed and what the file said (the results'
   `header_fix` column; the settings file names the fixes file). `DSC.Profiles` uses the scans folder's file when there
-  is one; `--header-fixes FILE` names another, `--no-header-fixes` ignores them. In the windows, *Fix scan header...*
+  is one; `--header-fixes FILE` names another, `--no-header-fixes` ignores them. In the windows, *Fix scan header…*
   (also on a row's right-click menu) opens a form filled from the scan's header.
 
   On the TrueBeamA 10 MV `low res wedges` scans, fixes giving each one's wedge and field (taken from the 17 June EDW

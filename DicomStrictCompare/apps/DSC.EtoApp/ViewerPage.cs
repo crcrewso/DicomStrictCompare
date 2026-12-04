@@ -38,7 +38,7 @@ public sealed class ViewerPage : Panel
         _gamma.ToolTip = DSC.Shared.HelpText.ViewerGamma;
         _global.ToolTip = DSC.Shared.HelpText.ViewerGlobal;
         _maximum.ToolTip = DSC.Shared.HelpText.ViewerMaximum;
-        foreach (var m in _vm.MaximumChoices) _maximum.Items.Add(m.ToString());
+        foreach (var m in _vm.MaximumChoices) _maximum.Items.Add(DSC.Shared.DisplayNames.Of(m));
 
         // Controls to view model, on edit; view model to controls, now and on every change.
         _source.TextChanged += (_, _) => _vm.SourcePath = _source.Text;
@@ -62,13 +62,13 @@ public sealed class ViewerPage : Panel
             Spacing = new Size(8, 6),
             Rows =
             {
-                new TableRow(Caption("Source"), new TableCell(_source, true), Browse(_source)),
-                new TableRow(Caption("Target"), new TableCell(_target, true), Browse(_target)),
+                new TableRow(Caption("Source dose", _source), new TableCell(_source, true), Browse(_source)),
+                new TableRow(Caption("Target dose", _target), new TableCell(_target, true), Browse(_target)),
             },
         });
         layout.BeginVertical();
-        layout.AddRow(Caption("Tolerance"), _dose, Caption("% /"), _distance, Caption("mm, threshold"), _cutoff, Caption("%"),
-            _gamma, _global, Caption("Max"), _maximum, _compute, _busy, _browser, null);
+        layout.AddRow(Caption("Tolerance", _dose), _dose, Caption("% /", _distance), _distance, Caption("mm, threshold", _cutoff), _cutoff, Caption("%", _cutoff),
+            _gamma, _global, Caption("Max", _maximum), _maximum, _compute, _busy, _browser, null);
         layout.EndVertical();
         layout.BeginVertical(yscale: true);
         layout.Add(_web, xscale: true, yscale: true);
@@ -106,7 +106,7 @@ public sealed class ViewerPage : Panel
 
     private Button Browse(TextBox into)
     {
-        var button = new Button { Text = "…", Width = 32 };
+        var button = new Button { Text = "Browse", ToolTip = into.ToolTip };
         button.Click += (_, _) =>
         {
             var dialog = new OpenFileDialog { Title = "RT Dose", Filters = { new FileFilter("DICOM", ".dcm", ".DCM"), new FileFilter("All files", "*") } };
@@ -114,6 +114,15 @@ public sealed class ViewerPage : Panel
             if (dialog.ShowDialog(this) == DialogResult.Ok) into.Text = dialog.FileName;
         };
         return button;
+    }
+
+    /// <summary>A caption that shows its control's hover text too (UX15 C14), as the Settings tab's labels do.</summary>
+    private static Label Caption(string text, Control tipFrom)
+    {
+        var label = Caption(text);
+        label.ToolTip = tipFrom.ToolTip;
+        label.LoadComplete += (_, _) => label.ToolTip = tipFrom.ToolTip;   // a tip set after the layout still counts
+        return label;
     }
 
     private static Label Caption(string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };

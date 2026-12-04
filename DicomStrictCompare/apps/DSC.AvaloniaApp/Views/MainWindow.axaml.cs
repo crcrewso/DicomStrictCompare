@@ -88,6 +88,8 @@ public partial class MainWindow : Window
         // Scans vs scans: the wheel zooms the position axis only, about the cursor, and each plot's height follows the
         // data in view; a double click shows the whole scan (crcrewso, 2026-11-30). ScottPlot's own handling is off.
         ScanSetPlot.UserInputProcessor.Disable();
+        // Doses vs scans the same (UX15 P5: one behaviour for both scans figures).
+        ScanPlot.UserInputProcessor.Disable();
         // F1 anywhere opens the user guide (RD13); caught on the way down, before a control can take it.
         AddHandler(KeyDownEvent, async (_, e) => { if (e.Key == Avalonia.Input.Key.F1) { e.Handled = true; await OpenHelp(); } },
             Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -100,6 +102,19 @@ public partial class MainWindow : Window
             scans.Choose(chosen);
         };
         // A figure that grows past, or shrinks under, the legend's minimum height is drawn again with or without it (FX11).
+        // The 3D viewer has its own doses, Max and tolerance: the criteria step aside while it shows (UX15 S1).
+        var criteriaWidth = WorkArea.ColumnDefinitions[0].Width;
+        Tabs.SelectionChanged += (_, e) =>
+        {
+            if (!ReferenceEquals(e.Source, Tabs)) return;
+            bool viewer = ReferenceEquals(Tabs.SelectedItem, ViewerTab);
+            if (viewer && CriteriaArea.IsVisible) criteriaWidth = WorkArea.ColumnDefinitions[0].Width;
+            CriteriaArea.IsVisible = CriteriaSplit.IsVisible = !viewer;
+            WorkArea.ColumnDefinitions[0].Width = viewer ? new GridLength(0) : criteriaWidth;
+        };
+        // The filters act on Pairs only, so they rest while Unpaired shows (UX15 S2).
+        ScanTables.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, ScanTables)) ScanFilters.IsEnabled = ScanTables.SelectedIndex == 0; };
+        ScanSetTables.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, ScanSetTables)) ScanSetFilters.IsEnabled = ScanSetTables.SelectedIndex == 0; };
         // The Settings tab's profile metrics: the figures' boxes follow at once.
         Action redraw = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { DrawScan(); DrawScanSet(); });
         DSC.Library.Profiles.ProfileMetricChoice.Changed += redraw;
@@ -108,6 +123,14 @@ public partial class MainWindow : Window
         ScanSetPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScanSet(); };
         // On the way down (tunnel), before the plot control's own handling marks the events handled.
         ScanSetPlot.AddHandler(PointerWheelChangedEvent, OnScanSetWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        ScanPlot.AddHandler(PointerWheelChangedEvent, OnScanWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        ScanPlot.AddHandler(DoubleTappedEvent, (_, e) =>
+        {
+            if (_scanDrawn.Count == 0) return;
+            DSC.Plots.ProfilePlot.ResetZoom(ScanPlot.Multiplot, _scanDrawn);
+            ScanPlot.Refresh();
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         ScanSetPlot.AddHandler(DoubleTappedEvent, (_, e) =>
         {
             if (_scanSets?.SelectedResult is not { } result) return;
@@ -115,6 +138,17 @@ public partial class MainWindow : Window
             ScanSetPlot.Refresh();
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void OnScanWheel(object? sender, Avalonia.Input.PointerWheelEventArgs e)
+    {
+        if (_scanDrawn.Count == 0) return;
+        var at = e.GetPosition(ScanPlot);
+        var pixel = new ScottPlot.Pixel((float)(at.X * ScanPlot.DisplayScale), (float)(at.Y * ScanPlot.DisplayScale));
+        var plot = ScanPlot.Multiplot.GetPlotAtPixel(pixel) ?? ScanPlot.Multiplot.GetPlot(0);
+        DSC.Plots.ProfilePlot.ZoomX(ScanPlot.Multiplot, _scanDrawn, plot.GetCoordinates(pixel).X, e.Delta.Y > 0 ? 0.8 : 1.25);
+        ScanPlot.Refresh();
+        e.Handled = true;
     }
 
     private void OnScanSetWheel(object? sender, Avalonia.Input.PointerWheelEventArgs e)
@@ -164,15 +198,15 @@ public partial class MainWindow : Window
         }
         if (item is ScanSetRow setRow && _scanSets is not null)
         {
-            var fixA = new MenuItem { Header = new TextBlock { Text = "Fix set A's scan header..." } };
+            var fixA = new MenuItem { Header = new TextBlock { Text = "Fix set A's scan header…" } };
             fixA.Click += (_, _) => { if (_scanSets.FixHeaderACommand.CanExecute(setRow)) _scanSets.FixHeaderACommand.Execute(setRow); };
-            var fixB = new MenuItem { Header = new TextBlock { Text = "Fix set B's scan header..." } };
+            var fixB = new MenuItem { Header = new TextBlock { Text = "Fix set B's scan header…" } };
             fixB.Click += (_, _) => { if (_scanSets.FixHeaderBCommand.CanExecute(setRow)) _scanSets.FixHeaderBCommand.Execute(setRow); };
             yield return fixA;
             yield return fixB;
         }
         if (item is not ScanPairRow row || _scans is null) yield break;
-        var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header..." } };
+        var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header…" } };
         fix.Click += (_, _) => { if (_scans.FixHeaderCommand.CanExecute(row)) _scans.FixHeaderCommand.Execute(row); };
         yield return fix;
     }
@@ -499,7 +533,7 @@ public partial class MainWindow : Window
         if (_scanSets?.SelectedResult is { } result && _scanSets.SelectedLabels is { } labels)
             DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanSetPlot.Bounds.Height));
         else
-            DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair", TableAbove);
+            DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.EmptyFigure ?? "Run, then choose a pair", TableAbove);
         ScanSetPlot.Refresh();
     }
 
@@ -515,14 +549,7 @@ public partial class MainWindow : Window
             or nameof(ScanComparisonViewModel.ChosenPairs)) DrawScan();
     }
 
-    /// <summary>
-    /// Whether a figure this tall (layout units) has room for the curves' legend below them. Under it the legend left the
-    /// curves a sliver: 40 px at 1267 x 833 (RL20; FX11). The row's details name both sides.
-    /// </summary>
-    private static bool RoomForLegend(double height) => height <= 0 || height >= LegendMinimumHeight;
-
-    // 450, not 300: at 1267 x 833 a Beside figure kept its legend and the metrics box still didn't fit (RL25).
-    private const double LegendMinimumHeight = 450;
+    private static bool RoomForLegend(double height) => DSC.Plots.ProfilePlot.RoomForLegend(height);
 
     /// <summary>
     /// Doses vs scans: the chosen pair's figure, drawn by the same code that saves it (DSC.Plots.ProfilePlot), into this
@@ -530,14 +557,24 @@ public partial class MainWindow : Window
     /// </summary>
     private void DrawScan()
     {
+        _scanDrawn = Array.Empty<DSC.Library.Profiles.ProfileComparisonResult>();
         if (_scans is { ChosenCount: > 1, ChosenPairs: { Count: > 0 } several })
+        {
             DSC.Plots.ProfilePlot.FillMany(ScanPlot.Multiplot, several, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
+            _scanDrawn = several.Select(p => p.Result).ToArray();
+        }
         else if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
+        {
             DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
+            _scanDrawn = new[] { result };
+        }
         else
-            DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.HasResult == true ? "No comparison for this row" : "Run, then choose a pair", TableAbove);
+            DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.EmptyFigure ?? "Run, then choose a pair", TableAbove);
         ScanPlot.Refresh();
     }
+
+    /// <summary>The comparisons the Doses vs scans figure shows, for its zoom.</summary>
+    private IReadOnlyList<DSC.Library.Profiles.ProfileComparisonResult> _scanDrawn = Array.Empty<DSC.Library.Profiles.ProfileComparisonResult>();
 
     /// <summary>
     /// One curve, or one per depth: each drawn as source solid and target dashed in the same colour,

@@ -215,6 +215,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         _refilling = false;
         RefillFields();
         HasResult = true;
+        HasRows = _all.Count > 0;
         Refilter();
         Status = ScanSetRows.Summary(result, _all, options, ScanSetRows.Sides(aliasA, aliasB));
     }
@@ -241,6 +242,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         _refilling = false;
         RefillFields();
         HasResult = false;
+        HasRows = false;
         Refilter();
         Status = StartStatus;
     }
@@ -261,7 +263,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);
-        Listed = _all.Count == 0 ? "" : $"{keep.Count} of {_all.Count} pair(s) listed";
+        Listed = !HasResult ? "" : HelpText.Listed(keep.Count, _all.Count, "pair");
         SelectedRow = keep.FirstOrDefault(r => ReferenceEquals(r, previous)) ?? keep.FirstOrDefault();
     }
 
@@ -302,8 +304,15 @@ public sealed partial class ScanSetViewModel : ObservableObject
 
     private bool CanUseResult() => HasResult && !IsRunning;
 
+    /// <summary>The run paired something: the filters and Save plots of listed pairs need rows (UX15 S3).</summary>
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveListedPlotsCommand))] private bool _hasRows;
+    private bool CanUseRows() => HasRows && !IsRunning;
+
+    /// <summary>The figure's text with no pair drawn.</summary>
+    public string EmptyFigure => ScanRows.EmptyFigure(HasResult, HasRows);
+
     /// <summary>A plot of every listed row that has a comparison, into a folder the user picks.</summary>
-    [RelayCommand(CanExecute = nameof(CanUseResult))]
+    [RelayCommand(CanExecute = nameof(CanUseRows))]
     private async Task SaveListedPlotsAsync()
     {
         if (_ran is null || Rows.Count == 0) return;

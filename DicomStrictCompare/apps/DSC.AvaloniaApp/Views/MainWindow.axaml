@@ -49,39 +49,39 @@
 
     <!-- Inputs: two folders, two aliases, the matching strategy -->
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,180,Auto,140" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
-      <TextBlock Grid.Row="0" Grid.Column="0" Text="Source (reference)" VerticalAlignment="Center"/>
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="Source (reference)" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}"/>
       <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SourceFolder}" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
-      <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseSourceCommand}"/>
-      <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center"/>
+      <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseSourceCommand}" ToolTip.Tip="{x:Static shared:HelpText.SourceFolder}"/>
+      <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
       <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding SourceAlias}" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
-      <TextBlock Grid.Row="0" Grid.Column="5" Text="Algorithm" VerticalAlignment="Center"/>
+      <TextBlock Grid.Row="0" Grid.Column="5" Text="Algorithm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
       <TextBox Grid.Row="0" Grid.Column="6" Text="{Binding SourceAlgorithm}" PlaceholderText="if names lack it"
                ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
 
-      <TextBlock Grid.Row="1" Grid.Column="0" Text="Target" VerticalAlignment="Center"/>
+      <TextBlock Grid.Row="1" Grid.Column="0" Text="Target" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}"/>
       <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TargetFolder}" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
-      <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseTargetCommand}"/>
-      <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center"/>
+      <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseTargetCommand}" ToolTip.Tip="{x:Static shared:HelpText.TargetFolder}"/>
+      <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
       <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding TargetAlias}" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
-      <TextBlock Grid.Row="1" Grid.Column="5" Text="Algorithm" VerticalAlignment="Center"/>
+      <TextBlock Grid.Row="1" Grid.Column="5" Text="Algorithm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
       <TextBox Grid.Row="1" Grid.Column="6" Text="{Binding TargetAlgorithm}" PlaceholderText="if names lack it"
                ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
 
       <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Orientation="Horizontal" Spacing="16">
-        <TextBlock Text="Match doses by" VerticalAlignment="Center"/>
-        <RadioButton Content="plan UID and beam name" IsChecked="{Binding MatchByPlanUidAndBeamName}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanUid}" GroupName="match"/>
+        <!-- Plan UID is hidden (crcrewso, 2026-12-03); the command line's match uid still chooses it. -->
+        <TextBlock Text="Match doses by" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}"/>
         <RadioButton Content="plan label and beam name" IsChecked="{Binding MatchByPlanLabelAndBeamName}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}" GroupName="match"/>
         <RadioButton Content="patient, plan label and beam name" IsChecked="{Binding MatchByIdentifier}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPatient}" GroupName="match"/>
       </StackPanel>
     </Grid>
 
     <!-- Work area: criteria on the left, results in tabs on the right -->
-    <Grid Grid.Row="1" ColumnDefinitions="340,8,*" Margin="0,12,0,0">
+    <Grid Grid.Row="1" ColumnDefinitions="340,8,*" Margin="0,12,0,0" x:Name="WorkArea">
 
-      <views:CriteriaPanel Grid.Column="0" Title="Criteria"/>
+      <views:CriteriaPanel Grid.Column="0" Title="Criteria" x:Name="CriteriaArea"/>
 
       <!-- The splitter between criteria and results (the sash style above). -->
-      <GridSplitter Grid.Column="1" Classes="sash" ResizeDirection="Columns" Width="8" Margin="0,4" ToolTip.Tip="Drag to resize the criteria panel"/>
+      <GridSplitter Grid.Column="1" Classes="sash" ResizeDirection="Columns" Width="8" Margin="0,4" ToolTip.Tip="Drag to resize the criteria panel" x:Name="CriteriaSplit"/>
 
       <TabControl Grid.Column="2" x:Name="Tabs">
         <TabItem Header="Results">
@@ -91,14 +91,14 @@
             <!-- Which columns show, kept with the settings; headers drag to reorder (crcrewso, 2026-12-02). -->
             <Button DockPanel.Dock="Right" VerticalAlignment="Top" x:Name="ResultColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ResultColumns}"/>
           <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-            <TextBlock Text="Plan" VerticalAlignment="Center"/>
+            <TextBlock Text="Plan" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ResultPlanFilter}"/>
             <views:CheckListFilter DataContext="{Binding PlanFilter}" ToolTip.Tip="{x:Static shared:HelpText.ResultPlanFilter}"/>
-            <TextBlock Text="Criterion" VerticalAlignment="Center"/>
+            <TextBlock Text="Criterion" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ResultCriterionFilter}"/>
             <views:CheckListFilter DataContext="{Binding CriterionFilter}" ToolTip.Tip="{x:Static shared:HelpText.ResultCriterionFilter}"/>
-            <TextBlock Text="Show" VerticalAlignment="Center"/>
+            <TextBlock Text="Show" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ResultShow}"/>
             <ComboBox ItemsSource="{Binding ResultShows}" SelectedItem="{Binding ResultShow}" MinWidth="130"
                       ToolTip.Tip="{x:Static shared:HelpText.ResultShow}"/>
-            <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
             <TextBox Text="{Binding ResultFind}" PlaceholderText="e.g. STBjaw 10x10" MinWidth="200"
                      ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
             <CheckBox IsChecked="{Binding OnlyFlagged}" Margin="8,0,0,0"
@@ -183,11 +183,11 @@
           <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="6" Margin="0,6,0,0"
                 DataContext="{Binding Graph}" x:DataType="vm:GraphViewModel">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="Energy" VerticalAlignment="Center"/>
+              <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}"/>
               <ComboBox ItemsSource="{Binding Energies}" SelectedItem="{Binding SelectedEnergy}" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
-              <TextBlock Text="Field size" VerticalAlignment="Center"/>
+              <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}"/>
               <ComboBox ItemsSource="{Binding FieldSizes}" SelectedItem="{Binding SelectedFieldSize}" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
-              <TextBlock Text="Beam" VerticalAlignment="Center"/>
+              <TextBlock Text="Beam" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphBeam}"/>
               <ComboBox ItemsSource="{Binding Beams}" SelectedItem="{Binding SelectedBeam}" ToolTip.Tip="{x:Static shared:HelpText.GraphBeam}" MinWidth="360" IsEnabled="{Binding HasBeams}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="graphs:BeamDescriptor">
@@ -198,12 +198,14 @@
               <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="120" VerticalAlignment="Center"/>
             </StackPanel>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="Curve" VerticalAlignment="Center"/>
-              <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
-              <TextBlock Text="Depth" VerticalAlignment="Center" Margin="12,0,0,0"/>
+              <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}"/>
+              <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}" MinWidth="150" IsEnabled="{Binding HasBeams}">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="Depth" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}"/>
               <ComboBox ItemsSource="{Binding DepthChoices}" SelectedItem="{Binding Depth}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}" MinWidth="130" IsEnabled="{Binding DepthEnabled}"/>
               <TextBlock Text="{Binding DepthText}" VerticalAlignment="Center" MinWidth="70"/>
-              <TextBlock Text="Depths offered" VerticalAlignment="Center" Margin="12,0,0,0"/>
+              <TextBlock Text="Depths offered" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
               <TextBox Text="{Binding DepthsText}" Width="220" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
             </StackPanel>
             <sp:AvaPlot Grid.Row="2" x:Name="GraphPlot"/>
@@ -217,29 +219,31 @@
         <TabItem Header="3D viewer" x:Name="ViewerTab">
           <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" Margin="0,6,0,0">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-              <TextBlock Text="Source" VerticalAlignment="Center" Width="50"/>
+              <TextBlock Text="Source dose" VerticalAlignment="Center" Width="90" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}"/>
               <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}" PlaceholderText="Source (reference) RT Dose"/>
-              <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerSource"/>
+              <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerSource" ToolTip.Tip="{x:Static shared:HelpText.ViewerSource}"/>
             </Grid>
             <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-              <TextBlock Text="Target" VerticalAlignment="Center" Width="50"/>
+              <TextBlock Text="Target dose" VerticalAlignment="Center" Width="90" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}"/>
               <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}" PlaceholderText="Target RT Dose"/>
-              <Button Grid.Column="2" Content="Browse..." Click="OnBrowseViewerTarget"/>
+              <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerTarget" ToolTip.Tip="{x:Static shared:HelpText.ViewerTarget}"/>
             </Grid>
             <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="Tolerance" VerticalAlignment="Center"/>
+              <TextBlock Text="Tolerance" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
               <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
-              <TextBlock Text="% /" VerticalAlignment="Center"/>
+              <TextBlock Text="% /" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerDistance}"/>
               <TextBox Text="{Binding DistanceText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDistance}"/>
-              <TextBlock Text="mm, threshold" VerticalAlignment="Center"/>
+              <TextBlock Text="mm, threshold" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
               <TextBox Text="{Binding CutoffText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
-              <TextBlock Text="%" VerticalAlignment="Center"/>
+              <TextBlock Text="%" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerCutoff}"/>
               <CheckBox Content="Gamma" IsChecked="{Binding Gamma}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGamma}"/>
               <CheckBox Content="Global" IsChecked="{Binding Global}" ToolTip.Tip="{x:Static shared:HelpText.ViewerGlobal}"/>
-              <TextBlock Text="Max" VerticalAlignment="Center"/>
-              <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" MinWidth="110"
-                        ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}"/>
+              <TextBlock Text="Max" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}"/>
+              <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" MinWidth="150"
+                        ToolTip.Tip="{x:Static shared:HelpText.ViewerMaximum}">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
               <Button Content="Compute and view" ToolTip.Tip="{x:Static shared:HelpText.ViewerCompute}" Command="{Binding ComputeCommand}"/>
               <Button Content="Open in browser" ToolTip.Tip="{x:Static shared:HelpText.ViewerBrowser}" Click="OnOpenViewerInBrowser" IsEnabled="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}"/>
               <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center"/>
@@ -260,8 +264,9 @@
     <DockPanel Grid.Row="2" Margin="0,12,0,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
         <Button Content="Match" Command="{Binding MatchCommand}" ToolTip.Tip="{x:Static shared:HelpText.MatchButton}"/>
-        <Button Content="Run comparison" Command="{Binding RunCommand}" ToolTip.Tip="{x:Static shared:HelpText.RunComparison}" Classes="accent"/>
+        <Button Content="Run" Command="{Binding RunCommand}" ToolTip.Tip="{x:Static shared:HelpText.RunComparison}" Classes="accent"/>
         <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+        <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearResults}"/>
         <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportResults}"/>
       </StackPanel>
       <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="160" Margin="0,0,12,0"/>
@@ -278,45 +283,39 @@
           RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="6" Margin="6,12,6,12">
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DosesFolder}" PlaceholderText="Folder of RT Dose and RT Plan files (searched with its subfolders)"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
-        <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseDosesCommand}"/>
-        <TextBlock Grid.Row="0" Grid.Column="3" Text="Plan label filter" VerticalAlignment="Center"/>
+        <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseDosesCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
+        <TextBlock Grid.Row="0" Grid.Column="3" Text="Plan label filter" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanPlanFilter}"/>
         <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding PlanFilter}" PlaceholderText="regex, optional"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanPlanFilter}"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Scans" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Scans" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}"/>
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ScansFolder}" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
-        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseScansCommand}"/>
-        <TextBlock Grid.Row="1" Grid.Column="3" Text="Skip scan folders" VerticalAlignment="Center"/>
+        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseScansCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}"/>
+        <TextBlock Grid.Row="1" Grid.Column="3" Text="Skip folders" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanExclude}"/>
         <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanExclude}"/>
       </Grid>
 
       <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
         <TextBlock Text="Criterion" FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <TextBlock Text="Dose %" VerticalAlignment="Center"/>
+        <TextBlock Text="Dose %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}"/>
         <TextBox Text="{Binding DosePercent}" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}" Width="60"/>
-        <TextBlock Text="Distance mm" VerticalAlignment="Center"/>
+        <TextBlock Text="Distance mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDistance}"/>
         <TextBox Text="{Binding DistanceMm}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanDistance}"/>
         <TextBlock Text="Test" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
         <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding Test}" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
         <TextBlock Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanReference}"/>
         <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MinWidth="120" ToolTip.Tip="{x:Static shared:HelpText.ScanReference}"/>
         <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
-        <TextBlock Text="Cutoff %" VerticalAlignment="Center"/>
+        <TextBlock Text="Cutoff %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanDepthShift}"/>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
-          <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
-          <Button Content="Cancel" Command="{Binding CancelCommand}"/>
-          <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
-          <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" VerticalAlignment="Center"/>
-        </StackPanel>
       </WrapPanel>
 
       <!-- Energy and field size as dropdowns of check boxes with All and None (crcrewso, 2026-11-17); the field list holds
@@ -328,28 +327,28 @@
           <ComboBox x:Name="ScanLayoutBox" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
           <Button x:Name="ScanColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ScanColumns}"/>
         </StackPanel>
-      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-        <TextBlock Text="Energy" VerticalAlignment="Center"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
-        <TextBlock Text="Field" VerticalAlignment="Center"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
-        <TextBlock Text="Algorithm" VerticalAlignment="Center"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding AlgorithmFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/></Panel>
+      <WrapPanel x:Name="ScanFilters" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+        <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/>
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
+        <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/>
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
+        <TextBlock Text="Algorithm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/>
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding AlgorithmFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/></Panel>
         <TextBlock Text="Chamber" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/></Panel>
-        <TextBlock Text="Curve" VerticalAlignment="Center"/>
-        <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
-        <TextBlock Text="Show" VerticalAlignment="Center"/>
-        <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
-        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0"/>
-        <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasResult}"
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/></Panel>
+        <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}"/>
+        <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
+        <TextBlock Text="Show" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}"/>
+        <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
+        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
+        <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasRows}"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
       </WrapPanel>
       </DockPanel>
 
       <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*" x:Name="ScanSplit">
-        <TabControl Grid.Column="0">
+        <TabControl Grid.Column="0" x:Name="ScanTables">
           <TabItem Header="Pairs">
             <DataGrid x:Name="ScanPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Extended"
@@ -358,8 +357,11 @@
                 <DataGridTextColumn Binding="{Binding Row}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Row" ToolTip.Tip="{x:Static shared:HelpText.ScanRow}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Scan}" Width="300">
-                  <DataGridTextColumn.Header><TextBlock Text="Scan" ToolTip.Tip="{x:Static shared:HelpText.ScanName}"/></DataGridTextColumn.Header>
+                <DataGridTextColumn Binding="{Binding Energy}" SortMemberPath="EnergyOrder" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Energy" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergy}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Field}" SortMemberPath="FieldOrder" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Field" ToolTip.Tip="{x:Static shared:HelpText.ScanField}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Curve}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Curve" ToolTip.Tip="{x:Static shared:HelpText.ScanCurve}"/></DataGridTextColumn.Header>
@@ -372,15 +374,6 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Chamber" ToolTip.Tip="{x:Static shared:HelpText.ScanChamber}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Energy}" SortMemberPath="EnergyOrder" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Energy" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergy}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding Field}" SortMemberPath="FieldOrder" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Field" ToolTip.Tip="{x:Static shared:HelpText.ScanField}"/></DataGridTextColumn.Header>
-                </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding DoseFile}" Width="260">
-                  <DataGridTextColumn.Header><TextBlock Text="Dose" ToolTip.Tip="{x:Static shared:HelpText.ScanDoseFile}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
@@ -397,6 +390,12 @@
                 <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Scan}" Width="300">
+                  <DataGridTextColumn.Header><TextBlock Text="Scan" ToolTip.Tip="{x:Static shared:HelpText.ScanName}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding DoseFile}" Width="260">
+                  <DataGridTextColumn.Header><TextBlock Text="Dose" ToolTip.Tip="{x:Static shared:HelpText.ScanDoseFile}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
               </DataGrid.Columns>
             </DataGrid>
           </TabItem>
@@ -410,20 +409,28 @@
       </Grid>
 
       <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-        <TextBlock Text="Format" VerticalAlignment="Center"/>
+        <TextBlock Text="Format" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}"/>
         <ComboBox ItemsSource="{Binding PlotFormats}" SelectedItem="{Binding PlotFormat}" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}" MinWidth="80"/>
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
-        <Button Content="Fix scan header..." Command="{Binding FixHeaderCommand}" CommandParameter="{x:Null}"
+        <Button Content="Fix scan header…" Command="{Binding FixHeaderCommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeader}"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>
-        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0"/>
+        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}"/>
         <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}" MinWidth="100"/>
-        <Button Content="Export results (CSV)" Command="{Binding ExportCommand}"
-                ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
       </WrapPanel>
 
-      <TextBlock Grid.Row="5" Text="{Binding Status}" TextWrapping="Wrap"/>
+      <!-- Actions and status, as Doses vs doses has them (UX15 C6). -->
+      <DockPanel Grid.Row="5">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
+          <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+          <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
+          <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
+        </StackPanel>
+        <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
       <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
         <Run Text="{Binding Details}"/>
         <LineBreak/>
@@ -437,48 +444,41 @@
     <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel"
           RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="6" Margin="6,12,6,12">
 
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Set A" VerticalAlignment="Center"/>
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Set A" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}" PlaceholderText="Folder of PTW mcc files, the reference by default (searched with its subfolders)"/>
-        <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseACommand}"/>
-        <TextBlock Grid.Row="0" Grid.Column="3" Text="Name" VerticalAlignment="Center"/>
+        <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseACommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
+        <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasA}"/>
         <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding AliasA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasA}"/>
-
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Set B" VerticalAlignment="Center"/>
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FolderB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
-        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseBCommand}"/>
-        <TextBlock Grid.Row="1" Grid.Column="3" Text="Name" VerticalAlignment="Center"/>
-        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding AliasB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>
-
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Skip folders" VerticalAlignment="Center"/>
-        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
+        <TextBlock Grid.Row="0" Grid.Column="5" Text="Skip folders" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetExclude}"/>
+        <TextBox Grid.Row="0" Grid.Column="6" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanSetExclude}"/>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Set B" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FolderB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
+        <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseBCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
+        <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>
+        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding AliasB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>
       </Grid>
 
       <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
         <TextBlock Text="Criterion" FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <TextBlock Text="Dose %" VerticalAlignment="Center"/>
+        <TextBlock Text="Dose %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}"/>
         <TextBox Text="{Binding DosePercent}" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}" Width="60"/>
-        <TextBlock Text="Distance mm" VerticalAlignment="Center"/>
+        <TextBlock Text="Distance mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDistance}"/>
         <TextBox Text="{Binding DistanceMm}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanDistance}"/>
         <TextBlock Text="Test" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
         <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding Test}" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
-        <TextBlock Text="Reference set" VerticalAlignment="Center"/>
+        <TextBlock Text="Reference set" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetReference}"/>
         <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MinWidth="60"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanSetReference}"/>
         <CheckBox Content="Local" IsChecked="{Binding Local}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
-        <TextBlock Text="Cutoff %" VerticalAlignment="Center"/>
+        <TextBlock Text="Cutoff %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBox Text="{Binding CutoffPercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
         <TextBlock Text="Pass rate %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanSetDepthShift}"/>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
-          <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
-          <Button Content="Cancel" Command="{Binding CancelCommand}"/>
-          <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
-          <ProgressBar IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" VerticalAlignment="Center"/>
-        </StackPanel>
       </WrapPanel>
 
       <!-- The table beside or above the figure, chosen here (crcrewso, 2026-12-03, UX17), and the columns shown (UX18). -->
@@ -488,26 +488,26 @@
           <ComboBox x:Name="ScanSetLayoutBox" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
           <Button x:Name="ScanSetColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ScanColumns}"/>
         </StackPanel>
-      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-        <TextBlock Text="Energy" VerticalAlignment="Center"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
-        <TextBlock Text="Field" VerticalAlignment="Center"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
+      <WrapPanel x:Name="ScanSetFilters" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+        <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/>
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
+        <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/>
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
         <TextBlock Text="Chamber" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/>
-        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/></Panel>
-        <TextBlock Text="Curve" VerticalAlignment="Center"/>
-        <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
-        <TextBlock Text="Show" VerticalAlignment="Center"/>
-        <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
-        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0"/>
-        <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasResult}"
+        <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/></Panel>
+        <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}"/>
+        <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
+        <TextBlock Text="Show" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}"/>
+        <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
+        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
+        <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasRows}"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
       </WrapPanel>
       </DockPanel>
 
       <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*" x:Name="ScanSetSplit">
-        <TabControl Grid.Column="0">
+        <TabControl Grid.Column="0" x:Name="ScanSetTables">
           <TabItem Header="Pairs">
             <DataGrid x:Name="ScanSetPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Single">
@@ -572,22 +572,30 @@
       </Grid>
 
       <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-        <TextBlock Text="Format" VerticalAlignment="Center"/>
+        <TextBlock Text="Format" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}"/>
         <ComboBox ItemsSource="{Binding PlotFormats}" SelectedItem="{Binding PlotFormat}" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}" MinWidth="80"/>
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
-        <Button Content="Fix set A's scan header..." Command="{Binding FixHeaderACommand}" CommandParameter="{x:Null}"
+        <Button Content="Fix set A's scan header…" Command="{Binding FixHeaderACommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderA}"/>
-        <Button Content="Fix set B's scan header..." Command="{Binding FixHeaderBCommand}" CommandParameter="{x:Null}"
+        <Button Content="Fix set B's scan header…" Command="{Binding FixHeaderBCommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderB}"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>
-        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0"/>
+        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}"/>
         <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}" MinWidth="100"/>
-        <Button Content="Export results (CSV)" Command="{Binding ExportCommand}"
-                ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
       </WrapPanel>
 
-      <TextBlock Grid.Row="5" Text="{Binding Status}" TextWrapping="Wrap"/>
+      <!-- Actions and status, as Doses vs doses has them (UX15 C6). -->
+      <DockPanel Grid.Row="5">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
+          <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+          <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
+          <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
+        </StackPanel>
+        <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
       <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
         <Run Text="{Binding Details}"/>
         <LineBreak/>
@@ -619,6 +627,7 @@
         <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ThreadChoices}" SelectedItem="{Binding Threads}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Threads}"/>
         <TextBlock Grid.Row="3" Text="Pairs at once" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
+        <!-- Text boxes here, steppers in Eto's Settings: each toolkit's own number control, kept on purpose (UX15 P6). -->
         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PairsAtOnce}" Width="60" HorizontalAlignment="Left"
                  ToolTip.Tip="{x:Static shared:HelpText.PairsAtOnce}"/>
         <TextBlock Grid.Row="4" Text="Target box only" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.TargetBoxOnly}"/>

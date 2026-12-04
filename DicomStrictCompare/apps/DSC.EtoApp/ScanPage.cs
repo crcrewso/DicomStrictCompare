@@ -5,7 +5,12 @@ using DSC.Shared.Graphs;
 using DSC.Shared.ViewModels;
 using Eto.Drawing;
 using Eto.Forms;
-using Label = Eto.Forms.Label;   // ScottPlot has a Label type of its own
+using ScottPlot;   // the multiplot extensions the zoom uses (UX15 P5)
+using Colors = Eto.Drawing.Colors;
+using Label = Eto.Forms.Label;   // ScottPlot has types of these names too
+using Orientation = Eto.Forms.Orientation;
+using VerticalAlignment = Eto.Forms.VerticalAlignment;
+using HorizontalAlignment = Eto.Forms.HorizontalAlignment;
 
 namespace DSC.EtoApp;
 
@@ -26,22 +31,22 @@ public sealed class ScanPage : Panel
     private readonly TextBox _exclude = new() { Width = 220, PlaceholderText = "regex, for example ^zz", ToolTip = DSC.Shared.HelpText.ScanExclude };
 
     // The criterion: 1 %/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1 % or tighter for analysis and validation").
-    private readonly NumericStepper _dosePercent = new() { ToolTip = DSC.Shared.HelpText.ScanDose, Value = 1, MinValue = 0.001, DecimalPlaces = 0, MaximumDecimalPlaces = 3, Increment = 0.5, Width = 70 };
-    private readonly NumericStepper _distanceMm = new() { Value = 1, MinValue = 0, DecimalPlaces = 0, MaximumDecimalPlaces = 3, Increment = 0.5, Width = 70, ToolTip = DSC.Shared.HelpText.ScanDistance };
+    // Text boxes, as Scans vs scans has them (UX15 C13): GTK steppers pushed the criterion row past the window.
+    private readonly TextBox _dosePercent = new() { Text = "1", Width = 50, ToolTip = DSC.Shared.HelpText.ScanDose };
+    private readonly TextBox _distanceMm = new() { Text = "1", Width = 50, ToolTip = DSC.Shared.HelpText.ScanDistance };
     private readonly DropDown _test = new() { Width = 100, ToolTip = HelpText.ScanTest };
     private readonly DropDown _reference = new() { Width = 120, ToolTip = HelpText.ScanReference };
     private readonly CheckBox _local = new() { Text = "Local", ToolTip = DSC.Shared.HelpText.ScanLocal };
-    private readonly NumericStepper _cutoff = new() { Value = 10, MinValue = 0, MaxValue = 100, DecimalPlaces = 0, MaximumDecimalPlaces = 2, Width = 70, ToolTip = DSC.Shared.HelpText.ScanCutoff };
+    private readonly TextBox _cutoff = new() { Text = "10", Width = 50, ToolTip = DSC.Shared.HelpText.ScanCutoff };
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanDepthShift };
-    // A text box, not a stepper: one more GTK stepper pushed the criterion row past the window.
     private readonly TextBox _passRate = new() { Text = "95", Width = 50, ToolTip = HelpText.PassRateSetting };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
     private readonly Button _clear = new() { Text = "Clear", Enabled = false, ToolTip = DSC.Shared.HelpText.ClearScanResults };
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
 
-    private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false };
-    private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false };
+    private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanEnergyFilter };
+    private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanFieldFilter };
     private readonly CheckListButton _algorithm = new(new CheckList("algorithms")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanAlgorithmFilter };
     private readonly CheckListButton _chamber = new(new CheckList("chambers")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanChamberFilter };
     private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter, Width = 130, Enabled = false };
@@ -61,13 +66,13 @@ public sealed class ScanPage : Panel
     // Ctrl or Shift click chooses several pairs, drawn together (crcrewso, 2026-12-02).
     private readonly GridView _grid = new() { AllowMultipleSelection = true, ToolTip = DSC.Shared.HelpText.ScanChooseSeveral };
     private readonly ListBox _unpaired = new() { ToolTip = DSC.Shared.HelpText.Unpaired };
-    private readonly ScottPlot.Eto.EtoPlot _plot = new();
+    private readonly ScottPlot.Eto.EtoPlot _plot = new PlatformEtoPlot();
 
     private readonly DropDown _format = new() { ToolTip = DSC.Shared.HelpText.PlotFormat, Width = 70 };
     private readonly Button _savePlot = new() { Text = "Save plot", Enabled = false };
     private readonly Button _saveListed = new() { Text = "Save plots of listed pairs", Enabled = false, ToolTip = DSC.Shared.HelpText.SaveListedPlots };
     private readonly DropDown _exportPlots = new() { ToolTip = DSC.Shared.HelpText.ExportPlots, Width = 100 };
-    private readonly Button _fixHeader = new() { Text = "Fix scan header...", Enabled = false, ToolTip = HelpText.FixHeader };
+    private readonly Button _fixHeader = new() { Text = "Fix scan header…", Enabled = false, ToolTip = HelpText.FixHeader };
     private readonly Button _export = new() { Text = "Export results (CSV)", Enabled = false,
         ToolTip = DSC.Shared.HelpText.ExportProfiles };
 
@@ -98,9 +103,9 @@ public sealed class ScanPage : Panel
         _show.SelectedIndex = 0;
         BuildGrid();
 
-        var browseDoses = new Button { Text = "Browse" };
+        var browseDoses = new Button { Text = "Browse", ToolTip = _doses.ToolTip };
         browseDoses.Click += (_, _) => Browse(_doses, "Doses: a folder of RT Dose and RT Plan files", _scans);
-        var browseScans = new Button { Text = "Browse" };
+        var browseScans = new Button { Text = "Browse", ToolTip = _scans.ToolTip };
         browseScans.Click += (_, _) => Browse(_scans, "Scans: a folder of PTW mcc files", _doses);
         _run.Click += async (_, _) => await RunAsync();
         _cancel.Click += (_, _) => _cancelSource?.Cancel();
@@ -120,12 +125,12 @@ public sealed class ScanPage : Panel
         _fixHeader.Click += (_, _) => { if (_grid.SelectedItem is ScanPairRow row) FixHeader(row); };
         _saveListed.Click += async (_, _) => await SaveListedAsync();
         _export.Click += async (_, _) => await ExportAsync();
-        _dosePercent.ValueChanged += (_, _) => NoteCriterionChanged();
-        _distanceMm.ValueChanged += (_, _) => NoteCriterionChanged();
+        _dosePercent.TextChanged += (_, _) => NoteCriterionChanged();
+        _distanceMm.TextChanged += (_, _) => NoteCriterionChanged();
         _test.SelectedIndexChanged += (_, _) => NoteCriterionChanged();
         _reference.SelectedIndexChanged += (_, _) => NoteCriterionChanged();
         _local.CheckedChanged += (_, _) => NoteCriterionChanged();
-        _cutoff.ValueChanged += (_, _) => NoteCriterionChanged();
+        _cutoff.TextChanged += (_, _) => NoteCriterionChanged();
         _depthShift.CheckedChanged += (_, _) => NoteCriterionChanged();
         _passRate.TextChanged += (_, _) => NoteCriterionChanged();
 
@@ -135,32 +140,67 @@ public sealed class ScanPage : Panel
         void FolderRow(string caption, TextBox folder, Button browse, string patternCaption, TextBox pattern)
         {
             layout.BeginHorizontal();
-            layout.Add(Caption(caption, 60));
+            layout.Add(Caption(caption, folder, 60));
             layout.Add(folder, xscale: true);
             layout.Add(browse);
-            layout.Add(Caption(patternCaption, 120));
+            layout.Add(Caption(patternCaption, pattern, 120));
             layout.Add(pattern);
             layout.EndHorizontal();
         }
         FolderRow("Doses", _doses, browseDoses, "Plan label filter", _planFilter);
-        FolderRow("Scans", _scans, browseScans, "Skip scan folders", _exclude);
+        FolderRow("Scans", _scans, browseScans, "Skip folders", _exclude);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center },
-            Caption("Dose %"), _dosePercent, Caption("Distance mm"), _distanceMm, Caption("Test"), _test, Caption("Reference"), _reference,
-            _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
+        // Wrapping rows, as Avalonia's (UX15 S4): at the 900 px minimum neither row fits on one line.
+        layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
+            new Control[] { Caption("Dose %", _dosePercent), _dosePercent }, new Control[] { Caption("Distance mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
+            new Control[] { Caption("Reference", _reference), _reference }, new Control[] { _local }, new Control[] { Caption("Cutoff %", _cutoff), _cutoff },
+            new Control[] { Caption("Pass rate %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Algorithm"), _algorithm, Caption("Chamber"), _chamber, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null, Caption("Table"), _tableChoice, Columns.Button);
+        layout.Add(new WrapRow(8, new Control[] { Caption("Energy", _energy), _energy }, new Control[] { Caption("Field", _field), _field },
+            new Control[] { Caption("Algorithm", _algorithm), _algorithm }, new Control[] { Caption("Chamber", _chamber), _chamber }, new Control[] { Caption("Curve", _curve), _curve },
+            new Control[] { Caption("Show", _show), _show }, new Control[] { Caption("Find", _find), _find }, new Control[] { _listed }, null,
+            new Control[] { Caption("Table", _tableChoice), _tableChoice, Columns.Button }), xscale: true);
         layout.EndVertical();
 
-        var tables = new TabControl();
+        var tables = _tables = new TabControl();
+        // The filters act on Pairs only, so they rest while Unpaired shows (UX15 S2).
+        tables.SelectedIndexChanged += (_, _) => EnableFilters();
+        // As Scans vs scans (UX15 P5): the wheel zooms the position axis only, about the cursor, each plot's height
+        // following the data in view; a double click shows the whole scan. ScottPlot's own handling is off.
+        _plot.UserInputProcessor.Disable();
+        _plot.MouseWheel += (_, e) =>
+        {
+            if (_drawn.Count == 0) return;
+            var pixel = new ScottPlot.Pixel(e.Location.X * _plot.DisplayScale, e.Location.Y * _plot.DisplayScale);
+            var plot = _plot.Multiplot.GetPlotAtPixel(pixel) ?? _plot.Multiplot.GetPlot(0);
+            ProfilePlot.ZoomX(_plot.Multiplot, _drawn, plot.GetCoordinates(pixel).X, e.Delta.Height > 0 ? 0.8 : 1.25);
+            _plot.Refresh();
+            e.Handled = true;
+        };
+        _plot.MouseDoubleClick += (_, e) =>
+        {
+            if (_drawn.Count == 0) return;
+            ProfilePlot.ResetZoom(_plot.Multiplot, _drawn);
+            _plot.Refresh();
+            e.Handled = true;
+        };
+        // The legend comes and goes with the figure's height, as in Avalonia (UX15 C7).
+        double drawnHeight = 0;
+        _plot.SizeChanged += (_, _) =>
+        {
+            if (ProfilePlot.RoomForLegend(_plot.Height) != ProfilePlot.RoomForLegend(drawnHeight)) ShowSelected();
+            drawnHeight = _plot.Height;
+        };
         tables.Pages.Add(new TabPage(_grid) { Text = "Pairs" });
         tables.Pages.Add(new TabPage(_unpaired) { Text = "Unpaired" });
         var splitter = _split = new Splitter
         {
             Orientation = Orientation.Horizontal,
-            Position = 560,
+            // A share of the panel, as Avalonia's 5:6 (UX15 C7), not a pixel position.
+            FixedPanel = SplitterFixedPanel.None,
+            RelativePosition = BesideShare,
             Panel1 = tables,
             Panel2 = _plot,
         };
@@ -169,16 +209,33 @@ public sealed class ScanPage : Panel
         layout.EndVertical();
 
         layout.BeginVertical();
-        layout.AddRow(Caption("Format"), _format, _savePlot, _fixHeader, _saveListed, Caption("Plots in the export"), _exportPlots, _export, null);
+        layout.Add(new WrapRow(8, new Control[] { Caption("Format", _format), _format, _savePlot }, new Control[] { _fixHeader }, new Control[] { _saveListed },
+            new Control[] { Caption("Plots in the export", _exportPlots), _exportPlots }), xscale: true);
+        layout.EndVertical();
+        // Actions and status, as Doses vs doses has them (UX15 C6).
+        layout.BeginVertical();
+        layout.AddRow(new TableLayout(new TableRow(new TableCell(_status, true), new StackLayout
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8, VerticalContentAlignment = VerticalAlignment.Top,   // not stretched by a long status
+            Items = { _busy, _run, _cancel, _clear, _export },
+        })) { Spacing = new Size(8, 0) });
         layout.EndVertical();
         layout.BeginVertical();
-        layout.Add(_status);
         layout.Add(_details);
         layout.Add(_note);
         layout.EndVertical();
         Content = layout;
 
         DrawSelected(null, null);
+    }
+
+    /// <summary>A caption that shows its control's hover text too (UX15 C14), as the Settings tab's labels do.</summary>
+    private static Label Caption(string text, Control tipFrom, int? width = null)
+    {
+        var label = Caption(text, width);
+        label.ToolTip = tipFrom.ToolTip;
+        label.LoadComplete += (_, _) => label.ToolTip = tipFrom.ToolTip;   // a tip set after the layout still counts
+        return label;
     }
 
     private static Label Caption(string text, int? width = null)
@@ -207,24 +264,24 @@ public sealed class ScanPage : Panel
         GridCopy.Attach(_grid, item =>
         {
             if (item is not ScanPairRow row) return Array.Empty<MenuItem>();
-            var fix = new ButtonMenuItem { Text = "Fix this scan's header..." };
+            var fix = new ButtonMenuItem { Text = "Fix this scan's header…" };
             fix.Click += (_, _) => FixHeader(row);
             return new MenuItem[] { new SeparatorMenuItem(), fix };
         });
         _grid.Columns.Add(Col("Row", r => r.Row.ToString(System.Globalization.CultureInfo.InvariantCulture), 50, DSC.Shared.HelpText.ScanRow));
-        _grid.Columns.Add(Col("Scan", r => r.Scan, 260, DSC.Shared.HelpText.ScanName));
+        _grid.Columns.Add(Col("Energy", r => r.Energy, 70, DSC.Shared.HelpText.ScanEnergy));
+        _grid.Columns.Add(Col("Field", r => r.Field, 140, DSC.Shared.HelpText.ScanField));
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
         _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
         _grid.Columns.Add(Col("Chamber", r => r.Chamber, 150, DSC.Shared.HelpText.ScanChamber));
-        _grid.Columns.Add(Col("Energy", r => r.Energy, 70, DSC.Shared.HelpText.ScanEnergy));
-        _grid.Columns.Add(Col("Field", r => r.Field, 140, DSC.Shared.HelpText.ScanField));
-        _grid.Columns.Add(Col("Dose", r => r.DoseFile, 200, DSC.Shared.HelpText.ScanDoseFile));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, HelpText.ScanMaxGamma));
         _grid.Columns.Add(Col("Outcome", r => r.OutcomeText, 160, HelpText.ScanOutcome));
         _grid.Columns.Add(Col("Header", r => r.HeaderFlag, 70, HelpText.ScanHeader));
+        _grid.Columns.Add(Col("Scan", r => r.Scan, 260, DSC.Shared.HelpText.ScanName));
+        _grid.Columns.Add(Col("Dose", r => r.DoseFile, 200, DSC.Shared.HelpText.ScanDoseFile));
     }
 
     /// <summary>
@@ -248,11 +305,14 @@ public sealed class ScanPage : Panel
     }
 
     private ProfileComparisonOptions Options => ScanRows.Options(
-        (double)_dosePercent.Value, (double)_distanceMm.Value,
+        Number(_dosePercent), Number(_distanceMm),
         _test.SelectedValue is ProfileTest t ? t : ProfileTest.Gamma,
         _reference.SelectedValue is ProfileReference r ? r : ProfileReference.Measured,
-        _local.Checked == true, (double)_cutoff.Value, _depthShift.Checked == true,
-        double.TryParse(_passRate.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double passRate) ? passRate : double.NaN);
+        _local.Checked == true, Number(_cutoff), _depthShift.Checked == true, Number(_passRate));
+
+    /// <summary>A criterion box's number; not a number gives NaN, which the run refuses with a reason.</summary>
+    private static double Number(TextBox box) =>
+        double.TryParse(box.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : double.NaN;
 
     private async Task RunAsync()
     {
@@ -336,11 +396,15 @@ public sealed class ScanPage : Panel
 
     private void SetBusy(bool busy)
     {
-        _fixHeader.Enabled = !busy && _result is not null;
         _run.Enabled = !busy;
         _cancel.Enabled = busy;
         _busy.Visible = busy;
-        _saveListed.Enabled = _export.Enabled = _clear.Enabled = !busy && _result is not null;
+        _export.Enabled = _clear.Enabled = !busy && _result is not null;
+        // Rows, not a result: a run that paired nothing has none to plot or filter (UX15 S3).
+        _saveListed.Enabled = !busy && _all.Count > 0;
+        // A chosen row, as Avalonia (UX15 C8).
+        _fixHeader.Enabled = !busy && _ran is not null && _grid.SelectedItem is ScanPairRow;
+        EnableFilters();
     }
 
     private const string StartStatus = "Choose a folder of doses (RT Dose and RT Plan) and a folder of PTW mcc scans, then run.";
@@ -359,7 +423,6 @@ public sealed class ScanPage : Panel
         Refill(_curve, new[] { ScanRows.AnyCurve });
         _refilling = false;
         RefillFields();
-        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = false;
         Refilter();
         SetBusy(false);
         _status.Text = StartStatus;
@@ -380,8 +443,8 @@ public sealed class ScanPage : Panel
         Refill(_curve, ScanRows.Curves(_all));
         _refilling = false;
         RefillFields();
-        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = true;
         Refilter();
+        SetBusy(!_run.Enabled);
         _status.Text = ScanRows.Summary(result, _all, ran.Item5);
     }
 
@@ -410,7 +473,7 @@ public sealed class ScanPage : Panel
         var previous = _grid.SelectedItem as ScanPairRow;
         keep = _sorter!.Apply(keep);
         _grid.DataStore = keep;
-        _listed.Text = _all.Count == 0 ? "" : $"{keep.Count} of {_all.Count} pair(s) listed";
+        _listed.Text = _result is null ? "" : HelpText.Listed(keep.Count, _all.Count, "pair");
         int index = keep.ToList().FindIndex(r => ReferenceEquals(r, previous));
         _grid.UnselectAll();
         if (keep.Count > 0) _grid.SelectRow(Math.Max(0, index));
@@ -427,13 +490,16 @@ public sealed class ScanPage : Panel
     private void ShowSelected()
     {
         var row = _grid.SelectedItem as ScanPairRow;
+        _fixHeader.Enabled = _run.Enabled && _ran is not null && row is not null;
         var all = ChosenRows();
         var chosen = Chosen();
         if (all.Length > 1 && chosen.Length > 0 && _ran is { } many)
         {
             _details.Text = ScanRows.Chosen(all) + ScanRows.Details(row ?? all[^1]);
             _savePlot.Enabled = true;
-            ProfilePlot.FillMany(_plot.Multiplot, chosen.Select(r => (r.Pair.Result!, ScanRows.Labels(r, many.Scans))).ToArray(), _tableAbove);
+            ProfilePlot.FillMany(_plot.Multiplot, chosen.Select(r => (r.Pair.Result!, ScanRows.Labels(r, many.Scans))).ToArray(), _tableAbove,
+                ProfilePlot.RoomForLegend(_plot.Height));
+            _drawn = chosen.Select(r => r.Pair.Result!).ToArray();
             _plot.Refresh();
             return;
         }
@@ -444,14 +510,29 @@ public sealed class ScanPage : Panel
         DrawSelected(result, labels);
     }
 
+    /// <summary>The comparisons the figure shows, for its zoom.</summary>
+    private IReadOnlyList<ProfileComparisonResult> _drawn = Array.Empty<ProfileComparisonResult>();
+
     private void DrawSelected(ProfileComparisonResult? result, ProfilePlotLabels? labels)
     {
-        if (result is not null && labels is not null) ProfilePlot.Fill(_plot.Multiplot, result, labels, _tableAbove);
-        else ProfilePlot.Empty(_plot.Multiplot, _result is null ? "Run, then choose a pair" : "No comparison for this row", _tableAbove);
+        _drawn = result is not null && labels is not null ? new[] { result } : Array.Empty<ProfileComparisonResult>();
+        if (result is not null && labels is not null) ProfilePlot.Fill(_plot.Multiplot, result, labels, _tableAbove, ProfilePlot.RoomForLegend(_plot.Height));
+        else ProfilePlot.Empty(_plot.Multiplot, ScanRows.EmptyFigure(_result is not null, _all.Count > 0), _tableAbove);
         _plot.Refresh();
     }
 
     private Splitter? _split;
+    private TabControl? _tables;
+
+    /// <summary>The table's share of the panel, as Avalonia's grid: 5 of 11 beside the figure, 5 of 9 above it (UX15 C7).</summary>
+    private const double BesideShare = 5.0 / 11, AboveShare = 5.0 / 9;
+
+    /// <summary>The filters need rows, and act on Pairs only (UX15 S2, S3).</summary>
+    private void EnableFilters()
+    {
+        bool on = _run.Enabled && _all.Count > 0 && (_tables?.SelectedIndex ?? 0) == 0;
+        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = on;
+    }
     private bool _tableAbove;
 
     /// <summary>The table beside the figure, or above it with the curves and points side by side (UX6).</summary>
@@ -464,7 +545,7 @@ public sealed class ScanPage : Panel
         if (_split is { } split)
         {
             split.Orientation = tableAbove ? Orientation.Vertical : Orientation.Horizontal;
-            split.Position = tableAbove ? 320 : 560;
+            split.RelativePosition = tableAbove ? AboveShare : BesideShare;
         }
         ShowSelected();
     }

@@ -46,6 +46,14 @@ public static class ProfilePlot
     private static Color PassColour => Palette.GetColor(2);
     private static Color FailColour => Palette.GetColor(3);
 
+    /// <summary>
+    /// Whether a figure this tall (layout units) has room for the curves' legend below them; both windows ask (UX15 C7).
+    /// Under it the legend left the curves a sliver: 40 px at 1267 x 833 (RL20; FX11). The row's details name
+    /// both sides. 450, not 300: at 1267 x 833 a Beside figure kept its legend and the metrics box still didn't fit (RL25).
+    /// </summary>
+    public static bool RoomForLegend(double height) => height <= 0 || height >= LegendMinimumHeight;
+    public const double LegendMinimumHeight = 450;
+
     /// <summary>Draws the comparison into a multiplot, making it two plots (curves above, points below) if it isn't.</summary>
     /// <param name="sideBySide">Curves on the left and points on the right, for a window whose table is above (UX6).</param>
     /// <param name="legend">The curves' legend panel; false for a figure too short to give it room (FX11), whose window
@@ -201,45 +209,61 @@ public static class ProfilePlot
     /// zoom in, never wider than the whole scan; then fits each plot's other axis to the data in view (crcrewso,
     /// 2026-11-30: the wheel's zoom on both axes "is useless"). For a window's mouse wheel, after <see cref="Fill"/>.
     /// </summary>
-    public static void ZoomX(IMultiplot multiplot, ProfileComparisonResult result, double x, double factor)
+    public static void ZoomX(IMultiplot multiplot, ProfileComparisonResult result, double x, double factor) =>
+        ZoomX(multiplot, new[] { result ?? throw new ArgumentNullException(nameof(result)) }, x, factor);
+
+    /// <summary>The same for a figure of several pairs drawn together (<see cref="FillMany"/>): Doses vs scans (UX15 P5).</summary>
+    public static void ZoomX(IMultiplot multiplot, IReadOnlyList<ProfileComparisonResult> results, double x, double factor)
     {
         ArgumentNullException.ThrowIfNull(multiplot);
-        ArgumentNullException.ThrowIfNull(result);
-        if (multiplot.Count() < 2 || !(factor > 0)) return;
+        ArgumentNullException.ThrowIfNull(results);
+        if (results.Count == 0 || multiplot.Count() < 2 || !(factor > 0)) return;
         var limits = multiplot.GetPlot(0).Axes.GetLimits();
-        var (fullLeft, fullRight) = FullX(result);
+        var (fullLeft, fullRight) = FullX(results);
         double left = x - (x - limits.Left) * factor, right = x + (limits.Right - x) * factor;
         if (right - left >= fullRight - fullLeft) (left, right) = (fullLeft, fullRight);
         else if (left < fullLeft) (left, right) = (fullLeft, fullLeft + (right - left));
         else if (right > fullRight) (left, right) = (fullRight - (right - left), fullRight);
-        SetView(multiplot, result, left, right);
+        SetView(multiplot, results, left, right);
     }
 
     /// <summary>Back to the whole scan, as <see cref="Fill"/> drew it.</summary>
-    public static void ResetZoom(IMultiplot multiplot, ProfileComparisonResult result)
+    public static void ResetZoom(IMultiplot multiplot, ProfileComparisonResult result) =>
+        ResetZoom(multiplot, new[] { result ?? throw new ArgumentNullException(nameof(result)) });
+
+    public static void ResetZoom(IMultiplot multiplot, IReadOnlyList<ProfileComparisonResult> results)
     {
         ArgumentNullException.ThrowIfNull(multiplot);
-        ArgumentNullException.ThrowIfNull(result);
-        if (multiplot.Count() < 2) return;
-        var (left, right) = FullX(result);
-        SetView(multiplot, result, left, right);
+        ArgumentNullException.ThrowIfNull(results);
+        if (results.Count == 0 || multiplot.Count() < 2) return;
+        var (left, right) = FullX(results);
+        SetView(multiplot, results, left, right);
+    }
+
+    private static (double Left, double Right) FullX(IReadOnlyList<ProfileComparisonResult> results)
+    {
+        var each = results.Select(FullX).ToArray();
+        return (each.Min(e => e.Left), each.Max(e => e.Right));
     }
 
     /// <summary>Both plots from <paramref name="left"/> to <paramref name="right"/>, each one's height fitted to what's in view.</summary>
-    private static void SetView(IMultiplot multiplot, ProfileComparisonResult r, double left, double right)
+    private static void SetView(IMultiplot multiplot, IReadOnlyList<ProfileComparisonResult> results, double left, double right)
     {
+        var r = results[0];
         var (curves, points) = (multiplot.GetPlot(0), multiplot.GetPlot(1));
         curves.Axes.SetLimitsX(left, right);
         points.Axes.SetLimitsX(left, right);
         bool In(double x) => x >= left && x <= right;
 
-        var shown = r.Measured.Points.Concat(r.Calculated.Points).Where(p => In(p.Position.Millimetres)).Select(p => 100 * p.Value).ToArray();
+        var shown = results.SelectMany(x => x.Measured.Points.Concat(x.Calculated.Points)).Where(p => In(p.Position.Millimetres)).Select(p => 100 * p.Value).ToArray();
         if (shown.Length > 0) curves.Axes.SetLimitsY(Padded(shown.Min(), shown.Max()).Low, Padded(shown.Min(), shown.Max()).High);
 
         bool gamma = r.Options.Test == ProfileTest.Gamma;
-        double[] y = gamma ? r.PointValues : Differences(r);
-        var tested = Enumerable.Range(0, r.PointPositionsMm.Length)
-            .Where(i => In(r.PointPositionsMm[i]) && double.IsFinite(y[i])).Select(i => y[i]).ToArray();
+        var tested = results.SelectMany(x =>
+        {
+            double[] y = gamma ? x.PointValues : Differences(x);
+            return Enumerable.Range(0, x.PointPositionsMm.Length).Where(i => In(x.PointPositionsMm[i]) && double.IsFinite(y[i])).Select(i => y[i]);
+        }).ToArray();
         if (gamma) points.Axes.SetLimitsY(0, Math.Max(1.5, tested.DefaultIfEmpty(0).Max() * 1.1));
         else
         {

@@ -17,7 +17,8 @@ public sealed class ColumnLayout
     /// <summary>Doses vs scans Pairs.</summary>
     public static ColumnLayout ScanPairs { get; } = new("Row", new[]
     {
-        "Row", "Scan", "Curve", "Depth mm", "Scanned", "Chamber", "Energy", "Field", "Dose", "Pass %", "Points", "Max γ", "Outcome", "Header",
+        // As Scans vs scans: the beam and the result first, the file names last (UX15 C5).
+        "Row", "Energy", "Field", "Curve", "Depth mm", "Scanned", "Chamber", "Pass %", "Points", "Max γ", "Outcome", "Header", "Scan", "Dose",
     });
 
     /// <summary>Scans vs scans Pairs.</summary>
