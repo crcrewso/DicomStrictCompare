@@ -279,8 +279,8 @@ public static class ScanSetRows
 
         string results = Path.Combine(folder, Stem + "-results.csv");
         var csv = new StringBuilder();
-        string[] metricNames = { "field size mm", "CAX offset mm", "flatness IEC %", "flatness variance %", "symmetry IEC %", "symmetry CAX point %",
-            "dmax mm", "D100 %", "D200 %", "R50 mm", "R80 mm" };
+        var choice = ProfileMetricChoice.Current;
+        string[] metricNames = choice.ShownInfo.Select(m => m.SetName).Concat(new[] { "dmax mm", "D100 %", "D200 %", "R50 mm", "R80 mm" }).ToArray();
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
             "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} chamber", $"{aliasB} chamber", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalisation" };
@@ -300,7 +300,7 @@ public static class ScanSetRows
                 N(x?.MeanGamma, "0.000"), N(x?.MaxGammaFound, "0.000"), row.Constancy, N(x?.DepthShiftMm, "0.0"),
                 x is null ? "" : x.NormalizationNote ?? x.Normalization.ToString(),
             };
-            foreach (var (a, b) in Metrics(x))
+            foreach (var (a, b) in Metrics(x, choice))
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
             cells.AddRange(new[] { p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
                 x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
@@ -316,17 +316,10 @@ public static class ScanSetRows
         static string N(double? v, string format) => v is { } d && double.IsFinite(d) ? d.ToString(format, Ci) : "";
     }
 
-    /// <summary>Each metric of the export, A's then B's: the profile metrics, then the depth-dose metrics.</summary>
-    private static IEnumerable<(double? A, double? B)> Metrics(ProfileComparisonResult? x)
+    /// <summary>Each metric of the export, A's then B's: the chosen profile metrics, then the depth-dose metrics.</summary>
+    private static IEnumerable<(double? A, double? B)> Metrics(ProfileComparisonResult? x, ProfileMetricChoice choice)
     {
-        var ma = x?.MeasuredMetrics;
-        var mb = x?.CalculatedMetrics;
-        yield return (ma?.FieldSizeMm, mb?.FieldSizeMm);
-        yield return (ma?.CaxOffsetMm, mb?.CaxOffsetMm);
-        yield return (ma?.FlatnessByRatioIecPercent, mb?.FlatnessByRatioIecPercent);
-        yield return (ma?.FlatnessByVariancePercent, mb?.FlatnessByVariancePercent);
-        yield return (ma?.SymmetryByPointRatioIecPercent, mb?.SymmetryByPointRatioIecPercent);
-        yield return (ma?.SymmetryByCaxPointDifferencePercent, mb?.SymmetryByCaxPointDifferencePercent);
+        foreach (var m in choice.Shown) yield return (choice.Value(x?.MeasuredMetrics, m), choice.Value(x?.CalculatedMetrics, m));
         var da = x?.MeasuredDepthDose;
         var db = x?.CalculatedDepthDose;
         yield return (da?.DmaxMm, db?.DmaxMm);

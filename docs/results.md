@@ -199,15 +199,22 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 `constancy_percent`
 : Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80 % of the reference field.
 
-`field_size_*`, `cax_offset_*`
-: Profiles: the field size between the 50 % points, and the field centre's offset from the central axis.
+Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
+: Profiles only: the metrics ticked on the Settings tab (`--metrics` on the command line), in this order. **Bold**
+  ones are the default, an AAPM-style set; the settings file says which were written.
 
-`flatness_variance_*`
-: (max − min) / (max + min) × 100 over 80 % of the field.
-
-`symmetry_point_*`
-: The largest (left − right) / CAX × 100 over mirrored points within 80 % of the field. Negative: the higher-position
-  side is higher.
+| Metric | Column stem | Meaning |
+|---|---|---|
+| Field size (FauxPID, to the sample) | `field_size` | Between the outermost samples above 50 %, plus one sample spacing |
+| **Field width (interpolated)** | `field_width` | Between the 50 % points, interpolated between samples |
+| **CAX offset** | `cax_offset` | The field centre's offset from the central axis |
+| **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80 % of the field |
+| Flatness by ratio (IEC 60976) | `flatness_iec` | max / min × 100 over the IEC 60976 region |
+| Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field |
+| Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90 % of the field |
+| **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80 % of the field; negative: the higher-position side is higher |
+| Symmetry by point ratio (IEC 60976) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
+| Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80 % of the field |
 
 `dmax_*`, `d100_*`, `d200_*`, `r50_*`
 : Depth doses: the depth of maximum; the dose at 100 and 200 mm, in % of the maximum; and the depth beyond the maximum
@@ -288,12 +295,7 @@ For each metric, three columns: A's, B's, and B − A:
 
 | Metric | Meaning |
 |---|---|
-| field size mm | Between the 50 % points |
-| CAX offset mm | The field centre's offset from the central axis |
-| flatness IEC % | max / min × 100 over the IEC 60976 region |
-| flatness variance % | (max − min) / (max + min) × 100 over 80 % of the field |
-| symmetry IEC % | IEC 60976 point ratio about the beam centre |
-| symmetry CAX point % | The largest (left − right) / CAX × 100 within 80 % of the field |
+| The ticked profile metrics | As in the Doses vs scans table above, named as on the Settings tab ("field width mm", "flatness IEC %") |
 | dmax mm | The depth of maximum |
 | D100 %, D200 % | The dose at 100 and 200 mm, in % of the maximum |
 | R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50 % and 80 % |

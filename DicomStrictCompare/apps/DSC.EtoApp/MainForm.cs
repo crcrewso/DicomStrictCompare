@@ -1,3 +1,4 @@
+using DSC.Library.Profiles;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using DSC.Library.Comparing;
@@ -144,6 +145,14 @@ public sealed class MainForm : Form
     private readonly NumericStepper _readers = new() { MinValue = 0, MaxValue = 64, Width = 90, ToolTip = HelpText.Readers };
     private readonly NumericStepper _pairsHeld = new() { MinValue = 1, MaxValue = 64, Width = 90, ToolTip = HelpText.Held };
     private readonly DropDown _theme = new() { ToolTip = HelpText.Theme, Width = 160 };
+    /// <summary>The profile metrics' ticks and the IEC banding (crcrewso, 2026-12-03); the scans tabs' plots and exports follow.</summary>
+    private readonly Dictionary<ProfileMetric, CheckBox> _metricBoxes = ProfileMetricChoice.Metrics.ToDictionary(m => m.Metric,
+        m => new CheckBox { Text = m.Label, ToolTip = HelpText.ProfileMetric(m.Metric) });
+    private readonly CheckBox _iecHalfField = new() { Text = HelpText.IecHalfFieldLabel, ToolTip = HelpText.IecBanding };
+
+    private ProfileMetricChoice MetricChoice() => new(_metricBoxes.Where(b => b.Value.Checked == true).Select(b => b.Key),
+        _iecHalfField.Checked == true ? IecBanding.HalfField : IecBanding.FullField);
+
     /// <summary>The scans tabs' table above the figure; chosen in either tab (UX17).</summary>
     private bool _tableAbove;
     private readonly Button _resetSettings = new() { Text = "Reset all settings to default", ToolTip = HelpText.ResetSettings };
@@ -559,6 +568,8 @@ public sealed class MainForm : Form
         foreach (var page in new Action<Action<bool>>[] { h => _scans.LayoutChosen += h, h => _scanSets.LayoutChosen += h })
             page(above => { _tableAbove = above; ApplyScansLayout(); SaveSettings(); });
         _gpuFloat.CheckedChanged += (_, _) => SaveSettings();
+        foreach (var box in _metricBoxes.Values.Append(_iecHalfField))
+            box.CheckedChanged += (_, _) => { if (_loadingSettings) return; ProfileMetricChoice.Current = MetricChoice(); SaveSettings(); };
         _help.Click += (_, _) => OpenHelp();
         _helpTop.Click += (_, _) => OpenHelp();
         // F1 anywhere opens the user guide (RD13).
@@ -591,8 +602,12 @@ public sealed class MainForm : Form
             _resultColumns.Load(settings.ResultsColumnOrder, settings.ResultsHiddenColumns);
             _scans.Columns.Load(settings.ScanPairsColumnOrder, settings.ScanPairsHiddenColumns);
             _scanSets.Columns.Load(settings.ScanSetPairsColumnOrder, settings.ScanSetPairsHiddenColumns);
+            var chosen = settings.MetricChoice();
+            foreach (var (metric, box) in _metricBoxes) box.Checked = chosen.Shown.Contains(metric);
+            _iecHalfField.Checked = chosen.Banding == IecBanding.HalfField;
         }
         finally { _loadingSettings = false; }
+        ProfileMetricChoice.Current = MetricChoice();
         ApplyTheme(settings.Theme);
         ApplyScansLayout();
     }
@@ -745,6 +760,8 @@ public sealed class MainForm : Form
             ScanPairsHiddenColumns = _scans.Columns.Hidden,
             ScanSetPairsColumnOrder = _scanSets.Columns.Order,
             ScanSetPairsHiddenColumns = _scanSets.Columns.Hidden,
+            ProfileMetrics = MachineSettings.MetricsToSave(MetricChoice().Shown),
+            IecBanding = _iecHalfField.Checked == true ? IecBanding.HalfField : IecBanding.FullField,
         };
     }
 
@@ -784,6 +801,14 @@ public sealed class MainForm : Form
         layout.AddRow(new Label { Text = "Pairing", Font = SystemFonts.Bold() });
         layout.AddRow(new Label { Text = "Algorithm names change which doses pair, so they can change counts. A dose's algorithm is read from its plan label and beam name, else from its folder's Algorithm box; AAA pairs only with AAA, and a dose with none only with others that have none.", Wrap = WrapMode.Word });
         layout.AddRow(new TableLayout(new TableRow(L("Algorithm names", _algorithmNames), _algorithmNames, null)) { Spacing = new Size(12, 8) });
+        layout.AddRow(new Label { Text = "Profile metrics", Font = SystemFonts.Bold() });
+        layout.AddRow(new Label { Text = HelpText.ProfileMetricsSection, Wrap = WrapMode.Word });
+        var metrics = new TableLayout { Spacing = new Size(24, 4) };
+        var boxes = ProfileMetricChoice.Metrics.Select(m => _metricBoxes[m.Metric]).ToArray();
+        for (int i = 0; i < boxes.Length; i += 2)
+            metrics.Rows.Add(new TableRow(boxes[i], i + 1 < boxes.Length ? boxes[i + 1] : null, null));
+        layout.AddRow(metrics);
+        layout.AddRow(new TableLayout(new TableRow(_iecHalfField, null)));
         layout.AddRow(new Label { Text = "Kept in " + MachineSettings.DefaultPath, Wrap = WrapMode.Word });
         layout.AddRow(new TableLayout(new TableRow(_resetSettings, _help, null)) { Spacing = new Size(8, 0) });
         layout.Add(null, yscale: true);

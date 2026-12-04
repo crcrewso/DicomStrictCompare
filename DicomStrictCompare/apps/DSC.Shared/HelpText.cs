@@ -96,6 +96,38 @@ public static class HelpText
     public const string ScansLayout =
         "The scans tabs' table beside the figure, or above it with the curves and the points side by side, to see more of "
         + "each row. Both scans tabs follow it. Saved plot files keep the figure as it is beside. Kept with the settings.";
+    public const string ProfileMetricsSection =
+        "Which profile metrics the scans tabs' plots and exports show, for both curves of a pair. The comparison computes "
+        + "them all, so a change shows at once. The default is the AAPM-style set: field width, CAX offset, flatness by "
+        + "variance and symmetry by CAX point difference. The metrics are ported from FauxPID.";
+    public const string IecHalfFieldLabel = "IEC region by half-field, as FauxPID's code does";
+    public const string IecBanding =
+        "The region the two IEC metrics use. Unticked, the full field, as IEC 60976 and FauxPID's documentation state it "
+        + "(fields up to 10 cm less 2 cm, up to 30 cm 80 %, larger less 6 cm). Ticked, each half-field banded on its own, "
+        + "as FauxPID's code does, which matches its numbers.";
+
+    /// <summary>A profile metric's hover text.</summary>
+    public static string ProfileMetric(DSC.Library.Profiles.ProfileMetric metric) => metric switch
+    {
+        DSC.Library.Profiles.ProfileMetric.FieldSize =>
+            "FWHM as FauxPID counts it: from the first to the last sample above half the CAX dose, plus one sample spacing. "
+            + "It moves in whole samples, so a shift smaller than the scan step doesn't show. At the nominal plane.",
+        DSC.Library.Profiles.ProfileMetric.FieldWidth =>
+            "FWHM interpolated between samples (pylinac's Field Width, in FauxPID's results): sees sub-sample edge shifts. At the nominal plane.",
+        DSC.Library.Profiles.ProfileMetric.CaxOffset => "Beam centre (the midpoint of the FWHM edges) minus the central axis, in mm.",
+        DSC.Library.Profiles.ProfileMetric.FlatnessVariance =>
+            "(max - min) / (max + min) x 100 over the central 80 % of the field: the usual North American (AAPM, Varian) definition.",
+        DSC.Library.Profiles.ProfileMetric.FlatnessIec => "max / min x 100 over IEC 60976's region, which depends on the field size.",
+        DSC.Library.Profiles.ProfileMetric.FlatnessCaxVariance => "(max - min) / CAX over the whole field (Sun Nuclear's CAX variance).",
+        DSC.Library.Profiles.ProfileMetric.FlatnessCaxRatio => "max / CAX over 90 % of the field (Sun Nuclear's CAX ratio).",
+        DSC.Library.Profiles.ProfileMetric.SymmetryCaxPoint =>
+            "The largest difference between two points mirrored about the axis, over the CAX dose, x 100, within 80 % of the "
+            + "field: the usual North American (AAPM, Varian) definition. Negative: the right side is higher.",
+        DSC.Library.Profiles.ProfileMetric.SymmetryIec => "The largest ratio of mirrored points, higher / lower x 100, over IEC 60976's region.",
+        DSC.Library.Profiles.ProfileMetric.SymmetryArea =>
+            "The difference of the two halves' areas over their sum, x 200, within 80 % of the field (Sun Nuclear's area symmetry).",
+        _ => "",
+    };
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
     public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
     public const string PassRateSetting = "A pair passes when at least this percentage of its tested points pass; 100 asks for every point.";

@@ -54,6 +54,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _pickFolder = pickFolder;
         SettingsPath = settingsPath;
+        foreach (var item in ProfileMetricItems) item.PropertyChanged += (_, _) => MetricsChanged();
         if (settingsPath is not null)
         {
             LoadSettings(MachineSettings.Load(settingsPath, out var problem));
@@ -223,6 +224,25 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string[]? _scanSetPairsColumnOrder;
     [ObservableProperty] private string[]? _scanSetPairsHiddenColumns;
 
+    /// <summary>The Settings tab's profile metrics, a tick each (crcrewso, 2026-12-03); the plots and exports follow them.</summary>
+    public IReadOnlyList<ProfileMetricItem> ProfileMetricItems { get; } = DSC.Library.Profiles.ProfileMetricChoice.Metrics
+        .Select(m => new ProfileMetricItem(m.Metric, m.Label, HelpText.ProfileMetric(m.Metric))
+            { IsChecked = DSC.Library.Profiles.ProfileMetricChoice.AapmDefault.Contains(m.Metric) }).ToArray();
+    [ObservableProperty] private DSC.Library.Profiles.IecBanding _iecBanding = DSC.Library.Profiles.IecBanding.FullField;
+
+    /// <summary>The banding as the Settings tab's tick: the IEC region per half-field, as FauxPID's code does.</summary>
+    public bool IecHalfField
+    {
+        get => IecBanding == DSC.Library.Profiles.IecBanding.HalfField;
+        set => IecBanding = value ? DSC.Library.Profiles.IecBanding.HalfField : DSC.Library.Profiles.IecBanding.FullField;
+    }
+
+    /// <summary>The ticked metrics and the banding, as the plots and exports read them.</summary>
+    public DSC.Library.Profiles.ProfileMetricChoice MetricChoice =>
+        new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding);
+
+    private void ApplyMetrics() => DSC.Library.Profiles.ProfileMetricChoice.Current = MetricChoice;
+
     /// <summary>Where the machine settings are kept, or null for not kept (tests).</summary>
     public string? SettingsPath { get; }
     private bool _loadingSettings;
@@ -246,6 +266,8 @@ public sealed partial class MainViewModel : ObservableObject
         ScanPairsHiddenColumns = ScanPairsHiddenColumns,
         ScanSetPairsColumnOrder = ScanSetPairsColumnOrder,
         ScanSetPairsHiddenColumns = ScanSetPairsHiddenColumns,
+        ProfileMetrics = MachineSettings.MetricsToSave(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric)),
+        IecBanding = IecBanding,
     };
 
     private void LoadSettings(MachineSettings s)
@@ -269,8 +291,12 @@ public sealed partial class MainViewModel : ObservableObject
             ScanPairsHiddenColumns = s.ScanPairsHiddenColumns;
             ScanSetPairsColumnOrder = s.ScanSetPairsColumnOrder;
             ScanSetPairsHiddenColumns = s.ScanSetPairsHiddenColumns;
+            var chosen = s.MetricChoice();
+            foreach (var item in ProfileMetricItems) item.IsChecked = chosen.Shown.Contains(item.Metric);
+            IecBanding = chosen.Banding;
         }
         finally { _loadingSettings = false; }
+        ApplyMetrics();
     }
 
     /// <summary>Every setting on the Settings tab back to its default, and saved (crcrewso, 2026-11-30).</summary>
@@ -310,6 +336,18 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnScanSetPairsColumnOrderChanged(string[]? value) => SaveSettings();
     partial void OnScanSetPairsHiddenColumnsChanged(string[]? value) => SaveSettings();
     partial void OnGpuFloatChanged(bool value) => SaveSettings();
+    partial void OnIecBandingChanged(DSC.Library.Profiles.IecBanding value)
+    {
+        OnPropertyChanged(nameof(IecHalfField));
+        MetricsChanged();
+    }
+
+    private void MetricsChanged()
+    {
+        if (_loadingSettings) return;
+        ApplyMetrics();
+        SaveSettings();
+    }
 
     // ---- Comparison settings that can change results, unlike the machine settings. ----
 

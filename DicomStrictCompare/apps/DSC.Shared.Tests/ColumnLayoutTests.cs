@@ -73,4 +73,31 @@ public class ColumnLayoutTests
         }
         finally { File.Delete(path); }
     }
+
+    [TestMethod]
+    public void TheProfileMetricsAreKeptWithTheSettings()
+    {
+        Assert.IsNull(MachineSettings.MetricsToSave(DSC.Library.Profiles.ProfileMetricChoice.AapmDefault), "the default saves as nothing");
+        var before = DSC.Library.Profiles.ProfileMetricChoice.Current;   // a view model sets it for the whole process
+        string path = Path.Combine(Path.GetTempPath(), $"dsc-metrics-{Guid.NewGuid():N}.json");
+        try
+        {
+            var chosen = new[] { DSC.Library.Profiles.ProfileMetric.FlatnessIec, DSC.Library.Profiles.ProfileMetric.SymmetryIec };
+            new MachineSettings { ProfileMetrics = MachineSettings.MetricsToSave(chosen), IecBanding = DSC.Library.Profiles.IecBanding.HalfField }.Save(path);
+            var back = MachineSettings.Load(path, out string? problem);
+            Assert.IsNull(problem);
+            var choice = back.MetricChoice();
+            CollectionAssert.AreEqual(chosen, choice.Shown.ToArray());
+            Assert.AreEqual(DSC.Library.Profiles.IecBanding.HalfField, choice.Banding);
+            Assert.AreEqual(DSC.Library.Profiles.ProfileMetricChoice.Default, MachineSettings.Defaults.MetricChoice());
+            var vm = new DSC.Shared.ViewModels.MainViewModel((_, _) => Task.FromResult<string?>(null), path);
+            Assert.AreEqual(choice, vm.MetricChoice, "the Settings tab shows what was saved");
+            Assert.IsTrue(vm.IecHalfField);
+        }
+        finally
+        {
+            File.Delete(path);
+            DSC.Library.Profiles.ProfileMetricChoice.Current = before;
+        }
+    }
 }

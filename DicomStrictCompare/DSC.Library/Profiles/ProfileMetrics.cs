@@ -137,7 +137,10 @@ namespace DSC.Library.Profiles
         double SymmetryByPointRatioIecPercent,
         double SymmetryByAreaPercent,
         double Magnification = 1,
-        IecBanding Banding = IecBanding.FullField)
+        IecBanding Banding = IecBanding.FullField,
+        double FieldWidthMm = double.NaN,
+        double FlatnessByRatioIecHalfFieldPercent = double.NaN,
+        double SymmetryByPointRatioIecHalfFieldPercent = double.NaN)
     {
         public override string ToString() =>
             (Magnification == 1 ? "" : $"at nominal plane (/{Magnification:0.000}): ")
@@ -220,6 +223,24 @@ namespace DSC.Library.Profiles
         {
             var (l, r) = FieldEdgeIndices(line, caxPosition, fraction);
             return line.Positions[r] - line.Positions[l] + HalfGapOutward(line, l, -1) + HalfGapOutward(line, r, +1);
+        }
+
+        /// <summary>
+        /// Field width by FWXM, interpolated: the distance between the two points where the curve crosses the threshold of
+        /// <see cref="FieldEdgeIndices"/>, each found linearly between the edge sample and the next one outward. Not
+        /// FauxPID's own metric but the "Field Width" its results add from pylinac; unlike <see cref="FieldSize"/> it
+        /// doesn't snap to the samples, so a sub-sample edge shift shows.
+        /// </summary>
+        public static double FieldWidth(ProfileLine line, double caxPosition = 0, double fraction = 0.5)
+        {
+            var (l, r) = FieldEdgeIndices(line, caxPosition, fraction);
+            double max = line.Values.Max();
+            double threshold = line.Positions[l] < caxPosition && line.Positions[r] > caxPosition ? line.ValueAt(caxPosition) * fraction : max * fraction;
+            double Cross(int inside, int outside) =>
+                outside < 0 || outside >= line.Count ? line.Positions[inside]
+                : line.Positions[inside] + (threshold - line.Values[inside]) * (line.Positions[outside] - line.Positions[inside])
+                    / (line.Values[outside] - line.Values[inside]);
+            return Cross(r, r + 1) - Cross(l, l - 1);
         }
 
         /// <summary>
@@ -349,7 +370,10 @@ namespace DSC.Library.Profiles
             SymmetryByCaxPointDifference(line, caxPosition),
             SymmetryByPointRatioIec(line, caxPosition, banding),
             SymmetryByArea(line, caxPosition),
-            Banding: banding);
+            Banding: banding,
+            FieldWidthMm: FieldWidth(line, caxPosition),
+            FlatnessByRatioIecHalfFieldPercent: FlatnessByRatioIec(line, caxPosition, IecBanding.HalfField),
+            SymmetryByPointRatioIecHalfFieldPercent: SymmetryByPointRatioIec(line, caxPosition, IecBanding.HalfField));
 
         /// <summary>
         /// All nine metrics of a measured or sampled <see cref="Profile"/>, with the axis at position 0,

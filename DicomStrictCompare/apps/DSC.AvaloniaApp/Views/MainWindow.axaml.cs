@@ -100,6 +100,10 @@ public partial class MainWindow : Window
             scans.Choose(chosen);
         };
         // A figure that grows past, or shrinks under, the legend's minimum height is drawn again with or without it (FX11).
+        // The Settings tab's profile metrics: the figures' boxes follow at once.
+        Action redraw = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { DrawScan(); DrawScanSet(); });
+        DSC.Library.Profiles.ProfileMetricChoice.Changed += redraw;
+        Closed += (_, _) => DSC.Library.Profiles.ProfileMetricChoice.Changed -= redraw;
         ScanPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScan(); };
         ScanSetPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScanSet(); };
         // On the way down (tunnel), before the plot control's own handling marks the events handled.

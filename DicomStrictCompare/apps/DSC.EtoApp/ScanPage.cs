@@ -111,6 +111,9 @@ public sealed class ScanPage : Panel
         _chamber.List.Changed += (_, _) => Refilter();
         _field.List.Changed += (_, _) => Refilter();
         _find.TextChanged += (_, _) => Refilter();
+        // The Settings tab's profile metrics: the figure's box follows at once.
+        // The page lives as long as the window, so the handler is never removed (WPF unloads a hidden tab).
+        ProfileMetricChoice.Changed += () => Application.Instance.AsyncInvoke(ShowSelected);
         _tableChoice.SelectedIndexChanged += (_, _) => { if (!_settingLayout) LayoutChosen?.Invoke(_tableChoice.SelectedIndex == 1); };
         _grid.SelectionChanged += (_, _) => ShowSelected();
         _savePlot.Click += (_, _) => SavePlot();

@@ -645,6 +645,20 @@
         <TextBox Grid.Column="1" Text="{Binding AlgorithmNames}"
                  ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
       </Grid>
+      <!-- Which FauxPID profile metrics the scans tabs show and export (crcrewso, 2026-12-03). -->
+      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Profile metrics"/>
+      <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.ProfileMetricsSection}"/>
+      <ItemsControl ItemsSource="{Binding ProfileMetricItems}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ProfileMetricItem">
+            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Tip}" Width="340"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <CheckBox Content="{x:Static shared:HelpText.IecHalfFieldLabel}" IsChecked="{Binding IecHalfField}" ToolTip.Tip="{x:Static shared:HelpText.IecBanding}"/>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>

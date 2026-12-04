@@ -21,15 +21,17 @@ namespace DSC.Library.Profiles
         /// <param name="tool">What ran the batch, for the settings file ("DSC.Profiles", or a window's name).</param>
         /// <param name="plots">Each results row's image, relative to <paramref name="folder"/>, by row number from 1.</param>
         public static IReadOnlyList<string> Write(string folder, string stem, string scans, string doses, ProfileComparisonOptions options,
-            string? plans, string? exclude, ProfileBatchResult result, bool curves, IReadOnlyDictionary<int, string> plots, string tool = "DSC.Profiles")
+            string? plans, string? exclude, ProfileBatchResult result, bool curves, IReadOnlyDictionary<int, string> plots, string tool = "DSC.Profiles",
+            ProfileMetricChoice? metrics = null)
         {
+            metrics ??= ProfileMetricChoice.Current;
             ArgumentNullException.ThrowIfNull(options);
             ArgumentNullException.ThrowIfNull(result);
             ArgumentNullException.ThrowIfNull(plots);
             Directory.CreateDirectory(folder);
             var written = new List<string>();
             string results = Path.Combine(folder, stem + "-results.csv");
-            WriteResults(results, scans, result, plots);
+            WriteResults(results, scans, result, plots, metrics);
             written.Add(results);
             string unpaired = Path.Combine(folder, stem + "-unpaired.csv");
             WriteUnpaired(unpaired, scans, result);
@@ -47,6 +49,7 @@ namespace DSC.Library.Profiles
                 $"scans: {scans}",
                 $"doses: {doses}",
                 $"criterion: {options}",
+                $"profile metrics: {metrics}",
                 $"plan label filter: {plans ?? "(none)"}; scan folders excluded: {exclude ?? "(none)"}",
                 $"header fixes: {HeaderFixesLine(result)}",
                 $"{result.Scans} scans in {result.ScanFiles} files; {result.Doses} doses; {result.Rows.Count} pairs; {result.Unmatched.Count} scans unpaired"
@@ -84,16 +87,28 @@ namespace DSC.Library.Profiles
             "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_slope_percent",
             "normalisation", "points", "outside_grid", "analysed", "passed", "pass_rate", "mean_gamma", "max_gamma",
             "depth_shift_mm", "constancy_percent",
-            "field_size_measured_mm", "field_size_calculated_mm", "cax_offset_measured_mm", "cax_offset_calculated_mm",
-            "flatness_variance_measured", "flatness_variance_calculated", "symmetry_point_measured", "symmetry_point_calculated",
             "dmax_measured_mm", "dmax_calculated_mm", "d100_measured", "d100_calculated", "d200_measured", "d200_calculated",
             "r50_measured_mm", "r50_calculated_mm", "notes", "failure", "plot"
         };
 
-        private static void WriteResults(string path, string scans, ProfileBatchResult result, IReadOnlyDictionary<int, string> plots)
+        /// <summary>The chosen profile metrics' columns, measured then calculated, as <c>field_size_measured_mm</c>.</summary>
+        private static IEnumerable<string> MetricColumns(ProfileMetricChoice metrics) => metrics.ShownInfo.SelectMany(m =>
+            new[] { "measured", "calculated" }.Select(side => $"{m.Column}_{side}" + (m.Unit == "mm" ? "_mm" : "")));
+
+        /// <summary>The export's precision: as before for the four it always had, four places for the unitless ratios.</summary>
+        private static string MetricFormat(ProfileMetric m) => m switch
+        {
+            ProfileMetric.FieldSize or ProfileMetric.FieldWidth or ProfileMetric.CaxOffset => "0.00",
+            ProfileMetric.FlatnessCaxVariance or ProfileMetric.FlatnessCaxRatio => "0.0000",
+            _ => "0.000",
+        };
+
+        private static void WriteResults(string path, string scans, ProfileBatchResult result, IReadOnlyDictionary<int, string> plots,
+            ProfileMetricChoice metrics)
         {
             var sb = new StringBuilder();
-            sb.AppendLine(string.Join(",", ResultColumns));
+            int dmaxAt = Array.IndexOf(ResultColumns, "dmax_measured_mm");
+            sb.AppendLine(string.Join(",", ResultColumns.Take(dmaxAt).Concat(MetricColumns(metrics)).Concat(ResultColumns.Skip(dmaxAt))));
             int row = 0;
             foreach (var r in result.Rows)
             {
@@ -142,10 +157,11 @@ namespace DSC.Library.Profiles
                     N(x?.MaxGammaFound, "0.0000"),
                     N(x?.DepthShiftMm, "0.00"),
                     N(x?.ConstancyPercent, "0.000"),
-                    N(x?.MeasuredMetrics?.FieldSizeMm, "0.00"), N(x?.CalculatedMetrics?.FieldSizeMm, "0.00"),
-                    N(x?.MeasuredMetrics?.CaxOffsetMm, "0.00"), N(x?.CalculatedMetrics?.CaxOffsetMm, "0.00"),
-                    N(x?.MeasuredMetrics?.FlatnessByVariancePercent, "0.000"), N(x?.CalculatedMetrics?.FlatnessByVariancePercent, "0.000"),
-                    N(x?.MeasuredMetrics?.SymmetryByCaxPointDifferencePercent, "0.000"), N(x?.CalculatedMetrics?.SymmetryByCaxPointDifferencePercent, "0.000"),
+                };
+                foreach (var m in metrics.Shown)
+                    fields.AddRange(new[] { N(metrics.Value(x?.MeasuredMetrics, m), MetricFormat(m)), N(metrics.Value(x?.CalculatedMetrics, m), MetricFormat(m)) });
+                fields.AddRange(new[]
+                {
                     N(x?.MeasuredDepthDose?.DmaxMm, "0.0"), N(x?.CalculatedDepthDose?.DmaxMm, "0.0"),
                     N(x?.MeasuredDepthDose?.D100Percent, "0.00"), N(x?.CalculatedDepthDose?.D100Percent, "0.00"),
                     N(x?.MeasuredDepthDose?.D200Percent, "0.00"), N(x?.CalculatedDepthDose?.D200Percent, "0.00"),
@@ -153,7 +169,7 @@ namespace DSC.Library.Profiles
                     x is null ? "" : string.Join("; ", x.Notes),
                     r.Failure,
                     plots.TryGetValue(row, out string? plot) ? plot : ""
-                };
+                });
                 sb.AppendLine(string.Join(",", fields.Select(Csv)));
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));

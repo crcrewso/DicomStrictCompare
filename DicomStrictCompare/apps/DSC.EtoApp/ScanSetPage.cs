@@ -94,6 +94,9 @@ public sealed class ScanSetPage : Panel
         _curve.SelectedIndexChanged += (_, _) => { if (_curve.SelectedIndex >= 0 && _curve.SelectedIndex < _vm.Curves.Count) _vm.SelectedCurve = _vm.Curves[_curve.SelectedIndex]; };
         _show.SelectedIndexChanged += (_, _) => { if (_show.SelectedIndex >= 0) _vm.Show = _vm.Shows[_show.SelectedIndex]; };
         _find.TextChanged += (_, _) => _vm.Find = _find.Text;
+        // The Settings tab's profile metrics: the figure's box follows at once.
+        // The page lives as long as the window, so the handler is never removed (WPF unloads a hidden tab).
+        ProfileMetricChoice.Changed += () => Application.Instance.AsyncInvoke(DrawPlot);
         _tableChoice.SelectedIndexChanged += (_, _) => { if (!_settingLayout) LayoutChosen?.Invoke(_tableChoice.SelectedIndex == 1); };
         _format.SelectedIndexChanged += (_, _) => { if (_format.SelectedIndex >= 0) _vm.PlotFormat = _vm.PlotFormats[_format.SelectedIndex]; };
         _exportPlots.SelectedIndexChanged += (_, _) => { if (_exportPlots.SelectedIndex >= 0) _vm.ExportPlots = _vm.PlotSelections[_exportPlots.SelectedIndex]; };

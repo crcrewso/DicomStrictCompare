@@ -349,10 +349,13 @@ public static class ProfilePlot
             var m = r.MeasuredMetrics;
             var c = r.CalculatedMetrics;
             lines.Add($"{ms} / {cs}:");
-            lines.Add($"  field size {Pair(m?.FieldSizeMm, c?.FieldSizeMm, "0.0")} mm");
-            lines.Add($"  CAX offset {Pair(m?.CaxOffsetMm, c?.CaxOffsetMm, "0.00")} mm");
-            lines.Add($"  flatness (variance) {Pair(m?.FlatnessByVariancePercent, c?.FlatnessByVariancePercent, "0.00")} %");
-            lines.Add($"  symmetry (CAX point) {Pair(m?.SymmetryByCaxPointDifferencePercent, c?.SymmetryByCaxPointDifferencePercent, "0.00")} %");
+            // The metrics chosen on the Settings tab (ProfileMetricChoice), in its order.
+            var choice = ProfileMetricChoice.Current;
+            foreach (var info in choice.ShownInfo)
+            {
+                string Side(double? v) => v is { } d ? ProfileMetricChoice.Format(info.Metric, d) : "-";
+                lines.Add($"  {info.Short} {Side(choice.Value(m, info.Metric))} / {Side(choice.Value(c, info.Metric))}{(info.Unit.Length > 0 ? " " + info.Unit : "")}");
+            }
         }
         if (r.ConstancyPercent is { } constancy) lines.Add(F($"constancy {constancy:0.000} %"));
         if (r.DepthShiftMm is { } shift) lines.Add(F($"depth shift: {ms} {shift:+0.0;-0.0;0.0} mm deeper"));
@@ -362,7 +365,7 @@ public static class ProfilePlot
 
     /// <summary>
     /// A short figure's box (no room for the legend): three lines, the ones that matter for the curve, the first saying
-    /// which side is which. A profile keeps field size, flatness and symmetry; a photon depth dose dmax, D100 and D200; an
+    /// which side is which. A profile keeps its first chosen field size or width, flatness and symmetry; a photon depth dose dmax, D100 and D200; an
     /// electron one dmax, R50 and D100. Above at 1900 x 1250 px on a 150 % monitor left the curves plot about 70 px, and five
     /// lines at font 9 didn't fit (RL38 at 485549f). The export and a larger figure keep every line.
     /// </summary>
@@ -373,7 +376,7 @@ public static class ProfilePlot
         ArgumentNullException.ThrowIfNull(labels);
         bool pdd = r.MeasuredDepthDose is not null || r.CalculatedDepthDose is not null;
         bool electron = r.Measured.Beam.Modality == Modality.Electron;
-        string[] keep = !pdd ? new[] { "field size", "flatness", "symmetry" }
+        string[] keep = !pdd ? new[] { "field ", "flatness", "symmetry" }
             : electron ? new[] { "dmax", "R50", "D100" } : new[] { "dmax", "D100", "D200" };
         var values = keep.Select(k => lines.Select(l => l.TrimStart()).FirstOrDefault(l => l.StartsWith(k, StringComparison.Ordinal)))
             .Where(l => l is not null).Select(l => l!).ToList();

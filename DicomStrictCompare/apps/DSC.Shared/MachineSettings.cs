@@ -68,6 +68,29 @@ public sealed record MachineSettings
     public string[]? ScanSetPairsColumnOrder { get; init; }
     public string[]? ScanSetPairsHiddenColumns { get; init; }
 
+    /// <summary>
+    /// The profile metrics shown and exported, by name (<see cref="DSC.Library.Profiles.ProfileMetric"/>), or null for the
+    /// AAPM-style default (crcrewso, 2026-12-03).
+    /// </summary>
+    public string[]? ProfileMetrics { get; init; }
+
+    /// <summary>How the two IEC metrics band their region: on the full field (IEC 60976, the default) or per half-field (FauxPID's code).</summary>
+    public DSC.Library.Profiles.IecBanding IecBanding { get; init; } = DSC.Library.Profiles.IecBanding.FullField;
+
+    /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
+    public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
+        ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.AapmDefault
+            : ProfileMetrics.Select(n => Enum.TryParse<DSC.Library.Profiles.ProfileMetric>(n, out var m) ? m : (DSC.Library.Profiles.ProfileMetric?)null)
+                .OfType<DSC.Library.Profiles.ProfileMetric>(),
+        IecBanding);
+
+    /// <summary>The names to save: null when they are the default set, so a later default reaches users who never changed it.</summary>
+    public static string[]? MetricsToSave(IEnumerable<DSC.Library.Profiles.ProfileMetric> shown)
+    {
+        var choice = new DSC.Library.Profiles.ProfileMetricChoice(shown, DSC.Library.Profiles.IecBanding.FullField);
+        return choice.Shown.SequenceEqual(DSC.Library.Profiles.ProfileMetricChoice.AapmDefault) ? null : choice.Shown.Select(m => m.ToString()).ToArray();
+    }
+
     public static MachineSettings Defaults { get; } = new();
 
     /// <summary>%APPDATA%\DicomStrictCompare\settings.json on Windows, ~/.config/DicomStrictCompare/settings.json on Linux.</summary>

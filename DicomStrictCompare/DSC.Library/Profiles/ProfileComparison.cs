@@ -622,6 +622,11 @@ namespace DSC.Library.Profiles
             }
             catch (ArgumentException ex) { notes.Add($"{side} profile metrics: {ex.Message}"); return null; }
             var failed = new List<string>();
+            static double Quiet(Func<double> f)
+            {
+                try { return f(); }
+                catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { return double.NaN; }
+            }
             double M(string name, Func<double> f)
             {
                 try { return f(); }
@@ -637,7 +642,11 @@ namespace DSC.Library.Profiles
                 M("CAX point symmetry", () => ProfileMetrics.SymmetryByCaxPointDifference(line)),
                 M("IEC point symmetry", () => ProfileMetrics.SymmetryByPointRatioIec(line)),
                 M("area symmetry", () => ProfileMetrics.SymmetryByArea(line)),
-                magnification);
+                magnification,
+                FieldWidthMm: M("field width", () => ProfileMetrics.FieldWidth(line)),
+                // The half-field banding is the other reading of the same two IEC metrics: no note of its own when it fails.
+                FlatnessByRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.FlatnessByRatioIec(line, banding: IecBanding.HalfField)),
+                SymmetryByPointRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.SymmetryByPointRatioIec(line, banding: IecBanding.HalfField)));
             if (failed.Count > 0) notes.Add($"{side} profile metrics not taken: {string.Join(", ", failed)}");
             return report;
         }
