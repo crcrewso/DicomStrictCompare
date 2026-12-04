@@ -92,8 +92,11 @@ namespace DSC.Library.Profiles
         };
 
         /// <summary>The chosen profile metrics' columns, measured then calculated, as <c>field_size_measured_mm</c>.</summary>
-        private static IEnumerable<string> MetricColumns(ProfileMetricChoice metrics) => metrics.ShownInfo.SelectMany(m =>
-            new[] { "measured", "calculated" }.Select(side => $"{m.Column}_{side}" + (m.Unit == "mm" ? "_mm" : "")));
+        private static IEnumerable<string> MetricColumns(ProfileMetricChoice metrics) =>
+            // PM2: when measured metrics are about the session centre, the centre used comes first, so the export says so.
+            (metrics.AboutSessionCentre ? new[] { "metrics_centre_measured_mm" } : Array.Empty<string>())
+            .Concat(metrics.ShownInfo.SelectMany(m =>
+                new[] { "measured", "calculated" }.Select(side => $"{m.Column}_{side}" + (m.Unit == "mm" ? "_mm" : ""))));
 
         /// <summary>The export's precision: as before for the four it always had, four places for the unitless ratios.</summary>
         private static string MetricFormat(ProfileMetric m) => m switch
@@ -159,8 +162,9 @@ namespace DSC.Library.Profiles
                     N(x?.DepthShiftMm, "0.00"),
                     N(x?.ConstancyPercent, "0.000"),
                 };
+                if (metrics.AboutSessionCentre) fields.Add(N(x?.MeasuredCentreMm, "0.00"));
                 foreach (var m in metrics.Shown)
-                    fields.AddRange(new[] { N(metrics.Value(x?.MeasuredMetrics, m), MetricFormat(m)), N(metrics.Value(x?.CalculatedMetrics, m), MetricFormat(m)) });
+                    fields.AddRange(new[] { N(metrics.Value(x?.MeasuredMetricsFor(metrics), m), MetricFormat(m)), N(metrics.Value(x?.CalculatedMetricsFor(metrics), m), MetricFormat(m)) });
                 fields.AddRange(new[]
                 {
                     N(x?.MeasuredDepthDose?.DmaxMm, "0.0"), N(x?.CalculatedDepthDose?.DmaxMm, "0.0"),

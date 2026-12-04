@@ -73,6 +73,8 @@ namespace DSC.Library.Profiles
             progress?.Invoke($"A: {a.Count} scans in {filesA} files; B: {b.Count} scans in {filesB} files; pairing");
 
             var (pairs, unmatchedA, unmatchedB) = Pair(a, b);
+            // PM2: each set's session centres, so each side is measured about its own tank setup.
+            var (centresA, centresB) = (ProfileBatch.SessionCentres(a), ProfileBatch.SessionCentres(b));
             progress?.Invoke($"{pairs.Count} pairs; {unmatchedA.Count} A and {unmatchedB.Count} B scans unpaired");
 
             var checks = new ConcurrentDictionary<ScanRef, ScanHeaderCheckResult>(ReferenceEqualityComparer.Instance);
@@ -83,7 +85,11 @@ namespace DSC.Library.Profiles
             {
                 ProfileComparisonResult? result = null;
                 string? failure = null;
-                try { result = ProfileComparison.Compare(pair.A.Profile, pair.B.Profile, options.Comparison); }
+                try
+                {
+                    result = ProfileComparison.Compare(pair.A.Profile, pair.B.Profile, options.Comparison);
+                    result = ProfileComparison.Centred(result, centresA.GetValueOrDefault(pair.A).CentreMm, centresB.GetValueOrDefault(pair.B).CentreMm);
+                }
                 catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException) { failure = ex.Message; }
                 rows.Add(new ScanSetPairRow(pair.A, pair.B, pair.Candidates, result, failure) { HeaderCheckA = Check(pair.A), HeaderCheckB = Check(pair.B) });
                 int n = Interlocked.Increment(ref done);

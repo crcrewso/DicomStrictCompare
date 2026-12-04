@@ -40,7 +40,7 @@ You don't need to write C# to help.
 
 ## Questions and ideas
 
-Ask in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions). Bugs go in issues, below.
+Ask in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions), or message u/crcrewso on [Reddit](https://www.reddit.com/user/crcrewso). Bugs go in issues, below.
 
 ## Reporting bugs
 

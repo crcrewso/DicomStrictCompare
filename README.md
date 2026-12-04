@@ -9,6 +9,8 @@ hand.
 While it was written for a specific use case, please don't hesitate to suggest improvements you would
 like to see.
 
+**The user guide** is at <https://dicomstrictcompare.readthedocs.io/>.
+
 ## What it does
 
 You give it two folders:
@@ -33,7 +35,10 @@ The tool then:
      and which must match. A dose that pairs with nothing is tried again without the lowest parameter that needn't
      match, and its row says what was left out. *Many to one* gives each evaluated dose its closest reference dose;
      *many to many* gives every matching combination, and can pair a reference field shaped by the jaws with an
-     evaluated field shaped by the MLC to the same opening;
+     evaluated field shaped by the MLC to the same opening. *Scale the evaluated dose by the MU ratio when MU differ*
+     (off by default) multiplies the evaluated dose by reference MU / evaluated MU before comparing; the row's key
+     says "scaled × 1.0101 (MU 100/99)" and the CSV's `DoseScale` gives the factor. Doses are never normalized to a
+     point or their maximum (TG-218's relative mode): the MU ratio is a known correction, not that;
    - **plan UID and beam name**, on the command line only (`--match uid`): the same plan, by its UID less Eclipse's
      save time, and the beam by name, so a renumbered beam still pairs.
 
@@ -536,7 +541,7 @@ design/                    design notes, and the data-flow diagrams (data-flow.m
 Maintained. **2.0**, a portable single-file release for Windows and Linux, is in preparation on `releases/2.0`.
 A Python reimplementation, [crcrewso/Py142](https://github.com/crcrewso/Py142), is retired; DicomStrictCompare is the
 maintained tool. Questions go in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions), bugs in
-[issues](https://github.com/crcrewso/DicomStrictCompare/issues).
+[issues](https://github.com/crcrewso/DicomStrictCompare/issues); the maintainer is also u/crcrewso on [Reddit](https://www.reddit.com/user/crcrewso).
 
 ## Licence
 

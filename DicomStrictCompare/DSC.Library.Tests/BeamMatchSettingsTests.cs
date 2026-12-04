@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using DSC.Library.Comparing;
 using DSC.Library.Matching;
 using DSC.Library.Results.DICOM;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -69,6 +70,56 @@ namespace DSC.Library.Tests
             Assert.IsTrue(paired.Length > 0 && paired.All(f => f.Contains("099A") || f.Contains("101A")), string.Join(", ", paired));
             Assert.IsTrue(m.UnmatchedEvaluated.All(u => Path.GetFileName(u.Dose.Dose.SourcePath).Contains("095A")), m.ToString());
             Assert.IsTrue(m.UnmatchedEvaluated.Count > 0);
+        }
+
+        [TestMethod]
+        public void ScaleByMuIsOffByDefaultAndReadsBack()
+        {
+            Assert.IsFalse(BeamMatchSettings.Default.ScaleByMu);
+            var s = BeamMatchSettings.Parse("many; scale-mu; mu=1")!;
+            Assert.IsTrue(s.ScaleByMu);
+            StringAssert.StartsWith(s.Format(), "many; scale-mu; ");
+            Assert.AreEqual(s.Format(), BeamMatchSettings.Parse(s.Format())!.Format());
+            Assert.IsFalse(BeamMatchSettings.Parse(BeamMatchSettings.Default.Format())!.ScaleByMu);
+        }
+
+        [TestMethod]
+        public void ScaledPairsSayByHowMuch()
+        {
+            // DM3: P5's 95, 99 and 101 MU fields against P1Ref's 100 MU, scaled by 100/95, 100/99 and 100/101.
+            var doses = Doses();
+            var plain = Match(Named(doses, "P1Ref."), Named(doses, "P5 Varied MU."), BeamMatchSettings.Default);
+            Assert.IsTrue(plain.Pairs.All(p => p.DoseScale == 1), "off by default: nothing scaled");
+            var m = Match(Named(doses, "P1Ref."), Named(doses, "P5 Varied MU."), BeamMatchSettings.Parse("scale-mu")!);
+            Assert.IsTrue(m.Pairs.Count > 0);
+            foreach (var p in m.Pairs)
+            {
+                double want = p.Source.MonitorUnits!.Value / p.Target.MonitorUnits!.Value;
+                Assert.AreEqual(want, p.DoseScale, 1e-12, p.ToString());
+                StringAssert.Contains(p.Key.MatchNote, $"scaled × {want.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)} (MU 100/", p.ToString());
+            }
+            Assert.IsTrue(m.Pairs.Any(p => p.Target.Dose.SourcePath.Contains("099A", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
+        public void AScaled99MuFieldAgreesWithThe100MuReference()
+        {
+            // The point of DM3: 99 MU is 1% low everywhere; scaled by 100/99 it agrees with 100 MU to the strict test's 0.1%.
+            var doses = Doses();
+            var reference = Named(doses, "P1Ref.");
+            var evaluated = Named(doses, "P5 Varied MU.").Where(d => d.Dose.SourcePath.Contains("099A", StringComparison.Ordinal)).ToArray();
+            var criteria = new[] { new Criterion(new Dta(true, 0.10, 0.001, 0, relative: true), true) };
+            double Failed(string settings)
+            {
+                var pair = Match(reference, evaluated, BeamMatchSettings.Parse(settings)!).Pairs.First();
+                var batch = new BatchComparer(DoseGridReader.Read) { SkipIdenticalPairs = false };
+                var o = batch.CompareMany(new[] { pair }, criteria).Outcomes.Single();
+                Assert.AreEqual(pair.DoseScale, o.DoseScale);
+                return o.PercentFailed!.Value;
+            }
+            double unscaled = Failed("one"), scaled = Failed("one; scale-mu");
+            Assert.IsTrue(unscaled > 50, $"unscaled, 1% low fails 0.1%: {unscaled:0.0}% failed");
+            Assert.IsTrue(scaled < 1, $"scaled, it passes: {scaled:0.00}% failed");
         }
 
         [TestMethod]

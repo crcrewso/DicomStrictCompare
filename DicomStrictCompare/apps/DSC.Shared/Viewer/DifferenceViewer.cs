@@ -38,9 +38,10 @@ public static class DifferenceViewer
     /// <summary>
     /// Reads both doses, finds the source's plan beam for the frame and the maximum, computes the maps under
     /// <paramref name="criterion"/> as the comparison does (<see cref="DifferenceMap"/>) and writes them to <paramref name="folder"/>.
+    /// <paramref name="targetScale"/> multiplies the evaluated dose first, as a row scaled by MU was (DM3).
     /// </summary>
     public static ViewerMaps Prepare(string sourcePath, string targetPath, Criterion criterion, MaximumKind maximum, string folder,
-        IProgress<string>? progress = null, CancellationToken cancellation = default)
+        IProgress<string>? progress = null, CancellationToken cancellation = default, double targetScale = 1)
     {
         Directory.CreateDirectory(folder);
         progress?.Report($"Reading {Path.GetFileName(sourcePath)}");
@@ -51,6 +52,11 @@ public static class DifferenceViewer
         progress?.Report($"Frame: {frame.Note}");
         progress?.Report($"Reading {Path.GetFileName(targetPath)}");
         var target = DoseGridReader.Read(targetPath);
+        if (targetScale != 1)
+        {
+            target = target.ScaledInPlace(targetScale);
+            progress?.Report(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Evaluated dose scaled × {targetScale:0.0000} by MU, as its row was"));
+        }
         cancellation.ThrowIfCancellationRequested();
         var reference = ReferenceMaximum.For(source, withPlan?.Beam, maximum);
         progress?.Report($"Computing {Describe(criterion, reference, criterion.Dta.Threshold * 100)} and the % difference");

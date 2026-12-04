@@ -128,6 +128,15 @@ public static class HelpText
     public const string ProfileMetricsButton =
         "Which profile metrics the plots and exports show, for both scans tabs. Kept with the settings.";
     public const string IecHalfFieldLabel = "IEC region by half-field, as FauxPID's code does";
+
+    public const string MetricsAboutSessionCentreLabel = "Measured metrics about the session's field centre";
+
+    public const string MetricsAboutSessionCentre =
+        "Unticked, every metric is taken about the nominal central axis, so a tank set up off-centre reads as asymmetry "
+        + "and CAX offset. Ticked, a measured profile's metrics are taken about its session's field centre: the median FWHM "
+        + "midpoint of the session's crossplane, or inplane, profiles (same folder, day and detector). One shift per "
+        + "session and axis, the same for every profile in it, so a field off the others' centre still shows its own "
+        + "CAX offset. A calculated dose stays on its nominal axis. Both are always taken; this chooses which is shown.";
     public const string IecBanding =
         "The region the two IEC metrics use. Unticked, the full field, as IEC 60976 and FauxPID's documentation state it "
         + "(fields up to 10 cm less 2 cm, up to 30 cm 80%, larger less 6 cm). Ticked, each half-field banded on its own, "
@@ -158,7 +167,11 @@ public static class HelpText
             + "its change from baseline. Negative: the right side is higher.",
         DSC.Library.Profiles.ProfileMetric.SymmetryIec => "Higher / lower × 100 for the mirrored pair with the largest difference, over IEC 60976's region. 100 is perfect; larger is worse.",
         DSC.Library.Profiles.ProfileMetric.SymmetryArea =>
-            "The difference of the two halves' areas over their sum, × 200, within 80% of the field (Sun Nuclear's area symmetry).",
+            "The difference of the two halves' areas over their sum, × 200, within 80% of the field (Sun Nuclear's area symmetry, "
+            + "as FauxPID sums it: one value per sample, so it is wrong on unevenly stepped scans; see the integrated one).",
+        DSC.Library.Profiles.ProfileMetric.SymmetryAreaIntegrated =>
+            "As Symmetry by area, with each half's area integrated over position between the interpolated 50% edges, so the "
+            + "sample spacing doesn't matter. Use it for scans stepped unevenly. Negative: the left side is higher.",
         _ => "",
     };
     /// <summary>A match mode's hover text.</summary>
@@ -256,6 +269,14 @@ public static class HelpText
 
     public const string BeamManyToMany =
         "Every matching combination, each its own row. Once an evaluated dose has matched, no more parameters are dropped for it.";
+
+    public const string BeamScaleByMuLabel = "Scale the evaluated dose by the MU ratio when MU differ";
+
+    public const string BeamScaleByMu =
+        "Off by default. When a pair's MU differ (within the MU tolerance, or with MU dropped), the evaluated dose is multiplied by "
+        + "reference MU / evaluated MU before the threshold and every criterion. The row's key says \"scaled × 1.0101 (MU 100/99)\" "
+        + "and the export's DoseScale column gives the factor. A known physical correction, not a renormalization: doses are "
+        + "never normalized to a point or their maximum.";
 
     /// <summary>A parameter's hover text in the beam-parameter pop-up.</summary>
     public static string BeamParameter(DSC.Library.Matching.BeamParameter p) => p switch

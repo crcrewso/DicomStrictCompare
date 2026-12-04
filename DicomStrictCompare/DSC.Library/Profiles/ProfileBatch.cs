@@ -112,6 +112,8 @@ namespace DSC.Library.Profiles
             // MP7: each session's curves share its PDD's dmax, when asked for; from every scan, so a partial run (below)
             // scales as the whole one does.
             var sessions = options.Comparison.ScaleBySession ? SessionScales(scans) : null;
+            // PM2: each session's field centre, from every scan too; the metrics are taken about it as well as about the CAX.
+            var centres = SessionCentres(scans);
             // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
             if (options.OnlyScans is { } only) scans = scans.Where(only).ToArray();
             progress?.Invoke($"{scans.Count} scans in {scanFiles} files; reading dose headers");
@@ -191,6 +193,8 @@ namespace DSC.Library.Profiles
                     try
                     {
                         var result = ProfileComparison.Compare(scan.Profile, grid, frame, options.Comparison, dose.Dose.SourcePath, session: session);
+                        // The dose has no alignment to take out: its side stays on the nominal axis.
+                        result = ProfileComparison.Centred(result, centres.GetValueOrDefault(scan).CentreMm, 0);
                         rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, frame, result, null));
                     }
                     catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
@@ -250,6 +254,44 @@ namespace DSC.Library.Profiles
                 foreach (var sc in group) result[sc] = (scale, why);
             }
             return result;
+        }
+
+        /// <summary>
+        /// PM2 (crcrewso, 2026-12-04: "if we do it off the measured center all shifts must be the same for the datasets"):
+        /// one field centre per measuring session (<see cref="SessionOf"/>) and axis, the median of its crossplane, or its
+        /// inplane, profiles' FWHM midpoints in the scan's own millimetres. Every profile of the session is measured about
+        /// it, so the tank's alignment is taken out once and a field off the others' centre still shows its CAX offset.
+        /// Depth doses and diagonals get none.
+        /// </summary>
+        public static Dictionary<ScanRef, (double? CentreMm, string? Why)> SessionCentres(IEnumerable<ScanRef> scans)
+        {
+            var result = new Dictionary<ScanRef, (double?, string?)>(ReferenceEqualityComparer.Instance);
+            foreach (var group in scans.GroupBy(sc => (SessionOf(sc), sc.Profile.Scan.CurveType)))
+            {
+                if (group.Key.CurveType is not (CurveType.Crossplane or CurveType.Inplane))
+                {
+                    foreach (var sc in group) result[sc] = (null, "no session centre: not a crossplane or inplane profile");
+                    continue;
+                }
+                var centres = new List<double>();
+                foreach (var sc in group)
+                {
+                    try { centres.Add(ProfileMetrics.CaxOffset(ProfileLine.From(sc.Profile))); }
+                    catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { }
+                }
+                (double?, string?) value = centres.Count == 0
+                    ? (null, "no session centre: no profile of the session has a field edge on each side")
+                    : (Median(centres), null);
+                foreach (var sc in group) result[sc] = value;
+            }
+            return result;
+        }
+
+        private static double Median(List<double> values)
+        {
+            values.Sort();
+            int n = values.Count;
+            return n % 2 == 1 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2;
         }
 
         /// <summary>A scan's measuring session: its folder, measurement day and detector. Without a date, its file.</summary>

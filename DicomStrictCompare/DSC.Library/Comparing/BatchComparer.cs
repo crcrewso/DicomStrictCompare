@@ -82,7 +82,10 @@ namespace DSC.Library.Comparing
         /// </summary>
         public int Candidates { get; init; } = 1;
 
-        /// <summary>Monitor units of each side where the plans supplied them. Recorded, never applied.</summary>
+        /// <summary>What the evaluated dose was multiplied by before comparing: 1, or the MU ratio (DM3).</summary>
+        public double DoseScale { get; init; } = 1;
+
+        /// <summary>Monitor units of each side where the plans supplied them. Applied only through <see cref="DoseScale"/>.</summary>
         public double? ReferenceMonitorUnits { get; }
         public double? EvaluatedMonitorUnits { get; }
 
@@ -630,12 +633,14 @@ namespace DSC.Library.Comparing
                     using var partial = OpenTarget(pair.Target.Dose.SourcePath, source, runs, pair.Target.Beam, pool is null ? null : pool.Rent);
                     target = partial.Grid;
                     // Identical wherever it was read: read the rest, so the whole volume can be compared below.
-                    if (SkipIdenticalPairs && ReadRowsMatch(source, target)) partial.ReadAll();
+                    if (SkipIdenticalPairs && pair.DoseScale == 1 && ReadRowsMatch(source, target)) partial.ReadAll();
                     fractionRead = partial.FractionRead;
                 }
                 else target = load(pair.Target.Dose.SourcePath);
+                // DM3: the evaluated dose times reference MU / evaluated MU, before the threshold and every criterion.
+                if (pair.DoseScale != 1) target = target.ScaledInPlace(pair.DoseScale);
                 // On the reader thread, before the pair is queued: a few ms against seconds of comparison.
-                bool identical = SkipIdenticalPairs && AreIdentical(source, target);
+                bool identical = SkipIdenticalPairs && pair.DoseScale == 1 && AreIdentical(source, target);
                 return new Loaded(pair, applicable, source, target, reference, runs, dta, fractionRead, timer.Elapsed, null, identical);
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
@@ -655,7 +660,7 @@ namespace DSC.Library.Comparing
                 pair.Key, pair.Source.Dose.SourcePath, pair.Target.Dose.SourcePath,
                 criteria[n].Dta, criteria[n].Global, null, failure, elapsed,
                 pair.Source.MonitorUnits, pair.Target.MonitorUnits, comparer: EngineOf(criteria[n]))
-            { CriterionIndex = n }).ToArray();
+            { CriterionIndex = n, DoseScale = pair.DoseScale }).ToArray();
             if (loaded.Failure is not null) return Failed(loaded.Failure, loaded.Elapsed);
 
             var timer = Stopwatch.StartNew();
@@ -707,6 +712,7 @@ namespace DSC.Library.Comparing
                     TargetEdges = targetEdges,
                     TargetFractionRead = loaded.FractionRead,
                     Identical = loaded.Identical,
+                    DoseScale = pair.DoseScale,
                 }).ToArray();
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

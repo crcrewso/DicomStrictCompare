@@ -368,11 +368,12 @@ public static class ProfilePlot
         }
         if (r.MeasuredMetrics is not null || r.CalculatedMetrics is not null)
         {
-            var m = r.MeasuredMetrics;
-            var c = r.CalculatedMetrics;
-            lines.Add($"{ms} / {cs}:");
-            // The metrics chosen on the Settings tab (ProfileMetricChoice), in its order.
+            // The metrics chosen on the Settings tab (ProfileMetricChoice), in its order, about the axis it chose (PM2).
             var choice = ProfileMetricChoice.Current;
+            var m = r.MeasuredMetricsFor(choice);
+            var c = r.CalculatedMetricsFor(choice);
+            lines.Add(choice.AboutSessionCentre && r.MeasuredCentreMm is { } at
+                ? FormattableString.Invariant($"{ms} / {cs} (about the session centre, {at:+0.00;-0.00} mm):") : $"{ms} / {cs}:");
             foreach (var info in choice.ShownInfo)
             {
                 string Side(double? v) => v is { } d ? ProfileMetricChoice.Format(info.Metric, d) : "-";

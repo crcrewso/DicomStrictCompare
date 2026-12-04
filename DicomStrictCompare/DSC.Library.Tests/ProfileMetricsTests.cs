@@ -27,6 +27,33 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
+        public void IntegratedAreaSymmetryIgnoresTheSampleSpacing()
+        {
+            // FX20: a symmetric field sampled every 1 mm on the left and every 3 mm on the right. The per-sample sum counts
+            // the finer side's samples more; integrating over position doesn't.
+            // Linear penumbrae from 45 to 55 mm, so the 50% edges interpolate exactly on either grid.
+            static double Inner(double x) => 1.0 - 0.00002 * x * x;
+            static double Shape(double x) => Math.Abs(x) <= 45 ? Inner(x) : Math.Max(0, Inner(45) * (55 - Math.Abs(x)) / 10);
+            var xs = Enumerable.Range(0, 151).Select(i => -150.0 + i).Concat(Enumerable.Range(1, 50).Select(i => 3.0 * i)).ToArray();
+            var line = new ProfileLine(xs, xs.Select(Shape).ToArray());
+            Assert.AreEqual(0, ProfileMetrics.SymmetryByAreaIntegrated(line), 0.01, "symmetric: about 0 whatever the spacing");
+            // The sum pairs the n-th sample out on each side, so it compares -n mm with +3n mm: -0.88% here.
+            Assert.IsTrue(Math.Abs(ProfileMetrics.SymmetryByArea(line)) > 0.5, $"the per-sample sum is off: {ProfileMetrics.SymmetryByArea(line)}");
+        }
+
+        [TestMethod]
+        public void IntegratedAreaSymmetryAgreesWithTheSumOnEvenSpacing()
+        {
+            // A 2% tilt across the field on a 1 mm grid: both readings of area symmetry agree to within a few hundredths.
+            var line = Field(100, x => 1.0 + 0.0002 * x);
+            double sum = ProfileMetrics.SymmetryByArea(line), integrated = ProfileMetrics.SymmetryByAreaIntegrated(line);
+            Assert.IsTrue(integrated > 0, "right higher: positive");
+            Assert.AreEqual(sum, integrated, 0.05, $"sum {sum}, integrated {integrated}");
+            var mirrored = new ProfileLine(line.Positions.Select(x => -x).Reverse().ToArray(), line.Values.Reverse().ToArray());
+            Assert.AreEqual(-integrated, ProfileMetrics.SymmetryByAreaIntegrated(mirrored), 1e-9, "mirroring changes the sign");
+        }
+
+        [TestMethod]
         public void FauxPidsPerfectFieldOracle()
         {
             // tests/test_metrics.py: a 100 x 100 mm perfect field.

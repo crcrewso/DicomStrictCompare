@@ -27,6 +27,7 @@ using DSC.Plots;
 //                          when there is one)                            --no-header-fixes  use the files' headers as they are
 //   --metrics default|all|a,b profile metrics in the results (default: field_width, cax_offset, flatness_variance,
 //                          symmetry_point)                               --iec-banding full|half   the IEC metrics' region
+//   --metrics-about cax|session  measured metrics about the nominal CAX (default) or each session's field centre (PM2)
 
 if (args.Length < 3)
 {
@@ -34,7 +35,7 @@ if (args.Length < 3)
     Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--threshold 10] [--pdd-threshold 10] [--max-gamma inf]");
     Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
     Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes]");
-    Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half]");
+    Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half] [--metrics-about cax|session]");
     return 2;
 }
 
@@ -53,6 +54,7 @@ string plotFormat = "png";
 int plotWidth = ProfilePlot.DefaultWidth, plotHeight = ProfilePlot.DefaultHeight;
 IReadOnlyList<ProfileMetric> metrics = ProfileMetricChoice.DefaultSet;
 var banding = IecBanding.FullField;
+bool aboutSession = false;
 for (int i = 3; i < args.Length; i++)
 {
     switch (args[i])
@@ -102,6 +104,14 @@ for (int i = 3; i < args.Length; i++)
             banding = args[++i].ToLowerInvariant() switch { "full" => IecBanding.FullField, "half" => IecBanding.HalfField, _ => (IecBanding)(-1) };
             if (!Enum.IsDefined(banding)) { Console.Error.WriteLine($"--iec-banding is full or half, not '{args[i]}'"); return 2; }
             break;
+        case "--metrics-about":
+            switch (args[++i].ToLowerInvariant())
+            {
+                case "cax": aboutSession = false; break;
+                case "session": aboutSession = true; break;
+                default: Console.Error.WriteLine($"--metrics-about is cax or session, not '{args[i]}'"); return 2;
+            }
+            break;
         default: Console.Error.WriteLine($"unknown option '{args[i]}'"); return 2;
     }
 }
@@ -112,7 +122,7 @@ if (!Directory.Exists(doses)) { Console.Error.WriteLine($"doses folder not found
 Directory.CreateDirectory(output);
 
 // The plots and the results file both read it.
-ProfileMetricChoice.Current = new ProfileMetricChoice(metrics, banding);
+ProfileMetricChoice.Current = new ProfileMetricChoice(metrics, banding, aboutSession);
 
 var comparison = new ProfileComparisonOptions(dose, distance, test, reference, cutoff, pddCutoff, local, maxGamma, interp, shift,
     ScaleBySession: sessionPdd);

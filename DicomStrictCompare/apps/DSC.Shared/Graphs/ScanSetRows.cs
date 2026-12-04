@@ -284,6 +284,8 @@ public static class ScanSetRows
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
             "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} detector", $"{aliasB} detector", "Criterion", "Evaluated", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalization" };
+        // PM2: each side's session centre, when the metrics are about it.
+        if (choice.AboutSessionCentre) header.AddRange(new[] { $"{aliasA} metrics centre mm", $"{aliasB} metrics centre mm" });
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
         header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
@@ -300,6 +302,7 @@ public static class ScanSetRows
                 N(x?.MeanGamma, "0.000"), N(x?.MaxGammaFound, "0.000"), row.Constancy, N(x?.DepthShiftMm, "0.0"),
                 x is null ? "" : x.NormalizationNote ?? x.Normalization.ToString(),
             };
+            if (choice.AboutSessionCentre) cells.AddRange(new[] { N(x?.MeasuredCentreMm, "0.00"), N(x?.CalculatedCentreMm, "0.00") });
             foreach (var (a, b) in Metrics(x, choice))
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
             cells.AddRange(new[] { p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
@@ -319,7 +322,7 @@ public static class ScanSetRows
     /// <summary>Each metric of the export, A's then B's: the chosen profile metrics, then the depth-dose metrics.</summary>
     private static IEnumerable<(double? A, double? B)> Metrics(ProfileComparisonResult? x, ProfileMetricChoice choice)
     {
-        foreach (var m in choice.Shown) yield return (choice.Value(x?.MeasuredMetrics, m), choice.Value(x?.CalculatedMetrics, m));
+        foreach (var m in choice.Shown) yield return (choice.Value(x?.MeasuredMetricsFor(choice), m), choice.Value(x?.CalculatedMetricsFor(choice), m));
         var da = x?.MeasuredDepthDose;
         var db = x?.CalculatedDepthDose;
         yield return (da?.DmaxMm, db?.DmaxMm);

@@ -40,6 +40,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
 - **Matching by beam parameters (prototype):** pairs doses by what their beams deliver, whatever they are called.
   *Parameters…* chooses the parameters, their tolerances and which must match, and many to one or many to many.
+  It can also scale the evaluated dose by the MU ratio when MU differ (off by default; the `DoseScale` column).
   *Settings, Machine names* gives a renamed machine its other names.
 - **Scale by session PDD** (Doses vs scans, `--session-pdd`): a session's scans share one scale from its PDD at dmax,
   so a profile whose level is off at its depth fails instead of being normalized away.
@@ -57,6 +58,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **This guide inside the program:** *Help (F1)* on every tab, or F1, opens it in the browser at the part for the tab
   you're on. It's served from your own computer, so it works offline.
 - **Every export names the build** that wrote it.
+- **Profile metrics** for scans and dose lines: FauxPID's nine, the interpolated field width, and *Symmetry by area,
+  integrated*, which unlike FauxPID's sum doesn't depend on the sample spacing. They can be taken about each measuring
+  session's field centre instead of the nominal axis, so tank alignment isn't read as the machine's.
 
 ### Licence
 

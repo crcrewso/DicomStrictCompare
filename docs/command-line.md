@@ -30,7 +30,8 @@ An option the window doesn't know is ignored, so the window still opens.
 
 `--beam-match "SETTINGS"`
 : The beam-parameter match's settings, as the *Parameters…* window sets them; it implies `--match params`. `one` or
-  `many` for the pairing, then any parameters to change: `-` before one not to use, `!` after one that must match,
+  `many` for the pairing, `scale-mu` to scale the evaluated dose by reference MU / evaluated MU where they differ, then
+  any parameters to change: `-` before one not to use, `!` after one that must match,
   `=` and a tolerance, `~` for the loose choice (names: a trailing number on the evaluated side is ignored; jaws: an
   MLC field may match a jaw field). Each parameter named is set in full, so `mu=2` alone makes MU one that may be
   dropped. The names: `image`, `energy`, `applicator`, `wedge`, `blocks`, `gantry`, `collimator`, `couch`, `jaws`,
@@ -115,6 +116,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--no-header-fixes` | off | Use the scan files' headers as they are |
 | `--metrics default\|all\|NAME,NAME` | default | The profile metrics in the results: `default` is field width, CAX offset, flatness by variance and symmetry by CAX point difference; names are the column stems (see {doc}`results`) |
 | `--iec-banding full\|half` | full | The IEC metrics' region: on the full field (IEC 60976), or per half-field as FauxPID's code does |
+| `--metrics-about cax\|session` | cax | Measured metrics about the nominal CAX, or about each session's field centre (one shift per session and axis) |
 
 A pair passes only when every evaluated point passes; the tool has no pass-rate option. The window's *Pass rate limit %* is 95
 by default. It writes `<stem>-results.csv`, `<stem>-unpaired.csv`, `<stem>-settings.txt`, and with `--curves`,

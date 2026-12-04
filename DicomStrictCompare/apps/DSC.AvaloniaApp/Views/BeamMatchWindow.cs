@@ -81,6 +81,12 @@ internal sealed class BeamMatchWindow : Window
             [ToolTip.TipProperty] = HelpText.BeamManyToMany,
         });
 
+        var scaleByMu = new CheckBox
+        {
+            Content = HelpText.BeamScaleByMuLabel, [!ToggleButton.IsCheckedProperty] = new Binding(nameof(editor.ScaleByMu)),
+            [ToolTip.TipProperty] = HelpText.BeamScaleByMu,
+        };
+
         var problem = new TextBlock { Foreground = new SolidColorBrush(Color.Parse("#C0392B")), TextWrapping = TextWrapping.Wrap };
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80 };
         var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
@@ -105,6 +111,7 @@ internal sealed class BeamMatchWindow : Window
         body.Children.Add(new TextBlock { Text = HelpText.BeamMatchIntro, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(grid);
         body.Children.Add(pairing);
+        body.Children.Add(scaleByMu);
         body.Children.Add(problem);
         body.Children.Add(buttons);
         Content = body;

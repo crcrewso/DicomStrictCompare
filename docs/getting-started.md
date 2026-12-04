@@ -69,6 +69,8 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
      MLC makes the same opening.
    - Plan label and beam name can be used too, with *Ignore trailing numbers on evaluated*: Plan-01, Plan02 and Plan3
      match Plan.
+   - *Scale the evaluated dose by the MU ratio when MU differ* (off by default): a pair at 100 and 99 MU compares the
+     evaluated dose × 100/99. The row's key and the `DoseScale` column say so.
 
    Rows are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
 4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
@@ -155,6 +157,10 @@ default set is field width (FWHM, interpolated, so a sub-millimetre edge shift s
 (AAPM TG-45's equation) and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile
 constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
 defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
+*Measured metrics about the session's field centre* takes a scan's metrics about its session's field centre instead of
+the nominal axis: one shift per session (folder, day and detector) and axis, the median of its profiles' FWHM
+midpoints, the same for every profile in it. A tank set up off-centre then doesn't read as asymmetry, and a field off
+the others' centre still shows its own CAX offset. A calculated dose stays on its nominal axis.
 
 ![Scans vs scans: one row per pair of scans, and the chosen pair's curves above its gamma, point by point](images/scansets.png)
 

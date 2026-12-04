@@ -117,7 +117,8 @@ public sealed record ResultRow(
     string? TargetPath = null,
     ReferenceMaximum? Maximum = null,
     string? ReferencePlan = null,
-    string? EvaluatedPlan = null)
+    string? EvaluatedPlan = null,
+    double DoseScale = 1)
 {
     /// <summary>Passed points as a percentage of evaluated points (the Pass % column); null when nothing was evaluated.</summary>
     public double? PassRatePercent => PercentFailed is { } p ? 100 - p : null;
@@ -200,7 +201,8 @@ public sealed record ResultRow(
         o.TargetPath,
         o.Maximum,
         sourcePlan,
-        targetPlan);
+        targetPlan,
+        o.DoseScale);
 }
 
 /// <summary>What a run would do (<see cref="ComparisonRunner.Preview"/>): its pairs, and its rows per criterion.</summary>

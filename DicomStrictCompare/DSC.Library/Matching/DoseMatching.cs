@@ -208,6 +208,12 @@ namespace DSC.Library.Matching
         /// </summary>
         public int Candidates { get; init; } = 1;
 
+        /// <summary>
+        /// What the evaluated (target) dose is multiplied by before it is compared: 1, or reference MU / evaluated MU when
+        /// beam-parameter matching was asked to scale by MU and the two differ (DM3).
+        /// </summary>
+        public double DoseScale { get; init; } = 1;
+
         public override string ToString() =>
             $"{Key}: {System.IO.Path.GetFileName(Source.Dose.SourcePath)} vs "
             + $"{System.IO.Path.GetFileName(Target.Dose.SourcePath)}";

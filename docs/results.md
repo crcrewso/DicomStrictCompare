@@ -34,6 +34,11 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 `ReferenceMU`, `EvaluatedMU`
 : Each plan beam's monitor units. A difference suggests the doses weren't planned alike.
 
+`DoseScale`
+: What the evaluated dose was multiplied by before comparing: 1, or reference MU / evaluated MU when *Scale the
+  evaluated dose by the MU ratio when MU differ* was ticked (beam parameters only) and the MU differ. The key says
+  so too. *View difference* scales the same way, so the viewer's counts are the row's.
+
 ### The criterion
 
 `DoseDifferencePercent`, `DtaMm`, `ThresholdPercent`
@@ -217,6 +222,11 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   The formula is TG-142's beam profile constancy, but a calculation against a measurement isn't a constancy: read it
   as the mean difference over the central 80%.
 
+`metrics_centre_measured_mm`
+: Only with *Measured metrics about the session's field centre* (`--metrics-about session`): the session centre the
+  measured metrics were taken about, in mm; blank when the session had none. The Scans vs scans export gives each
+  side's.
+
 Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
 : Profiles only: the metrics ticked in *Profile metrics…* (`--metrics` on the command line), in this order. **Bold**
   ones are the default set; the settings file says which were written. Flatness by variance is AAPM TG-45's
@@ -235,7 +245,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 | Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90% of the field |
 | **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80% of the field; negative: the higher-position side is higher |
 | Symmetry by point ratio (IEC 60976) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
-| Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field |
+| Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field, one value per sample (FauxPID's sum, so wrong on unevenly stepped scans) |
+| Symmetry by area, integrated | `symmetry_area_integrated` | The same, each half integrated over position between the interpolated 50% edges, so the spacing doesn't matter |
 
 `dmax_*`, `pdd_10cm_*`, `pdd_20cm_*`, `r50_*`
 : Depth doses: the depth of maximum; the percentage depth dose at 10 and 20 cm (PDD(10 cm), PDD(20 cm), of the

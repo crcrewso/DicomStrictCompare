@@ -64,6 +64,12 @@ namespace DSC.Library.Matching
         public IReadOnlyList<BeamParameterOption> Options { get; }
         public BeamPairing Pairing { get; init; } = BeamPairing.ManyToOne;
 
+        /// <summary>
+        /// Scale the evaluated dose by reference MU / evaluated MU when a pair's MU differ (DM3, crcrewso 2026-12-04); off by
+        /// default. A known physical correction, not a renormalization: every scaled row says so.
+        /// </summary>
+        public bool ScaleByMu { get; init; }
+
         public BeamMatchSettings(IEnumerable<BeamParameterOption> options)
         {
             var given = (options ?? throw new ArgumentNullException(nameof(options))).ToDictionary(o => o.Parameter);
@@ -119,11 +125,12 @@ namespace DSC.Library.Matching
         };
 
         /// <summary>
-        /// The settings as text: <c>one|many</c>, then each parameter, <c>-</c> before one not used, <c>!</c> after one
-        /// that must match, <c>=</c> and its tolerance, and <c>~</c> for the loose choice. "many; image!, mu=1, -plan~".
+        /// The settings as text: <c>one|many</c>, <c>scale-mu</c> when on, then each parameter, <c>-</c> before one not
+        /// used, <c>!</c> after one that must match, <c>=</c> and its tolerance, and <c>~</c> for the loose choice.
+        /// "many; scale-mu; image!, mu=1, -plan~".
         /// </summary>
         public string Format() =>
-            (Pairing == BeamPairing.ManyToMany ? "many" : "one") + "; " + string.Join(", ", Options.Select(o =>
+            (Pairing == BeamPairing.ManyToMany ? "many" : "one") + (ScaleByMu ? "; scale-mu" : "") + "; " + string.Join(", ", Options.Select(o =>
                 (o.Use ? "" : "-") + Token(o.Parameter) + (o.MustMatch ? "!" : "")
                 + (o.Tolerance is { } t ? "=" + t.ToString("0.###", Ci) : "") + (o.Loose ? "~" : "")));
 
@@ -135,12 +142,14 @@ namespace DSC.Library.Matching
         {
             if (string.IsNullOrWhiteSpace(text)) return Default;
             var pairing = BeamPairing.ManyToOne;
+            bool scaleByMu = false;
             var options = Default.Options.ToDictionary(o => o.Parameter);
             foreach (string raw in text.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
                 string token = raw.ToLowerInvariant();
                 if (token is "one" or "many-to-one") { pairing = BeamPairing.ManyToOne; continue; }
                 if (token is "many" or "many-to-many") { pairing = BeamPairing.ManyToMany; continue; }
+                if (token is "scale-mu") { scaleByMu = true; continue; }
                 bool use = !token.StartsWith('-');
                 token = token.TrimStart('-');
                 bool loose = token.EndsWith('~');
@@ -161,7 +170,7 @@ namespace DSC.Library.Matching
                 options[parameter] = new BeamParameterOption(parameter, use, must,
                     Unit(parameter) is null ? null : tolerance ?? old.Tolerance, HasLoose(parameter) && loose);
             }
-            return new BeamMatchSettings(options.Values) { Pairing = pairing };
+            return new BeamMatchSettings(options.Values) { Pairing = pairing, ScaleByMu = scaleByMu };
         }
 
         /// <summary>

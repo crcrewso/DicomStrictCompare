@@ -35,6 +35,11 @@ internal sealed class ProfileMetricsWindow : Window
             Content = HelpText.IecHalfFieldLabel, [ToolTip.TipProperty] = HelpText.IecBanding,
             [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.IecHalfField)),
         };
+        var centre = new CheckBox
+        {
+            Content = HelpText.MetricsAboutSessionCentreLabel, [ToolTip.TipProperty] = HelpText.MetricsAboutSessionCentre,
+            [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.MetricsAboutSessionCentre)),
+        };
         var close = new Button { Content = "Close", IsDefault = true, IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right };
         close.Click += (_, _) => Close();
 
@@ -42,6 +47,7 @@ internal sealed class ProfileMetricsWindow : Window
         body.Children.Add(new TextBlock { Text = HelpText.ProfileMetricsSection, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
         body.Children.Add(boxes);
         body.Children.Add(iec);
+        body.Children.Add(centre);
         body.Children.Add(close);
         Content = body;
     }

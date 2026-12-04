@@ -112,6 +112,18 @@ namespace DSC.Library
         private AxisMaxima? _axisMaxima;
 
         /// <summary>
+        /// This grid's values times <paramref name="factor"/>, as a new grid that takes over the same array (DM3's MU
+        /// scaling, applied as a pair is read). This grid must not be used afterwards; its array now holds the scaled values.
+        /// </summary>
+        public DoseMatrixOptimal ScaledInPlace(double factor)
+        {
+            if (!(factor > 0) || !double.IsFinite(factor)) throw new ArgumentOutOfRangeException(nameof(factor));
+            for (int i = 0; i < DoseValues.Length; i++) DoseValues[i] *= factor;
+            var max = new DoseValue(MaxPointDose.X, MaxPointDose.Y, MaxPointDose.Z, MaxPointDose.Dose * factor);
+            return new DoseMatrixOptimal(DimensionX, DimensionY, DimensionZ, X0, Y0, Z0, XRes, YRes, ZRes, Scaling * factor, DoseValues, max);
+        }
+
+        /// <summary>
         /// The per-axis maxima the threshold box is read from: filled while reading by
         /// <see cref="Results.DICOM.DoseGridReader"/>, otherwise computed once on first use. A grid's values must
         /// not change after it is built; nothing in this solution changes them.

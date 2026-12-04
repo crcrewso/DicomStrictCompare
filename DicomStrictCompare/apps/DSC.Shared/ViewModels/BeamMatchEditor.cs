@@ -52,11 +52,15 @@ public sealed partial class BeamMatchEditor : ObservableObject
     {
         Rows = settings.Options.Select(o => new BeamParameterRow(o)).ToArray();
         _manyToMany = settings.Pairing == BeamPairing.ManyToMany;
+        _scaleByMu = settings.ScaleByMu;
     }
 
     public IReadOnlyList<BeamParameterRow> Rows { get; }
 
     [ObservableProperty] private bool _manyToMany;
+
+    /// <summary>DM3: scale the evaluated dose by reference MU / evaluated MU when they differ.</summary>
+    [ObservableProperty] private bool _scaleByMu;
     public bool ManyToOne { get => !ManyToMany; set => ManyToMany = !value; }
     partial void OnManyToManyChanged(bool value) => OnPropertyChanged(nameof(ManyToOne));
 
@@ -66,7 +70,7 @@ public sealed partial class BeamMatchEditor : ObservableObject
     public string Problem => IsValid ? "" : "A tolerance must be a number, 0 or more: " + string.Join(", ", Rows.Where(r => !r.ToleranceIsValid).Select(r => r.Name));
 
     public BeamMatchSettings ToSettings() =>
-        new(Rows.Select(r => r.ToOption())) { Pairing = ManyToMany ? BeamPairing.ManyToMany : BeamPairing.ManyToOne };
+        new(Rows.Select(r => r.ToOption())) { Pairing = ManyToMany ? BeamPairing.ManyToMany : BeamPairing.ManyToOne, ScaleByMu = ScaleByMu };
 
     /// <summary>Back to <see cref="BeamMatchSettings.Default"/>, in place.</summary>
     public void Reset()
@@ -81,5 +85,6 @@ public sealed partial class BeamMatchEditor : ObservableObject
             row.Loose = o.Loose;
         }
         ManyToMany = d.Pairing == BeamPairing.ManyToMany;
+        ScaleByMu = d.ScaleByMu;
     }
 }

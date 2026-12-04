@@ -140,7 +140,8 @@ namespace DSC.Library.Profiles
         IecBanding Banding = IecBanding.FullField,
         double FieldWidthMm = double.NaN,
         double FlatnessByRatioIecHalfFieldPercent = double.NaN,
-        double SymmetryByPointRatioIecHalfFieldPercent = double.NaN)
+        double SymmetryByPointRatioIecHalfFieldPercent = double.NaN,
+        double SymmetryByAreaIntegratedPercent = double.NaN)
     {
         public override string ToString() =>
             (Magnification == 1 ? "" : $"at nominal plane (/{Magnification:0.000}): ")
@@ -359,6 +360,47 @@ namespace DSC.Library.Profiles
             return (rightArea - leftArea) / (rightArea + leftArea) * 200;
         }
 
+        /// <summary>
+        /// Area symmetry with each half integrated over position (FX20, a reviewer's RD16): (right - left) / (right + left) x
+        /// 200, the halves being the piecewise-linear curve's area from the field centre out to <paramref
+        /// name="inFieldRatio"/> of the field, between the interpolated 50% edges. <see cref="SymmetryByArea"/> adds one
+        /// value per sample, so a side sampled more finely counts for more; this one is the same on any spacing.
+        /// </summary>
+        public static double SymmetryByAreaIntegrated(ProfileLine line, double caxPosition = 0, double inFieldRatio = 0.8)
+        {
+            var (left, right) = InterpolatedEdges(line, caxPosition);
+            double centre = (left + right) / 2, half = (right - left) / 2 * inFieldRatio;
+            double leftArea = Integrate(line, centre - half, centre), rightArea = Integrate(line, centre, centre + half);
+            if (leftArea + rightArea == 0) throw new InvalidOperationException("Cannot calculate area symmetry: both areas are zero");
+            return (rightArea - leftArea) / (rightArea + leftArea) * 200;
+        }
+
+        /// <summary>The two 50% crossings, interpolated as <see cref="FieldWidth"/> finds them.</summary>
+        private static (double Left, double Right) InterpolatedEdges(ProfileLine line, double caxPosition, double fraction = 0.5)
+        {
+            var (l, r) = FieldEdgeIndices(line, caxPosition, fraction);
+            double threshold = line.Positions[l] < caxPosition && line.Positions[r] > caxPosition
+                ? line.ValueAt(caxPosition) * fraction : line.Values.Max() * fraction;
+            double Cross(int inside, int outside) =>
+                outside < 0 || outside >= line.Count ? line.Positions[inside]
+                : line.Positions[inside] + (threshold - line.Values[inside]) * (line.Positions[outside] - line.Positions[inside])
+                    / (line.Values[outside] - line.Values[inside]);
+            return (Cross(l, l - 1), Cross(r, r + 1));
+        }
+
+        /// <summary>The area under the piecewise-linear curve from <paramref name="a"/> to <paramref name="b"/>, by trapezoids.</summary>
+        private static double Integrate(ProfileLine line, double a, double b)
+        {
+            double area = 0, x0 = a, v0 = line.ValueAt(a);
+            foreach (double x in line.Positions.Where(p => p > a && p < b).Append(b))
+            {
+                double v = line.ValueAt(x);
+                area += (v0 + v) / 2 * (x - x0);
+                (x0, v0) = (x, v);
+            }
+            return area;
+        }
+
         /// <summary>All nine metrics at once.</summary>
         public static ProfileMetricsReport All(ProfileLine line, double caxPosition = 0, IecBanding banding = IecBanding.FullField) => new(
             FieldSize(line, caxPosition),
@@ -373,7 +415,8 @@ namespace DSC.Library.Profiles
             Banding: banding,
             FieldWidthMm: FieldWidth(line, caxPosition),
             FlatnessByRatioIecHalfFieldPercent: FlatnessByRatioIec(line, caxPosition, IecBanding.HalfField),
-            SymmetryByPointRatioIecHalfFieldPercent: SymmetryByPointRatioIec(line, caxPosition, IecBanding.HalfField));
+            SymmetryByPointRatioIecHalfFieldPercent: SymmetryByPointRatioIec(line, caxPosition, IecBanding.HalfField),
+            SymmetryByAreaIntegratedPercent: SymmetryByAreaIntegrated(line, caxPosition));
 
         /// <summary>
         /// All nine metrics of a measured or sampled <see cref="Profile"/>, with the axis at position 0,

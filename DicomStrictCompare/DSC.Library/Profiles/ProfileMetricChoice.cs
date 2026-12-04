@@ -5,12 +5,12 @@ using System.Linq;
 
 namespace DSC.Library.Profiles
 {
-    /// <summary>The profile metrics a user can choose: FauxPID's nine, and the interpolated field width.</summary>
+    /// <summary>The profile metrics a user can choose: FauxPID's nine, the interpolated field width and the integrated area symmetry.</summary>
     public enum ProfileMetric
     {
         FieldSize, FieldWidth, CaxOffset,
         FlatnessVariance, FlatnessIec, FlatnessCaxVariance, FlatnessCaxRatio,
-        SymmetryCaxPoint, SymmetryIec, SymmetryArea,
+        SymmetryCaxPoint, SymmetryIec, SymmetryArea, SymmetryAreaIntegrated,
     }
 
     /// <summary>
@@ -38,6 +38,7 @@ namespace DSC.Library.Profiles
             new ProfileMetricInfo(ProfileMetric.SymmetryCaxPoint, "Symmetry by CAX point difference", "symmetry (CAX point)", "%", "symmetry_point", "symmetry CAX point %"),
             new ProfileMetricInfo(ProfileMetric.SymmetryIec, "Symmetry by point ratio (IEC 60976)", "symmetry (IEC ratio)", "%", "symmetry_iec", "symmetry IEC %"),
             new ProfileMetricInfo(ProfileMetric.SymmetryArea, "Symmetry by area", "symmetry (area)", "%", "symmetry_area", "symmetry area %"),
+            new ProfileMetricInfo(ProfileMetric.SymmetryAreaIntegrated, "Symmetry by area, integrated", "symmetry (area, integrated)", "%", "symmetry_area_integrated", "symmetry area integrated %"),
         };
 
         /// <summary>
@@ -71,13 +72,20 @@ namespace DSC.Library.Profiles
         /// <summary><see cref="Current"/> changed: a window draws its figures again.</summary>
         public static event Action? Changed;
 
-        public ProfileMetricChoice(IEnumerable<ProfileMetric> shown, IecBanding banding)
+        public ProfileMetricChoice(IEnumerable<ProfileMetric> shown, IecBanding banding, bool aboutSessionCentre = false)
         {
             ArgumentNullException.ThrowIfNull(shown);
             var set = shown.ToHashSet();
             Shown = Metrics.Select(m => m.Metric).Where(set.Contains).ToArray();
             Banding = banding;
+            AboutSessionCentre = aboutSessionCentre;
         }
+
+        /// <summary>
+        /// PM2: measured profiles' metrics about their session's field centre (<see cref="ProfileBatch.SessionCentres"/>)
+        /// instead of the nominal CAX; off by default. Both are always taken, so this applies without running again.
+        /// </summary>
+        public bool AboutSessionCentre { get; }
 
         /// <summary>The chosen metrics, in the Settings tab's order.</summary>
         public IReadOnlyList<ProfileMetric> Shown { get; }
@@ -104,6 +112,7 @@ namespace DSC.Library.Profiles
                 ProfileMetric.SymmetryCaxPoint => report.SymmetryByCaxPointDifferencePercent,
                 ProfileMetric.SymmetryIec => half ? report.SymmetryByPointRatioIecHalfFieldPercent : report.SymmetryByPointRatioIecPercent,
                 ProfileMetric.SymmetryArea => report.SymmetryByAreaPercent,
+                ProfileMetric.SymmetryAreaIntegrated => report.SymmetryByAreaIntegratedPercent,
                 _ => double.NaN,
             };
             return double.IsFinite(v) ? v : null;
@@ -115,7 +124,7 @@ namespace DSC.Library.Profiles
             ProfileMetric.FieldSize or ProfileMetric.FieldWidth => "0.0",
             ProfileMetric.CaxOffset => "+0.00;-0.00;0.00",
             ProfileMetric.FlatnessCaxVariance or ProfileMetric.FlatnessCaxRatio => "0.0000",
-            ProfileMetric.SymmetryCaxPoint or ProfileMetric.SymmetryArea => "+0.00;-0.00;0.00",
+            ProfileMetric.SymmetryCaxPoint or ProfileMetric.SymmetryArea or ProfileMetric.SymmetryAreaIntegrated => "+0.00;-0.00;0.00",
             _ => "0.00",
         }, CultureInfo.InvariantCulture);
 
@@ -147,7 +156,7 @@ namespace DSC.Library.Profiles
             + (Shown.Any(m => m is ProfileMetric.FlatnessIec or ProfileMetric.SymmetryIec)
                 ? "; IEC banding " + (Banding == IecBanding.HalfField ? "half-field (FauxPID's code)" : "full field (IEC 60976)") : "");
 
-        public override bool Equals(object? obj) => obj is ProfileMetricChoice o && o.Banding == Banding && o.Shown.SequenceEqual(Shown);
+        public override bool Equals(object? obj) => obj is ProfileMetricChoice o && o.Banding == Banding && o.AboutSessionCentre == AboutSessionCentre && o.Shown.SequenceEqual(Shown);
         public override int GetHashCode() => HashCode.Combine(Banding, Shown.Count);
     }
 }

@@ -110,9 +110,20 @@ namespace DSC.Library.Matching
             if (dropped.Length > 0) notes.Add("without " + string.Join(", ", dropped.Select(Name)));
             if (mlcForJaws && !(Agrees(BeamParameter.Jaws, r, e, s, false) && (!s[BeamParameter.Mlc].Use || Agrees(BeamParameter.Mlc, r, e, s, false))))
                 notes.Add("MLC field for jaws");
+            double scale = MuScale(r.MonitorUnits, e.MonitorUnits, s);
+            if (scale != 1)
+                notes.Add(string.Create(Ci, $"scaled × {scale:0.0000} (MU {r.MonitorUnits:0.##}/{e.MonitorUnits:0.##})"));
             var key = DoseMatchKey.ForBeamPair($"{r.Path} = {e.Path}", notes.Count == 0 ? null : string.Join("; ", notes));
-            return new MatchedDosePair(key, r.Dose, e.Dose);
+            return new MatchedDosePair(key, r.Dose, e.Dose) { DoseScale = scale };
         }
+
+        /// <summary>
+        /// DM3: reference MU / evaluated MU when <see cref="BeamMatchSettings.ScaleByMu"/> is on and both are known, positive
+        /// and differ by more than 0.001 MU; otherwise 1.
+        /// </summary>
+        internal static double MuScale(double? reference, double? evaluated, BeamMatchSettings s) =>
+            s.ScaleByMu && reference is > 0 && evaluated is > 0 && Math.Abs(reference.Value - evaluated.Value) > 1e-3
+                ? reference.Value / evaluated.Value : 1;
 
         private static bool IsExact(BeamParameter p) => p is BeamParameter.ImageSet or BeamParameter.Energy or BeamParameter.Wedge
             or BeamParameter.Applicator or BeamParameter.Blocks or BeamParameter.Algorithm or BeamParameter.Machine;

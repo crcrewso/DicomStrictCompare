@@ -171,6 +171,23 @@ namespace DSC.Library.Profiles
         public ProfileMetricsReport? MeasuredMetrics { get; init; }
         public ProfileMetricsReport? CalculatedMetrics { get; init; }
 
+        /// <summary>
+        /// PM2: the same metrics about each side's measuring session's field centre (<see cref="ProfileBatch.SessionCentres"/>),
+        /// so tank alignment isn't read as the machine's. Null when not taken; a calculated dose keeps its nominal axis.
+        /// </summary>
+        public ProfileMetricsReport? MeasuredMetricsCentred { get; internal set; }
+        public ProfileMetricsReport? CalculatedMetricsCentred { get; internal set; }
+
+        /// <summary>The session centre each side's centred metrics were taken about, in mm; null when not taken.</summary>
+        public double? MeasuredCentreMm { get; internal set; }
+        public double? CalculatedCentreMm { get; internal set; }
+
+        /// <summary>The metrics <paramref name="choice"/> asks for: about the nominal CAX, or the session centre where taken.</summary>
+        public ProfileMetricsReport? MeasuredMetricsFor(ProfileMetricChoice choice) =>
+            choice.AboutSessionCentre && MeasuredMetricsCentred is not null ? MeasuredMetricsCentred : MeasuredMetrics;
+        public ProfileMetricsReport? CalculatedMetricsFor(ProfileMetricChoice choice) =>
+            choice.AboutSessionCentre && CalculatedMetricsCentred is not null ? CalculatedMetricsCentred : CalculatedMetrics;
+
         /// <summary>Depth-dose metrics of each side (depth doses).</summary>
         public DepthDoseMetrics? MeasuredDepthDose { get; init; }
         public DepthDoseMetrics? CalculatedDepthDose { get; init; }
@@ -737,7 +754,9 @@ namespace DSC.Library.Profiles
         /// plane, axis at 0), but each on its own: a metric the curve can't support is NaN and named in the notes, rather than
         /// losing the rest. A half-beam field, for example, has a field size and offset but no flatness about its axis.
         /// </summary>
-        internal static ProfileMetricsReport? Metrics(Profile p, string side, List<string> notes)
+        /// <param name="centreMm">The axis the metrics are taken about, in the scan's own (measured) millimetres: 0, the
+        /// nominal CAX, or a session's field centre (PM2); divided by the magnification with the positions.</param>
+        internal static ProfileMetricsReport? Metrics(Profile p, string side, List<string> notes, double centreMm = 0)
         {
             ProfileLine line;
             double magnification;
@@ -758,23 +777,44 @@ namespace DSC.Library.Profiles
                 try { return f(); }
                 catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { failed.Add(name); return double.NaN; }
             }
+            double cax = centreMm / magnification;
             var report = new ProfileMetricsReport(
-                M("field size", () => ProfileMetrics.FieldSize(line)),
-                M("CAX offset", () => ProfileMetrics.CaxOffset(line)),
-                M("flatness by variance", () => ProfileMetrics.FlatnessByVariance(line)),
-                M("IEC flatness", () => ProfileMetrics.FlatnessByRatioIec(line)),
-                M("CAX variance", () => ProfileMetrics.FlatnessByCaxVariance(line)),
-                M("CAX ratio", () => ProfileMetrics.FlatnessByCaxRatio(line)),
-                M("CAX point symmetry", () => ProfileMetrics.SymmetryByCaxPointDifference(line)),
-                M("IEC point symmetry", () => ProfileMetrics.SymmetryByPointRatioIec(line)),
-                M("area symmetry", () => ProfileMetrics.SymmetryByArea(line)),
+                M("field size", () => ProfileMetrics.FieldSize(line, cax)),
+                M("CAX offset", () => ProfileMetrics.CaxOffset(line, cax)),
+                M("flatness by variance", () => ProfileMetrics.FlatnessByVariance(line, cax)),
+                M("IEC flatness", () => ProfileMetrics.FlatnessByRatioIec(line, cax)),
+                M("CAX variance", () => ProfileMetrics.FlatnessByCaxVariance(line, cax)),
+                M("CAX ratio", () => ProfileMetrics.FlatnessByCaxRatio(line, cax)),
+                M("CAX point symmetry", () => ProfileMetrics.SymmetryByCaxPointDifference(line, cax)),
+                M("IEC point symmetry", () => ProfileMetrics.SymmetryByPointRatioIec(line, cax)),
+                M("area symmetry", () => ProfileMetrics.SymmetryByArea(line, cax)),
                 magnification,
-                FieldWidthMm: M("field width", () => ProfileMetrics.FieldWidth(line)),
+                FieldWidthMm: M("field width", () => ProfileMetrics.FieldWidth(line, cax)),
                 // The half-field banding is the other reading of the same two IEC metrics: no note of its own when it fails.
-                FlatnessByRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.FlatnessByRatioIec(line, banding: IecBanding.HalfField)),
-                SymmetryByPointRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.SymmetryByPointRatioIec(line, banding: IecBanding.HalfField)));
+                FlatnessByRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.FlatnessByRatioIec(line, cax, IecBanding.HalfField)),
+                SymmetryByPointRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.SymmetryByPointRatioIec(line, cax, IecBanding.HalfField)),
+                SymmetryByAreaIntegratedPercent: M("integrated area symmetry", () => ProfileMetrics.SymmetryByAreaIntegrated(line, cax)));
             if (failed.Count > 0) notes.Add($"{side} profile metrics not taken: {string.Join(", ", failed)}");
             return report;
+        }
+
+        /// <summary>
+        /// PM2: <paramref name="result"/>, a batch's own fresh result, with its metrics also taken about each side's session
+        /// centre, in mm (null: that side not centred). Transverse profiles only; anything else comes back unchanged.
+        /// </summary>
+        public static ProfileComparisonResult Centred(ProfileComparisonResult result, double? measuredCentreMm, double? calculatedCentreMm)
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            if (result.MeasuredMetrics is null && result.CalculatedMetrics is null) return result;
+            // A metric the curve can't support is already named in the notes for the nominal axis; here it is just NaN.
+            var notes = new List<string>();
+            var mm = measuredCentreMm is { } a ? Metrics(result.Measured, "measured (session centre)", notes, a) : null;
+            var cm = calculatedCentreMm is { } b ? Metrics(result.Calculated, "calculated (session centre)", notes, b) : null;
+            result.MeasuredMetricsCentred = mm;
+            result.CalculatedMetricsCentred = cm;
+            result.MeasuredCentreMm = mm is null ? null : measuredCentreMm;
+            result.CalculatedCentreMm = cm is null ? null : calculatedCentreMm;
+            return result;
         }
 
         private static T? Try<T>(Func<T> f, string what, List<string> notes) where T : class

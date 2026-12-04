@@ -86,12 +86,15 @@ public sealed record MachineSettings
     /// <summary>How the two IEC metrics band their region: on the full field (IEC 60976, the default) or per half-field (FauxPID's code).</summary>
     public DSC.Library.Profiles.IecBanding IecBanding { get; init; } = DSC.Library.Profiles.IecBanding.FullField;
 
+    /// <summary>PM2: measured profiles' metrics about their session's field centre, not the nominal CAX.</summary>
+    public bool MetricsAboutSessionCentre { get; init; }
+
     /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
         ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.DefaultSet
             : ProfileMetrics.Select(n => Enum.TryParse<DSC.Library.Profiles.ProfileMetric>(n, out var m) ? m : (DSC.Library.Profiles.ProfileMetric?)null)
                 .OfType<DSC.Library.Profiles.ProfileMetric>(),
-        IecBanding);
+        IecBanding, MetricsAboutSessionCentre);
 
     /// <summary>The names to save: null when they are the default set, so a later default reaches users who never changed it.</summary>
     public static string[]? MetricsToSave(IEnumerable<DSC.Library.Profiles.ProfileMetric> shown)

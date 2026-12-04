@@ -17,7 +17,7 @@ public static class CsvReport
         "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Test", "AppliesTo", "GlobalReferenceDoseUsed", "GlobalReferenceDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Evaluated", "Failed", "PassRatePercent", "MaxGamma",
-        "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Error", "Candidates", "ReferencePlan", "EvaluatedPlan",
+        "ReferenceMU", "EvaluatedMU", "DoseScale", "ElapsedSeconds", "Error", "Candidates", "ReferencePlan", "EvaluatedPlan",
         // Which build wrote the row, version and commit, so a row copied elsewhere keeps it (release to-do PK7).
         "DscVersion",
     };
@@ -52,6 +52,7 @@ public static class CsvReport
                 r.MaxGamma is { } g ? g.ToString("0.000", CultureInfo.InvariantCulture) : "",
                 r.ReferenceMonitorUnits is { } s ? F(s) : "",
                 r.EvaluatedMonitorUnits is { } t ? F(t) : "",
+                r.DoseScale.ToString("0.######", CultureInfo.InvariantCulture),
                 r.ElapsedSeconds.ToString("0.000", CultureInfo.InvariantCulture),
                 r.Failure ?? "",
                 r.Candidates.ToString(CultureInfo.InvariantCulture),

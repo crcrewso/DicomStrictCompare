@@ -49,7 +49,7 @@ namespace DSC.Library.Tests
         public void TheCommandLineNamesMetricsByEnumOrColumn()
         {
             CollectionAssert.AreEqual(ProfileMetricChoice.DefaultSet.ToArray(), ProfileMetricChoice.Parse("Default").ToArray());
-            Assert.AreEqual(10, ProfileMetricChoice.Parse("all").Count);
+            Assert.AreEqual(11, ProfileMetricChoice.Parse("all").Count);
             CollectionAssert.AreEqual(new[] { ProfileMetric.FieldWidth, ProfileMetric.SymmetryIec }, ProfileMetricChoice.Parse("field_width, SymmetryIec").ToArray());
             Assert.ThrowsExactly<FormatException>(() => ProfileMetricChoice.Parse("flatness_nope"));
         }

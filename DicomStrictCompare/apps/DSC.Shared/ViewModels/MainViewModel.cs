@@ -268,9 +268,13 @@ public sealed partial class MainViewModel : ObservableObject
         set => IecBanding = value ? DSC.Library.Profiles.IecBanding.HalfField : DSC.Library.Profiles.IecBanding.FullField;
     }
 
-    /// <summary>The ticked metrics and the banding, as the plots and exports read them.</summary>
+    /// <summary>PM2: measured profiles' metrics about their session's field centre (one shift per session and axis).</summary>
+    [ObservableProperty] private bool _metricsAboutSessionCentre;
+    partial void OnMetricsAboutSessionCentreChanged(bool value) => MetricsChanged();
+
+    /// <summary>The ticked metrics, the banding and the axis, as the plots and exports read them.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice =>
-        new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding);
+        new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding, MetricsAboutSessionCentre);
 
     private void ApplyMetrics() => DSC.Library.Profiles.ProfileMetricChoice.Current = MetricChoice;
 
@@ -301,6 +305,7 @@ public sealed partial class MainViewModel : ObservableObject
         ScanSetPairsHiddenColumns = ScanSetPairsHiddenColumns,
         ProfileMetrics = MachineSettings.MetricsToSave(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric)),
         IecBanding = IecBanding,
+        MetricsAboutSessionCentre = MetricsAboutSessionCentre,
         BeamMatch = BeamMatchSettings.Format() == BeamMatchSettings.Default.Format() ? null : BeamMatchSettings.Format(),
     };
 
@@ -331,6 +336,7 @@ public sealed partial class MainViewModel : ObservableObject
             var chosen = s.MetricChoice();
             foreach (var item in ProfileMetricItems) item.IsChecked = chosen.Shown.Contains(item.Metric);
             IecBanding = chosen.Banding;
+            MetricsAboutSessionCentre = chosen.AboutSessionCentre;
         }
         finally { _loadingSettings = false; }
         ApplyMetrics();

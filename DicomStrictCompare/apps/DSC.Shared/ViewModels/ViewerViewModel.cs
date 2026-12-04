@@ -36,6 +36,11 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
     private ViewerServer? _server;
     private CancellationTokenSource? _run;
 
+    /// <summary>A row's DM3 MU scale for the evaluated dose; 1 once either dose is chosen by hand.</summary>
+    private double _targetScale = 1;
+    partial void OnSourcePathChanged(string value) => _targetScale = 1;
+    partial void OnTargetPathChanged(string value) => _targetScale = 1;
+
     /// <summary>Fills in a pair and computes it with the current criterion: for a command line.</summary>
     public Task ShowAsync(string source, string target)
     {
@@ -58,6 +63,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         // The Max asked for: a CAX request that fell back to the volume maximum says so in its note, and falls back
         // the same way here, with the same reason.
         if (row.Maximum is { } m) Maximum = m.Note.StartsWith("CAX not used", StringComparison.Ordinal) ? MaximumKind.CaxMax : m.Used;
+        _targetScale = row.DoseScale;
         return ComputeAsync();
     }
 
@@ -79,8 +85,8 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         {
             string source = SourcePath, target = TargetPath;
             var criterion = new DtaSpec(dose, distance, cutoff, Global, Gamma).ToCriterion();
-            var maximum = Maximum;
-            var maps = await Task.Run(() => DifferenceViewer.Prepare(source, target, criterion, maximum, folder, progress, run.Token));
+            var (maximum, scale) = (Maximum, _targetScale);
+            var maps = await Task.Run(() => DifferenceViewer.Prepare(source, target, criterion, maximum, folder, progress, run.Token, scale));
             if (_server is null) _server = new ViewerServer(maps.Folder); else _server.Show(maps.Folder);
             // A new address each time, so the page reloads with the new maps.
             Url = new Uri(_server.Url + "?t=" + Ticks());
