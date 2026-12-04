@@ -101,10 +101,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     public IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;
     [ObservableProperty] private double _thresholdPercent = 10;
     [ObservableProperty] private bool _depthShift;
+    /// <summary>Scale each session's curves by its PDD at dmax (MP7, crcrewso 2026-12-04).</summary>
+    [ObservableProperty] private bool _scaleBySession;
     /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95%).</summary>
     [ObservableProperty] private double _passRatePercent = 95;
 
-    public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test, Reference, Local, ThresholdPercent, DepthShift, PassRatePercent);
+    public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test, Reference, Local, ThresholdPercent, DepthShift, PassRatePercent, ScaleBySession);
 
     partial void OnDosePercentChanged(double value) => NoteCriterionChanged();
     partial void OnDistanceMmChanged(double value) => NoteCriterionChanged();
@@ -113,6 +115,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     partial void OnLocalChanged(bool value) => NoteCriterionChanged();
     partial void OnThresholdPercentChanged(double value) => NoteCriterionChanged();
     partial void OnDepthShiftChanged(bool value) => NoteCriterionChanged();
+    partial void OnScaleBySessionChanged(bool value) => NoteCriterionChanged();
     partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 
     // ---- run state ----

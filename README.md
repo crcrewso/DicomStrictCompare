@@ -380,6 +380,15 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - **an optional depth-dose shift search** (`--depth-shift 3,0.1`), off by default: the calculation read at depth + s,
     each curve to its own maximum, and the s with the smallest mean squared difference over measured depths 5 to 50 mm
     (crcrewso, 2026-12-02; *before, it was fitted beyond dmax to the scan's end*).
+  - **optional scaling by the session's PDD** (`--session-pdd`, *Scale by session PDD* on Doses vs scans; off by
+    default; crcrewso, 2026-12-04). Normally each curve is normalized on its own: a depth dose to its maximum, a
+    profile at its central axis, so a profile whose level is off at its depth still looks right. With this, the curves
+    of one measuring session (the same folder, day, detector and beam) share one scale instead: the scans are divided by
+    the session PDD's reading at dmax (the top of a parabola through its points within 5 mm of the highest), the doses
+    by their 3 × 3 central-axis dose at that depth. A session with no PDD on the axis, or more than one, keeps the
+    usual normalization and its rows say so. With the depth shift on too, the session PDD's shift applies to its
+    profiles: they read the dose that much deeper. Water-tank scans are relative measurements, so one point per
+    session is normalized; doses against doses are never normalized at all.
 - **Output:**
   - `<stem>-results.csv`: one row per scan and dose;
   - `<stem>-unpaired.csv`: each scan with no dose, with the reason;

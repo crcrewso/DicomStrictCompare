@@ -149,6 +149,12 @@ are ticked. **Table** puts the table beside the figure, or above it with the cur
 see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
 in Doses vs doses.
 
+**Scale by session PDD** (Doses vs scans) compares a measuring session's curves on one scale, its PDD's reading at
+dmax against the dose's 3 × 3 central-axis dose there, instead of normalizing each curve on its own. A profile whose
+level is off at its depth then fails, where on its own it would be normalized right. A session is the same folder, day,
+detector and beam; one without a PDD on the axis keeps the usual normalization, and its rows say why. With *Depth
+shift* too, the PDD's shift applies to the session's profiles. The results' `session_factor` column gives the scale.
+
 **Profile metrics…**, beside *Export results (CSV)* on both scans tabs, chooses which of FauxPID's profile metrics the
 figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
 default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance

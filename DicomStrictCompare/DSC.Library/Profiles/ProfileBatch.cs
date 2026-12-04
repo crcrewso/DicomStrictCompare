@@ -109,6 +109,9 @@ namespace DSC.Library.Profiles
             var clock = Stopwatch.StartNew();
 
             var (scans, scanFiles, unreadableScans) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes);
+            // MP7: each session's curves share its PDD's dmax, when asked for; from every scan, so a partial run (below)
+            // scales as the whole one does.
+            var sessions = options.Comparison.ScaleBySession ? SessionScales(scans) : null;
             // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
             if (options.OnlyScans is { } only) scans = scans.Where(only).ToArray();
             progress?.Invoke($"{scans.Count} scans in {scanFiles} files; reading dose headers");
@@ -149,6 +152,9 @@ namespace DSC.Library.Profiles
             var byDose = pairs.GroupBy(p => p.Candidate.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray();
             progress?.Invoke($"{pairs.Count} scan-dose pairs over {byDose.Length} doses; {unmatched.Count} scans unpaired");
 
+            if (sessions is not null)
+                progress?.Invoke($"{pairs.Count(p => sessions.TryGetValue(p.Scan, out var s) && s.Scale is not null)} of {pairs.Count} scan-dose pairs scaled by their session's PDD");
+
             int threads = Threads(options.Threads, byDose.Select(g => g.First().Candidate.Dose.Dose));
             var rows = new ConcurrentBag<ProfilePairRow>();
             int done = 0;
@@ -162,8 +168,15 @@ namespace DSC.Library.Profiles
                 catch (Exception ex) when (ex is IOException or DicomFormatException or InvalidOperationException or OutOfMemoryException)
                 { loadFailure = "the dose couldn't be read: " + ex.Message; }
 
-                foreach (var (scan, candidate) in group)
+                foreach (var (scan, candidate0) in group)
                 {
+                    var candidate = candidate0;
+                    SessionScale? session = null;
+                    if (sessions is not null && sessions.TryGetValue(scan, out var s))
+                    {
+                        session = s.Scale;
+                        if (s.Why is { } why) candidate = candidate0 with { Notes = candidate0.Notes.Append(why).ToArray() };
+                    }
                     if (grid is null)
                     {
                         rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, null, null, loadFailure));
@@ -177,7 +190,7 @@ namespace DSC.Library.Profiles
                     }
                     try
                     {
-                        var result = ProfileComparison.Compare(scan.Profile, grid, frame, options.Comparison, dose.Dose.SourcePath);
+                        var result = ProfileComparison.Compare(scan.Profile, grid, frame, options.Comparison, dose.Dose.SourcePath, session: session);
                         rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, frame, result, null));
                     }
                     catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
@@ -211,6 +224,47 @@ namespace DSC.Library.Profiles
                 HeaderFixesPath = options.HeaderFixes is { Fixes.Count: > 0 } f ? f.SourcePath : null,
             };
         }
+
+        /// <summary>
+        /// MP7 (crcrewso, 2026-12-04): scans grouped by measuring session (the same folder, measurement day and detector)
+        /// and beam, each group scaled by its PDD on the axis. A group with no such PDD, or more than one, isn't scaled,
+        /// and says why; its curves are normalized each on its own as before.
+        /// </summary>
+        public static Dictionary<ScanRef, (SessionScale? Scale, string? Why)> SessionScales(IEnumerable<ScanRef> scans)
+        {
+            var result = new Dictionary<ScanRef, (SessionScale?, string?)>(ReferenceEqualityComparer.Instance);
+            foreach (var group in scans.GroupBy(sc => (SessionOf(sc), sc.Profile.Beam)))
+            {
+                var pdds = group.Where(sc => IsAxisPdd(sc.Profile)).ToArray();
+                SessionScale? scale = null;
+                string? why;
+                if (pdds.Length == 1)
+                {
+                    var pdd = pdds[0];
+                    scale = ProfileComparison.SessionFrom(pdd.Profile, $"{Path.GetFileName(pdd.File)} scan {pdd.ScanNumber}");
+                    why = scale is null ? "not scaled by the session: its PDD has no positive reading" : null;
+                }
+                else why = pdds.Length == 0
+                    ? "not scaled by the session: no PDD on the axis of the same beam in the same folder, day and detector"
+                    : $"not scaled by the session: {pdds.Length} PDDs on the axis of the same beam in the same folder, day and detector";
+                foreach (var sc in group) result[sc] = (scale, why);
+            }
+            return result;
+        }
+
+        /// <summary>A scan's measuring session: its folder, measurement day and detector. Without a date, its file.</summary>
+        public static string SessionOf(ScanRef scan)
+        {
+            var c = scan.Profile.Conditions;
+            string folder = Path.GetDirectoryName(scan.File) ?? "";
+            return c.MeasuredAt is { } at
+                ? $"{folder}|{at:yyyy-MM-dd}|{c.Detector.Name}|{c.Detector.SerialNumber}"
+                : $"{scan.File}|{c.Detector.Name}|{c.Detector.SerialNumber}";
+        }
+
+        private static bool IsAxisPdd(Profile p) =>
+            p.Scan.CurveType == CurveType.Pdd
+            && Math.Abs(p.Scan.OffAxisCrossplane?.Millimetres ?? 0) < 0.5 && Math.Abs(p.Scan.OffAxisInplane?.Millimetres ?? 0) < 0.5;
 
         /// <summary>The scan's header check, plus <see cref="ScanHeaderCheck.MirrorCheck"/>'s flag for this pair.</summary>
         private static ScanHeaderCheckResult WithMirrorCheck(ScanHeaderCheckResult check, ProfilePairRow row) =>

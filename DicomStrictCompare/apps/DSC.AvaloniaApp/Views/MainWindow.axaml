@@ -319,6 +319,8 @@
         <TextBox Text="{Binding PassRatePercent}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.PassRateSetting}"/>
         <CheckBox Content="Depth shift" IsChecked="{Binding DepthShift}"
                   ToolTip.Tip="{x:Static shared:HelpText.ScanDepthShift}"/>
+        <CheckBox Content="Scale by session PDD" IsChecked="{Binding ScaleBySession}"
+                  ToolTip.Tip="{x:Static shared:HelpText.ScanSessionScale}"/>
       </WrapPanel>
 
       <!-- Energy and field size as dropdowns of check boxes with All and None (crcrewso, 2026-11-17); the field list holds

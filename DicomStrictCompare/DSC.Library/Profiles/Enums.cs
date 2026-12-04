@@ -50,7 +50,12 @@ namespace DSC.Library.Profiles
         /// <summary>Scaled so the largest value in the profile is 1.</summary>
         Maximum,
         /// <summary>Scaled so the value at position 0 is 1.</summary>
-        CentralAxis
+        CentralAxis,
+        /// <summary>
+        /// Scaled by its session's depth dose at dmax: a scan by the session PDD's reading there, a calculation by the
+        /// dose's 3 x 3 central-axis value at that depth (MP7, crcrewso 2026-12-04). Every curve of the session shares it.
+        /// </summary>
+        SessionDepthDose
     }
 
     /// <summary>

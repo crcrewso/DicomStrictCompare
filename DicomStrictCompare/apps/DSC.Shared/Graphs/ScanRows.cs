@@ -97,9 +97,9 @@ public static class ScanRows
 
     /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
     public static ProfileComparisonOptions Options(double dosePercent, double distanceMm, ProfileTest test, ProfileReference reference,
-        bool local, double thresholdPercent, bool depthShift, double passRatePercent = 100) =>
+        bool local, double thresholdPercent, bool depthShift, double passRatePercent = 100, bool scaleBySession = false) =>
         new(dosePercent, distanceMm, test, reference, thresholdPercent, thresholdPercent, local,
-            DepthShift: depthShift ? new DepthShiftSearch() : null, PassRatePercent: passRatePercent);
+            DepthShift: depthShift ? new DepthShiftSearch() : null, PassRatePercent: passRatePercent, ScaleBySession: scaleBySession);
 
     /// <summary>"3 pass every point, 1 fail somewhere", or at a pass rate below 100 "3 pass, 1 fail" (the criterion names the rate).</summary>
     internal static string Outcomes(int passed, int failed, ProfileComparisonOptions options) =>

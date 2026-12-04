@@ -190,7 +190,13 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   two halves' mean doses).
 
 `normalization`
-: How both curves were normalized: `Maximum`, or `CentralAxis` (the value at position 0).
+: How both curves were normalized: `Maximum`, `CentralAxis` (the value at position 0), or with *Scale by session PDD*
+  `SessionDepthDose` (the session's depth dose at dmax, below).
+
+`session_dmax_mm`, `session_factor`
+: With `SessionDepthDose`: the session PDD's dmax, and the calculated dose there per unit of the scan's reading (cGy per
+  reading unit; the same for every curve of the session). Blank when the curve was normalized on its own; the notes
+  then say why (no PDD in the session, or several).
 
 `points`, `outside_grid`, `evaluated`, `passed`
 : The scan's points; those outside the dose grid, left out; those evaluated (at or above the threshold); and those that
@@ -204,7 +210,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 `depth_shift_mm`
 : With a depth-shift search: how far the measured depth dose sits deeper than the calculated one (negative:
-  shallower).
+  shallower). With *Scale by session PDD* too, a profile carries its session PDD's shift.
 
 `constancy_percent`
 : Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80% of the reference field.

@@ -4,6 +4,7 @@ using System.Linq;
 using DSC.Library.Gamma;
 using DSC.Library.Units;
 using DSC.Library.Comparing;
+using DSC.Library.Resampling;
 
 namespace DSC.Library.Profiles
 {
@@ -65,6 +66,8 @@ namespace DSC.Library.Profiles
     /// <param name="ConstancyRegionFraction">The central fraction of the reference field over which constancy is averaged.</param>
     /// <param name="PassRatePercent">A comparison passes when at least this % of its tested points pass; 100, every point,
     /// by default. The windows use 95 (crcrewso, 2026-11-30).</param>
+    /// <param name="ScaleBySession">Doses vs scans: scale each measuring session's curves by its PDD at dmax, not each
+    /// curve on its own (MP7, <see cref="ProfileBatch.SessionScales"/>).</param>
     public sealed record ProfileComparisonOptions(
         double DosePercent,
         double DistanceMm,
@@ -78,7 +81,8 @@ namespace DSC.Library.Profiles
         DepthShiftSearch? DepthShift = null,
         double CentralAxisFallbackFraction = 0.8,
         double ConstancyRegionFraction = 0.8,
-        double PassRatePercent = 100)
+        double PassRatePercent = 100,
+        bool ScaleBySession = false)
     {
         public void Validate()
         {
@@ -100,8 +104,18 @@ namespace DSC.Library.Profiles
             + (DepthDoseThresholdPercent != ProfileThresholdPercent ? FormattableString.Invariant($" (depth doses {DepthDoseThresholdPercent:0.###}%)") : "")
             + FormattableString.Invariant($", {Reference.ToString().ToLowerInvariant()} reference")
             + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search ±{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
-            + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
+            + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "")
+            + (ScaleBySession ? ", scaled by each session's PDD" : "");
     }
+
+    /// <summary>
+    /// One measuring session's depth dose at dmax (MP7, crcrewso 2026-12-04): every curve of the session is scaled by it,
+    /// not normalized on its own. <paramref name="ScanReading"/> is the PDD's reading at <paramref name="DmaxDepthMm"/>,
+    /// from a parabola through its points within 5 mm of the highest; <paramref name="Source"/> names that PDD.
+    /// </summary>
+    /// <param name="Pdd">The session's PDD as measured, for the depth shift: with <see cref="ProfileComparisonOptions.DepthShift"/>
+    /// on, its shift against the dose applies to every curve of the session.</param>
+    public sealed record SessionScale(double DmaxDepthMm, double ScanReading, string Source, Profile? Pdd = null);
 
     /// <summary>What one profile comparison found. Curves are normalized; positions are the scan's own.</summary>
     public sealed class ProfileComparisonResult
@@ -117,6 +131,13 @@ namespace DSC.Library.Profiles
         /// <summary>The normalization both sides got, and why when it isn't the usual one.</summary>
         public required NormalizationType Normalization { get; init; }
         public string? NormalizationNote { get; init; }
+
+        /// <summary>
+        /// With a <see cref="SessionScale"/>: the session's dmax in mm, and the calculation's dose there per unit of the
+        /// scan's reading (cGy per reading unit). Null when the curve was normalized on its own.
+        /// </summary>
+        public double? SessionDmaxMm { get; init; }
+        public double? SessionFactor { get; init; }
 
         /// <summary>Scan positions with no dose (outside the grid), left out.</summary>
         public required int PointsOutsideGrid { get; init; }
@@ -180,7 +201,7 @@ namespace DSC.Library.Profiles
     public static class ProfileComparison
     {
         public static ProfileComparisonResult Compare(Profile measured, DoseMatrixOptimal grid, PhantomFrame frame,
-            ProfileComparisonOptions options, string dosePath = "", bool gridInGray = true)
+            ProfileComparisonOptions options, string dosePath = "", bool gridInGray = true, SessionScale? session = null)
         {
             if (measured is null) throw new ArgumentNullException(nameof(measured));
             if (grid is null) throw new ArgumentNullException(nameof(grid));
@@ -193,6 +214,23 @@ namespace DSC.Library.Profiles
             var notes = new List<string>();
             bool pdd = measured.Scan.CurveType == CurveType.Pdd;
             double unit = gridInGray ? 100.0 : 1.0;   // grid units to centigray
+
+            // A session's depth shift (MP7 with DepthShift on): its PDD's shift against this dose holds for every curve of
+            // the session, so a profile reads the dose that much deeper too. A depth dose finds its own below.
+            double sessionShift = 0;
+            if (!pdd && session?.Pdd is { } sessionPdd && options.DepthShift is { } sessionSearch)
+                sessionShift = FindDepthShift(sessionPdd, grid, frame, sessionSearch, options.DepthDoseThresholdPercent, new List<string>());
+            if (sessionShift != 0)
+            {
+                var down = frame.Geometry.DirectionFor(CurveType.Pdd);
+                frame = frame with
+                {
+                    AxisXMm = frame.AxisXMm + down.X * sessionShift,
+                    SurfaceYMm = frame.SurfaceYMm + down.Y * sessionShift,
+                    AxisZMm = frame.AxisZMm + down.Z * sessionShift,
+                };
+                notes.Add(FormattableString.Invariant($"the session's depth shift: the dose read {sessionShift:+0.0;-0.0;0} mm from the profile's depth"));
+            }
 
             // 1. The scan's points that have a dose; the rest are counted and left out.
             var sampled = DoseLineSampler.Sample(grid, frame, measured, dosePath, gridInGray);
@@ -212,12 +250,31 @@ namespace DSC.Library.Profiles
                 measuredInside = With(measuredInside, measuredInside.Points.Where(p => keep.Contains(p.Position.Millimetres)));
             }
 
-            // 3. Normalization, the same rule on both sides.
-            var (normalization, normNote) = ChooseNormalization(measuredInside, calculatedRaw, pdd, options.CentralAxisFallbackFraction);
+            // 3. Normalization, the same rule on both sides: the session's depth dose at dmax when there is one (MP7),
+            // else each curve on its own.
+            NormalizationType normalization;
+            string? normNote;
+            Profile m, c;
+            double calcDivisor;
+            double? sessionDose = session is null ? null : CentralAxisBlock(grid, frame, session.DmaxDepthMm + (pdd ? shift : 0));
+            if (session is not null && sessionDose is > 0 && session.ScanReading > 0)
+            {
+                normalization = NormalizationType.SessionDepthDose;
+                calcDivisor = sessionDose.Value * unit;
+                normNote = FormattableString.Invariant(
+                    $"scaled by the session's depth dose at dmax {session.DmaxDepthMm:0.0} mm ({session.Source}): scan reading {session.ScanReading:G5}, dose {calcDivisor:G5} cGy (3 × 3)");
+                m = measuredInside.Normalize(normalization, session.ScanReading);
+                c = calculatedRaw.Normalize(normalization, calcDivisor);
+            }
+            else
+            {
+                if (session is not null) notes.Add("not scaled by the session: the dose has no 3 × 3 block at its dmax");
+                (normalization, normNote) = ChooseNormalization(measuredInside, calculatedRaw, pdd, options.CentralAxisFallbackFraction);
+                m = measuredInside.Normalize(normalization);
+                c = calculatedRaw.Normalize(normalization);
+                calcDivisor = Divisor(calculatedRaw, normalization);
+            }
             if (normNote is not null) notes.Add(normNote);
-            var m = measuredInside.Normalize(normalization);
-            var c = calculatedRaw.Normalize(normalization);
-            double calcDivisor = Divisor(calculatedRaw, normalization);
 
             // 4. The point test.
             bool refIsMeasured = options.Reference == ProfileReference.Measured;
@@ -282,6 +339,8 @@ namespace DSC.Library.Profiles
                 Calculated = c,
                 Normalization = normalization,
                 NormalizationNote = normNote,
+                SessionDmaxMm = normalization == NormalizationType.SessionDepthDose ? session!.DmaxDepthMm : null,
+                SessionFactor = normalization == NormalizationType.SessionDepthDose ? calcDivisor / session!.ScanReading : null,
                 PointsOutsideGrid = sampled.PointsOutsideGrid,
                 PointPositionsMm = refPos,
                 PointValues = pointValues,
@@ -290,7 +349,7 @@ namespace DSC.Library.Profiles
                 Gamma = gamma,
                 MeanGamma = meanGamma,
                 MaxGammaFound = maxGamma,
-                DepthShiftMm = pdd && options.DepthShift is not null ? -shift : null,
+                DepthShiftMm = pdd && options.DepthShift is not null ? -shift : sessionShift != 0 ? -sessionShift : null,
                 ConstancyPercent = constancy,
                 MeasuredMetrics = mm,
                 CalculatedMetrics = cm,
@@ -423,6 +482,71 @@ namespace DSC.Library.Profiles
         /// Central axis for a transverse profile, unless either side's central-axis value is missing or below
         /// <paramref name="fallback"/> of its maximum, when both go to their maximum; a depth dose always to its maximum.
         /// </summary>
+        /// <summary>
+        /// A session's depth dose at dmax, from its PDD (MP7): the depth and reading at the top of a parabola fitted to the
+        /// points within 5 mm of the highest, or the highest point itself when the fit doesn't peak inside that window.
+        /// Null when the curve isn't a depth dose or has no positive reading.
+        /// </summary>
+        public static SessionScale? SessionFrom(Profile pdd, string source)
+        {
+            if (pdd is null) throw new ArgumentNullException(nameof(pdd));
+            if (pdd.Scan.CurveType != CurveType.Pdd || pdd.Points.Count < 3) return null;
+            var pts = pdd.Points.Select(p => (D: p.Position.Millimetres, V: p.Value)).ToArray();
+            var top = pts.OrderByDescending(p => p.V).First();
+            if (!(top.V > 0)) return null;
+            var near = pts.Where(p => Math.Abs(p.D - top.D) <= 5).ToArray();
+            if (near.Length >= 3 && FitParabola(near.Select(p => p.D - top.D).ToArray(), near.Select(p => p.V).ToArray()) is var (a, b, c0) && a < 0)
+            {
+                double at = -b / (2 * a);
+                if (at >= near.Min(p => p.D) - top.D && at <= near.Max(p => p.D) - top.D)
+                    return new SessionScale(top.D + at, c0 + b * at + a * at * at, source, pdd);
+            }
+            return new SessionScale(top.D, top.V, source, pdd);
+        }
+
+        /// <summary>Least squares v = a x² + b x + c; NaNs when the points don't fix it.</summary>
+        private static (double A, double B, double C) FitParabola(double[] x, double[] v)
+        {
+            double s0 = x.Length, s1 = 0, s2 = 0, s3 = 0, s4 = 0, t0 = 0, t1 = 0, t2 = 0;
+            for (int i = 0; i < x.Length; i++)
+            {
+                double xi = x[i], x2 = xi * xi;
+                s1 += xi; s2 += x2; s3 += x2 * xi; s4 += x2 * x2;
+                t0 += v[i]; t1 += xi * v[i]; t2 += x2 * v[i];
+            }
+            // [s4 s3 s2; s3 s2 s1; s2 s1 s0] [a b c] = [t2 t1 t0], by Cramer's rule.
+            double Det(double a1, double a2, double a3, double b1, double b2, double b3, double c1, double c2, double c3) =>
+                a1 * (b2 * c3 - b3 * c2) - a2 * (b1 * c3 - b3 * c1) + a3 * (b1 * c2 - b2 * c1);
+            double d = Det(s4, s3, s2, s3, s2, s1, s2, s1, s0);
+            if (Math.Abs(d) < 1e-12) return (double.NaN, double.NaN, double.NaN);
+            return (Det(t2, s3, s2, t1, s2, s1, t0, s1, s0) / d, Det(s4, t2, s2, s3, t1, s1, s2, t0, s0) / d, Det(s4, s3, t2, s3, s2, t1, s2, s1, t0) / d);
+        }
+
+        /// <summary>
+        /// The dose on the central axis at a depth, averaged over a 3 x 3 block across the beam one voxel apart, as the
+        /// global reference dose's central-axis maximum is; read by interpolation, so between voxel planes too. In the
+        /// grid's own units; null when the block falls outside the grid.
+        /// </summary>
+        public static double? CentralAxisBlock(DoseMatrixOptimal grid, PhantomFrame frame, double depthMm)
+        {
+            if (grid is null) throw new ArgumentNullException(nameof(grid));
+            if (frame is null) throw new ArgumentNullException(nameof(frame));
+            // The axis point at the exact depth (a profile's ScanKey would round the depth), then a voxel either way across.
+            var axis = DoseLineSampler.PointFor(frame, new ScanKey(CurveType.Pdd), depthMm);
+            var cross = frame.Geometry.DirectionFor(CurveType.Crossplane);
+            var inplane = frame.Geometry.DirectionFor(CurveType.Inplane);
+            double sx = Math.Abs(grid.XRes), sz = Math.Abs(grid.ZRes);
+            double sum = 0;
+            foreach (double i in new[] { -sz, 0, sz })
+                foreach (double c in new[] { -sx, 0, sx })
+                {
+                    double x = axis.X + cross.X * c + inplane.X * i, y = axis.Y + cross.Y * c + inplane.Y * i, z = axis.Z + cross.Z * c + inplane.Z * i;
+                    if (!GridLines.Contains(grid, x, y, z)) return null;
+                    sum += GridResampler.ValueAt(grid, x, y, z);
+                }
+            return sum / 9;
+        }
+
         internal static (NormalizationType Type, string? Note) ChooseNormalization(Profile measured, Profile calculated, bool pdd, double fallback,
             string measuredName = "measured", string calculatedName = "calculated")
         {

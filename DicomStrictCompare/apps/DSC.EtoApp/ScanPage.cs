@@ -39,6 +39,7 @@ public sealed class ScanPage : Panel
     private readonly ScopeDropDown _local = new(DSC.Shared.HelpText.ScanLocal, global: true);
     private readonly TextBox _cutoff = new() { Text = "10", Width = 50, ToolTip = DSC.Shared.HelpText.ScanCutoff };
     private readonly CheckBox _depthShift = new() { Text = "Depth shift", ToolTip = DSC.Shared.HelpText.ScanDepthShift };
+    private readonly CheckBox _sessionScale = new() { Text = "Scale by session PDD", ToolTip = DSC.Shared.HelpText.ScanSessionScale };
     private readonly TextBox _passRate = new() { Text = "95", Width = 50, ToolTip = HelpText.PassRateSetting };
     private readonly Button _run = new() { Text = "Run" };
     private readonly Button _cancel = new() { Text = "Cancel", Enabled = false };
@@ -134,6 +135,7 @@ public sealed class ScanPage : Panel
         _local.SelectedIndexChanged += (_, _) => NoteCriterionChanged();
         _cutoff.TextChanged += (_, _) => NoteCriterionChanged();
         _depthShift.CheckedChanged += (_, _) => NoteCriterionChanged();
+        _sessionScale.CheckedChanged += (_, _) => NoteCriterionChanged();
         _passRate.TextChanged += (_, _) => NoteCriterionChanged();
 
         // One vertical section per part with its own columns: a DynamicLayout shares column widths within a section.
@@ -157,7 +159,7 @@ public sealed class ScanPage : Panel
         layout.Add(new WrapRow(8, new Control[] { new Label { Text = "Criterion", Font = SystemFonts.Bold(), VerticalAlignment = VerticalAlignment.Center } },
             new Control[] { Caption("Dose difference %", _dosePercent), _dosePercent }, new Control[] { Caption("DTA mm", _distanceMm), _distanceMm }, new Control[] { Caption("Test", _test), _test },
             new Control[] { Caption("Reference", _reference), _reference }, new Control[] { Caption("% of", _local), _local }, new Control[] { Caption("Threshold %", _cutoff), _cutoff },
-            new Control[] { Caption("Pass rate limit %", _passRate), _passRate }, new Control[] { _depthShift }), xscale: true);
+            new Control[] { Caption("Pass rate limit %", _passRate), _passRate }, new Control[] { _depthShift }, new Control[] { _sessionScale }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical();
         layout.Add(new WrapRow(8, new Control[] { Caption("Energy", _energy), _energy }, new Control[] { Caption("Field", _field), _field },
@@ -310,7 +312,7 @@ public sealed class ScanPage : Panel
         Number(_dosePercent), Number(_distanceMm),
         _test.SelectedValue is ProfileTest t ? t : ProfileTest.Gamma,
         _reference.SelectedValue is ProfileReference r ? r : ProfileReference.Measured,
-        !_local.IsGlobal, Number(_cutoff), _depthShift.Checked == true, Number(_passRate));
+        !_local.IsGlobal, Number(_cutoff), _depthShift.Checked == true, Number(_passRate), _sessionScale.Checked == true);
 
     /// <summary>A criterion box's number; not a number gives NaN, which the run refuses with a reason.</summary>
     private static double Number(TextBox box) =>

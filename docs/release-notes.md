@@ -40,6 +40,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Matching by beam parameters (prototype):** pairs doses by what their beams deliver, whatever they are called.
   *Parameters…* chooses the parameters, their tolerances and which must match, and many to one or many to many.
   *Settings, Machine names* gives a renamed machine its other names.
+- **Scale by session PDD** (Doses vs scans, `--session-pdd`): a session's scans share one scale from its PDD at dmax,
+  so a profile whose level is off at its depth fails instead of being normalized away.
 - **Columns…** on every results table: tick the columns to show and drag them into order.
 - **Rows appear as pairs finish,** and a run can be cancelled within a second.
 - **Doses vs scans:** PTW water-tank scans against calculated doses, with profile and depth-dose metrics, plots,

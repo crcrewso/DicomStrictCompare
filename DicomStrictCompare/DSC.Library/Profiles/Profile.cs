@@ -128,8 +128,17 @@ namespace DSC.Library.Profiles
                 NormalizationType.AsMeasured => 1.0,
                 NormalizationType.Maximum => MaximumValue,
                 NormalizationType.CentralAxis => ValueAt(Distance.Zero),
-                _ => throw new ArgumentOutOfRangeException(nameof(type))
+                _ => throw new ArgumentOutOfRangeException(nameof(type), "that normalization needs its divisor given"),
             };
+            return Normalize(type, divisor);
+        }
+
+        /// <summary>A copy divided by <paramref name="divisor"/>, recorded as <paramref name="type"/>.</summary>
+        public Profile Normalize(NormalizationType type, double divisor)
+        {
+            if (Normalization != NormalizationType.AsMeasured)
+                throw new InvalidOperationException(
+                    $"This profile is already normalized ({Normalization}). Normalize the as-measured profile instead.");
 
             if (divisor == 0.0)
                 throw new InvalidOperationException($"Cannot normalize to {type}: the reference value is zero.");
