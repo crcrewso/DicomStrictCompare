@@ -134,6 +134,7 @@ public static class HelpText
         DSC.Library.Matching.DoseMatchStrategy.PlanUidAndBeamName => MatchByPlanUid,
         DSC.Library.Matching.DoseMatchStrategy.PlanLabelAndBeamName => MatchByPlanLabel,
         DSC.Library.Matching.DoseMatchStrategy.Identifier => MatchByPatient,
+        DSC.Library.Matching.DoseMatchStrategy.BeamParameters => MatchByParameters,
         _ => "",
     };
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
@@ -205,6 +206,9 @@ public static class HelpText
     public const string MatchByPlanLabel =
         "The same plan label and field name under any patient: for two systems, whose UIDs differ (--match label).";
     public const string MatchByPatient = "The same patient, plan label and field name.";
+    public const string MatchByParameters =
+        "A prototype: the same beam, whatever its names: the image set it was planned on, machine, energy, angles, jaws, "
+        + "every leaf position, wedge, applicator, blocks, isocentre and MU. Names and UIDs are ignored.";
     public const string Unmatched =
         "Source doses with no partner in the target (and, ticked, target doses with no source), and doses that share a key, "
         + "each with the reason.";

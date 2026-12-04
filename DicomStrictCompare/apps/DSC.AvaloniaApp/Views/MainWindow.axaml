@@ -72,6 +72,7 @@
         <TextBlock Text="Match doses by" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}"/>
         <RadioButton Content="plan label and beam name" IsChecked="{Binding MatchByPlanLabelAndBeamName}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}" GroupName="match"/>
         <RadioButton Content="patient, plan label and beam name" IsChecked="{Binding MatchByIdentifier}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPatient}" GroupName="match"/>
+        <RadioButton Content="beam parameters (prototype)" IsChecked="{Binding MatchByBeamParameters}" ToolTip.Tip="{x:Static shared:HelpText.MatchByParameters}" GroupName="match"/>
       </StackPanel>
     </Grid>
 

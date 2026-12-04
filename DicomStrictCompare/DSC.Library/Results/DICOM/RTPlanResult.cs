@@ -147,6 +147,10 @@ namespace DSC.Library.Results.DICOM
 
     /// <summary>One WedgeSequence item: WedgeID (300A,00D4), WedgeType (300A,00D3), WedgeAngle (300A,00D5) in degrees and
     /// WedgeOrientation (300A,00D8) in degrees, as the plan states them.</summary>
+    /// <summary>One control point of a beam, as far as matching by beam parameters reads it.</summary>
+    public sealed record RTPlanControlPoint(double? CumulativeMetersetWeight, double? GantryAngle,
+        IReadOnlyDictionary<string, IReadOnlyList<double>> Positions);
+
     public sealed record RTPlanWedge(string? Id, string? Type, double? AngleDegrees, double? OrientationDegrees)
     {
         public bool IsDynamic => string.Equals(Type, "DYNAMIC", StringComparison.OrdinalIgnoreCase);
@@ -173,6 +177,20 @@ namespace DSC.Library.Results.DICOM
         }
 
         public int? BeamNumber => _beam.GetInteger(DicomTags.BeamNumber);
+
+        /// <summary>
+        /// Every control point as written: its cumulative meterset weight, its gantry angle if it states one, and the jaw
+        /// and leaf positions it states (a later control point gives only what changes). For matching by beam parameters.
+        /// </summary>
+        public IReadOnlyList<RTPlanControlPoint> ControlPoints =>
+            _beam.GetSequence(DicomTags.ControlPointSequence).Select(cp => new RTPlanControlPoint(
+                cp.GetDecimal(DicomTags.CumulativeMetersetWeight),
+                cp.GetDecimal(DicomTags.GantryAngle),
+                (IReadOnlyDictionary<string, IReadOnlyList<double>>)cp.GetSequence(DicomTags.BeamLimitingDevicePositionSequence)
+                    .Where(d => d.GetString(DicomTags.RTBeamLimitingDeviceType) is { Length: > 0 })
+                    .GroupBy(d => d.GetString(DicomTags.RTBeamLimitingDeviceType)!)
+                    .ToDictionary(g => g.Key, g => g.First().GetDecimals(DicomTags.LeafJawPositions))))
+            .ToArray();
 
         /// <summary>BeamName (300A,00C2). "X-095A-10.0-1" in the varied-meterset plan.</summary>
         public string? BeamName => _beam.GetString(DicomTags.BeamName);

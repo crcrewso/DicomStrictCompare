@@ -26,6 +26,8 @@ The tool then:
 2. Pairs each target dose with the source dose that has the same key. You choose the key:
    - **plan label and beam name** (the default): the same plan and field names under any patient;
    - **patient, plan label and beam name**;
+   - **beam parameters** (a prototype, `--match params`): what each beam delivers (image set, machine, energy,
+     angles, jaws, leaves, wedge, applicator, blocks, isocentre, MU), whatever it is called;
    - **plan UID and beam name**, on the command line only (`--match uid`): the same plan, by its UID less Eclipse's
      save time, and the field by name, so a renumbered beam still pairs.
 

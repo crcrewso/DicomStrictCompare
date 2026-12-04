@@ -78,6 +78,7 @@ public sealed record LaunchOptions(
                         "uid" => DoseMatchStrategy.PlanUidAndBeamName,
                         "label" => DoseMatchStrategy.PlanLabelAndBeamName,
                         "patient" => DoseMatchStrategy.Identifier,
+                        "params" => DoseMatchStrategy.BeamParameters,
                         _ => null,
                     };
                     break;

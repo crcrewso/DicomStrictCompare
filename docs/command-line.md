@@ -23,11 +23,11 @@ An option the window doesn't know is ignored, so the window still opens.
 `--source-alias NAME`, `--target-alias NAME`
 : Short names for the two sides, used in the results and the export's file name.
 
-`--match uid|label|patient`
+`--match uid|label|patient|params`
 : How doses pair. `label` (the default): the plan label and beam name under any patient. `patient`: the patient,
   plan label and beam name. `uid`: the plan UID, ignoring Eclipse's save time, and the beam name; only from the command
-  line, as the windows don't offer it. Two planning systems give the same plans different UIDs, so their folders pair
-  only by `label`.
+  line, as the windows don't offer it. `params` (a prototype): what each beam delivers, whatever it is called (see the
+  guide). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
 
 `--gamma`
 : Adds a 3 %/3 mm global gamma criterion, 10 % threshold, to the three the windows start with.

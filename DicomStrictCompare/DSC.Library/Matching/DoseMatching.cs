@@ -46,6 +46,13 @@ namespace DSC.Library.Matching
         /// Plan label and beam name, without the patient: pairs the same plans kept under different test patients.
         /// </summary>
         PlanLabelAndBeamName = 4,
+
+        /// <summary>
+        /// What the beam delivers (<see cref="BeamFingerprint"/>): machine, energy, angles, jaws, leaves, wedge, applicator,
+        /// isocentre and MU, with no name or UID. Pairs the same fields however they were named or saved. A prototype
+        /// (crcrewso, 2026-12-03). Needs the plan.
+        /// </summary>
+        BeamParameters = 5,
     }
 
     /// <summary>
@@ -67,6 +74,9 @@ namespace DSC.Library.Matching
         /// <summary>The referenced plan's UID as compared: with its save time removed, see <see cref="PlanUids"/>.</summary>
         public string? PlanSopInstanceUid { get; }
         public int? BeamNumber { get; }
+
+        /// <summary>The beam's <see cref="BeamFingerprint"/>, for <see cref="DoseMatchStrategy.BeamParameters"/>.</summary>
+        public string? Parameters { get; private init; }
         /// <summary>
         /// The dose's algorithm when matching keeps algorithms apart (<see cref="PairingRules.KeysAlgorithm"/>); null
         /// when unknown, which pairs only with unknown.
@@ -141,6 +151,9 @@ namespace DSC.Library.Matching
                             beamName: rewriteField is null ? beam : rewriteField(beam))
                         : null,
 
+                DoseMatchStrategy.BeamParameters =>
+                    BeamFingerprint.Of(dose) is { } parameters ? new DoseMatchKey(strategy) { Parameters = parameters } : null,
+
                 _ => throw new ArgumentOutOfRangeException(nameof(strategy))
             };
         }
@@ -152,7 +165,7 @@ namespace DSC.Library.Matching
             bool patient = strategy == DoseMatchStrategy.Identifier;
             bool label = strategy is DoseMatchStrategy.Identifier or DoseMatchStrategy.PlanLabelAndBeamName;
             bool uid = strategy is DoseMatchStrategy.PlanAndBeamUid or DoseMatchStrategy.PlanUidAndBeamName;
-            bool name = strategy != DoseMatchStrategy.PlanAndBeamUid;
+            bool name = strategy != DoseMatchStrategy.PlanAndBeamUid;   // BeamParameters needs the plan's beam too
             if (patient && dose.Dose.PatientID is not { Length: > 0 }) missing.Add("PatientID");
             if (uid && dose.Dose.ReferencedRTPlanSOPInstanceUID is not { Length: > 0 }) missing.Add("ReferencedRTPlanSOPInstanceUID");
             if (strategy == DoseMatchStrategy.PlanAndBeamUid && dose.Dose.ReferencedBeamNumber is null) missing.Add("ReferencedBeamNumber");
@@ -171,6 +184,7 @@ namespace DSC.Library.Matching
             DoseMatchStrategy.Identifier => $"{PatientId} / {PlanLabel} / {BeamName}",
             DoseMatchStrategy.PlanUidAndBeamName => $"plan {PlanSopInstanceUid} / {BeamName}",
             DoseMatchStrategy.PlanLabelAndBeamName => $"{PlanLabel} / {BeamName}",
+            DoseMatchStrategy.BeamParameters => Parameters ?? "",
             _ => $"plan {PlanSopInstanceUid} beam {BeamNumber}",
         } + (Algorithm is null ? "" : $" [{Algorithm}]");
     }

@@ -135,11 +135,13 @@ public sealed partial class MainViewModel : ObservableObject
     // One per radio button: a radio sets the strategy when checked.
     public bool MatchByPlanLabelAndBeamName { get => MatchStrategy == DoseMatchStrategy.PlanLabelAndBeamName; set { if (value) MatchStrategy = DoseMatchStrategy.PlanLabelAndBeamName; } }
     public bool MatchByIdentifier { get => MatchStrategy == DoseMatchStrategy.Identifier; set { if (value) MatchStrategy = DoseMatchStrategy.Identifier; } }
+    public bool MatchByBeamParameters { get => MatchStrategy == DoseMatchStrategy.BeamParameters; set { if (value) MatchStrategy = DoseMatchStrategy.BeamParameters; } }
 
     partial void OnMatchStrategyChanged(DoseMatchStrategy value)
     {
         OnPropertyChanged(nameof(MatchByPlanLabelAndBeamName));
         OnPropertyChanged(nameof(MatchByIdentifier));
+        OnPropertyChanged(nameof(MatchByBeamParameters));
     }
 
     /// <summary>

@@ -167,9 +167,10 @@ public sealed record ResultRow(
     /// <summary>For a gamma row, the pass rate the way gamma users quote it; null for a DTA row.</summary>
     public double? GammaPassRate => Criterion.Gamma && Compared > 0 ? 100.0 * (Compared - Failed) / Compared : null;
 
+    /// <param name="keyText">The Key column's text when the match key is no name (beam parameters); else the key.</param>
     internal static ResultRow From(ComparisonOutcome o, DtaSpec spec, HeaderCheckResult? checks = null,
-        string? sourcePlan = null, string? targetPlan = null) => new(
-        o.Key.ToString(),
+        string? sourcePlan = null, string? targetPlan = null, string? keyText = null) => new(
+        keyText ?? o.Key.ToString(),
         Path.GetFileName(o.SourcePath),
         Path.GetFileName(o.TargetPath),
         spec,
@@ -364,7 +365,16 @@ public static class ComparisonRunner
             return k.Item3 ? result.AsNotes() : result;
         });
         string? PlanOf(string path) => headers.TryGetValue(path, out var d) ? d.Plan?.RTPlanLabel : null;
-        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o), PlanOf(o.SourcePath), PlanOf(o.TargetPath));
+        // Paired by beam parameters, a row is named by its beams, not by its fingerprint: "plan / beam", and the target's
+        // names after "=" when they differ.
+        string? Named(string path) => headers.TryGetValue(path, out var d) ? $"{d.Plan?.RTPlanLabel} / {d.Beam?.BeamName}" : null;
+        string? KeyText(ComparisonOutcome o)
+        {
+            if (o.Key.Strategy != DoseMatchStrategy.BeamParameters) return null;
+            string s = Named(o.SourcePath) ?? "?", t = Named(o.TargetPath) ?? "?";
+            return (s == t ? s : $"{s} = {t}") + (o.Key.Algorithm is { } a ? $" [{a}]" : "");
+        }
+        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o), PlanOf(o.SourcePath), PlanOf(o.TargetPath), KeyText(o));
 
         var comparer = new BatchComparer(DoseGridReader.ReadRented, engine)
         {

@@ -59,7 +59,9 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 2. **Choose the folders:** *Source (reference)* and *Target*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
-   Pairing by plan UID is left to the command line (`--match uid`).
+   *Beam parameters (prototype)* ignores names: two doses pair when their beams match in the image set they were
+   planned on, machine, energy, angles, jaws, every leaf position, wedge, applicator, blocks, isocentre and MU. Rows
+   are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
 4. **Check the criteria.** The window starts with 0.1 %/0 mm global, 3 %/2 mm local and 3 %/2 mm global gamma, each
    with a 10 % threshold. Choose a line to change it; *Add* and *Remove* change the list.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
