@@ -38,10 +38,20 @@ public sealed class ScanSetPage : Panel
     private readonly ProgressBar _busy = new() { Indeterminate = true, Visible = false, Width = 120 };
     private readonly CheckListButton _energy;
     private readonly CheckListButton _field;
+    private readonly CheckListButton _chamber;
     private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter };
     private readonly DropDown _show = new() { ToolTip = DSC.Shared.HelpText.ScanShow };
     private readonly TextBox _find = new() { ToolTip = DSC.Shared.HelpText.ScanFind, PlaceholderText = "e.g. 10FFF 6x6", Width = 200 };
     private readonly Label _listed = new() { VerticalAlignment = VerticalAlignment.Center };
+    /// <summary>The table beside or above the figure, chosen in either scans tab (crcrewso, 2026-12-03, UX17).</summary>
+    private readonly DropDown _tableChoice = new() { ToolTip = DSC.Shared.HelpText.ScansLayout, Items = { "Beside", "Above" }, SelectedIndex = 0 };
+    private bool _settingLayout;
+
+    /// <summary>The user chose Beside (false) or Above (true); the window sets both tabs and saves it.</summary>
+    public event Action<bool>? LayoutChosen;
+
+    /// <summary>The Pairs table's column chooser (UX18); the window loads and saves its layout.</summary>
+    internal ColumnChooser Columns { get; private set; } = null!;
     private readonly GridView _grid = new() { AllowMultipleSelection = false };
     private readonly ListBox _unpaired = new() { ToolTip = DSC.Shared.HelpText.Unpaired };
     private readonly ScottPlot.Eto.EtoPlot _plot = new();
@@ -60,6 +70,7 @@ public sealed class ScanSetPage : Panel
         _vm = new ScanSetViewModel((title, start) => Task.FromResult(pickFolder(title, start)));
         _energy = new CheckListButton(_vm.EnergyFilter) { ToolTip = DSC.Shared.HelpText.ScanEnergyFilter, Enabled = false };
         _field = new CheckListButton(_vm.FieldFilter) { ToolTip = DSC.Shared.HelpText.ScanFieldFilter, Enabled = false };
+        _chamber = new CheckListButton(_vm.ChamberFilter) { ToolTip = DSC.Shared.HelpText.ScanSetChamberFilter, Enabled = false };
         foreach (var t in _vm.Tests) _test.Items.Add(t.ToString());
         foreach (var r in _vm.References) _reference.Items.Add(r);
         foreach (var s in _vm.Shows) _show.Items.Add(s);
@@ -83,6 +94,7 @@ public sealed class ScanSetPage : Panel
         _curve.SelectedIndexChanged += (_, _) => { if (_curve.SelectedIndex >= 0 && _curve.SelectedIndex < _vm.Curves.Count) _vm.SelectedCurve = _vm.Curves[_curve.SelectedIndex]; };
         _show.SelectedIndexChanged += (_, _) => { if (_show.SelectedIndex >= 0) _vm.Show = _vm.Shows[_show.SelectedIndex]; };
         _find.TextChanged += (_, _) => _vm.Find = _find.Text;
+        _tableChoice.SelectedIndexChanged += (_, _) => { if (!_settingLayout) LayoutChosen?.Invoke(_tableChoice.SelectedIndex == 1); };
         _format.SelectedIndexChanged += (_, _) => { if (_format.SelectedIndex >= 0) _vm.PlotFormat = _vm.PlotFormats[_format.SelectedIndex]; };
         _exportPlots.SelectedIndexChanged += (_, _) => { if (_exportPlots.SelectedIndex >= 0) _vm.ExportPlots = _vm.PlotSelections[_exportPlots.SelectedIndex]; };
         _grid.SelectionChanged += (_, _) => { if (!_refreshing && _grid.SelectedItem is ScanSetRow row && !ReferenceEquals(row, _vm.SelectedRow)) _vm.SelectedRow = row; };
@@ -166,7 +178,7 @@ public sealed class ScanSetPage : Panel
             _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
+        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Chamber"), _chamber, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null, Caption("Table"), _tableChoice, Columns.Button);
         layout.EndVertical();
 
         var tables = new TabControl();
@@ -200,6 +212,7 @@ public sealed class ScanSetPage : Panel
     private void BuildGrid()
     {
         _sorter = new GridSorter<ScanSetRow>(_grid);
+        Columns = new ColumnChooser(_grid, DSC.Shared.ColumnLayout.ScanSetPairs, _sorter.HeaderOf, DSC.Shared.HelpText.ScanColumns);
         _sorter.Changed += ShowRows;
         GridColumn Col(string header, Func<ScanSetRow, string> get, int width, string? tip = null) => _sorter.Add(new GridColumn
         {
@@ -212,6 +225,7 @@ public sealed class ScanSetPage : Panel
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
         _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
+        _grid.Columns.Add(Col("Chamber", r => r.Chamber, 150, DSC.Shared.HelpText.ScanSetChamber));
         _grid.Columns.Add(Col("Pass %", r => r.PassRate, 60, DSC.Shared.HelpText.PassRate));
         _grid.Columns.Add(Col("Points", r => r.Points, 80, DSC.Shared.HelpText.ScanPoints));
         _grid.Columns.Add(Col("Max γ", r => r.MaxGamma, 60, DSC.Shared.HelpText.ScanMaxGamma));
@@ -257,7 +271,7 @@ public sealed class ScanSetPage : Panel
                 _clear.Enabled = _vm.HasResult && !_vm.IsRunning;
                 bool use = _vm.HasResult && !_vm.IsRunning;
                 _export.Enabled = _saveListed.Enabled = _fixA.Enabled = _fixB.Enabled = use;
-                _energy.Enabled = _field.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = _vm.HasResult;
+                _energy.Enabled = _field.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = _vm.HasResult;
             }
             if (all || name is nameof(ScanSetViewModel.CanSavePlot)) _savePlot.Enabled = _vm.CanSavePlot;
             // Listed changes last in a refilter, so the rows, curves and unpaired lists are copied over then.
@@ -316,6 +330,9 @@ public sealed class ScanSetPage : Panel
     /// <summary>The table beside the figure, or above it with the curves and points side by side (UX6).</summary>
     public void SetLayout(bool tableAbove)
     {
+        _settingLayout = true;
+        _tableChoice.SelectedIndex = tableAbove ? 1 : 0;
+        _settingLayout = false;
         _tableAbove = tableAbove;
         if (_split is { } split)
         {

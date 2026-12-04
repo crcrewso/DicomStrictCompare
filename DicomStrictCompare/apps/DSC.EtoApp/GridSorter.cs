@@ -31,6 +31,9 @@ internal sealed class GridSorter<T> where T : class
         };
     }
 
+    /// <summary>A column's own header, without the sort arrow.</summary>
+    public string HeaderOf(GridColumn column) => _columns.TryGetValue(column, out var c) ? c.Header : column.HeaderText ?? "";
+
     /// <summary>Makes a column sortable by its text.</summary>
     public GridColumn Add(GridColumn column, Func<T, string> text)
     {

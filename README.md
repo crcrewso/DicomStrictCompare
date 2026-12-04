@@ -157,7 +157,8 @@ checked, and the heterogeneity correction (`TissueHeterogeneityCorrection`) are 
 heterogeneity tag records an HU override but not a material one, so it neither shows nor rules out a difference. A
 byte-identical pair is never highlighted: its findings are described, since nothing in the headers changed the dose. The
 grid and the heterogeneity correction are set per plan, so the *Checks* column only names them (`plan: grid`), and the
-**Plans** tab says each once per plan pair, with how many of its field pairs show it and how many were identical. *Only flagged rows* above the table shows just the highlighted rows, and
+**Plans** tab says each once per plan pair, with how many of its field pairs show it and how many were identical. *Only flagged rows* above the table shows just the highlighted rows. In the Avalonia window that row also filters by
+plan, criterion, outcome (*Show*) and words (*Find*), as the scans tabs do; and
 the status line counts the flagged pairs by check. The CSV has `Checks`, `ChecksFlagged` and `Identical`, plus
 `Grid`, `GridSpacingRatio` and `GridFlagged`.
 

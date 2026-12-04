@@ -43,10 +43,20 @@ public sealed class ScanPage : Panel
     private readonly CheckListButton _energy = new(new CheckList("energies")) { Enabled = false };
     private readonly CheckListButton _field = new(new CheckList("field sizes")) { Enabled = false };
     private readonly CheckListButton _algorithm = new(new CheckList("algorithms")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanAlgorithmFilter };
+    private readonly CheckListButton _chamber = new(new CheckList("chambers")) { Enabled = false, ToolTip = DSC.Shared.HelpText.ScanChamberFilter };
     private readonly DropDown _curve = new() { ToolTip = DSC.Shared.HelpText.ScanCurveFilter, Width = 130, Enabled = false };
     private readonly DropDown _show = new() { ToolTip = DSC.Shared.HelpText.ScanShow, Width = 130, Enabled = false };
     private readonly TextBox _find = new() { Width = 200, Enabled = false, PlaceholderText = "e.g. 10FFF 6x6", ToolTip = HelpText.ScanFind };
     private readonly Label _listed = new() { VerticalAlignment = VerticalAlignment.Center };
+    /// <summary>The table beside or above the figure, chosen in either scans tab (crcrewso, 2026-12-03, UX17).</summary>
+    private readonly DropDown _tableChoice = new() { ToolTip = DSC.Shared.HelpText.ScansLayout, Items = { "Beside", "Above" }, SelectedIndex = 0 };
+    private bool _settingLayout;
+
+    /// <summary>The user chose Beside (false) or Above (true); the window sets both tabs and saves it.</summary>
+    public event Action<bool>? LayoutChosen;
+
+    /// <summary>The Pairs table's column chooser (UX18); the window loads and saves its layout.</summary>
+    internal ColumnChooser Columns { get; private set; } = null!;
 
     // Ctrl or Shift click chooses several pairs, drawn together (crcrewso, 2026-12-02).
     private readonly GridView _grid = new() { AllowMultipleSelection = true, ToolTip = DSC.Shared.HelpText.ScanChooseSeveral };
@@ -98,8 +108,10 @@ public sealed class ScanPage : Panel
         foreach (var d in new[] { _curve, _show }) d.SelectedIndexChanged += (_, _) => Refilter();
         _energy.List.Changed += (_, _) => { RefillFields(); Refilter(); };
         _algorithm.List.Changed += (_, _) => Refilter();
+        _chamber.List.Changed += (_, _) => Refilter();
         _field.List.Changed += (_, _) => Refilter();
         _find.TextChanged += (_, _) => Refilter();
+        _tableChoice.SelectedIndexChanged += (_, _) => { if (!_settingLayout) LayoutChosen?.Invoke(_tableChoice.SelectedIndex == 1); };
         _grid.SelectionChanged += (_, _) => ShowSelected();
         _savePlot.Click += (_, _) => SavePlot();
         _fixHeader.Click += (_, _) => { if (_grid.SelectedItem is ScanPairRow row) FixHeader(row); };
@@ -136,7 +148,7 @@ public sealed class ScanPage : Panel
             _local, Caption("Cutoff %"), _cutoff, Caption("Pass rate %"), _passRate, _depthShift, _run, _cancel, _clear, _busy, null);
         layout.EndVertical();
         layout.BeginVertical();
-        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Algorithm"), _algorithm, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null);
+        layout.AddRow(Caption("Energy"), _energy, Caption("Field"), _field, Caption("Algorithm"), _algorithm, Caption("Chamber"), _chamber, Caption("Curve"), _curve, Caption("Show"), _show, Caption("Find"), _find, _listed, null, Caption("Table"), _tableChoice, Columns.Button);
         layout.EndVertical();
 
         var tables = new TabControl();
@@ -182,6 +194,7 @@ public sealed class ScanPage : Panel
     private void BuildGrid()
     {
         _sorter = new GridSorter<ScanPairRow>(_grid);
+        Columns = new ColumnChooser(_grid, DSC.Shared.ColumnLayout.ScanPairs, _sorter.HeaderOf, DSC.Shared.HelpText.ScanColumns);
         _sorter.Changed += Refilter;
         GridColumn Col(string header, Func<ScanPairRow, string> get, int width, string? tip = null) => _sorter.Add(new GridColumn
         {
@@ -200,6 +213,7 @@ public sealed class ScanPage : Panel
         _grid.Columns.Add(Col("Curve", r => r.Curve, 80, DSC.Shared.HelpText.ScanCurve));
         _grid.Columns.Add(Col("Depth mm", r => r.Depth, 70, DSC.Shared.HelpText.ScanDepth));
         _grid.Columns.Add(Col("Scanned", r => r.Scanned, 90, DSC.Shared.HelpText.ScanScanned));
+        _grid.Columns.Add(Col("Chamber", r => r.Chamber, 150, DSC.Shared.HelpText.ScanChamber));
         _grid.Columns.Add(Col("Energy", r => r.Energy, 70, DSC.Shared.HelpText.ScanEnergy));
         _grid.Columns.Add(Col("Field", r => r.Field, 140, DSC.Shared.HelpText.ScanField));
         _grid.Columns.Add(Col("Dose", r => r.DoseFile, 200, DSC.Shared.HelpText.ScanDoseFile));
@@ -338,10 +352,11 @@ public sealed class ScanPage : Panel
         _refilling = true;
         _energy.List.SetChoices(Array.Empty<string>());
         _algorithm.List.SetChoices(Array.Empty<string>());
+        _chamber.List.SetChoices(Array.Empty<string>());
         Refill(_curve, new[] { ScanRows.AnyCurve });
         _refilling = false;
         RefillFields();
-        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = false;
+        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = false;
         Refilter();
         SetBusy(false);
         _status.Text = StartStatus;
@@ -358,10 +373,11 @@ public sealed class ScanPage : Panel
         _refilling = true;
         _energy.List.SetChoices(ScanRows.Energies(_all).Skip(1));
         _algorithm.List.SetChoices(ScanRows.Algorithms(_all));
+        _chamber.List.SetChoices(ScanRows.Chambers(_all));
         Refill(_curve, ScanRows.Curves(_all));
         _refilling = false;
         RefillFields();
-        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = true;
+        _energy.Enabled = _field.Enabled = _algorithm.Enabled = _chamber.Enabled = _curve.Enabled = _show.Enabled = _find.Enabled = true;
         Refilter();
         _status.Text = ScanRows.Summary(result, _all, ran.Item5);
     }
@@ -387,7 +403,7 @@ public sealed class ScanPage : Panel
     {
         if (_refilling) return;
         var keep = ScanRows.Filter(_all, _energy.List.Checked, _field.List.Checked, _curve.SelectedValue as string, _show.SelectedValue as string, _find.Text,
-            _algorithm.List.Checked);
+            _algorithm.List.Checked, _chamber.List.Checked);
         var previous = _grid.SelectedItem as ScanPairRow;
         keep = _sorter!.Apply(keep);
         _grid.DataStore = keep;
@@ -438,6 +454,9 @@ public sealed class ScanPage : Panel
     /// <summary>The table beside the figure, or above it with the curves and points side by side (UX6).</summary>
     public void SetLayout(bool tableAbove)
     {
+        _settingLayout = true;
+        _tableChoice.SelectedIndex = tableAbove ? 1 : 0;
+        _settingLayout = false;
         _tableAbove = tableAbove;
         if (_split is { } split)
         {

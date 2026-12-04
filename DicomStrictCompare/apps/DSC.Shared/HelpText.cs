@@ -95,7 +95,7 @@ public static class HelpText
     public const string PassRate = "Passed points as a percentage of compared points.";
     public const string ScansLayout =
         "The scans tabs' table beside the figure, or above it with the curves and the points side by side, to see more of "
-        + "each row. Saved plot files keep the figure as it is beside. Saved with the other settings.";
+        + "each row. Both scans tabs follow it. Saved plot files keep the figure as it is beside. Kept with the settings.";
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
     public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
     public const string PassRateSetting = "A pair passes when at least this percentage of its tested points pass; 100 asks for every point.";
@@ -139,7 +139,7 @@ public static class HelpText
     public const string ScanOutcome =
         "pass: at least Pass rate % of the tested points passed. fail: fewer did, or none could be tested. not compared: and why.";
     public const string ScanFind =
-        "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, energy, field, "
+        "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, chamber, energy, field, "
         + "curve, depth, dose file, plan, beam or outcome. Case and spaces are ignored: \"10FFF 6x6\" keeps the 10FFF folder's "
         + "6 x 6 scans, and a number matches only whole, so 6x6 doesn't find 16x16. Works with the other filters.";
     public const string FixHeader =
@@ -196,6 +196,10 @@ public static class HelpText
     public const string ScanAlgorithmFilter =
         "List only the pairs whose dose is from the ticked algorithms, read from the plan label and beam name. Each scan "
         + "pairs with the finest-grid dose of each algorithm; the others are listed under Unpaired.";
+    public const string ScanChamber = "The detector the scan was measured with, as its header names it; else its kind (thimble chamber, diode).";
+    public const string ScanSetChamber = "Each scan's detector; one name when both sets used the same, A's / B's when not.";
+    public const string ScanChamberFilter = "List only the pairs measured with the ticked chambers (any detector: chamber, diode or array).";
+    public const string ScanSetChamberFilter = "List only the pairs whose two scans were both measured with ticked chambers.";
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
     public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
     public const string ScanShow =
@@ -285,6 +289,18 @@ public static class HelpText
     public const string FixMirror =
         "The scan was taken with the tank, or its software, the other way round along this axis: its positions and "
         + "offsets change sign. For a scan flagged \"looks mirrored\".";
+    public const string ResultPlanFilter = "Show only the ticked source plans. Filled when a run ends.";
+    public const string ResultCriterionFilter = "Show only the ticked criteria.";
+    public const string ResultShow =
+        "All rows; only rows with failed points; only rows with none; or only pairs that couldn't be compared (Errors).";
+    public const string ResultFind =
+        "Words to find in the key, files, plans, criterion or failure; every word must match. 6x6 isn't found in 16x16.";
+    public const string ResultColumns =
+        "Which columns the Results table shows. Drag a column's header to move it. Both are kept with the settings; the "
+        + "export always has every column.";
+    public const string ScanColumns =
+        "Which columns the Pairs table shows. Drag a column's header to move it. Both are kept with the settings; the "
+        + "export always has every column.";
     public const string FixCurve =
         "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say. A diagonal is read "
         + "from the dose 45° between crossplane and inplane, positions along the diagonal.";

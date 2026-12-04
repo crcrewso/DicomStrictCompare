@@ -151,7 +151,8 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   tables show it as *Scanned*.
 
 `beam`, `detector`
-: The beam the scan's header describes, and the detector.
+: The beam the scan's header describes, and the detector (the tables' *Chamber*: the header's detector name, else its
+  kind).
 
 `dose_file`, `plan_label`, `beam_name`, `algorithm`
 : The RT Dose compared, its plan and beam, and the dose algorithm.
@@ -263,6 +264,9 @@ sets' names; below, A and B.
 
 `A scanned`, `B scanned`
 : Each depth dose's scan direction, as `pdd_direction` above. The row's details say when the two differ.
+
+`A chamber`, `B chamber`
+: Each scan's detector, as `detector` above.
 
 `Criterion`
 : The test, dose and distance criteria, cutoff, reference set and pass rate.

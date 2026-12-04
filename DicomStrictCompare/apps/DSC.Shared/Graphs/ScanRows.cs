@@ -39,6 +39,8 @@ public sealed class ScanPairRow
     public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
     /// <summary>A depth dose's scan direction: "depth up", "surface down", or blank (UX7).</summary>
     public string Scanned => ScanRows.Scanned(Pair.Scan.Profile);
+    /// <summary>The scan's detector, as its header names it (crcrewso, 2026-12-03: "'chamber' columns and filters").</summary>
+    public string Chamber => ScanRows.ChamberOf(Pair.Scan.Profile);
     /// <summary>The dose's algorithm, read from its plan label and beam name; <see cref="ScanRows.NoAlgorithm"/> when they name none.</summary>
     public string Algorithm => Pair.Algorithm ?? ScanRows.NoAlgorithm;
 
@@ -317,6 +319,31 @@ public static class ScanRows
         _ => ""
     };
 
+    /// <summary>
+    /// The detector a scan was measured with: its header's name ("PTW 60012 Diode E"), else its kind in words ("thimble
+    /// chamber"), else "unknown". Diodes and arrays too: "chamber" is the tank users' word for the detector.
+    /// </summary>
+    public static string ChamberOf(Profile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var d = profile.Conditions.Detector;
+        if (!string.IsNullOrWhiteSpace(d.Name)) return d.Name.Trim();
+        // THIMBLE_CHAMBER as "thimble chamber", LA48_LINEAR_ARRAY as "LA48 linear array": a word with a digit is a model name.
+        if (!string.IsNullOrWhiteSpace(d.Kind))
+            return string.Join(' ', d.Kind.Trim().Split('_', StringSplitOptions.RemoveEmptyEntries)
+                .Select(w => w.Any(char.IsDigit) ? w : w.ToLowerInvariant()));
+        return NoChamber;
+    }
+
+    /// <summary>The Chamber filter's entry for scans whose header names no detector.</summary>
+    public const string NoChamber = "unknown";
+
+    /// <summary>The chambers, by name, unknown last.</summary>
+    public static IReadOnlyList<string> Chambers(IEnumerable<string> chambers) =>
+        chambers.Distinct().OrderBy(c => c == NoChamber).ThenBy(NaturalOrder.Key, StringComparer.OrdinalIgnoreCase).ToArray();
+
+    public static IReadOnlyList<string> Chambers(IEnumerable<ScanPairRow> rows) => Chambers(rows.Select(r => r.Chamber));
+
     /// <summary>The Algorithm filter's entry for doses whose names give no algorithm.</summary>
     public const string NoAlgorithm = "unknown";
 
@@ -355,11 +382,12 @@ public static class ScanRows
 
     /// <summary>The rows the filters keep, with several energies and field sizes allowed at once; a null set keeps every one.</summary>
     public static IReadOnlyList<ScanPairRow> Filter(IEnumerable<ScanPairRow> rows, IReadOnlySet<string>? energies, IReadOnlySet<string>? fields,
-        string? curve, string? show, string? find, IReadOnlySet<string>? algorithms = null)
+        string? curve, string? show, string? find, IReadOnlySet<string>? algorithms = null, IReadOnlySet<string>? chambers = null)
     {
         var words = Words(find);
         return rows.Where(r => (energies is null || energies.Contains(r.Energy))
                      && (algorithms is null || algorithms.Contains(r.Algorithm))
+                     && (chambers is null || chambers.Contains(r.Chamber))
                      && (fields is null || fields.Contains(r.Field))
                      && (curve is null or AnyCurve || r.Curve == curve)
                      && (words.Length == 0 || Matches(r, words))
@@ -397,7 +425,7 @@ public static class ScanRows
     {
         ArgumentNullException.ThrowIfNull(row);
         string text = Squash(string.Join("|", row.Scan, row.Energy, row.Field, row.Curve, row.Depth + "mm", row.DoseFile, row.Plan, row.Beam,
-            row.OutcomeText, row.HeaderFlag, row.Algorithm));
+            row.OutcomeText, row.HeaderFlag, row.Algorithm, row.Chamber));
         return words.All(w => Contains(text, w));
     }
 

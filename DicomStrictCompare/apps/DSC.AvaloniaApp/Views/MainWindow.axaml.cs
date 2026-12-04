@@ -36,6 +36,25 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) => AttachResults();
         DataContextChanged += (_, _) => AttachViewer();
         DataContextChanged += (_, _) => AttachLayout();
+        MainViewModel? Vm() => _layoutVm ?? DataContext as MainViewModel;
+        _choosers = new[]
+        {
+            new ColumnChooser(ResultsGrid, ResultColumnsButton, ColumnLayout.Results, Vm,
+                nameof(MainViewModel.ResultsColumnOrder), m => m.ResultsColumnOrder, (m, v) => m.ResultsColumnOrder = v,
+                nameof(MainViewModel.ResultsHiddenColumns), m => m.ResultsHiddenColumns, (m, v) => m.ResultsHiddenColumns = v),
+            new ColumnChooser(ScanPairsGrid, ScanColumnsButton, ColumnLayout.ScanPairs, Vm,
+                nameof(MainViewModel.ScanPairsColumnOrder), m => m.ScanPairsColumnOrder, (m, v) => m.ScanPairsColumnOrder = v,
+                nameof(MainViewModel.ScanPairsHiddenColumns), m => m.ScanPairsHiddenColumns, (m, v) => m.ScanPairsHiddenColumns = v),
+            new ColumnChooser(ScanSetPairsGrid, ScanSetColumnsButton, ColumnLayout.ScanSetPairs, Vm,
+                nameof(MainViewModel.ScanSetPairsColumnOrder), m => m.ScanSetPairsColumnOrder, (m, v) => m.ScanSetPairsColumnOrder = v,
+                nameof(MainViewModel.ScanSetPairsHiddenColumns), m => m.ScanSetPairsHiddenColumns, (m, v) => m.ScanSetPairsHiddenColumns = v),
+        };
+        DataContextChanged += (_, _) => { foreach (var c in _choosers) c.Apply(); };
+        foreach (var box in new[] { ScanLayoutBox, ScanSetLayoutBox })
+        {
+            box.ItemsSource = Enum.GetValues<ScansLayout>();
+            box.SelectionChanged += (_, _) => { if (_layoutVm is { } m && box.SelectedItem is ScansLayout l) m.ScansLayout = l; };
+        }
         ScalingChanged += (_, _) => ReattachViewer();
         // The viewer's browser keeps its data in the user's own folder. Its default, beside the program, failed under a
         // folder its user can't write (e6e7576, RL5: the process ended), and an AppImage is read-only (FX5).
@@ -110,21 +129,17 @@ public partial class MainWindow : Window
     /// <summary>The Results table shows the view model's rows through a filter (Only flagged rows), refreshed when it changes.</summary>
     private void AttachResults()
     {
-        if (_resultsVm is not null) _resultsVm.PropertyChanged -= OnResultsVmChanged;
+        if (_resultsVm is not null) _resultsVm.ResultsFilterChanged -= OnResultsFilterChanged;
         _resultsVm = DataContext as MainViewModel;
         if (_resultsVm is null) { ResultsGrid.ItemsSource = null; return; }
         var vm = _resultsVm;
-        ResultsGrid.ItemsSource = new DataGridCollectionView(vm.Rows)
-        {
-            Filter = o => !vm.OnlyFlagged || o is ResultRow { Flagged: true },
-        };
-        vm.PropertyChanged += OnResultsVmChanged;
+        ResultsGrid.ItemsSource = new DataGridCollectionView(vm.Rows) { Filter = o => o is ResultRow r && vm.Keeps(r) };
+        vm.ResultsFilterChanged += OnResultsFilterChanged;
     }
 
-    private void OnResultsVmChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnResultsFilterChanged(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.OnlyFlagged) && ResultsGrid.ItemsSource is DataGridCollectionView view)
-            view.Refresh();
+        if (ResultsGrid.ItemsSource is DataGridCollectionView view) view.Refresh();
     }
 
     /// <summary>Rows are recycled, so the class is set (or cleared) every time a row is loaded.</summary>
@@ -386,7 +401,7 @@ public partial class MainWindow : Window
     private MainViewModel? _layoutVm;
     private bool TableAbove => _layoutVm?.ScansLayout == ScansLayout.Above;
 
-    /// <summary>The Settings tab's Scans tabs' table: both scans tabs follow it as it changes (UX6).</summary>
+    /// <summary>The scans tabs' Table choice: both tabs follow it as it changes (UX6), from either tab (UX17).</summary>
     private void AttachLayout()
     {
         if (_layoutVm is not null) _layoutVm.PropertyChanged -= OnLayoutChanged;
@@ -399,7 +414,11 @@ public partial class MainWindow : Window
     private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ScansLayout)) ApplyScansLayout();
+        foreach (var c in _choosers) if (c.Follows(e.PropertyName)) c.Apply();
     }
+
+    /// <summary>The Results, Doses vs scans and Scans vs scans tables' column choosers.</summary>
+    private readonly ColumnChooser[] _choosers;
 
     /// <summary>
     /// Table beside the figure (columns), or above it (rows) with the curves and points side by side, so a row shows more
@@ -407,6 +426,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ApplyScansLayout()
     {
+        foreach (var box in new[] { ScanLayoutBox, ScanSetLayoutBox }) box.SelectedItem = _layoutVm?.ScansLayout ?? ScansLayout.Beside;
         foreach (var grid in new[] { ScanSplit, ScanSetSplit }) Arrange(grid, TableAbove);
         DrawScan();
         DrawScanSet();

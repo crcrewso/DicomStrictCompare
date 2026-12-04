@@ -74,6 +74,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         EnergyFilter.Changed += OnEnergiesChanged;
         FieldFilter.Changed += (_, _) => Refilter();
         AlgorithmFilter.Changed += (_, _) => Refilter();
+        ChamberFilter.Changed += (_, _) => Refilter();
     }
 
     public string ConventionNote => ScanRows.ConventionNote;
@@ -129,6 +130,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     public CheckList FieldFilter { get; } = new("field sizes");
     /// <summary>The doses' algorithms (MP2): with AAA and AXB both ticked, a scan shows a row for each.</summary>
     public CheckList AlgorithmFilter { get; } = new("algorithms");
+    /// <summary>The scans' detectors (crcrewso, 2026-12-03).</summary>
+    public CheckList ChamberFilter { get; } = new("chambers");
     public ObservableCollection<string> Curves { get; } = new() { ScanRows.AnyCurve };
     [ObservableProperty] private string? _selectedCurve = ScanRows.AnyCurve;
     [ObservableProperty] private string _show = ScanRows.AllPairs;
@@ -278,6 +281,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         _refilling = true;
         EnergyFilter.SetChoices(Array.Empty<string>());
         AlgorithmFilter.SetChoices(Array.Empty<string>());
+        ChamberFilter.SetChoices(Array.Empty<string>());
         Refill(Curves, new[] { ScanRows.AnyCurve });
         SelectedCurve = ScanRows.AnyCurve;
         _refilling = false;
@@ -304,6 +308,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         _refilling = true;
         EnergyFilter.SetChoices(ScanRows.Energies(_all).Skip(1));
         AlgorithmFilter.SetChoices(ScanRows.Algorithms(_all));
+        ChamberFilter.SetChoices(ScanRows.Chambers(_all));
         Refill(Curves, ScanRows.Curves(_all));
         SelectedCurve = Keep(Curves, curve, ScanRows.AnyCurve);
         _refilling = false;
@@ -347,7 +352,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 
     private void Refilter()
     {
-        var keep = ScanRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, AlgorithmFilter.Checked);
+        var keep = ScanRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, AlgorithmFilter.Checked, ChamberFilter.Checked);
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);

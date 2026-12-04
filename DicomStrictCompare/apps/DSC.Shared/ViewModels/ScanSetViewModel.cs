@@ -30,6 +30,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         _pickFolder = pickFolder;
         EnergyFilter.Changed += (_, _) => { RefillFields(); Refilter(); };
         FieldFilter.Changed += (_, _) => Refilter();
+        ChamberFilter.Changed += (_, _) => Refilter();
     }
 
     public string ConventionNote => ScanSetRows.ConventionNote;
@@ -84,6 +85,8 @@ public sealed partial class ScanSetViewModel : ObservableObject
     public ObservableCollection<string> Unpaired { get; } = new();
     public CheckList EnergyFilter { get; } = new("energies");
     public CheckList FieldFilter { get; } = new("field sizes");
+    /// <summary>The detectors either set used (crcrewso, 2026-12-03); a pair stays while both of its are ticked.</summary>
+    public CheckList ChamberFilter { get; } = new("chambers");
     public ObservableCollection<string> Curves { get; } = new() { ScanRows.AnyCurve };
     [ObservableProperty] private string? _selectedCurve = ScanRows.AnyCurve;
     [ObservableProperty] private string _show = ScanRows.AllPairs;
@@ -205,6 +208,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         string? curve = SelectedCurve;
         _refilling = true;
         EnergyFilter.SetChoices(ScanSetRows.Energies(_all));
+        ChamberFilter.SetChoices(ScanSetRows.Chambers(_all));
         Curves.Clear();
         foreach (var c in ScanSetRows.Curves(_all)) Curves.Add(c);
         SelectedCurve = curve is not null && Curves.Contains(curve) ? curve : ScanRows.AnyCurve;
@@ -230,6 +234,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         Unpaired.Clear();
         _refilling = true;
         EnergyFilter.SetChoices(Array.Empty<string>());
+        ChamberFilter.SetChoices(Array.Empty<string>());
         Curves.Clear();
         Curves.Add(ScanRows.AnyCurve);
         SelectedCurve = ScanRows.AnyCurve;
@@ -252,7 +257,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
 
     private void Refilter()
     {
-        var keep = ScanSetRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find);
+        var keep = ScanSetRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, ChamberFilter.Checked);
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);

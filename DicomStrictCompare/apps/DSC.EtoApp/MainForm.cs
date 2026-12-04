@@ -88,6 +88,8 @@ public sealed class MainForm : Form
     private readonly ListBox _criteriaList = new() { ToolTip = DSC.Shared.HelpText.CriteriaList, Height = 120 };
     private readonly ObservableCollection<ResultRow> _rows = new();
     private readonly GridView _resultsGrid = new();
+    // Which Results columns show, and their order, kept with the settings (crcrewso, 2026-12-02).
+    private readonly ColumnChooser _resultColumns;
     private readonly CheckBox _onlyFlagged = new() { Text = HelpText.OnlyFlaggedLabel, ToolTip = HelpText.OnlyFlagged };
     // A pale amber that reads in light and dark themes; failing rows will take another colour (2026-11-20 §5).
     private static readonly Color FlagColor = Color.FromArgb(255, 214, 120, 110);
@@ -142,7 +144,8 @@ public sealed class MainForm : Form
     private readonly NumericStepper _readers = new() { MinValue = 0, MaxValue = 64, Width = 90, ToolTip = HelpText.Readers };
     private readonly NumericStepper _pairsHeld = new() { MinValue = 1, MaxValue = 64, Width = 90, ToolTip = HelpText.Held };
     private readonly DropDown _theme = new() { ToolTip = HelpText.Theme, Width = 160 };
-    private readonly DropDown _scansLayout = new() { ToolTip = HelpText.ScansLayout, Width = 160 };
+    /// <summary>The scans tabs' table above the figure; chosen in either tab (UX17).</summary>
+    private bool _tableAbove;
     private readonly Button _resetSettings = new() { Text = "Reset all settings to default", ToolTip = HelpText.ResetSettings };
     private readonly Button _help = new() { Text = "Help (F1)", ToolTip = HelpText.OpenHelp };
     private readonly Button _helpTop = new() { Text = "Help (F1)", ToolTip = HelpText.OpenHelp };
@@ -154,6 +157,7 @@ public sealed class MainForm : Form
         _graphs = new GraphPage(ComparisonRunner.LoadGrid, () => (_sourceAlias.Text, _targetAlias.Text));
         _scans = new ScanPage(PickFolder);
         _scanSets = new ScanSetPage(PickFolder);
+        _resultColumns = new ColumnChooser(_resultsGrid, ColumnLayout.Results, ColumnName, HelpText.ResultColumns);
         // The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.
         _sourceFolder.TextChanged += (_, _) => _scans.OfferDosesFolder(_sourceFolder.Text);
         Title = AppVersion.Title("Eto");
@@ -205,7 +209,8 @@ public sealed class MainForm : Form
 
         var tabs = _tabs;
         var results = new DynamicLayout { DefaultSpacing = new Size(6, 6) };
-        results.AddRow(_onlyFlagged, null);
+        // Its own table, so the button's column doesn't narrow the grid below (a DynamicLayout shares column widths).
+        results.Add(new TableLayout(new TableRow(_onlyFlagged, new TableCell(null, true), _resultColumns.Button)));
         results.Add(_resultsGrid, yscale: true);
         tabs.Pages.Add(new TabPage(results) { Text = "Results" });
         _unmatchedTargets.CheckedChanged += (_, _) => FillUnmatched(_lastMatch);
@@ -489,6 +494,10 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("s", HelpText.Seconds, r => r.ElapsedSeconds.ToString("0.0"), 50, r => r.ElapsedSeconds));
         _resultsGrid.Columns.Add(Col("Failure", HelpText.Failure, r => r.Failure ?? "", 240));
 
+        // Headers drag to reorder; the order and hidden columns are kept with the settings.
+        foreach (var chooser in new[] { _resultColumns, _scans.Columns, _scanSets.Columns }) chooser.Changed += SaveSettings;
+        Shown += (_, _) => _resultColumns.Ready();
+
         // A header click sorts by that column; a second click on it reverses. Eto 2.13 has no sort arrow, so the
         // header text carries one.
         _resultsGrid.ColumnHeaderClick += (_, e) =>
@@ -531,7 +540,6 @@ public sealed class MainForm : Form
         foreach (int n in _threadCounts) _threads.Items.Add(n == CpuTopology.PhysicalCores ? $"{n} (recommended)" : n.ToString());
 
         foreach (var t in Enum.GetValues<AppTheme>()) _theme.Items.Add(t.ToString());
-        foreach (var l in Enum.GetValues<ScansLayout>()) _scansLayout.Items.Add(l.ToString());
 
         ShowSettings(MachineSettings.Load(MachineSettings.DefaultPath, out var problem));
         if (problem is not null) _status.Text = problem;
@@ -548,7 +556,8 @@ public sealed class MainForm : Form
         _pairsHeld.ValueChanged += (_, _) => SaveSettings();
         _algorithmNames.TextChanged += (_, _) => SaveSettings();
         _theme.SelectedIndexChanged += (_, _) => { ApplyTheme(SelectedTheme()); SaveSettings(); };
-        _scansLayout.SelectedIndexChanged += (_, _) => { ApplyScansLayout(); SaveSettings(); };
+        foreach (var page in new Action<Action<bool>>[] { h => _scans.LayoutChosen += h, h => _scanSets.LayoutChosen += h })
+            page(above => { _tableAbove = above; ApplyScansLayout(); SaveSettings(); });
         _gpuFloat.CheckedChanged += (_, _) => SaveSettings();
         _help.Click += (_, _) => OpenHelp();
         _helpTop.Click += (_, _) => OpenHelp();
@@ -577,22 +586,25 @@ public sealed class MainForm : Form
             _pairsHeld.Value = settings.PairsHeld;
             _algorithmNames.Text = settings.AlgorithmTokens ?? AlgorithmTokens.Default.ToString();
             _theme.SelectedIndex = Array.IndexOf(Enum.GetValues<AppTheme>(), settings.Theme);
-            _scansLayout.SelectedIndex = Array.IndexOf(Enum.GetValues<ScansLayout>(), settings.ScansLayout);
+            _tableAbove = settings.ScansLayout == ScansLayout.Above;
             _gpuFloat.Checked = settings.GpuFloat;
+            _resultColumns.Load(settings.ResultsColumnOrder, settings.ResultsHiddenColumns);
+            _scans.Columns.Load(settings.ScanPairsColumnOrder, settings.ScanPairsHiddenColumns);
+            _scanSets.Columns.Load(settings.ScanSetPairsColumnOrder, settings.ScanSetPairsHiddenColumns);
         }
         finally { _loadingSettings = false; }
         ApplyTheme(settings.Theme);
         ApplyScansLayout();
     }
 
-    private ScansLayout SelectedScansLayout() => Enum.GetValues<ScansLayout>()[Math.Max(0, _scansLayout.SelectedIndex)];
+    /// <summary>A Results column's own name; its header text may carry a sort arrow.</summary>
+    private string ColumnName(GridColumn column) => _sortKeys.TryGetValue(column, out var k) ? k.Header : column.HeaderText ?? "";
 
-    /// <summary>Both scans tabs follow the Settings tab's Scans tabs' table (UX6).</summary>
+    /// <summary>Both scans tabs follow the Table choice made in either (UX6, UX17).</summary>
     private void ApplyScansLayout()
     {
-        bool above = SelectedScansLayout() == ScansLayout.Above;
-        _scans.SetLayout(above);
-        _scanSets.SetLayout(above);
+        _scans.SetLayout(_tableAbove);
+        _scanSets.SetLayout(_tableAbove);
     }
 
     private AppTheme SelectedTheme() => Enum.GetValues<AppTheme>()[Math.Max(0, _theme.SelectedIndex)];
@@ -725,8 +737,14 @@ public sealed class MainForm : Form
             PairsHeld = Math.Max(1, (int)_pairsHeld.Value),
             AlgorithmTokens = _algorithmNames.Text == AlgorithmTokens.Default.ToString() ? null : _algorithmNames.Text,
             Theme = SelectedTheme(),
-            ScansLayout = SelectedScansLayout(),
+            ScansLayout = _tableAbove ? ScansLayout.Above : ScansLayout.Beside,
             GpuFloat = _gpuFloat.Checked == true,
+            ResultsColumnOrder = _resultColumns.Order,
+            ResultsHiddenColumns = _resultColumns.Hidden,
+            ScanPairsColumnOrder = _scans.Columns.Order,
+            ScanPairsHiddenColumns = _scans.Columns.Hidden,
+            ScanSetPairsColumnOrder = _scanSets.Columns.Order,
+            ScanSetPairsHiddenColumns = _scanSets.Columns.Hidden,
         };
     }
 
@@ -754,7 +772,6 @@ public sealed class MainForm : Form
         table.Rows.Add(new TableRow(L("Readers", _readers), _readers, null));
         table.Rows.Add(new TableRow(L("Held", _pairsHeld), _pairsHeld, null));
         table.Rows.Add(new TableRow(L("Theme", _theme), _theme, null));
-        table.Rows.Add(new TableRow(L("Scans tabs' table", _scansLayout), _scansLayout, null));
         if (OperatingSystem.IsWindows())
             table.Rows.Add(new TableRow(null, new Label { Text = "Saved, but this window follows Windows' own setting; the Avalonia window applies it.", Wrap = WrapMode.Word, TextColor = Colors.Gray }, null));
         var layout = new DynamicLayout { Padding = new Padding(12), DefaultSpacing = new Size(8, 10) };

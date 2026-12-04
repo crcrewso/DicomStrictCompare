@@ -46,4 +46,23 @@ public class ScanSetExportTests
         var profile = rows.First(r => r.Pair.A.Profile.Scan.CurveType != CurveType.Pdd);
         Assert.IsFalse(ScanSetRows.Details(profile, "A", "B").Contains("scanned"), "a profile has no scan direction");
     }
+
+    /// <summary>The Chamber column and filter (crcrewso, 2026-12-03): the header's detector name, and a pair stays while both are ticked.</summary>
+    [TestMethod]
+    public void TheChamberIsTheHeadersDetectorAndFiltersPairs()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "ptw scans"))) dir = dir.Parent;
+        if (dir is null) Assert.Inconclusive("resources/ptw scans not found above " + AppContext.BaseDirectory);
+        string scans = Path.Combine(dir!.FullName, "resources", "ptw scans");
+        var result = ScanSetBatch.Run(scans, scans, new ScanSetOptions(new ProfileComparisonOptions(1, 1)));
+        var rows = ScanSetRows.Build(result, scans, scans);
+        Assert.IsTrue(rows.All(r => r.Chamber == "PTW 31010 Semiflex"), rows[0].Chamber);
+        CollectionAssert.AreEqual(new[] { "PTW 31010 Semiflex" }, ScanSetRows.Chambers(rows).ToArray());
+        Assert.AreEqual(rows.Count, ScanSetRows.Filter(rows, null, null, null, null, null, new HashSet<string> { "PTW 31010 Semiflex" }).Count);
+        Assert.AreEqual(0, ScanSetRows.Filter(rows, null, null, null, null, null, new HashSet<string> { "PTW 60012 Diode E" }).Count);
+        Assert.AreEqual(rows.Count, ScanSetRows.Filter(rows, null, null, null, null, "semiflex").Count, "Find reads the chamber too");
+        CollectionAssert.AreEqual(new[] { "a chamber", "B diode", ScanRows.NoChamber },
+            ScanRows.Chambers(new[] { ScanRows.NoChamber, "a chamber", "B diode", "a chamber" }).ToArray(), "unknown last");
+    }
 }

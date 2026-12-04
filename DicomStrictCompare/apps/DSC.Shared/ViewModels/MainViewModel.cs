@@ -60,6 +60,8 @@ public sealed partial class MainViewModel : ObservableObject
             if (problem is not null) Status = problem;
         }
         foreach (var d in DtaSpec.Defaults) Criteria.Add(new CriterionViewModel(d));
+        PlanFilter.Changed += (_, _) => RefilterResults();
+        CriterionFilter.Changed += (_, _) => RefilterResults();
         Graph = new GraphViewModel(ComparisonRunner.LoadGrid);
         Scans = new ScanComparisonViewModel(pickFolder);
         ScanSets = new ScanSetViewModel(pickFolder);
@@ -212,7 +214,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The scans tabs' table beside the figure or above it; each window rearranges both tabs as it changes.</summary>
     [ObservableProperty] private ScansLayout _scansLayout = ScansLayout.Beside;
-    public IReadOnlyList<ScansLayout> ScansLayoutChoices { get; } = Enum.GetValues<ScansLayout>();
+    /// <summary>The Results table's column order and hidden columns, kept with the settings; the window applies them.</summary>
+    [ObservableProperty] private string[]? _resultsColumnOrder;
+    [ObservableProperty] private string[]? _resultsHiddenColumns;
+    /// <summary>The same for the Doses vs scans and Scans vs scans Pairs tables.</summary>
+    [ObservableProperty] private string[]? _scanPairsColumnOrder;
+    [ObservableProperty] private string[]? _scanPairsHiddenColumns;
+    [ObservableProperty] private string[]? _scanSetPairsColumnOrder;
+    [ObservableProperty] private string[]? _scanSetPairsHiddenColumns;
 
     /// <summary>Where the machine settings are kept, or null for not kept (tests).</summary>
     public string? SettingsPath { get; }
@@ -231,6 +240,12 @@ public sealed partial class MainViewModel : ObservableObject
         Theme = Theme,
         ScansLayout = ScansLayout,
         GpuFloat = GpuFloat,
+        ResultsColumnOrder = ResultsColumnOrder,
+        ResultsHiddenColumns = ResultsHiddenColumns,
+        ScanPairsColumnOrder = ScanPairsColumnOrder,
+        ScanPairsHiddenColumns = ScanPairsHiddenColumns,
+        ScanSetPairsColumnOrder = ScanSetPairsColumnOrder,
+        ScanSetPairsHiddenColumns = ScanSetPairsHiddenColumns,
     };
 
     private void LoadSettings(MachineSettings s)
@@ -248,6 +263,12 @@ public sealed partial class MainViewModel : ObservableObject
             Theme = s.Theme;
             ScansLayout = s.ScansLayout;
             GpuFloat = s.GpuFloat;
+            ResultsColumnOrder = s.ResultsColumnOrder;
+            ResultsHiddenColumns = s.ResultsHiddenColumns;
+            ScanPairsColumnOrder = s.ScanPairsColumnOrder;
+            ScanPairsHiddenColumns = s.ScanPairsHiddenColumns;
+            ScanSetPairsColumnOrder = s.ScanSetPairsColumnOrder;
+            ScanSetPairsHiddenColumns = s.ScanSetPairsHiddenColumns;
         }
         finally { _loadingSettings = false; }
     }
@@ -282,6 +303,12 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnPairsHeldChanged(int value) => SaveSettings();
     partial void OnThemeChanged(AppTheme value) => SaveSettings();
     partial void OnScansLayoutChanged(ScansLayout value) => SaveSettings();
+    partial void OnResultsColumnOrderChanged(string[]? value) => SaveSettings();
+    partial void OnResultsHiddenColumnsChanged(string[]? value) => SaveSettings();
+    partial void OnScanPairsColumnOrderChanged(string[]? value) => SaveSettings();
+    partial void OnScanPairsHiddenColumnsChanged(string[]? value) => SaveSettings();
+    partial void OnScanSetPairsColumnOrderChanged(string[]? value) => SaveSettings();
+    partial void OnScanSetPairsHiddenColumnsChanged(string[]? value) => SaveSettings();
     partial void OnGpuFloatChanged(bool value) => SaveSettings();
 
     // ---- Comparison settings that can change results, unlike the machine settings. ----
@@ -307,6 +334,44 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The Results table shows only rows a header check flagged; a window applies it as a filter.</summary>
     [ObservableProperty] private bool _onlyFlagged;
+
+    // The Results filters (crcrewso, 2026-12-03): plan and criterion lists, what to show, and words to find. A window
+    // filters its table with Keeps, and refreshes it on ResultsFilterChanged.
+    public CheckList PlanFilter { get; } = new("plans");
+    public CheckList CriterionFilter { get; } = new("criteria");
+    public IReadOnlyList<string> ResultShows => DoseRows.Shows;
+    [ObservableProperty] private string _resultShow = DoseRows.AllRows;
+    [ObservableProperty] private string _resultFind = "";
+    /// <summary>"12 of 78 rows" when a filter hides some, else "78 rows".</summary>
+    [ObservableProperty] private string _resultsListed = "";
+    public event EventHandler? ResultsFilterChanged;
+    private IReadOnlyList<string> _findWords = Array.Empty<string>();
+
+    public bool Keeps(ResultRow row) =>
+        DoseRows.Keeps(row, PlanFilter.Checked, CriterionFilter.Checked, ResultShow, _findWords, OnlyFlagged);
+
+    partial void OnOnlyFlaggedChanged(bool value) => RefilterResults();
+    partial void OnResultShowChanged(string value) => RefilterResults();
+    partial void OnResultFindChanged(string value)
+    {
+        _findWords = DSC.Shared.Graphs.ScanRows.Words(value);
+        RefilterResults();
+    }
+
+    private void RefilterResults()
+    {
+        int shown = Rows.Count(Keeps);
+        ResultsListed = Rows.Count == 0 ? "" : shown == Rows.Count ? $"{Rows.Count} rows" : $"{shown} of {Rows.Count} rows";
+        ResultsFilterChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The plan and criterion lists from the rows shown, keeping ticks; after a run ends or stops.</summary>
+    private void FillResultFilters()
+    {
+        PlanFilter.SetChoices(DoseRows.Plans(Rows));
+        CriterionFilter.SetChoices(DoseRows.Criteria(Rows));
+        RefilterResults();
+    }
     public ObservableCollection<string> Unmatched { get; } = new();
 
     /// <summary>
@@ -484,6 +549,7 @@ public sealed partial class MainViewModel : ObservableObject
         finally
         {
             IsRunning = false;
+            FillResultFilters();
             _cancel.Dispose();
             _cancel = null;
         }

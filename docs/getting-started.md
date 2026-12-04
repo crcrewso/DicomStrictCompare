@@ -71,7 +71,12 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
 Every heading has hover text. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
-3 times apart in spacing. *Only flagged rows* lists just those. Scroll right for the counts:
+3 times apart in spacing. *Only flagged rows* lists just those. In the Avalonia window, the row above the table also
+filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
+none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
+counts the rows shown. In either window, *Columns…* chooses which columns show and *Default columns* puts them back;
+drag a column's header to move it. Both are kept with the settings, and the export always has every column. Scroll
+right for the counts:
 
 ![The same results scrolled right: the Checks column, points compared, failed, % failed, and each side's monitor units](images/doses-counts.png)
 
@@ -115,6 +120,12 @@ The maps are computed when the pair opens. A 1 mm grid with a gamma criterion ca
 - **Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against
   another.
 
+In both tabs, **Chamber** filters by the detector each scan was measured with (a chamber, diode or array, as its
+header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' chambers
+are ticked. **Table** puts the table beside the figure, or above it with the curves and the points side by side, to
+see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
+in Doses vs doses.
+
 ![Scans vs scans: one row per pair of scans, and the chosen pair's curves above its gamma, point by point](images/scansets.png)
 
 Here, the repository's scan file is compared with a copy of itself, so every point passes with gamma 0.
@@ -142,7 +153,6 @@ The Settings tab holds what applies to this machine and this user. Each control 
 | Setting | What it does |
 |---|---|
 | **Theme** | Light, dark, or the system's choice. |
-| **Scans tabs' table** | The scans tabs' table beside the figure, or above it with the curves and the points side by side. |
 
 **Pairing.** **Algorithm names** say which words in a plan label or beam name mark an algorithm, as
 `Algorithm = token, token; …`. This changes which doses pair, so it can change counts: AAA pairs only with AAA, and a

@@ -86,13 +86,31 @@
       <TabControl Grid.Column="2" x:Name="Tabs">
         <TabItem Header="Results">
           <DockPanel>
-          <CheckBox DockPanel.Dock="Top" Margin="0,0,0,6" IsChecked="{Binding OnlyFlagged}"
-                    Content="{x:Static shared:HelpText.OnlyFlaggedLabel}" ToolTip.Tip="{x:Static shared:HelpText.OnlyFlagged}"/>
+          <!-- Filters as on the scans tabs (crcrewso, 2026-12-03): plan and criterion lists, what to show, and words to find. -->
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <!-- Which columns show, kept with the settings; headers drag to reorder (crcrewso, 2026-12-02). -->
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" x:Name="ResultColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ResultColumns}"/>
+          <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+            <TextBlock Text="Plan" VerticalAlignment="Center"/>
+            <views:CheckListFilter DataContext="{Binding PlanFilter}" ToolTip.Tip="{x:Static shared:HelpText.ResultPlanFilter}"/>
+            <TextBlock Text="Criterion" VerticalAlignment="Center"/>
+            <views:CheckListFilter DataContext="{Binding CriterionFilter}" ToolTip.Tip="{x:Static shared:HelpText.ResultCriterionFilter}"/>
+            <TextBlock Text="Show" VerticalAlignment="Center"/>
+            <ComboBox ItemsSource="{Binding ResultShows}" SelectedItem="{Binding ResultShow}" MinWidth="130"
+                      ToolTip.Tip="{x:Static shared:HelpText.ResultShow}"/>
+            <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            <TextBox Text="{Binding ResultFind}" PlaceholderText="e.g. STBjaw 10x10" MinWidth="200"
+                     ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
+            <CheckBox IsChecked="{Binding OnlyFlagged}" Margin="8,0,0,0"
+                      Content="{x:Static shared:HelpText.OnlyFlaggedLabel}" ToolTip.Tip="{x:Static shared:HelpText.OnlyFlagged}"/>
+            <TextBlock Text="{Binding ResultsListed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+          </WrapPanel>
+          </DockPanel>
           <!-- Rows come from code-behind: the view model's Rows through a filter (Only flagged rows). Text columns
                have fixed widths, as in the Eto table, so the table scrolls sideways: star widths made the grid fit every
                column into view, and an Auto Max used sized to its longest note left the others at zero. -->
           <DataGrid x:Name="ResultsGrid" x:DataType="shared:ResultRow" IsReadOnly="True" AutoGenerateColumns="False" GridLinesVisibility="Horizontal"
-                    LoadingRow="OnResultRowLoading">
+                    CanUserReorderColumns="True" LoadingRow="OnResultRowLoading">
             <DataGrid.Columns>
               <DataGridTextColumn Binding="{Binding Key}" Width="320">
                 <DataGridTextColumn.Header><TextBlock Text="Key" ToolTip.Tip="{x:Static shared:HelpText.Key}"/></DataGridTextColumn.Header>
@@ -303,13 +321,22 @@
 
       <!-- Energy and field size as dropdowns of check boxes with All and None (crcrewso, 2026-11-17); the field list holds
            only the ticked energies' fields. Built from the run's rows, so they hold only what was measured. -->
-      <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <!-- The table beside or above the figure, chosen here (crcrewso, 2026-12-03, UX17), and the columns shown (UX18). -->
+      <DockPanel Grid.Row="2">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <TextBlock Text="Table" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
+          <ComboBox x:Name="ScanLayoutBox" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
+          <Button x:Name="ScanColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ScanColumns}"/>
+        </StackPanel>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
         <TextBlock Text="Energy" VerticalAlignment="Center"/>
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
         <TextBlock Text="Field" VerticalAlignment="Center"/>
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
         <TextBlock Text="Algorithm" VerticalAlignment="Center"/>
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding AlgorithmFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanAlgorithmFilter}"/></Panel>
+        <TextBlock Text="Chamber" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/>
+        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanChamberFilter}"/></Panel>
         <TextBlock Text="Curve" VerticalAlignment="Center"/>
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
         <TextBlock Text="Show" VerticalAlignment="Center"/>
@@ -319,6 +346,7 @@
                  ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
       </WrapPanel>
+      </DockPanel>
 
       <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*" x:Name="ScanSplit">
         <TabControl Grid.Column="0">
@@ -341,6 +369,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Scanned}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Chamber" ToolTip.Tip="{x:Static shared:HelpText.ScanChamber}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Energy}" SortMemberPath="EnergyOrder" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Energy" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergy}"/></DataGridTextColumn.Header>
@@ -450,11 +481,20 @@
         </StackPanel>
       </WrapPanel>
 
-      <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <!-- The table beside or above the figure, chosen here (crcrewso, 2026-12-03, UX17), and the columns shown (UX18). -->
+      <DockPanel Grid.Row="2">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <TextBlock Text="Table" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
+          <ComboBox x:Name="ScanSetLayoutBox" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
+          <Button x:Name="ScanSetColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ScanColumns}"/>
+        </StackPanel>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
         <TextBlock Text="Energy" VerticalAlignment="Center"/>
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
         <TextBlock Text="Field" VerticalAlignment="Center"/>
         <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding FieldFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/></Panel>
+        <TextBlock Text="Chamber" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/>
+        <Panel IsEnabled="{Binding HasResult}"><views:CheckListFilter DataContext="{Binding ChamberFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamberFilter}"/></Panel>
         <TextBlock Text="Curve" VerticalAlignment="Center"/>
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasResult}"/>
         <TextBlock Text="Show" VerticalAlignment="Center"/>
@@ -464,6 +504,7 @@
                  ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
       </WrapPanel>
+      </DockPanel>
 
       <Grid Grid.Row="3" ColumnDefinitions="5*,8,6*" x:Name="ScanSetSplit">
         <TabControl Grid.Column="0">
@@ -488,6 +529,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Scanned}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Chamber" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamber}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding PassRate}" SortMemberPath="PassRateValue" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Pass %" ToolTip.Tip="{x:Static shared:HelpText.PassRate}"/></DataGridTextColumn.Header>
@@ -559,7 +603,7 @@
     <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
       <!-- A label shows its setting's hover text too (crcrewso, 2026-12-02). -->
-      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
         <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Engine}"/>
         <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SelectedEngine}" MinWidth="280"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Engine}">
@@ -589,9 +633,6 @@
         <TextBlock Grid.Row="7" Text="Theme" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
         <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
-        <TextBlock Grid.Row="8" Text="Scans tabs' table" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
-        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding ScansLayoutChoices}" SelectedItem="{Binding ScansLayout}" MinWidth="160"
-                  HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
       </Grid>
       <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
       <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Graphics-card precision"/>

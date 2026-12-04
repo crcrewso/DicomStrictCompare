@@ -29,6 +29,10 @@ public sealed class ScanSetRow
             return a == b ? a : $"A {(a.Length > 0 ? a : "not recorded")}, B {(b.Length > 0 ? b : "not recorded")}";
         }
     }
+    /// <summary>Each scan's detector (<see cref="ScanRows.ChamberOf"/>): one name when both agree, "A's / B's" when they don't.</summary>
+    public string Chamber => ChamberA == ChamberB ? ChamberA : $"{ChamberA} / {ChamberB}";
+    public string ChamberA => ScanRows.ChamberOf(Pair.A.Profile);
+    public string ChamberB => ScanRows.ChamberOf(Pair.B.Profile);
     /// <summary>"1 of 2" when set B measured A's curve more than once, else blank.</summary>
     public required string Ambiguous { get; init; }
     public required string PassRate { get; init; }
@@ -130,15 +134,20 @@ public static class ScanSetRows
     public static IReadOnlyList<string> Fields(IEnumerable<ScanSetRow> rows) =>
         rows.OrderBy(r => r.FieldArea).ThenBy(r => r.Field, StringComparer.Ordinal).Select(r => r.Field).Distinct().ToArray();
 
+    /// <summary>Every chamber either set used.</summary>
+    public static IReadOnlyList<string> Chambers(IEnumerable<ScanSetRow> rows) => ScanRows.Chambers(rows.SelectMany(r => new[] { r.ChamberA, r.ChamberB }));
+
     public static IReadOnlyList<string> Curves(IEnumerable<ScanSetRow> rows) =>
         new[] { ScanRows.AnyCurve }.Concat(ScanRows.InCurveOrder(rows.Select(r => r.Curve))).ToArray();
 
     /// <summary>The rows the filters keep, as <see cref="ScanRows.Filter(IEnumerable{ScanPairRow}, IReadOnlySet{string}?, IReadOnlySet{string}?, string?, string?, string?)"/>.</summary>
     public static IReadOnlyList<ScanSetRow> Filter(IEnumerable<ScanSetRow> rows, IReadOnlySet<string>? energies, IReadOnlySet<string>? fields,
-        string? curve, string? show, string? find)
+        string? curve, string? show, string? find, IReadOnlySet<string>? chambers = null)
     {
         var words = ScanRows.Words(find);
+        // A pair stays while both its chambers are ticked: unticking one takes away every pair it measured.
         return rows.Where(r => (energies is null || energies.Contains(r.Energy))
+                     && (chambers is null || (chambers.Contains(r.ChamberA) && chambers.Contains(r.ChamberB)))
                      && (fields is null || fields.Contains(r.Field))
                      && (curve is null or ScanRows.AnyCurve || r.Curve == curve)
                      && (words.Length == 0 || Matches(r, words))
@@ -156,7 +165,7 @@ public static class ScanSetRows
     {
         ArgumentNullException.ThrowIfNull(row);
         string text = ScanRows.Squash(string.Join("|", row.ScanA, row.ScanB, row.Energy, row.Field, row.Curve, row.Depth + "mm",
-            row.OutcomeText, row.HeaderFlag));
+            row.OutcomeText, row.HeaderFlag, row.ChamberA, row.ChamberB));
         return words.All(w => ScanRows.Contains(text, w));
     }
 
@@ -273,7 +282,7 @@ public static class ScanSetRows
         string[] metricNames = { "field size mm", "CAX offset mm", "flatness IEC %", "flatness variance %", "symmetry IEC %", "symmetry CAX point %",
             "dmax mm", "D100 %", "D200 %", "R50 mm", "R80 mm" };
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
-            "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
+            "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} chamber", $"{aliasB} chamber", "Criterion", "Analysed", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalisation" };
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
         header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Failure", "Notes", "Plot", "DSC version" });
@@ -286,7 +295,7 @@ public static class ScanSetRows
             var cells = new List<string>
             {
                 row.Row.ToString(Ci), folderA, row.ScanA, folderB, row.ScanB, p.Candidates.ToString(Ci), row.Energy, row.Field, row.Curve, row.Depth,
-                ScanRows.Scanned(p.A.Profile), ScanRows.Scanned(p.B.Profile),
+                ScanRows.Scanned(p.A.Profile), ScanRows.Scanned(p.B.Profile), row.ChamberA, row.ChamberB,
                 ProfilePlot.Criterion(options, sides), x?.Analysed.ToString(Ci) ?? "", x?.Passed.ToString(Ci) ?? "", row.PassRate,
                 N(x?.MeanGamma, "0.000"), N(x?.MaxGammaFound, "0.000"), row.Constancy, N(x?.DepthShiftMm, "0.0"),
                 x is null ? "" : x.NormalizationNote ?? x.Normalization.ToString(),

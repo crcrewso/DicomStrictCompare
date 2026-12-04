@@ -48,11 +48,25 @@ public sealed record MachineSettings
     /// <summary>Light, dark, or the system's choice (the default).</summary>
     public AppTheme Theme { get; init; } = AppTheme.System;
 
-    /// <summary>The scans tabs' table beside the figure (the default) or above it (crcrewso, 2026-12-01, UX6).</summary>
+    /// <summary>The scans tabs' table beside the figure (the default) or above it (crcrewso, 2026-12-01, UX6); chosen in each scans tab.</summary>
     public ScansLayout ScansLayout { get; init; } = ScansLayout.Beside;
 
     /// <summary>Float on the graphics card, else double (the default). It can change counts; the tab says so.</summary>
     public bool GpuFloat { get; init; }
+
+    /// <summary>The Results table's columns in the order shown, or null for the default (<see cref="ColumnLayout"/>).</summary>
+    public string[]? ResultsColumnOrder { get; init; }
+
+    /// <summary>The Results columns hidden, or null for none.</summary>
+    public string[]? ResultsHiddenColumns { get; init; }
+
+    /// <summary>The Doses vs scans Pairs table's columns, as <see cref="ResultsColumnOrder"/>.</summary>
+    public string[]? ScanPairsColumnOrder { get; init; }
+    public string[]? ScanPairsHiddenColumns { get; init; }
+
+    /// <summary>The Scans vs scans Pairs table's columns, as <see cref="ResultsColumnOrder"/>.</summary>
+    public string[]? ScanSetPairsColumnOrder { get; init; }
+    public string[]? ScanSetPairsHiddenColumns { get; init; }
 
     public static MachineSettings Defaults { get; } = new();
 
