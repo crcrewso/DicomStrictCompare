@@ -66,12 +66,12 @@ Reference and evaluated are compared point by point over the region where their 
 on the coarser of the two grids.
 
 1. **Low-dose threshold.** A point is evaluated only if the **reference** dose is at least *Threshold* % of the
-   normalization dose. The evaluated dose plays no part in this, so an evaluated dose that drops far below the
+   global reference dose. The evaluated dose plays no part in this, so an evaluated dose that drops far below the
    reference is counted as a failure, not skipped. The threshold follows the gamma convention (TG-218 recommends
    10%). TRS-430, TG-53 and MPPG 5.a instead give the low-dose region its own, looser criterion, so a DSC pass rate
    isn't comparable with their tables.
 2. **Dose difference.** The point passes if |evaluated − reference| is within the allowed difference:
-   - **Global** (*% of* Normalization dose): *Dose difference* % of the **normalization dose**. With a 100 Gy maximum and 3%,
+   - **Global** (*% of* Global reference dose): *Dose difference* % of the **global reference dose**. With a 100 Gy maximum and 3%,
      a point of 12.1 Gy in the reference and 15.0 Gy in the evaluated dose passes (2.9 Gy ≤ 3 Gy).
    - **Local** (*% of* Each point): *Dose difference* % of the **reference dose at that point**. The same point fails
      (2.9 Gy > 0.363 Gy).
@@ -117,7 +117,7 @@ NVIDIA GeForce RTX 20 series at about 1/32 of the float rate and RTX 30 and 40 s
 check your card). For those, the GPU engines offer float. It may differ from the reference by a few points out of
 millions, where a point sits within rounding of a tolerance or the threshold.
 
-**Each pair is loaded once.** Every criterion runs on a pair's grids once they're loaded, with one normalization dose and one edge
+**Each pair is loaded once.** Every criterion runs on a pair's grids once they're loaded, with one global reference dose and one edge
 check. A GPU engine also uploads the pair once for all its criteria: the part of each grid that any of them needs.
 A result's elapsed time is therefore the pair's, shared by all its rows.
 
@@ -140,16 +140,17 @@ every logical processor, in steps of 1 to 4, then 2 to 12, then 4, and defaults 
 
 **Settings.** Engine, Threads, pairs at once and the reading options belong to the machine: the
 apps' **Settings** tab (a top tab of its own) keeps them in `settings.json` under the user's application data folder
-(`%APPDATA%\DicomStrictCompare` on Windows, `~/.config/DicomStrictCompare` on Linux). The normalization dose and GPU float, which can
+(`%APPDATA%\DicomStrictCompare` on Windows, `~/.config/DicomStrictCompare` on Linux). The global reference dose and GPU float, which can
 change results, belong to the comparison and aren't kept there.
 
 **Pairs at once.** Several pairs can run side by side as well. Left at 0, the number is chosen from free memory:
 as many as half of it holds, up to the physical core count, or 2 for the multi-thread and GPU engines.
 
-**Normalization dose.** The threshold and the global dose difference are percentages of a normalization dose: the
-reference's volume maximum, or the central-axis maximum (the highest axis dose, averaged over 3 × 3 voxels; for an arc,
+**Global reference dose.** The threshold and the global dose difference are percentages of a global reference dose.
+Nothing is rescaled: neither dose is normalized to the other, and the global reference dose only sets what 100% is. It
+is the reference's volume maximum, or the central-axis maximum (the highest axis dose, averaged over 3 × 3 voxels; for an arc,
 about the isocentre), used only when the plan's jaws are on axis. Global gamma uses the same dose; local gamma uses
-each reference voxel's. Each result says which it used (*Norm. dose*). TG-218 recommends global normalization to a
+each reference voxel's. Each result says which it used (*Global ref. dose*). TG-218, which calls this global normalization, recommends a
 point in a low-gradient region near the maximum; the central-axis maximum of an open field is such a point, and the
 volume maximum is the maximum itself.
 
@@ -205,8 +206,8 @@ point whose search can't reach any evaluation point is not analyzed, as in pymed
 |---|---|
 | Dose difference % | The dose-difference criterion at each point |
 | DTA mm | The distance-to-agreement criterion in mm; 0 means dose difference only |
-| Threshold % | The low-dose threshold: percentage of the normalization dose below which voxels are not compared |
-| % of | *Normalization dose (global)*, or *Each point (local)*: what the dose difference is a percentage of |
+| Threshold % | The low-dose threshold: percentage of the global reference dose below which voxels are not compared |
+| % of | *Global reference dose*, or *Each point (local)*: what the dose difference is a percentage of |
 | Gamma | Gamma (pymedphys' method) in place of the strict test, with the same dose difference, DTA and threshold |
 | Applies to | Photons, Electrons, or Photons and electrons: which beams the criterion compares |
 
@@ -214,7 +215,7 @@ The criteria list shows one line per criterion; choosing a line shows its settin
 hover text. The library can also trim voxels off the edge of the overlap; the windows don't offer it.
 
 **The windows start with** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, all with a 10% threshold,
-and the **normalization dose** set to the central-axis maximum (crcrewso, 2026-11-18), which falls back to the volume
+and the **global reference dose** set to the central-axis maximum (crcrewso, 2026-11-18), which falls back to the volume
 maximum where the jaws aren't on the axis.
 
 ### The difference viewer
@@ -224,7 +225,7 @@ of its own until 2026-12-01), **View difference** on a result row's right-click 
 the command line.
 
 - **The row's own comparison:** View difference fills in the row's dose difference, DTA, threshold, gamma or strict
-  test, global or local, and normalization dose, and computes with them, so the viewer's counts are the row's. It works while a
+  test, global or local, and global reference dose, and computes with them, so the viewer's counts are the row's. It works while a
   run is still going. The page's header lists every parameter. Both windows share the viewer's state and code
   (`ViewerViewModel`).
 - **The maps:** gamma (capped at 3) or the strict test's failures, and the signed difference (evaluated minus reference,

@@ -14,7 +14,7 @@ public static class CsvReport
     public static readonly string[] ResultColumns =
     {
         "ReferenceAlias", "EvaluatedAlias", "Key", "ReferenceFile", "EvaluatedFile",
-        "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Test", "AppliesTo", "NormalizationDoseUsed", "NormalizationDose", "EdgeCheck",
+        "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Test", "AppliesTo", "GlobalReferenceDoseUsed", "GlobalReferenceDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Evaluated", "Failed", "PassRatePercent", "MaxGamma",
         "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Error", "Candidates", "ReferencePlan", "EvaluatedPlan",

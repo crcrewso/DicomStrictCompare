@@ -163,8 +163,8 @@ async function main() {
     $("pdfWhat").value = q.get("print");
     setTimeout(printPdf, 500);
   }
-  $("status").textContent = `Normalization dose ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), volume maximum ${fmt(max, 3)} Gy, `
-    + `difference as a % of ${info.Local ? "each reference point" : "the normalization dose"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
+  $("status").textContent = `Global reference dose ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), volume maximum ${fmt(max, 3)} Gy, `
+    + `difference as a % of ${info.Local ? "each reference point" : "the global reference dose"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
 }
 
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }

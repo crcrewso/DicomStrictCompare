@@ -29,8 +29,8 @@ public static class DisplayNames
         _ => kind.ToString(),
     };
 
-    /// <summary>The words for the dose-difference normalization, the same choice on every tab (RD16, L8).</summary>
-    public const string Global = "Normalization dose (global)";
+    /// <summary>What a dose difference is a percentage of, the same choice on every tab (RD16, L8; crcrewso 2026-12-04: "Global reference dose").</summary>
+    public const string Global = "Global reference dose";
     public const string Local = "Each point (local)";
     public static IReadOnlyList<string> ScopeChoices { get; } = new[] { Global, Local };
     public static string Scope(bool global) => global ? Global : Local;

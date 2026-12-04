@@ -69,7 +69,7 @@ public sealed class ViewerPage : Panel
         // Wrapping, as Avalonia's: the criterion and the buttons don't fit one line at the 900 px minimum.
         layout.Add(new WrapRow(8, new Control[] { Caption("Dose difference %", _dose), _dose }, new Control[] { Caption("DTA mm", _distance), _distance },
             new Control[] { Caption("Threshold %", _cutoff), _cutoff }, new Control[] { _gamma }, new Control[] { Caption("% of", _global), _global },
-            new Control[] { Caption("Normalization dose", _maximum), _maximum }, new Control[] { _compute, _busy, _browser }), xscale: true);
+            new Control[] { Caption("Global reference dose", _maximum), _maximum }, new Control[] { _compute, _busy, _browser }), xscale: true);
         layout.EndVertical();
         layout.BeginVertical(yscale: true);
         layout.Add(_web, xscale: true, yscale: true);

@@ -3,7 +3,7 @@ using DSC.Shared;
 
 namespace DSC.EtoApp;
 
-/// <summary>Global or local as one choice, the same on every tab (RD16, L8): "Normalization dose (global)", "Each point (local)".</summary>
+/// <summary>Global or local as one choice, the same on every tab (RD16, L8): "Global reference dose", "Each point (local)".</summary>
 internal sealed class ScopeDropDown : DropDown
 {
     public ScopeDropDown(string tip, bool global)

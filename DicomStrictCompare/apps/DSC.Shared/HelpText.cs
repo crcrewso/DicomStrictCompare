@@ -39,14 +39,14 @@ public static class HelpText
 {
     // ---- criteria ----
     public const string Tolerance =
-        "The dose-difference criterion, in percent: of the normalization dose (global), or of the reference dose at each point (local).";
+        "The dose-difference criterion, in percent: of the global reference dose, or of the reference dose at each point (local).";
     public const string Distance =
         "The distance-to-agreement (DTA) criterion, in mm. A point outside the dose difference still passes if the evaluated dose lies between "
         + "the lowest and highest reference doses found this far away along each axis. For gamma, the distance criterion.";
     public const string Threshold =
-        "The low-dose threshold: points where the reference dose is below this percentage of the normalization dose aren't compared.";
+        "The low-dose threshold: points where the reference dose is below this percentage of the global reference dose aren't compared.";
     public const string Global =
-        "What the dose difference is a percentage of: the normalization dose (global, TG-218's recommendation), or the reference dose at each point (local).";
+        "What the dose difference is a percentage of: the global reference dose (TG-218's recommendation), or the reference dose at each point (local).";
     public const string Gamma =
         "Ticked: a gamma index at this dose and distance (the pymedphys method); a point passes when gamma is 1 or less. "
         + "Not ticked: the strict test, TG-218's composite test: the dose difference first, then whether the evaluated dose "
@@ -55,7 +55,8 @@ public static class HelpText
     public const string AppliesTo =
         "Which beams this criterion compares (photons, electrons, or both), by the reference plan's radiation type. A pair with no reference plan is compared only by Photons and electrons.";
     public const string Maximum =
-        "The dose the threshold and a global dose difference are percentages of. Volume maximum: the highest dose in the "
+        "The global reference dose: what the threshold and a global dose difference are percentages of. Nothing is "
+        + "rescaled; it only sets what 100% is. Volume maximum: the highest dose in the "
         + "reference grid. Central-axis maximum: the highest dose on the central axis (for an arc, the dose about the "
         + "isocentre), averaged over 3 × 3 "
         + "voxels; used only when the reference plan's jaws put the central axis inside a roughly centred field, and a static "
@@ -78,7 +79,7 @@ public static class HelpText
     public const string Ambiguous =
         "\"worst of N\" when N doses on the other side matched this key: every pairing was compared and this row is the "
         + "worst (a failure first, then the highest % failed).";
-    public const string MaximumUsed = "Normalization dose used: the volume maximum, or the central-axis maximum and why.";
+    public const string MaximumUsed = "Global reference dose used: the volume maximum, or the central-axis maximum and why.";
     public const string EdgeCheck =
         "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50% points should lie within 2 mm of "
         + "the jaws. Checked only for static open photon fields at gantry and couch 0, not FFF, wedged or MLC-shaped.";
@@ -431,11 +432,11 @@ public static class HelpText
     public const string FixCurve =
         "For a profile whose header names the wrong direction: a diagonal scan saved as crossplane, say. A diagonal is read "
         + "from the dose 45° between crossplane and inplane, positions along the diagonal.";
-    public const string ViewerDose = "The dose-difference criterion, % of the normalization dose (global) or of each point (local).";
+    public const string ViewerDose = "The dose-difference criterion, % of the global reference dose or of each point (local).";
     public const string ViewerDistance = "The distance-to-agreement (DTA) criterion, mm; 0 with the strict test: dose difference only.";
-    public const string ViewerCutoff = "The low-dose threshold: points below this % of the normalization dose aren't evaluated.";
+    public const string ViewerCutoff = "The low-dose threshold: points below this % of the global reference dose aren't evaluated.";
     public const string ViewerGamma = "Ticked: the gamma index. Unticked: the strict test, dose difference then distance to agreement.";
-    public const string ViewerGlobal = "What the dose difference is a % of: the normalization dose (global), or each point's dose (local).";
+    public const string ViewerGlobal = "What the dose difference is a % of: the global reference dose, or each point's dose (local).";
     public const string ViewerMaximum =
         "The dose the threshold and a global dose difference are percentages of, as on the Doses vs doses tab.";
 }

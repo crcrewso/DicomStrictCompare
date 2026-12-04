@@ -20,7 +20,7 @@ namespace DSC.Library
         public bool UseMM { get; }
 
         /// <summary>
-        /// Low-dose threshold: the fraction of the normalization dose below which a point is not evaluated.
+        /// Low-dose threshold: the fraction of the global reference dose below which a point is not evaluated.
         /// Only the reference dose is tested against it.
         /// </summary>
         public double Threshold { get; }
@@ -36,7 +36,7 @@ namespace DSC.Library
         public double Distance { get; }
 
         /// <summary>
-        /// Global: the dose difference is a fraction of the normalization dose.
+        /// Global: the dose difference is a fraction of the global reference dose.
         /// Local: a fraction of the reference dose at each point.
         /// </summary>
         public CalcType Type { get; }

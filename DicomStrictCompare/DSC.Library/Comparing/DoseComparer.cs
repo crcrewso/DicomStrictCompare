@@ -25,7 +25,7 @@ namespace DSC.Library.Comparing
         public abstract SingleComparison CompareLocal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
 
         /// <summary>
-        /// Global comparison: as CompareLocal, but the dose-difference criterion is a fraction of the normalization dose.
+        /// Global comparison: as CompareLocal, but the dose-difference criterion is a fraction of the global reference dose.
         /// </summary>
         public abstract SingleComparison CompareGlobal(in DoseMatrixOptimal source, in DoseMatrixOptimal target, Dta dta);
 

@@ -11,8 +11,8 @@ to use now.
 |---|---|---|
 | Doses vs doses results CSV | `TolerancePercent` | `DoseDifferencePercent` |
 | Doses vs doses results CSV | `DistanceMm` | `DtaMm` |
-| Doses vs doses results CSV | `MaximumUsed` | `NormalizationDoseUsed` |
-| Doses vs doses results CSV | `MaximumDose` | `NormalizationDose` |
+| Doses vs doses results CSV | `MaximumUsed` (`NormalizationDoseUsed` in 2.0 builds of 2026-12-04) | `GlobalReferenceDoseUsed` |
+| Doses vs doses results CSV | `MaximumDose` (`NormalizationDose` in 2.0 builds of 2026-12-04) | `GlobalReferenceDose` |
 | Doses vs doses results CSV | `SourceAlias`, `TargetAlias` | `ReferenceAlias`, `EvaluatedAlias` |
 | Doses vs doses results CSV | `SourceFile`, `TargetFile` | `ReferenceFile`, `EvaluatedFile` |
 | Doses vs doses results CSV | `SourceMU`, `TargetMU` | `ReferenceMU`, `EvaluatedMU` |
@@ -63,9 +63,9 @@ These break nothing, but a guide or a habit may use the old words.
 | "cutoff" in the settings line of the scans exports | "threshold" |
 | Criteria written `3% / 2 mm / 10% global gamma`, `gamma 3 % / 2 mm`, `Gamma 1%/1 mm` | One form everywhere: `Gamma 3%/2 mm/10%, global`, `Strict 3%/2 mm/10%, local` |
 | A space before "%" (`3 %`) | None (`3%`) |
-| *Global* and *Local* tick boxes | *% of*: *Normalization dose (global)* or *Each point (local)*, the same on every tab |
-| *Max*: *Global maximum*, *CAX maximum* | *Normalization dose*: *Volume maximum*, *Central-axis maximum (3 × 3 mean)* |
-| *Max used* column | *Norm. dose* |
+| *Global* and *Local* tick boxes | *% of*: *Global reference dose* or *Each point (local)*, the same on every tab |
+| *Max*: *Global maximum*, *CAX maximum* (*Normalization dose* in 2.0 builds of 2026-12-04) | *Global reference dose*: *Volume maximum*, *Central-axis maximum (3 × 3 mean)* |
+| *Max used* column (*Norm. dose* in 2.0 builds of 2026-12-04) | *Global ref. dose*; nothing is rescaled, it only sets what 100% is |
 | *Source (reference)* and *Target* (folders, viewer doses, aliases) | *Reference* and *Evaluated*, TG-218's words |
 | *Src MU*, *Tgt MU* | *Ref. MU*, *Eval. MU* |
 | *Target box only* | *Evaluated box only* |
@@ -82,5 +82,5 @@ These break nothing, but a guide or a habit may use the old words.
 | Field sizes and Graphs depths in cm (*10 x 10 cm*, *5 cm*) | mm (*100 x 100 mm*, *50 mm*), as everywhere else |
 | British -ise spelling (*normalised*, *analysed*) | IAEA's -ize (*normalized*, *analyzed*), with *isocentre* and *colour* kept |
 | Graphs axes "Crossplane x from the axis", "Inplane z from the axis" | "Crossplane position", "Inplane position" (the 3D viewer's x, y, z are the beam's frame) |
-| 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |
+| 3D viewer page: "Reference … Gy, source max" | "Global reference dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |
 | Doses vs doses *Unmatched* tab, and "unmatched" in the status line | *Unpaired* and "unpaired", as on the scans tabs |

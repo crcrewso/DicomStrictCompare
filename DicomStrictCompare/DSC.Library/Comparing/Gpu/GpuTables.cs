@@ -18,7 +18,7 @@ namespace DSC.Library.Comparing.Gpu
         public const int HCell = 15, HInterp = 27, HWeight = 39, HHas = 51, HCount = 57;
         // Table order: source x,y,z; target x,y,z; source x-d, x+d, y-d, y+d, z-d, z+d.
         // Neighbour order: x-d, x+d, y-d, y+d, z-d, z+d.
-        // Reals: [0] normalization dose, [1] threshold, [2] dose-difference criterion, then the weights.
+        // Reals: [0] global reference dose, [1] threshold, [2] dose-difference criterion, then the weights.
 
         public int[] Header { get; } = new int[HCount];
         public int[] Ints { get; }

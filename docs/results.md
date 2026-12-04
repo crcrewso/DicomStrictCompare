@@ -53,9 +53,9 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 : `Both`, `Photon` or `Electron`: the beams the criterion compares (*Photons and electrons*, *Photons*, *Electrons*
   on screen), by the reference plan's radiation type.
 
-`NormalizationDoseUsed`, `NormalizationDose`
-: The normalization dose the threshold and a global dose difference are percentages of, and why (*Norm. dose* in
-  the table). For example `CAX maximum, 3 × 3 average`, or `CAX not used (FFF); volume maximum`. `NormalizationDose`
+`GlobalReferenceDoseUsed`, `GlobalReferenceDose`
+: The global reference dose the threshold and a global dose difference are percentages of, and why (*Global ref. dose* in
+  the table). For example `CAX maximum, 3 × 3 average`, or `CAX not used (FFF); volume maximum`. `GlobalReferenceDose`
   is its value, in the dose files' units (usually Gy).
 
 ### Before any dose is compared

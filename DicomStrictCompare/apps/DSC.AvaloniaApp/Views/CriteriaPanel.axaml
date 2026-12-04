@@ -10,7 +10,7 @@
   <DockPanel>
     <TextBlock DockPanel.Dock="Top" Text="{Binding $parent[views:CriteriaPanel].Title}" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"/>
     <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
-      <TextBlock Text="Normalization dose" ToolTip.Tip="{x:Static shared:HelpText.Maximum}"/>
+      <TextBlock Text="Global reference dose" ToolTip.Tip="{x:Static shared:HelpText.Maximum}"/>
       <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" HorizontalAlignment="Stretch"
                 ToolTip.Tip="{x:Static shared:HelpText.Maximum}">
                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>

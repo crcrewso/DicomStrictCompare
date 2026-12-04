@@ -533,7 +533,7 @@ public sealed class MainForm : Form
         add.Click += (_, _) => { _criteria.Add(new CriterionRow()); list.SelectedIndex = _criteria.Count - 1; };
         remove.Click += (_, _) => { if (Selected() is { } r) _criteria.Remove(r); Show(); };
         panel.AddRow(new TableLayout(new TableRow(add, remove, null)) { Spacing = new Size(8, 0) });
-        panel.AddRow(new Label { Text = "Normalization dose", ToolTip = HelpText.Maximum });
+        panel.AddRow(new Label { Text = "Global reference dose", ToolTip = HelpText.Maximum });
         panel.AddRow(_maximum);
         return panel;
 
@@ -563,7 +563,7 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Key", HelpText.Key, r => r.Key, 320));
         _resultsGrid.Columns.Add(Col("Criterion", HelpText.Criterion, r => r.Criterion.Label, 180));
         _resultsGrid.Columns.Add(Col("Ambiguous", HelpText.Ambiguous, r => r.WorstOf, 90, r => r.Candidates));
-        _resultsGrid.Columns.Add(Col("Norm. dose", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
+        _resultsGrid.Columns.Add(Col("Global ref. dose", HelpText.MaximumUsed, r => r.MaximumUsed ?? "", 140));
         _resultsGrid.Columns.Add(Col("Edge check", HelpText.EdgeCheck, r => r.EdgeCheck, 120));
         _resultsGrid.Columns.Add(Col("Checks", HelpText.Checks, r => r.ChecksDisplay, 300));
         _resultsGrid.Columns.Add(Col("Evaluated", HelpText.Compared, r => r.Compared.ToString("N0"), key: r => r.Compared));

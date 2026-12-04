@@ -14,7 +14,7 @@ public sealed partial class CriterionViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private double _thresholdPercent = 10.0;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label)), NotifyPropertyChangedFor(nameof(Scope))] private bool _global = true;
 
-    /// <summary>Global or local as the windows list it: "Normalization dose (global)" or "Each point (local)".</summary>
+    /// <summary>Global or local as the windows list it: "Global reference dose" or "Each point (local)".</summary>
     public string Scope { get => DisplayNames.Scope(Global); set => Global = value != DisplayNames.Local; }
     public static IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Label))] private bool _gamma;

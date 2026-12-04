@@ -32,7 +32,7 @@ namespace DSC.Library.Comparing
         /// <summary>The parameters used, so the result can say what question it answered.</summary>
         public Dta Dta { get; }
 
-        /// <summary>Whether the dose-difference criterion was a fraction of the normalization dose (global) or of the reference dose at each point (local).</summary>
+        /// <summary>Whether the dose-difference criterion was a fraction of the global reference dose or of the reference dose at each point (local).</summary>
         public bool Global { get; }
 
         /// <summary>
