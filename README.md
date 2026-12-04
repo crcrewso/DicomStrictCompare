@@ -499,7 +499,7 @@ program carries it, from the NuGet cache, with the standard texts kept in `packa
 its own in `usr/share/doc`. The *Release build* workflow does the same on GitHub's machines, run by hand,
 and attaches build provenance. Neither publishes a release or creates a tag. The old Windows Forms GUI, `DSCcore`, was
 removed for 2.0; the `v0.3` tag keeps it. The Eto window was dropped on 2026-12-04, before 2.0's release: its
-Windows backends need the Windows API Code Pack, whose terms clash with the AGPL fallback. Commit `1bf7a50` is the last
+Windows backends need the Windows API Code Pack, whose terms clash with the AGPL fallback. Commit `fa8ed19` is the last
 with it.
 
 **The project page** is `site/` (one HTML page and its stylesheet), published to GitHub Pages by the *Pages* workflow on

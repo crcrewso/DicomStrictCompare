@@ -22,7 +22,7 @@
          ResXFileRef entries it replaces embedded 662 MB into this assembly on Windows and nothing at
          all on Linux (2026-11-09). -->
     <!-- The PTW scan the profile tests measure against. Linked rather than copied, so the test data
-         stays in resources/ as the single copy that 38937d0 established. -->
+         stays in resources/ as the single copy that 6559422 established. -->
     <Content Include="..\resources\ptw scans\x06 open 30x30 pddcrin tba 180406 16'02'52.mcc" Link="TestData\ptw-scan.mcc">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
