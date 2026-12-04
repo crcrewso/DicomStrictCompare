@@ -77,8 +77,8 @@ internal sealed class HeaderFixDialog : Dialog<HeaderFixOutcome>
         var rows = new List<TableRow>
         {
             new(L("Energy (MV or MeV)"), new TableLayout(new TableRow(energy, fff, null)) { Spacing = new Size(12, 0) }),
-            new(L("Field crossplane (mm)"), new TableLayout(new TableRow(cross, null))),
-            new(L("Field inplane (mm)"), new TableLayout(new TableRow(inplane, null))),
+            new(L("Field crossplane (mm, as in the scan file)"), new TableLayout(new TableRow(cross, null))),
+            new(L("Field inplane (mm, as in the scan file)"), new TableLayout(new TableRow(inplane, null))),
             new(L("Wedge"), new TableLayout(new TableRow(wedge, direction, null)) { Spacing = new Size(8, 0) }),
         };
         if (form.CanSetCurve) rows.Add(new TableRow(L("Profile direction"), new TableLayout(new TableRow(curve, null))));

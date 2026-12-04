@@ -226,7 +226,7 @@ public static class BeamLines
             var xs = Lattice(lp, GridAxis.X);
             return new ProfileCurve(
                 $"{Name(lp)}: crossplane profile at {depth} mm depth",
-                "Crossplane x from the axis (mm)",
+                "Crossplane position (mm)",
                 "Dose (Gy)",
                 xs.Select(x => x - lp.AxisX).ToArray(),
                 GridLines.Along(lp.Source, GridAxis.X, y, lp.AxisZ, xs),
@@ -238,7 +238,7 @@ public static class BeamLines
         var zs = Lattice(lp, GridAxis.Z);
         return new ProfileCurve(
             $"{Name(lp)}: inplane profile at {depth} mm depth",
-            "Inplane z from the axis (mm)",
+            "Inplane position (mm)",
             "Dose (Gy)",
             zs.Select(z => z - lp.AxisZ).ToArray(),
             GridLines.Along(lp.Source, GridAxis.Z, lp.AxisX, y, zs),

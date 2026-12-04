@@ -48,11 +48,12 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
   which TG-218 notes is slightly more forgiving than the composite test.
 
 `AppliesTo`
-: `Both`, `Photon` or `Electron`: the beams the criterion compares, by the reference plan's radiation type.
+: `Both`, `Photon` or `Electron`: the beams the criterion compares (*Photons and electrons*, *Photons*, *Electrons*
+  on screen), by the reference plan's radiation type.
 
 `NormalizationDoseUsed`, `NormalizationDose`
 : The normalization dose the threshold and a global dose difference are percentages of, and why (*Norm. dose* in
-  the table). For example `CAX maximum, 3 x 3 average`, or `CAX not used (FFF); volume maximum`. `NormalizationDose`
+  the table). For example `CAX maximum, 3 × 3 average`, or `CAX not used (FFF); volume maximum`. `NormalizationDose`
   is its value, in the dose files' units (usually Gy).
 
 ### Before any dose is compared
@@ -105,8 +106,8 @@ writes `…-unmatched.csv` beside it. The table shows the same rows; hover over 
 `ElapsedSeconds`
 : Seconds the pair took. A pair is loaded once for all its criteria, so its rows share the time.
 
-`Failure`
-: Why the pair couldn't be compared, when it couldn't.
+`Error`
+: Why the pair couldn't be compared, when it couldn't (*Error* in the table).
 
 `DscVersion`
 : The build that wrote the row.
@@ -319,7 +320,7 @@ For each metric, three columns: A's, B's, and B − A:
 `A header check`, `B header check`
 : `agrees`, or what disagrees, as in `header_check` above.
 
-`Failure`, `Notes`, `Plot`, `DSC version`
+`Error`, `Notes`, `Plot`, `DSC version`
 : As above.
 
 `scans-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from

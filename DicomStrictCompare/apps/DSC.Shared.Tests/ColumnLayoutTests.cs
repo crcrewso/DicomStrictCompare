@@ -7,10 +7,10 @@ public class ColumnLayoutTests
     [TestMethod]
     public void ASavedOrderComesFirstAndNewColumnsFollowInTheirDefaultOrder()
     {
-        var order = ColumnLayout.Results.Order(new[] { "Failure", "Key", "Gone" });
-        Assert.AreEqual("Failure", order[0]);
+        var order = ColumnLayout.Results.Order(new[] { "Error", "Key", "Gone" });
+        Assert.AreEqual("Error", order[0]);
         Assert.AreEqual("Key", order[1]);
-        CollectionAssert.AreEqual(ColumnLayout.Results.Default.Where(c => c is not ("Failure" or "Key")).ToArray(), order.Skip(2).ToArray());
+        CollectionAssert.AreEqual(ColumnLayout.Results.Default.Where(c => c is not ("Error" or "Key")).ToArray(), order.Skip(2).ToArray());
         Assert.AreEqual(ColumnLayout.Results.Default.Count, order.Count, "an unknown name is dropped");
         CollectionAssert.AreEqual(ColumnLayout.Results.Default.ToArray(), ColumnLayout.Results.Order(null).ToArray());
     }
@@ -21,7 +21,7 @@ public class ColumnLayoutTests
         Assert.IsNull(ColumnLayout.Results.OrderToSave(ColumnLayout.Results.Default));
         Assert.IsNull(ColumnLayout.Results.HiddenToSave(Array.Empty<string>()));
         Assert.IsNull(ColumnLayout.Results.HiddenToSave(new[] { "Key" }), "Key can't be hidden");
-        CollectionAssert.AreEqual(new[] { "Checks", "Failure" }, ColumnLayout.Results.HiddenToSave(new[] { "Failure", "Checks", "Failure" }));
+        CollectionAssert.AreEqual(new[] { "Checks", "Error" }, ColumnLayout.Results.HiddenToSave(new[] { "Error", "Checks", "Error" }));
         Assert.IsTrue(ColumnLayout.Results.Shown("Key", new[] { "Key" }));
         Assert.IsFalse(ColumnLayout.Results.Shown("Checks", new[] { "Checks" }));
     }
@@ -32,7 +32,7 @@ public class ColumnLayoutTests
         string path = Path.Combine(Path.GetTempPath(), $"dsc-columns-{Guid.NewGuid():N}.json");
         try
         {
-            var order = ColumnLayout.Results.OrderToSave(new[] { "Failure", "Key" });
+            var order = ColumnLayout.Results.OrderToSave(new[] { "Error", "Key" });
             new MachineSettings { ResultsColumnOrder = order, ResultsHiddenColumns = new[] { "s" } }.Save(path);
             var back = MachineSettings.Load(path, out string? problem);
             Assert.IsNull(problem);

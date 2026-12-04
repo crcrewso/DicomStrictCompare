@@ -53,7 +53,7 @@ public static class HelpText
         + "lies between the reference doses at the DTA distance along each axis (a fast stand-in for a DTA search). TG-218 "
         + "notes that gamma is slightly more forgiving than the composite test.";
     public const string AppliesTo =
-        "Which beams this criterion compares, by the reference plan's radiation type. A pair with no reference plan is compared only by Both.";
+        "Which beams this criterion compares (photons, electrons, or both), by the reference plan's radiation type. A pair with no reference plan is compared only by Photons and electrons.";
     public const string Maximum =
         "The dose the threshold and a global dose difference are percentages of. Volume maximum: the highest dose in the "
         + "reference grid. Central-axis maximum: the highest dose on the central axis (for an arc, the dose about the "
@@ -158,7 +158,7 @@ public static class HelpText
     public const string SourceMu = "Monitor units of the reference plan's beam.";
     public const string TargetMu = "Monitor units of the evaluated plan's beam. A difference from the reference suggests the doses weren't planned alike.";
     public const string Seconds = "Seconds this pair took. Each pair is loaded once for all its criteria, so its rows share the time.";
-    public const string Failure = "Why the pair couldn't be compared, when it couldn't.";
+    public const string Failure = "Error: why the pair couldn't be compared, when it couldn't.";
 
     // ---- settings ----
     public const string Engine =

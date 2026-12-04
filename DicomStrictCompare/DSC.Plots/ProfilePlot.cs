@@ -152,7 +152,7 @@ public static class ProfilePlot
         bool oneCurve = pairs.Select(p => p.Result.Measured.Scan.CurveType).Distinct().Count() == 1;
         string axis = oneCurve ? AxisLabel(first.Result.Measured.Scan) : "Position along the scan (mm)";
         curves.XLabel(sideBySide ? axis : "");
-        curves.YLabel("Dose (%)");
+        curves.YLabel("Dose (% of each curve's normalization point)");
         string verdict = $"{Criterion(first.Result.Options, first.Labels)}: {passing} of {pairs.Count} pairs pass (crossed: failing points)";
         int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
         points.Title(colon > 0 && (sideBySide || verdict.Length > 80) ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
@@ -547,7 +547,7 @@ public static class ProfilePlot
         {
             // ScottPlot names a span by the axis it runs along: a vertical span covers a range of y.
             var band = plot.Add.VerticalSpan(-r.Options.DosePercent, r.Options.DosePercent, Colors.Gray.WithAlpha(0.2));
-            band.LegendText = F($"+-{r.Options.DosePercent:0.###}% dose difference");
+            band.LegendText = F($"±{r.Options.DosePercent:0.###}% dose difference");
         }
         if (passX.Count > 0)
         {

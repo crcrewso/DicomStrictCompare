@@ -44,7 +44,7 @@ namespace DSC.Library.Comparing
             if (value is null)
                 return Global(source, $"CAX not used (the {(beam.IsArc ? "isocentre" : "central axis")} is not inside the grid); volume maximum");
             return new ReferenceMaximum(value.Value, MaximumKind.CaxMax,
-                beam.IsArc ? "arc: 3 x 3 average about the isocentre" : "CAX maximum, 3 x 3 average");
+                beam.IsArc ? "arc: 3 × 3 average about the isocentre" : "CAX maximum, 3 × 3 average");
         }
 
         /// <summary>Why a beam's CAX cannot be used, or null when it can. The jaws alone decide on- or off-axis.</summary>

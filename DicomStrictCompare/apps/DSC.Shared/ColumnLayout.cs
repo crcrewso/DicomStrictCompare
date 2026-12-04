@@ -11,7 +11,7 @@ public sealed class ColumnLayout
     public static ColumnLayout Results { get; } = new("Key", new[]
     {
         "Key", "Criterion", "Ambiguous", "Norm. dose", "Edge check", "Checks", "Evaluated", "Failed", "Pass %", "Max γ",
-        "Ref. MU", "Eval. MU", "s", "Failure",
+        "Ref. MU", "Eval. MU", "s", "Error",
     });
 
     /// <summary>Doses vs scans Pairs.</summary>

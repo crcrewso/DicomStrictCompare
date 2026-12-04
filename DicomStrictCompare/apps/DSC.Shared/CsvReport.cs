@@ -17,7 +17,7 @@ public static class CsvReport
         "DoseDifferencePercent", "DtaMm", "ThresholdPercent", "Scope", "Algorithm", "AppliesTo", "NormalizationDoseUsed", "NormalizationDose", "EdgeCheck",
         "Checks", "ChecksFlagged", "Identical", "Grid", "GridSpacingRatio", "GridFlagged",
         "TotalVoxels", "Evaluated", "Failed", "PassRatePercent", "MaxGamma",
-        "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Failure", "Candidates", "ReferencePlan", "EvaluatedPlan",
+        "ReferenceMU", "EvaluatedMU", "ElapsedSeconds", "Error", "Candidates", "ReferencePlan", "EvaluatedPlan",
         // Which build wrote the row, version and commit, so a row copied elsewhere keeps it (release to-do PK7).
         "DscVersion",
     };

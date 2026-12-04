@@ -427,7 +427,7 @@ public sealed class MainForm : Form
         var global = new ScopeDropDown(HelpText.Global, true);
         var gamma = new CheckBox { Text = "Gamma", ToolTip = HelpText.Gamma };
         var appliesTo = new DropDown { ToolTip = HelpText.AppliesTo };
-        foreach (var n in Enum.GetNames<BeamsCompared>()) appliesTo.Items.Add(n);
+        foreach (var b in Enum.GetValues<BeamsCompared>()) appliesTo.Items.Add(DisplayNames.Of(b));
         var editor = new TableLayout
         {
             Spacing = new Size(8, 6),
@@ -537,7 +537,7 @@ public sealed class MainForm : Form
         _resultsGrid.Columns.Add(Col("Ref. MU", HelpText.SourceMu, r => r.SourceMonitorUnits?.ToString("0.#") ?? "", 70, r => r.SourceMonitorUnits));
         _resultsGrid.Columns.Add(Col("Eval. MU", HelpText.TargetMu, r => r.TargetMonitorUnits?.ToString("0.#") ?? "", 70, r => r.TargetMonitorUnits));
         _resultsGrid.Columns.Add(Col("s", HelpText.Seconds, r => r.ElapsedSeconds.ToString("0.0"), 50, r => r.ElapsedSeconds));
-        _resultsGrid.Columns.Add(Col("Failure", HelpText.Failure, r => r.Failure ?? "", 240));
+        _resultsGrid.Columns.Add(Col("Error", HelpText.Failure, r => r.Failure ?? "", 240));
 
         // Headers drag to reorder; the order and hidden columns are kept with the settings.
         foreach (var chooser in new[] { _resultColumns, _scans.Columns, _scanSets.Columns }) chooser.Changed += SaveSettings;

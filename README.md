@@ -202,7 +202,7 @@ point whose search can't reach any evaluation point is not analysed, as in pymed
 | Threshold % | The low-dose threshold: percentage of the normalization dose below which voxels are not compared |
 | % of | *Normalization dose (global)*, or *Each point (local)*: what the dose difference is a percentage of |
 | Gamma | Gamma (pymedphys' method) in place of the strict test, with the same dose difference, DTA and threshold |
-| Applies to | Photon, Electron or Both: which beams the criterion compares |
+| Applies to | Photons, Electrons, or Photons and electrons: which beams the criterion compares |
 
 The criteria list shows one line per criterion; choosing a line shows its settings below it, and every setting has
 hover text. The library can also trim voxels off the edge of the overlap; the windows don't offer it.

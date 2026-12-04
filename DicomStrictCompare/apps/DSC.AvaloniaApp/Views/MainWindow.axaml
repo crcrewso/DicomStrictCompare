@@ -153,7 +153,7 @@
                 <DataGridTextColumn.Header><TextBlock Text="s" ToolTip.Tip="{x:Static shared:HelpText.Seconds}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding Failure}" Width="240">
-                <DataGridTextColumn.Header><TextBlock Text="Failure" ToolTip.Tip="{x:Static shared:HelpText.Failure}"/></DataGridTextColumn.Header>
+                <DataGridTextColumn.Header><TextBlock Text="Error" ToolTip.Tip="{x:Static shared:HelpText.Failure}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
             </DataGrid.Columns>
           </DataGrid>

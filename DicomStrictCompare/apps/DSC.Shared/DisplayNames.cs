@@ -13,6 +13,14 @@ public static class DisplayNames
         _ => kind.ToString(),
     };
 
+    public static string Of(BeamsCompared beams) => beams switch
+    {
+        BeamsCompared.Both => "Photons and electrons",
+        BeamsCompared.Photon => "Photons",
+        BeamsCompared.Electron => "Electrons",
+        _ => beams.ToString(),
+    };
+
     public static string Of(CurveKind kind) => kind switch
     {
         CurveKind.DepthDose => "Depth dose",
@@ -31,6 +39,7 @@ public static class DisplayNames
     public static string Of(object? value) => value switch
     {
         MaximumKind m => Of(m),
+        BeamsCompared b => Of(b),
         CurveKind c => Of(c),
         DSC.Library.Matching.DoseMatchStrategy s => ViewModels.MatchModes.Label(s),
         null => "",

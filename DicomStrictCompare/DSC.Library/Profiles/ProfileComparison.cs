@@ -99,7 +99,7 @@ namespace DSC.Library.Profiles
             CriterionText.Format(Test == ProfileTest.Gamma, DosePercent, DistanceMm, ProfileCutoffPercent, !Local)
             + (DepthDoseCutoffPercent != ProfileCutoffPercent ? FormattableString.Invariant($" (depth doses {DepthDoseCutoffPercent:0.###}%)") : "")
             + FormattableString.Invariant($", {Reference.ToString().ToLowerInvariant()} reference")
-            + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search +-{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
+            + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search ±{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "");
     }
 

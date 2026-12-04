@@ -28,6 +28,9 @@ to use now.
 | Scans vs scans results CSV | `D100%`, `D200%` groups | `PDD(10 cm) %`, `PDD(20 cm) %` |
 | Doses vs scans `<stem>-results.csv` | `field_size_*` | `field_width_to_sample_*` |
 | Scans vs scans results CSV | `field size mm` | `field width to sample mm` |
+| Doses vs doses results CSV | `Failure` | `Error` |
+| Doses vs scans `<stem>-results.csv` | `failure` | `error` |
+| Scans vs scans results CSV | `Failure` | `Error` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
 | Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
 
@@ -68,4 +71,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Dmax* in the Graphs depth list and `--depth "Dmax"` | *dmax* (a depth, lower case as the reports write it) |
 | The AAPM-style metric set | The default set (only its flatness is an AAPM formula, TG-45's) |
 | *Field size (FauxPID, to the sample)*, *Field width (interpolated)* | *Field width, to the sample (FauxPID)*, *Field width (FWHM)* |
+| *Failure* column | *Error* (a pair that couldn't be compared; *Failed* counts points) |
+| *Applies to: Both*, *Photon*, *Electron* | *Photons and electrons*, *Photons*, *Electrons* |
+| Graphs axes "Crossplane x from the axis", "Inplane z from the axis" | "Crossplane position", "Inplane position" (the 3D viewer's x, y, z are the beam's frame) |
 | 3D viewer page: "Reference … Gy, source max" | "Normalization dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |

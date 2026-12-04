@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         {
             ["Key"] = r => r.Key, ["Criterion"] = r => r.Criterion.Label, ["Ambiguous"] = r => r.WorstOf,
             ["Norm. dose"] = r => r.MaximumUsed, ["Edge check"] = r => r.EdgeCheck, ["Checks"] = r => r.ChecksDisplay,
-            ["Failure"] = r => r.Failure,
+            ["Error"] = r => r.Failure,
         };
         foreach (var column in ResultsGrid.Columns)
             if (column.Header is TextBlock { Text: { } header } && byText.TryGetValue(header, out var text))

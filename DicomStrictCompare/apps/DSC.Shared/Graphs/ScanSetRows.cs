@@ -285,7 +285,7 @@ public static class ScanSetRows
             "Curve", "Depth mm", $"{aliasA} scanned", $"{aliasB} scanned", $"{aliasA} detector", $"{aliasB} detector", "Criterion", "Evaluated", "Passed", "Pass rate %", "Mean gamma", "Max gamma", "Constancy %", "Depth shift mm",
             "Normalisation" };
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
-        header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Failure", "Notes", "Plot", "DSC version" });
+        header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
         var sides = Sides(aliasA, aliasB);
         foreach (var row in rows)
