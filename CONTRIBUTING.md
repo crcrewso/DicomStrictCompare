@@ -150,7 +150,7 @@ Do your best with these, and don't worry if you miss one. Reviewers are here to 
 ### Opening a pull request
 
 1. Push your branch to your fork.
-2. Open the PR against `master`.
+2. Open the PR against `main`.
 3. Say what the change does and why, how you tested it, and whether anyone's results will change.
 4. Expect review comments. That's how a tool people rely on stays reliable, not a judgement of your work.
 

@@ -15,7 +15,7 @@ _e.g. "Closes #1234", "Refs #1234". Write "None" if not applicable._
 
 ## Target Branch
 
-_Confirm which branch this targets (`master` unless the maintainer has said otherwise)._
+_Confirm which branch this targets (`main` unless the maintainer has said otherwise)._
 
 ## AI Usage Disclosure
 
