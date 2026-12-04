@@ -58,7 +58,7 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
     target penetrates further: a depth-dose difference, not a scale factor.
   - That run's Energy column reads 6 MV for this "15x" field; the plan itself isn't checked.
 - **Hosts:**
-  - Avalonia's `NativeWebView` (Avalonia.Controls.WebView 12.1.1, MIT) runs it, also on WebKitGTK. GTK must use its X11
+  - Avalonia's `NativeWebView` (Avalonia.Controls.WebView 12.1.2, MIT) runs it, also on WebKitGTK. GTK must use its X11
     backend to embed, so the app sets `GDK_BACKEND=x11` on Linux at start; Avalonia itself runs on X11.
   - Eto's GTK WebView (WebKitGTK 2.52) runs it, including on Xvfb's software renderer.
   - Headless Chrome runs it with SwiftShader.
