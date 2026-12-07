@@ -384,7 +384,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   - **depth-dose metrics** (dmax, PDD(10 cm), PDD(20 cm), R50) for both sides;
   - **an optional depth-dose shift search** (`--depth-shift 3,0.1`), off by default: the calculation read at depth + s,
     each curve to its own maximum, and the s with the smallest mean squared difference over measured depths 5 to 50 mm
-    (crcrewso, 2026-12-02; *before, it was fitted beyond dmax to the scan's end*).
+    where the measurement is at least 85% of its maximum (crcrewso, 2026-12-02 and 2026-12-07; *before, it was fitted
+    beyond dmax to the scan's end, then over all of 5 to 50 mm*).
   - **optional scaling by the session's PDD** (`--session-pdd`, *Scale by session PDD* on Doses vs scans; off by
     default; crcrewso, 2026-12-04). Normally each curve is normalized on its own: a depth dose to its maximum, a
     profile at its central axis, so a profile whose level is off at its depth still looks right. With this, the curves

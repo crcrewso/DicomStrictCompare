@@ -417,10 +417,11 @@ public static class HelpText
         + "whose level is off at its depth fails, where normalizing it on its own would hide it.";
     public const string ScanDepthShift =
         "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean "
-        + "square) from 5 to 50 mm deep.";
+        + "square) from 5 to 50 mm deep, where the measurement is at least 85% of its maximum.";
     public const string ScanSetDepthShift =
         "Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean square) "
-        + "from 5 to 50 mm deep (detectors with different effective points of measurement).";
+        + "from 5 to 50 mm deep, where A is at least 85% of its maximum (detectors with different effective points of "
+        + "measurement).";
     public const string ScanSetAliasA = "What set A is called in the table, figure and export: Commissioning, say.";
     public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
     public const string ScanSetReference =

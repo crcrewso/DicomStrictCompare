@@ -237,9 +237,33 @@ namespace DSC.Library.Tests
             var scan = Scan(CurveType.Pdd, null, Range(0, 180, 1).Select(d => (d, Pdd(d - 1.5) * (d > 50 ? 1 - 0.003 * (d - 50) : 1))));
             var options = TwoTwo with { DepthShift = new DepthShiftSearch() };
             Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, options, gridInGray: false).DepthShiftMm!.Value, 1e-9);
-            var deep = options with { DepthShift = new DepthShiftSearch(FitFromMm: 60, FitToMm: 180) };
+            var deep = options with { DepthShift = new DepthShiftSearch(FitFromMm: 60, FitToMm: 180, FitAbovePercent: 0) };
             Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, deep, gridInGray: false).DepthShiftMm!.Value, 0.05,
                 "fitted where the curves part, the shift is pulled off");
+        }
+
+        /// <summary>An electron-like depth dose: up to its maximum at 20 mm, then a steep fall to nothing by 50 mm.</summary>
+        private static double ElectronPdd(double d) =>
+            d <= 0 ? 0 : d <= 20 ? 0.75 + 0.25 * d / 20 : d <= 50 ? Math.Cos((d - 20) / 30 * Math.PI / 2) : 0;
+
+        [TestMethod]
+        public void TheDepthShiftIsFittedAboveEightyFivePercentOfDmax()
+        {
+            // crcrewso, 2026-12-07: "depth shift should only consider points above 85% of dmax". The measurement sits 1.5 mm
+            // deeper, and its fall-off reads 5% low (a detector's perturbation, say). Fitted over everything from 5 to 50 mm,
+            // the fall-off pulls the shift; above 85% of dmax it is 1.5 mm.
+            var grid = Grid((x, y, z) => ElectronPdd(y), step: 1);
+            double Measured(double d)
+            {
+                double v = ElectronPdd(d - 1.5);
+                return d - 1.5 > 20 && v < 0.85 ? 0.95 * v : v;
+            }
+            var scan = Scan(CurveType.Pdd, null, Range(0, 80, 0.5).Select(d => (d, Measured(d))));
+            var above = TwoTwo with { DepthShift = new DepthShiftSearch() };
+            Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, above, gridInGray: false).DepthShiftMm!.Value, 1e-9);
+            var everything = TwoTwo with { DepthShift = new DepthShiftSearch(FitAbovePercent: 0) };
+            Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, everything, gridInGray: false).DepthShiftMm!.Value, 0.05,
+                "with the fall-off counted, the shift is pulled off");
         }
 
         [TestMethod]

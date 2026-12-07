@@ -36,16 +36,19 @@ namespace DSC.Library.Profiles
     /// depth + s for each s from -<see cref="RangeMm"/> to +<see cref="RangeMm"/> in <see cref="StepMm"/> steps, and
     /// the s with the smallest mean squared difference over measured depths <see cref="FitFromMm"/> to
     /// <see cref="FitToMm"/> is kept (crcrewso, 2026-12-02: "the smallest mean square of the 5 mm to 50 mm range"; it
-    /// was beyond the maximum to the scan's end). Opt-in, because a shift hides a setup error as readily as it corrects a
-    /// detector's effective point of measurement.
+    /// was beyond the maximum to the scan's end), counting only points at or above <see cref="FitAbovePercent"/> of the
+    /// measured maximum (crcrewso, 2026-12-07: "only consider points above 85% of dmax"; 0 gives the earlier fit). Opt-in,
+    /// because a shift hides a setup error as readily as it corrects a detector's effective point of measurement.
     /// </summary>
-    public sealed record DepthShiftSearch(double RangeMm = 3, double StepMm = 0.1, double FitFromMm = 5, double FitToMm = 50)
+    public sealed record DepthShiftSearch(double RangeMm = 3, double StepMm = 0.1, double FitFromMm = 5, double FitToMm = 50,
+        double FitAbovePercent = 85)
     {
         public void Validate()
         {
             if (!(RangeMm >= 0) || !double.IsFinite(RangeMm)) throw new ArgumentOutOfRangeException(nameof(RangeMm));
             if (!(StepMm > 0) || !double.IsFinite(StepMm)) throw new ArgumentOutOfRangeException(nameof(StepMm));
             if (!(FitFromMm >= 0) || !(FitToMm > FitFromMm) || !double.IsFinite(FitToMm)) throw new ArgumentOutOfRangeException(nameof(FitToMm));
+            if (!(FitAbovePercent >= 0 && FitAbovePercent < 100)) throw new ArgumentOutOfRangeException(nameof(FitAbovePercent));
         }
     }
 
@@ -103,7 +106,7 @@ namespace DSC.Library.Profiles
             CriterionText.Format(Test == ProfileTest.Gamma, DosePercent, DistanceMm, ProfileThresholdPercent, !Local)
             + (DepthDoseThresholdPercent != ProfileThresholdPercent ? FormattableString.Invariant($" (depth doses {DepthDoseThresholdPercent:0.###}%)") : "")
             + FormattableString.Invariant($", {Reference.ToString().ToLowerInvariant()} reference")
-            + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search ±{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm") : "")
+            + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search ±{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm above {s.FitAbovePercent:0.#}% of dmax") : "")
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "")
             + (ScaleBySession ? ", scaled by each session's PDD" : "");
     }
@@ -620,7 +623,8 @@ namespace DSC.Library.Profiles
         /// <summary>
         /// The depth offset that best fits: the calculation read at depth + s, each curve to its own maximum, compared at
         /// the measured depths from <see cref="DepthShiftSearch.FitFromMm"/> to <see cref="DepthShiftSearch.FitToMm"/>
-        /// where the measurement is above the cutoff, by mean squared difference. Ties go to the smaller |s|. Returns s.
+        /// where the measurement is above the cutoff and at or above <see cref="DepthShiftSearch.FitAbovePercent"/> of its
+        /// maximum, by mean squared difference. Ties go to the smaller |s|. Returns s.
         /// </summary>
         internal static double FindDepthShift(Profile measured, DoseMatrixOptimal grid, PhantomFrame frame, DepthShiftSearch search,
             double thresholdPercent, List<string> notes) =>
@@ -647,7 +651,7 @@ namespace DSC.Library.Profiles
                 {
                     if (depth[i] < search.FitFromMm || depth[i] > search.FitToMm || c[i] is not { } cv) continue;
                     double mn = mv[i] / mMax;
-                    if (mn * 100 < thresholdPercent) continue;
+                    if (mn * 100 < thresholdPercent || mn * 100 < search.FitAbovePercent) continue;
                     double diff = mn - cv / cMax;
                     sum += diff * diff;
                     n++;
@@ -661,7 +665,7 @@ namespace DSC.Library.Profiles
                 }
             }
             if (double.IsPositiveInfinity(bestScore))
-                notes.Add(FormattableString.Invariant($"depth shift: too few points from {search.FitFromMm:0.#} to {search.FitToMm:0.#} mm to fit; no shift applied"));
+                notes.Add(FormattableString.Invariant($"depth shift: too few points from {search.FitFromMm:0.#} to {search.FitToMm:0.#} mm above {search.FitAbovePercent:0.#}% of dmax to fit; no shift applied"));
             return best;
         }
 

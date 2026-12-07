@@ -15,7 +15,7 @@ using DSC.Plots;
 //   --threshold 10         low-dose threshold for profiles, % of the reference maximum
 //   --pdd-threshold 10     the same for depth doses
 //   --max-gamma inf        gamma search cap (pymedphys max_gamma)        --interp 10       gamma interp_fraction
-//   --depth-shift 3[,0.1]  search a depth-dose shift of +-3 mm in 0.1 mm steps, fitted from 5 to 50 mm deep
+//   --depth-shift 3[,0.1]  search a depth-dose shift of +-3 mm in 0.1 mm steps, fitted from 5 to 50 mm deep above 85% of dmax
 //   --session-pdd          scale each session's curves by its PDD at dmax, not each curve on its own (MP7)
 //   --plans <regex>        only doses whose plan label matches           --exclude <regex> skip scan folders matching
 //   --threads N            doses loaded at once                          --curves          also write every curve
