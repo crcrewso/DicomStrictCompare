@@ -375,7 +375,7 @@
                   <DataGridTextColumn.Header><TextBlock Text="Depth mm" ToolTip.Tip="{x:Static shared:HelpText.ScanDepth}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Scanned}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
+                  <DataGridTextColumn.Header><TextBlock Text="Scan direction" ToolTip.Tip="{x:Static shared:HelpText.ScanDirection}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Detector" ToolTip.Tip="{x:Static shared:HelpText.ScanChamber}"/></DataGridTextColumn.Header>
@@ -535,7 +535,7 @@
                   <DataGridTextColumn.Header><TextBlock Text="Depth mm" ToolTip.Tip="{x:Static shared:HelpText.ScanDepth}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Scanned}" Width="Auto">
-                  <DataGridTextColumn.Header><TextBlock Text="Scanned" ToolTip.Tip="{x:Static shared:HelpText.ScanScanned}"/></DataGridTextColumn.Header>
+                  <DataGridTextColumn.Header><TextBlock Text="Scan direction" ToolTip.Tip="{x:Static shared:HelpText.ScanSetDirection}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Chamber}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Detector" ToolTip.Tip="{x:Static shared:HelpText.ScanSetChamber}"/></DataGridTextColumn.Header>

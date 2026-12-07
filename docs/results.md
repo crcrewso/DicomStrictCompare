@@ -162,7 +162,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 `pdd_direction`
 : A depth dose's scan direction, from the file's header: `depth up` (the usual way) or `surface down`, worth a look
   since the detector passing through the surface can ripple it. Blank for profiles, or a file that doesn't say. The
-  tables show it as *Scanned*.
+  tables show it as *Scan direction*.
 
 `beam`, `detector`
 : The beam the scan's header describes, and the detector (the tables' *Detector*: the header's detector name, else its

@@ -342,9 +342,15 @@ public static class HelpText
     public const string ScanRow = "The pair's row number: the same in the results CSV and in its plot's file name.";
     public const string ScanName = "The scan file, relative to the scans folder, and the scan's number within it.";
     public const string ScanCurve = "Depth dose, inplane or crossplane profile, or diagonal.";
-    public const string ScanScanned =
-        "Which way a depth dose was scanned, from its file's header: depth up (the usual way) or surface down, which "
-        + "is worth a look since the detector's passing through the surface can ripple it. Blank for profiles.";
+    public const string ScanDirection =
+        "Which way a depth dose was scanned, from its file's header: depth up (the usual way) or surface down, worth a "
+        + "look since the detector passing through the surface can ripple it. Blank for a profile, or a file that "
+        + "doesn't say.";
+    public const string ScanSetDirection =
+        "Which way each depth dose was scanned, from its file's header: depth up (the usual way) or surface down, worth "
+        + "a look since the detector passing through the surface can ripple it. One value when both scans agree, else "
+        + "each scan's, as \"A depth up, B surface down\" (\"not recorded\" for a file that doesn't say). Blank for a "
+        + "profile.";
     public const string ScanDepth = "A profile's depth in water, in mm; empty for a depth dose.";
     public const string ScanEnergy = "The beam's energy: MV, MV FFF (flattening-filter free) or MeV (electrons).";
     public const string ScanField = "The field size at the isocentre.";
