@@ -267,24 +267,56 @@ public static class ProfilePlot
 
     /// <summary>The farthest distance from the axis at which the curve is still at least <see cref="ProfileTailPercent"/> of its
     /// maximum, either side; a side that never falls that low counts to its last point.</summary>
-    internal static double OutermostAbove(Profile p)
+    internal static double OutermostAbove(Profile p) =>
+        OutermostAbove(p.Points.Select(x => x.Position.Millimetres).ToArray(), p.Points.Select(x => x.Value).ToArray());
+
+    internal static double OutermostAbove(double[] positions, double[] values)
     {
-        var pts = p.Points.OrderBy(x => x.Position.Millimetres).ToArray();
-        double floor = pts.Max(x => x.Value) * ProfileTailPercent / 100;
-        var above = pts.Where(x => x.Value >= floor).Select(x => x.Position.Millimetres).ToArray();
+        double max = values.Where(double.IsFinite).DefaultIfEmpty(0).Max();
+        double floor = max * ProfileTailPercent / 100;
+        var above = positions.Where((x, i) => double.IsFinite(values[i]) && values[i] >= floor).ToArray();
         return above.Length == 0 ? 0 : Math.Max(Math.Abs(above.Min()), Math.Abs(above.Max()));
     }
 
     /// <summary>The first depth past the maximum where the curve is below <see cref="DepthDoseTailPercent"/> of it; null if it never is.</summary>
-    internal static double? TailDepth(Profile p)
+    internal static double? TailDepth(Profile p) =>
+        TailDepth(p.Points.Select(x => x.Position.Millimetres).ToArray(), p.Points.Select(x => x.Value).ToArray());
+
+    internal static double? TailDepth(double[] positions, double[] values)
     {
-        var pts = p.Points.OrderBy(x => x.Position.Millimetres).ToArray();
+        var pts = positions.Select((x, i) => (X: x, V: values[i])).Where(q => double.IsFinite(q.X) && double.IsFinite(q.V))
+            .OrderBy(q => q.X).ToArray();
         if (pts.Length == 0) return null;
         int peak = 0;
-        for (int i = 1; i < pts.Length; i++) if (pts[i].Value > pts[peak].Value) peak = i;
-        double floor = pts[peak].Value * DepthDoseTailPercent / 100;
-        for (int i = peak + 1; i < pts.Length; i++) if (pts[i].Value < floor) return pts[i].Position.Millimetres;
+        for (int i = 1; i < pts.Length; i++) if (pts[i].V > pts[peak].V) peak = i;
+        double floor = pts[peak].V * DepthDoseTailPercent / 100;
+        for (int i = peak + 1; i < pts.Length; i++) if (pts[i].V < floor) return pts[i].X;
         return null;
+    }
+
+    /// <summary>
+    /// The same opening view as <see cref="DefaultX(ProfileComparisonResult)"/> for curves given as positions and values:
+    /// the Graphs tab's dose lines (crcrewso, 2026-12-07: restore the electron graphs "now that we have ... default zoom
+    /// settings"). A depth dose from <see cref="DepthDoseStartMm"/> to <see cref="PastTailMm"/> past the deepest
+    /// curve's <see cref="DepthDoseTailPercent"/> point; a profile symmetric to <see cref="ProfilePastTailMm"/> past the
+    /// outermost <see cref="ProfileTailPercent"/> point; every edge on <see cref="RoundingMm"/>, never wider than the data.
+    /// </summary>
+    public static (double Left, double Right) OpeningView(bool depthDose, IReadOnlyList<(double[] Positions, double[] Values)> curves)
+    {
+        ArgumentNullException.ThrowIfNull(curves);
+        var xs = curves.SelectMany(c => c.Positions).Where(double.IsFinite).ToArray();
+        if (xs.Length == 0) return (depthDose ? DepthDoseStartMm : -RoundingMm, RoundingMm);
+        double left = RoundDown(xs.Min()), right = RoundUp(xs.Max());
+        if (depthDose)
+        {
+            left = Math.Min(DepthDoseStartMm, left);
+            var tails = curves.Select(c => TailDepth(c.Positions, c.Values)).ToArray();
+            if (tails.Any(t => t is null)) return (left, right);
+            return (left, Math.Min(right, RoundUp(tails.Max(t => t!.Value) + PastTailMm)));
+        }
+        double reach = curves.Select(c => OutermostAbove(c.Positions, c.Values)).DefaultIfEmpty(0).Max();
+        double half = Math.Min(RoundUp(reach + ProfilePastTailMm), Math.Max(Math.Abs(left), Math.Abs(right)));
+        return (-half, half);
     }
 
     private static (double Left, double Right) DefaultX(IReadOnlyList<ProfileComparisonResult> results)

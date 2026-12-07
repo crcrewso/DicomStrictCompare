@@ -27,7 +27,8 @@ public sealed record ProfileCurve(
     double[] Target,
     string SourceName,
     string TargetName,
-    string Tag = "")
+    string Tag = "",
+    bool IsDepthDose = false)
 {
     /// <summary>Points where both grids have a value, for a plotting library that cannot take NaN.</summary>
     public (double[] Positions, double[] Source, double[] Target) Overlap()
@@ -212,7 +213,8 @@ public static class BeamLines
             GridLines.Along(lp.Source, GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
             GridLines.Along(lp.Target, GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
             Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
-            Path.GetFileName(lp.Pair.Target.Dose.SourcePath));
+            Path.GetFileName(lp.Pair.Target.Dose.SourcePath),
+            IsDepthDose: true);
     }
 
     public static ProfileCurve ProfileAt(LoadedPair lp, CurveKind kind, double depthMm)

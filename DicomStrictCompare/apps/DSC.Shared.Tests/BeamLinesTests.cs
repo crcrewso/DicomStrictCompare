@@ -134,10 +134,11 @@ public class BeamLinesTests
         vm.SetSession(session);
 
         Assert.IsTrue(vm.HasBeams);
-        // Photons only for now (crcrewso, 2026-11-09): 26 pairs less the 8 electron beams.
-        Assert.AreEqual(18, vm.Beams.Count, "all photon energies and field sizes to begin with");
-        Assert.IsFalse(vm.Energies.Any(e => e.EndsWith("MeV")), string.Join(", ", vm.Energies));
-        Assert.IsTrue(vm.Status.Contains("8 electron beam(s) not shown"), vm.Status);
+        // Electrons are offered again (crcrewso, 2026-12-07): all 26 pairs, the 8 electron beams among them.
+        Assert.AreEqual(26, vm.Beams.Count, "every energy and field size to begin with");
+        Assert.IsTrue(vm.Energies.Any(e => e.EndsWith("MeV")), string.Join(", ", vm.Energies));
+        Assert.IsFalse(vm.Status.Contains("not shown"), vm.Status);
+        StringAssert.StartsWith(vm.Status, "26 pair(s);");
         Assert.AreEqual(PairCatalog.AnyEnergy, vm.SelectedEnergy);
 
         vm.SelectedFieldSize = "100 x 100 mm";

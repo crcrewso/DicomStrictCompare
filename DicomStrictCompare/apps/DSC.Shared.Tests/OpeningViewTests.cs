@@ -120,6 +120,22 @@ public class OpeningViewTests
         Assert.AreEqual((-10.0, 290.0), View(ShortPdd(), ShortPdd()));
     }
 
+    /// <summary>The Graphs tab's dose lines open at the same view, from plain positions and values (crcrewso, 2026-12-07:
+    /// restore the electron graphs "now that we have ... default zoom settings").</summary>
+    [TestMethod]
+    public void TheGraphsTabSharesTheRuleOnPlainCurves()
+    {
+        double[] z = Enumerable.Range(0, 600).Select(i => 0.5 + 0.5 * i).ToArray();
+        var pdd = (z, z.Select(ElectronPdd).ToArray());
+        Assert.AreEqual((-10.0, 80.0), ProfilePlot.OpeningView(true, new[] { pdd, pdd }), "as the scan figure of the same curve");
+        double[] x = Enumerable.Range(0, 401).Select(i => -100 + 0.5 * i).ToArray();
+        var field = (x, x.Select(v => Math.Clamp(Math.Min(v + 50 + 1.5, 50 + 1.5 - v) / 3, 0, 1)).ToArray());
+        Assert.AreEqual((-75.0, 75.0), ProfilePlot.OpeningView(false, new[] { field }));
+        var photon = (z, z.Select(PhotonPdd).ToArray());
+        Assert.AreEqual((-10.0, 300.0), ProfilePlot.OpeningView(true, new[] { photon }), "never below 5%: the whole line");
+        Assert.AreEqual((-10.0, 5.0), ProfilePlot.OpeningView(true, Array.Empty<(double[], double[])>()), "nothing to show");
+    }
+
     [TestMethod]
     public void APhotonDepthDoseKeepsTheWholeScan()
     {

@@ -80,12 +80,11 @@ public static class PairCatalog
     }
 
     /// <summary>
-    /// Photons only, for now. crcrewso, 2026-11-09, reviewing the first graphs: "I'm having a hard time
-    /// reviewing these graphs and comparing them to what I remember, could we stick to photon
-    /// profiles for now?" The electron beams are still described (so the count can be shown) and
-    /// still compared; they are just not offered in the Graphs tab until he asks for them.
+    /// Electrons are offered in the Graphs tab (crcrewso, 2026-12-07: "now that we have good electron data, history, and
+    /// default zoom settings, please restore the dose v dose graphs for electrons"). From 2026-11-09 to then they were
+    /// left out ("could we stick to photon profiles for now?"); false hides them again.
     /// </summary>
-    public static bool GraphsShowElectrons { get; set; } = false;
+    public static bool GraphsShowElectrons { get; set; } = true;
 
     /// <summary>What the Graphs tab offers: the photon beams, and the electrons only when <see cref="GraphsShowElectrons"/>.</summary>
     public static (IReadOnlyList<BeamDescriptor> Shown, int HiddenElectrons) ForGraphs(IEnumerable<MatchedDosePair> pairs)

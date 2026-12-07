@@ -120,10 +120,11 @@ public sealed partial class GraphViewModel : ObservableObject
         SelectedEnergy = Energies[0];
         SelectedFieldSize = FieldSizes[0];
         HasBeams = _all.Count > 0;
-        string hidden = hiddenElectrons > 0 ? $" {hiddenElectrons} electron beam(s) not shown (photons only for now)." : "";
+        string hidden = hiddenElectrons > 0 ? $" {hiddenElectrons} electron beam(s) not shown." : "";
+        string kinds = hiddenElectrons > 0 ? "photon " : "";
         Status = _all.Count == 0
-            ? (session is null ? "Run a comparison, then choose a beam." : "No photon beams among the matched pairs." + hidden)
-            : $"{_all.Count} photon pair(s); {Energies.Count - 1} energies, {FieldSizes.Count - 1} field sizes. Choose a beam.{hidden}";
+            ? (session is null ? "Run a comparison, then choose a beam." : $"No {kinds}beams among the matched pairs." + hidden)
+            : $"{_all.Count} {kinds}pair(s); {Energies.Count - 1} energies, {FieldSizes.Count - 1} field sizes. Choose a beam.{hidden}";
         Refilter();
     }
 

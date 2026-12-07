@@ -639,6 +639,10 @@ public partial class MainWindow : Window
             plot.Legend.IsVisible = true;
             plot.Legend.Alignment = Alignment.UpperRight;
             plot.Axes.AutoScale();
+            // The scans figures' opening view: a long electron depth dose doesn't squeeze the curve.
+            var sides = curves.SelectMany(c => { var (x, s, t) = c.Overlap(); return new[] { (x, s), (x, t) }; }).ToArray();
+            var (left, right) = DSC.Plots.ProfilePlot.OpeningView(first.IsDepthDose, sides);
+            plot.Axes.SetLimitsX(left, right);
         }
         GraphPlot.Refresh();
     }

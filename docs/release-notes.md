@@ -51,6 +51,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Rescoring without the doses** (Doses vs scans): a criterion changed after a run, *Scale by session PDD* included,
   rescores the rows at once from the few voxels each pair kept; no dose file is opened again.
 - **Scans vs scans:** two folders of scans against each other.
+- **Graphs** draws electron pairs as well as photon ones, opening at the scans figures' view, so a long electron depth
+  dose isn't squeezed into its first few centimetres.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame.
 - **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the
   reference's counts, except the graphics card in float, which may differ on a few points in millions.
