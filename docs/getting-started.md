@@ -136,7 +136,16 @@ The maps are computed when the pair opens. A 1 mm grid with a gamma criterion ca
   another. It takes one row at a time.
 
 In both scans figures, the mouse wheel zooms along the position axis only, about the pointer, with each plot's height
-following the data in view; a double click shows the whole scan again.
+following the data in view, out as far as the whole scan; a double click goes back to the opening view. Saved figures
+use the same view:
+
+- **A depth dose** opens from 1 cm above the surface to 2 cm past where it falls below 5% of its maximum, so a long
+  electron scan's bremsstrahlung tail doesn't squeeze the curve.
+- **A profile** opens symmetric about the axis, 2 cm past its outermost 5% point: an off-axis 2 × 2 cm field from 2 to
+  4 cm opens at −6.5 to 6.5 cm.
+
+Every edge is a multiple of 5 mm, rounded outwards, and either curve of the pair, whichever reaches further, sets
+it. The whole scan the wheel zooms out to is rounded the same way.
 
 Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) and *Skip folders* on the right; the
 criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and

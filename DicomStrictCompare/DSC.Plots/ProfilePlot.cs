@@ -67,6 +67,8 @@ public static class ProfilePlot
         var (curves, points) = TwoPlots(multiplot, sideBySide);
 
         double[] xs = Positions(result.Measured);
+        ZeroLine(curves);
+        ZeroLine(points);
         DrawCurves(curves, result, labels, legend);
         DrawPoints(points, result, labels, legend);
         if (sideBySide) curves.XLabel(AxisLabel(result.Measured.Scan));   // side by side, each plot has its own axis
@@ -77,7 +79,7 @@ public static class ProfilePlot
         if (colon > 0 && (sideBySide || verdict.Length > 80)) points.Title(verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..]);
 
         // The same span on both, so a point lines up with the curve above it.
-        var (left, right) = FullX(result);
+        var (left, right) = DefaultX(result);
         curves.Axes.SetLimitsX(left, right);
         points.Axes.SetLimitsX(left, right);
     }
@@ -95,6 +97,8 @@ public static class ProfilePlot
         if (pairs.Count == 0) { Empty(multiplot, "Choose a pair", sideBySide); return; }
         if (pairs.Count == 1) { Fill(multiplot, pairs[0].Result, pairs[0].Labels, sideBySide, legend); return; }
         var (curves, points) = TwoPlots(multiplot, sideBySide);
+        ZeroLine(curves);
+        ZeroLine(points);
         var palette = new ScottPlot.Palettes.Category10();
 
         // The beam the pairs share, if they share one, titles the figure; each pair is then named by its curve alone.
@@ -138,7 +142,7 @@ public static class ProfilePlot
                 sf.MarkerSize = 7;
                 sf.MarkerShape = MarkerShape.Cross;
             }
-            var (l, rr) = FullX(r);
+            var (l, rr) = DefaultX(r);
             left = Math.Min(left, l);
             right = Math.Max(right, rr);
         }
@@ -197,12 +201,96 @@ public static class ProfilePlot
         Save(multiplot, path, width, height);
     }
 
-    /// <summary>The whole scan along the position axis, with a little room at each end.</summary>
+    /// <summary>The axis, position 0, a little heavier than the grid and under the data (crcrewso, 2026-12-07: "the 0
+    /// vertical should be slightly bolder").</summary>
+    private static void ZeroLine(Plot plot) => plot.Add.VerticalLine(0, 1.5f, Colors.Gray.WithAlpha(0.8), LinePattern.Solid);
+
+    /// <summary>The whole scan along the position axis, out to the next <see cref="RoundingMm"/> each side; a depth dose
+    /// from <see cref="DepthDoseStartMm"/>, 1 cm above the surface, or further up if the scan starts higher.</summary>
     private static (double Left, double Right) FullX(ProfileComparisonResult r)
     {
         double[] xs = Positions(r.Measured);
-        double pad = Math.Max(1, 0.02 * (xs[^1] - xs[0]));
-        return (xs[0] - pad, xs[^1] + pad);
+        double left = RoundDown(xs[0]), right = RoundUp(xs[^1]);
+        return (r.Measured.Scan.CurveType == CurveType.Pdd ? Math.Min(DepthDoseStartMm, left) : left, right);
+    }
+
+    /// <summary>Every edge of a view is a multiple of this (crcrewso, 2026-12-07: "the edges of scans should always be
+    /// rounded to nice numbers").</summary>
+    public const double RoundingMm = 5;
+    private static double RoundUp(double mm) => Math.Ceiling(Math.Round(mm / RoundingMm, 9)) * RoundingMm;
+    private static double RoundDown(double mm) => Math.Floor(Math.Round(mm / RoundingMm, 9)) * RoundingMm;
+
+    /// <summary>Where a depth dose's view starts, in mm of depth (crcrewso, 2026-12-07: "start -10 ... for consistency").</summary>
+    public const double DepthDoseStartMm = -10;
+
+    /// <summary>A depth dose's view ends this far past where it falls below <see cref="DepthDoseTailPercent"/> of its maximum.</summary>
+    public const double PastTailMm = 20; // crcrewso, 2026-12-07: "2 cm instead of 5"
+    /// <summary>Above an electron beam's bremsstrahlung tail, so the view ends just past the fall-off (crcrewso, 2026-12-07:
+    /// "5% + 2 cm as default for all scans"; a 12 MeV tail sits near 2%).</summary>
+    public const double DepthDoseTailPercent = 5;
+    public const double ProfileTailPercent = 5;
+
+    /// <summary>A transverse profile's view reaches this far past its outermost <see cref="ProfileTailPercent"/> point,
+    /// rounded up to <see cref="RoundingMm"/>.</summary>
+    public const double ProfilePastTailMm = 20;
+
+    /// <summary>
+    /// The view a figure opens at, and Reset zoom's (crcrewso, 2026-12-07: electron scans "can be really really long").
+    /// A depth dose from <see cref="DepthDoseStartMm"/> to <see cref="PastTailMm"/> past the depth where it, measured or
+    /// calculated, whichever is deeper, first falls below <see cref="DepthDoseTailPercent"/> of its maximum, rounded up to the next
+    /// <see cref="RoundingMm"/> ("round the depth dose the same way"). A transverse profile
+    /// symmetric about the axis, out to the farther of its outermost 5% points (either curve, either side) plus
+    /// <see cref="ProfilePastTailMm"/>, rounded up to the next <see cref="RoundingMm"/>: an off-axis 2 x 2 cm field
+    /// from 2 to 4 cm opens at -65 to 65 mm. Where a curve never falls that low, the scan's end, rounded out, stands in. The
+    /// wheel still zooms out to the whole scan.
+    /// </summary>
+    internal static (double Left, double Right) DefaultX(ProfileComparisonResult r)
+    {
+        var (left, right) = FullX(r);
+        if (r.Measured.Scan.CurveType != CurveType.Pdd) return ProfileView(r, left, right);
+        double? measured = TailDepth(r.Measured), calculated = r.Calculated is null ? null : TailDepth(r.Calculated);
+        if (measured is null || (r.Calculated is not null && calculated is null)) return (left, right);
+        double tail = Math.Max(measured.Value, calculated ?? double.NegativeInfinity);
+        double end = RoundUp(tail + PastTailMm);
+        return (left, Math.Min(right, end));
+    }
+
+    private static (double Left, double Right) ProfileView(ProfileComparisonResult r, double fullLeft, double fullRight)
+    {
+        double reach = new[] { r.Measured, r.Calculated }.Where(p => p is not null && p.Points.Count > 0)
+            .Select(p => OutermostAbove(p!)).DefaultIfEmpty(Math.Max(Math.Abs(fullLeft), Math.Abs(fullRight))).Max();
+        double half = RoundUp(reach + ProfilePastTailMm);
+        // Never wider than the scan reaches on its farther side, so the view is never mostly empty.
+        half = Math.Min(half, Math.Max(Math.Abs(fullLeft), Math.Abs(fullRight)));
+        return (-half, half);
+    }
+
+    /// <summary>The farthest distance from the axis at which the curve is still at least <see cref="ProfileTailPercent"/> of its
+    /// maximum, either side; a side that never falls that low counts to its last point.</summary>
+    internal static double OutermostAbove(Profile p)
+    {
+        var pts = p.Points.OrderBy(x => x.Position.Millimetres).ToArray();
+        double floor = pts.Max(x => x.Value) * ProfileTailPercent / 100;
+        var above = pts.Where(x => x.Value >= floor).Select(x => x.Position.Millimetres).ToArray();
+        return above.Length == 0 ? 0 : Math.Max(Math.Abs(above.Min()), Math.Abs(above.Max()));
+    }
+
+    /// <summary>The first depth past the maximum where the curve is below <see cref="DepthDoseTailPercent"/> of it; null if it never is.</summary>
+    internal static double? TailDepth(Profile p)
+    {
+        var pts = p.Points.OrderBy(x => x.Position.Millimetres).ToArray();
+        if (pts.Length == 0) return null;
+        int peak = 0;
+        for (int i = 1; i < pts.Length; i++) if (pts[i].Value > pts[peak].Value) peak = i;
+        double floor = pts[peak].Value * DepthDoseTailPercent / 100;
+        for (int i = peak + 1; i < pts.Length; i++) if (pts[i].Value < floor) return pts[i].Position.Millimetres;
+        return null;
+    }
+
+    private static (double Left, double Right) DefaultX(IReadOnlyList<ProfileComparisonResult> results)
+    {
+        var each = results.Select(DefaultX).ToArray();
+        return (each.Min(e => e.Left), each.Max(e => e.Right));
     }
 
     /// <summary>
@@ -220,7 +308,10 @@ public static class ProfilePlot
         ArgumentNullException.ThrowIfNull(results);
         if (results.Count == 0 || multiplot.Count() < 2 || !(factor > 0)) return;
         var limits = multiplot.GetPlot(0).Axes.GetLimits();
+        // The whole scan, widened to the opening view where that reaches further (a symmetric view of a lopsided scan).
         var (fullLeft, fullRight) = FullX(results);
+        var (openLeft, openRight) = DefaultX(results);
+        (fullLeft, fullRight) = (Math.Min(fullLeft, openLeft), Math.Max(fullRight, openRight));
         double left = x - (x - limits.Left) * factor, right = x + (limits.Right - x) * factor;
         if (right - left >= fullRight - fullLeft) (left, right) = (fullLeft, fullRight);
         else if (left < fullLeft) (left, right) = (fullLeft, fullLeft + (right - left));
@@ -228,7 +319,7 @@ public static class ProfilePlot
         SetView(multiplot, results, left, right);
     }
 
-    /// <summary>Back to the whole scan, as <see cref="Fill"/> drew it.</summary>
+    /// <summary>Back to the view <see cref="Fill"/> drew: the whole scan, or a depth dose to just past its tail (<see cref="DefaultX(ProfileComparisonResult)"/>).</summary>
     public static void ResetZoom(IMultiplot multiplot, ProfileComparisonResult result) =>
         ResetZoom(multiplot, new[] { result ?? throw new ArgumentNullException(nameof(result)) });
 
@@ -237,7 +328,7 @@ public static class ProfilePlot
         ArgumentNullException.ThrowIfNull(multiplot);
         ArgumentNullException.ThrowIfNull(results);
         if (results.Count == 0 || multiplot.Count() < 2) return;
-        var (left, right) = FullX(results);
+        var (left, right) = DefaultX(results);
         SetView(multiplot, results, left, right);
     }
 
