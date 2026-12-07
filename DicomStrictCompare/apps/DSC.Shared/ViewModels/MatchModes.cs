@@ -17,8 +17,8 @@ public static class MatchModes
     public static MatchMode PlanUidAndBeamName { get; } = new(DoseMatchStrategy.PlanUidAndBeamName, "plan UID and beam name");
     public static MatchMode PlanLabelAndBeamName { get; } = new(DoseMatchStrategy.PlanLabelAndBeamName, "plan label and beam name");
     public static MatchMode Identifier { get; } = new(DoseMatchStrategy.Identifier, "patient, plan label and beam name");
-    /// <summary>The prototype (crcrewso, 2026-12-03): what the beam delivers, whatever it's called.</summary>
-    public static MatchMode BeamParameters { get; } = new(DoseMatchStrategy.BeamParameters, "beam parameters (prototype)");
+    /// <summary>A preview (crcrewso, 2026-12-03; "preview" since 2026-12-06): what the beam delivers, whatever it's called.</summary>
+    public static MatchMode BeamParameters { get; } = new(DoseMatchStrategy.BeamParameters, "beam parameters (preview)");
 
     /// <summary>A strategy in words, as its radio button says it.</summary>
     public static string Label(DoseMatchStrategy strategy) => All.FirstOrDefault(m => m.Strategy == strategy)?.Label ?? strategy.ToString();

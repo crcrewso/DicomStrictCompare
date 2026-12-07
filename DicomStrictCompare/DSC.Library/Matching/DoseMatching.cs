@@ -49,8 +49,8 @@ namespace DSC.Library.Matching
 
         /// <summary>
         /// What the beam delivers (<see cref="BeamFingerprint"/>): machine, energy, angles, jaws, leaves, wedge, applicator,
-        /// isocentre and MU, with no name or UID. Pairs the same fields however they were named or saved. A prototype
-        /// (crcrewso, 2026-12-03). Needs the plan.
+        /// isocentre and MU, with no name or UID. Pairs the same fields however they were named or saved. A preview
+        /// (crcrewso, 2026-12-03): the matching is settled, the tooling around it unfinished. Needs the plan.
         /// </summary>
         BeamParameters = 5,
     }

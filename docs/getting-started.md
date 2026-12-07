@@ -53,7 +53,8 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
-   *Beam parameters (prototype)* ignores names: two doses pair when their beams match. *Parameters…* opens the list:
+   *Beam parameters (preview)* ignores names: two doses pair when their beams match. The matching is settled; the work
+   around it (this window, its settings, what the rows report) is still being finished. *Parameters…* opens the list:
    - **Use** and **Must match** for each parameter, in a fixed order: image set, energy, applicator, wedge, blocks,
      gantry, collimator, couch, jaws, MLC leaves, isocentre, isocentre depth on the CAX, MU, dose grid spacing,
      algorithm, machine name, plan label and beam name. Each shows its **tolerance**: angles ±0.1°, jaws ±0.1 mm,

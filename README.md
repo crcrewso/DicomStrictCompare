@@ -28,7 +28,8 @@ The tool then:
 2. Pairs each evaluated dose with the reference dose that has the same key. You choose the key:
    - **plan label and beam name** (the default): the same plan label and beam name under any patient;
    - **patient, plan label and beam name**;
-   - **beam parameters** (a prototype, `--match params`): what each beam delivers, whatever it is called. *Parameters…*
+   - **beam parameters** (a preview, `--match params`: the matching is settled, the tooling around it still being
+     finished): what each beam delivers, whatever it is called. *Parameters…*
      chooses which of image set, energy, applicator, wedge, blocks, angles, jaws, leaves, isocentre, isocentre depth on
      the central axis (for doses planned on different image sets), MU, grid,
      algorithm, machine, plan label and beam name are used, each one's tolerance (MU ±1 MU, leaves ±1 mm by default),

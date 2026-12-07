@@ -38,7 +38,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   highlighted, and plan-level findings are listed once on the *Plans* tab.
 - **A field-edge check** of each dose against its plan's jaws.
 - **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
-- **Matching by beam parameters (prototype):** pairs doses by what their beams deliver, whatever they are called.
+- **Matching by beam parameters (preview):** pairs doses by what their beams deliver, whatever they are called.
   *Parameters…* chooses the parameters, their tolerances and which must match, and many to one or many to many.
   It can also scale the evaluated dose by the MU ratio when MU differ (off by default; the `DoseScale` column).
   *Settings, Machine names* gives a renamed machine its other names.

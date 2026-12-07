@@ -25,8 +25,8 @@ An option the window doesn't know is ignored, so the window still opens.
 `--match uid|label|patient|params`
 : How doses pair. `label` (the default): the plan label and beam name under any patient. `patient`: the patient,
   plan label and beam name. `uid`: the plan UID, ignoring Eclipse's save time, and the beam name; only from the command
-  line, as the windows don't offer it. `params` (a prototype): what each beam delivers, whatever it is called (see the
-  guide). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
+  line, as the windows don't offer it. `params` (a preview: the matching is settled, the tooling around it
+  unfinished): what each beam delivers, whatever it is called (see the guide). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
 
 `--beam-match "SETTINGS"`
 : The beam-parameter match's settings, as the *Parameters…* window sets them; it implies `--match params`. `one` or

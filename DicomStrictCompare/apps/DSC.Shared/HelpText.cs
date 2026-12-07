@@ -254,8 +254,10 @@ public static class HelpText
         "The same plan label and beam name under any patient: for two systems, whose UIDs differ (--match label).";
     public const string MatchByPatient = "The same patient, plan label and beam name.";
     public const string MatchByParameters =
-        "A prototype: the same beam, whatever its names, on the parameters chosen with Parameters…: by default the image set, "
-        + "energy, angles, jaws, leaves, wedge, applicator, blocks, isocentre, MU, algorithm and machine.";
+        "A preview: the same beam, whatever its names, on the parameters chosen with Parameters…: by default the image set, "
+        + "energy, angles, jaws, leaves, wedge, applicator, blocks, isocentre, MU, algorithm and machine. The matching itself "
+        + "is settled; the work around it (the Parameters window, its settings and what the rows report) is still being "
+        + "finished.";
 
     public const string BeamMatchButton = "Choose which beam parameters pair doses, each one's tolerance, and many to one or many to many.";
 
