@@ -105,6 +105,15 @@ public static class ScanRows
     internal static string Outcomes(int passed, int failed, ProfileComparisonOptions options) =>
         options.PassRatePercent < 100 ? $"{passed} pass, {failed} fail" : $"{passed} pass every point, {failed} fail somewhere";
 
+    /// <summary>Why the criterion can't be compared at, or null.</summary>
+    public static string? CriterionRefusal(ProfileComparisonOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        try { options.Validate(); }
+        catch (ArgumentOutOfRangeException ex) { return $"Invalid criterion: {CriterionProblem(ex)}."; }
+        return null;
+    }
+
     /// <summary>Why the inputs can't run, or null: missing folders, a pattern that isn't a regular expression, an invalid criterion.</summary>
     public static string? Refusal(string dosesFolder, string scansFolder, string? planFilter, string? excludeFolders, ProfileComparisonOptions options)
     {
@@ -116,9 +125,7 @@ public static class ScanRows
             try { _ = new Regex(pattern); }
             catch (ArgumentException ex) { return $"{name} isn't a regular expression: {ex.Message}"; }
         }
-        try { options.Validate(); }
-        catch (ArgumentOutOfRangeException ex) { return $"Invalid criterion: {CriterionProblem(ex)}."; }
-        return null;
+        return CriterionRefusal(options);
     }
 
     /// <summary>

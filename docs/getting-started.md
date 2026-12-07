@@ -161,6 +161,11 @@ level is off at its depth then fails, where on its own it would be normalized ri
 detector and beam; one without a PDD on the axis keeps the usual normalization, and its rows say why. With *Depth
 shift* too, the PDD's shift applies to the session's profiles. The results' `session_factor` column gives the scale.
 
+**Changing the criterion after a run** (Doses vs scans) rescores the rows at once, from the doses already read: each
+pair keeps the few voxels it reads, so no dose file is opened again. That holds for every setting, *Scale by session
+PDD* and *Depth shift* included, and the rows are the ones a new run would give. *Run* is needed again only for new
+folders, a new plan filter, or new files.
+
 **Profile metrics…**, beside *Export results (CSV)* on both scans tabs, chooses which of FauxPID's profile metrics the
 figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
 default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance

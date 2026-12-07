@@ -56,6 +56,48 @@ public class ScanComparisonTests
         Assert.IsFalse(vm.CanSavePlot);
     }
 
+    /// <summary>
+    /// A criterion changed after a run rescores the rows from the dose voxels each pair kept, without a new run (crcrewso,
+    /// 2026-12-07: "rescale by pdd without having to reopen all of the dose files"). The committed scan, relabelled 10 MV
+    /// 10 x 10 cm so it pairs with the reference doses.
+    /// </summary>
+    [TestMethod]
+    public async Task ACriterionChangeRescoresTheRowsWithoutANewRun()
+    {
+        string folder = Resources();
+        string template = Directory.GetFiles(Path.Combine(folder, "ptw scans"), "*.mcc").Single();
+        string scans = TempDir();
+        Directory.CreateDirectory(scans);
+        try
+        {
+            File.WriteAllText(Path.Combine(scans, "10MV-10x10.mcc"), File.ReadAllText(template).Replace("ENERGY=6.00", "ENERGY=10.00")
+                .Replace("FIELD_INPLANE=300.00", "FIELD_INPLANE=100.00").Replace("FIELD_CROSSPLANE=300.00", "FIELD_CROSSPLANE=100.00"));
+            var vm = new ScanComparisonViewModel((_, _) => Task.FromResult<string?>(null))
+            {
+                DosesFolder = folder, ScansFolder = scans, RescoreDelay = TimeSpan.Zero,
+            };
+            await vm.RunCommand.ExecuteAsync(null);
+            Assert.IsTrue(vm.Rows.Count >= 11, vm.Status);
+            vm.SelectedRow = vm.Rows[3];
+
+            vm.ScaleBySession = true;
+            Assert.IsNotNull(vm.Rescoring, "a rescore started");
+            await vm.Rescoring!;
+
+            StringAssert.StartsWith(vm.Status, "Rescored from the doses already read; no file opened. Gamma 1%/1 mm/10%, global");
+            Assert.IsTrue(vm.Rows.Where(r => r.Pair.Result is not null).All(r => r.Pair.Result!.Options.ScaleBySession));
+            Assert.IsTrue(vm.Rows.Any(r => r.Pair.Result?.Normalization == NormalizationType.SessionDepthDose));
+            Assert.AreEqual(4, vm.SelectedRow?.Row, "the selected row stays selected");
+
+            // Gamma at 0 mm can't be compared: said, and the rows stay as they were.
+            vm.DistanceMm = 0;
+            await vm.Rescoring!;
+            Assert.AreEqual("Invalid criterion: DTA mm must be above 0 for gamma.", vm.Status);
+            Assert.IsTrue(vm.Rows.Where(r => r.Pair.Result is not null).All(r => r.Pair.Result!.Options.DistanceMm == 1));
+        }
+        finally { Directory.Delete(scans, true); }
+    }
+
     /// <summary>Clear empties the results and keeps the folders and criterion (crcrewso, 2026-12-01: results only).</summary>
     [TestMethod]
     public async Task ClearEmptiesTheResultsAndKeepsTheInputs()

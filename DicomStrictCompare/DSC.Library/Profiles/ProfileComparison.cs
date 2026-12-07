@@ -220,7 +220,7 @@ namespace DSC.Library.Profiles
     /// </summary>
     public static class ProfileComparison
     {
-        public static ProfileComparisonResult Compare(Profile measured, DoseMatrixOptimal grid, PhantomFrame frame,
+        public static ProfileComparisonResult Compare(Profile measured, IDoseGrid grid, PhantomFrame frame,
             ProfileComparisonOptions options, string dosePath = "", bool gridInGray = true, SessionScale? session = null)
         {
             if (measured is null) throw new ArgumentNullException(nameof(measured));
@@ -547,7 +547,7 @@ namespace DSC.Library.Profiles
         /// global reference dose's central-axis maximum is; read by interpolation, so between voxel planes too. In the
         /// grid's own units; null when the block falls outside the grid.
         /// </summary>
-        public static double? CentralAxisBlock(DoseMatrixOptimal grid, PhantomFrame frame, double depthMm)
+        public static double? CentralAxisBlock(IDoseGrid grid, PhantomFrame frame, double depthMm)
         {
             if (grid is null) throw new ArgumentNullException(nameof(grid));
             if (frame is null) throw new ArgumentNullException(nameof(frame));
@@ -562,7 +562,7 @@ namespace DSC.Library.Profiles
                 {
                     double x = axis.X + cross.X * c + inplane.X * i, y = axis.Y + cross.Y * c + inplane.Y * i, z = axis.Z + cross.Z * c + inplane.Z * i;
                     if (!GridLines.Contains(grid, x, y, z)) return null;
-                    sum += GridResampler.ValueAt(grid, x, y, z);
+                    sum += grid.ValueAt(x, y, z);
                 }
             return sum / 9;
         }
@@ -626,7 +626,7 @@ namespace DSC.Library.Profiles
         /// where the measurement is above the cutoff and at or above <see cref="DepthShiftSearch.FitAbovePercent"/> of its
         /// maximum, by mean squared difference. Ties go to the smaller |s|. Returns s.
         /// </summary>
-        internal static double FindDepthShift(Profile measured, DoseMatrixOptimal grid, PhantomFrame frame, DepthShiftSearch search,
+        internal static double FindDepthShift(Profile measured, IDoseGrid grid, PhantomFrame frame, DepthShiftSearch search,
             double thresholdPercent, List<string> notes) =>
             FindDepthShift(measured, d => DoseLineSampler.ValueAt(grid, frame, measured.Scan, d), search, thresholdPercent, notes);
 
@@ -669,7 +669,7 @@ namespace DSC.Library.Profiles
             return best;
         }
 
-        private static Profile Shifted(Profile calculated, DoseMatrixOptimal grid, PhantomFrame frame, double shift, double unit,
+        private static Profile Shifted(Profile calculated, IDoseGrid grid, PhantomFrame frame, double shift, double unit,
             string dosePath, List<string> notes)
         {
             var points = new List<ProfilePoint>();
@@ -685,7 +685,7 @@ namespace DSC.Library.Profiles
 
         /// <summary>The evaluated side on an even grid: the calculation at the grid's nodes, or the measurement interpolated
         /// at its own finest step.</summary>
-        private static (double[] Positions, double[] Values) EvenEvaluation(bool calculationIsEvaluated, DoseMatrixOptimal grid,
+        private static (double[] Positions, double[] Values) EvenEvaluation(bool calculationIsEvaluated, IDoseGrid grid,
             PhantomFrame frame, ScanKey scan, double shift, double unit, double calcDivisor, Profile measuredNormalized,
             double fromMm, double toMm)
         {

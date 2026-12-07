@@ -52,6 +52,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         if (!changed || _result is null || _ran is not { } ran) return;
         // The fix takes effect at once: its scan, or its file's, is recalculated with the run's own inputs (MP3).
         var affected = ScanRows.FixedScans(ran.Scans, form, outcome);
+        _rescore?.Cancel();
         IsRunning = true;
         try
         {
@@ -239,6 +240,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             return;
         }
 
+        _rescore?.Cancel();
         IsRunning = true;
         _cancel = new CancellationTokenSource();
         var token = _cancel.Token;
@@ -279,6 +281,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanClear))]
     private void Clear()
     {
+        _rescore?.Cancel();
         _result = null;
         _ran = null;
         _all = Array.Empty<ScanPairRow>();
@@ -386,8 +389,75 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 
     private void NoteCriterionChanged()
     {
-        if (_ran is not null && !IsRunning && Options != _ran.Options)
-            Status = $"The rows are at {ProfilePlot.Criterion(_ran.Options)}; run again to compare at {ProfilePlot.Criterion(Options)}.";
+        if (_ran is null || IsRunning) return;
+        var options = Options;
+        if (_result is { } result && options != _ran.Options && !ProfileBatch.CanRescore(result, options))
+        {
+            // Rows made without kept voxels, or a wider depth-shift search: only a new run can say.
+            _rescore?.Cancel();
+            Status = $"The rows are at {ProfilePlot.Criterion(_ran.Options)}; run again to compare at {ProfilePlot.Criterion(options)}.";
+            return;
+        }
+        Rescoring = RescoreAsync();
+    }
+
+    private CancellationTokenSource? _rescore;
+
+    /// <summary>The rescore a criterion change started, if one is under way: for a test to wait on.</summary>
+    public Task? Rescoring { get; private set; }
+
+    /// <summary>How long a criterion has to stay put before the rows are rescored, so typing 2.5 doesn't rescore at 2.</summary>
+    public TimeSpan RescoreDelay { get; set; } = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>
+    /// The rows compared again at the criterion now set, from the dose voxels each pair kept (<see cref="ProfileBatch.Rescore"/>),
+    /// without opening a file (crcrewso, 2026-12-07: rescore "without having to reopen all of the dose files"). A newer
+    /// change, a run, a header fix or Clear supersedes it.
+    /// </summary>
+    private async Task RescoreAsync()
+    {
+        _rescore?.Cancel();
+        var cts = new CancellationTokenSource();
+        _rescore = cts;
+        try
+        {
+            await Task.Delay(RescoreDelay, cts.Token);
+            if (_result is not { } before || _ran is not { } ran || IsRunning) return;
+            var options = Options;
+            if (options == ran.Options)
+            {
+                Status = ScanRows.Summary(before, _all, options);
+                return;
+            }
+            // Only the criterion is checked: the folders needn't be there any more, since nothing is read from them.
+            if (ScanRows.CriterionRefusal(options) is { } refusal)
+            {
+                Status = refusal;
+                return;
+            }
+            if (!ProfileBatch.CanRescore(before, options))
+            {
+                Status = $"The rows are at {ProfilePlot.Criterion(ran.Options)}; run again to compare at {ProfilePlot.Criterion(options)}.";
+                return;
+            }
+            Status = $"Rescoring at {ProfilePlot.Criterion(options)} from the doses already read";
+            var result = await Task.Run(() => ProfileBatch.Rescore(before, options, cts.Token), cts.Token);
+            if (!ReferenceEquals(_result, before) || IsRunning || cts.IsCancellationRequested) return;
+            int? selected = SelectedRow?.Row;
+            SetResult(result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, options);
+            if (selected is { } row) SelectedRow = Rows.FirstOrDefault(r => r.Row == row) ?? SelectedRow;
+            Status = "Rescored from the doses already read; no file opened. " + Status;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            Status = $"Couldn't rescore ({ex.Message}); run again.";
+        }
+        finally
+        {
+            if (ReferenceEquals(_rescore, cts)) _rescore = null;
+            cts.Dispose();
+        }
     }
 
     /// <summary>Saves the figure on screen, as <see cref="PlotFormat"/>, into a folder the user picks.</summary>

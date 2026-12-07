@@ -45,7 +45,7 @@ namespace DSC.Library.Profiles
         /// converted to centigray, the library's absolute unit; pass <paramref name="gridInGray"/> false for a grid that
         /// is already centigray (<see cref="DoseVolume.Grid"/>).
         /// </summary>
-        public static SampledLine Sample(DoseMatrixOptimal grid, PhantomFrame frame, Profile measured, string dosePath,
+        public static SampledLine Sample(IDoseGrid grid, PhantomFrame frame, Profile measured, string dosePath,
             bool gridInGray = true)
         {
             if (grid is null) throw new ArgumentNullException(nameof(grid));
@@ -68,11 +68,11 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>The dose at one position along a scan's line, or null outside the grid. In the grid's own units.</summary>
-        public static double? ValueAt(DoseMatrixOptimal grid, PhantomFrame frame, ScanKey scan, double positionMm)
+        public static double? ValueAt(IDoseGrid grid, PhantomFrame frame, ScanKey scan, double positionMm)
         {
             var point = PointFor(frame, scan, positionMm);
             return GridLines.Contains(grid, point.X, point.Y, point.Z)
-                ? GridResampler.ValueAt(grid, point.X, point.Y, point.Z)
+                ? grid.ValueAt(point.X, point.Y, point.Z)
                 : null;
         }
 
@@ -82,7 +82,7 @@ namespace DSC.Library.Profiles
         /// line's own linear interpolation. Along a diagonal, x's nodes, √2 × the x spacing apart. Positions ascend.
         /// In the grid's own units.
         /// </summary>
-        public static (double[] Positions, double[] Values) AtNodes(DoseMatrixOptimal grid, PhantomFrame frame, ScanKey scan,
+        public static (double[] Positions, double[] Values) AtNodes(IDoseGrid grid, PhantomFrame frame, ScanKey scan,
             double fromMm, double toMm)
         {
             if (grid is null) throw new ArgumentNullException(nameof(grid));

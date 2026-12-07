@@ -19,28 +19,28 @@ namespace DSC.Library.Resampling
     /// </summary>
     public static class GridLines
     {
-        public static double Min(DoseMatrixOptimal g, GridAxis axis) => axis switch
+        public static double Min(IDoseGrid g, GridAxis axis) => axis switch
         {
             GridAxis.X => g.X0, GridAxis.Y => g.Y0, _ => g.Z0
         };
 
-        public static double Max(DoseMatrixOptimal g, GridAxis axis) => axis switch
+        public static double Max(IDoseGrid g, GridAxis axis) => axis switch
         {
             GridAxis.X => g.XMax, GridAxis.Y => g.YMax, _ => g.ZMax
         };
 
-        public static double Resolution(DoseMatrixOptimal g, GridAxis axis) => axis switch
+        public static double Resolution(IDoseGrid g, GridAxis axis) => axis switch
         {
             GridAxis.X => g.XRes, GridAxis.Y => g.YRes, _ => g.ZRes
         };
 
-        public static int Count(DoseMatrixOptimal g, GridAxis axis) => axis switch
+        public static int Count(IDoseGrid g, GridAxis axis) => axis switch
         {
             GridAxis.X => g.DimensionX, GridAxis.Y => g.DimensionY, _ => g.DimensionZ
         };
 
         /// <summary>The grid's own node positions along an axis, ascending.</summary>
-        public static double[] Nodes(DoseMatrixOptimal g, GridAxis axis)
+        public static double[] Nodes(IDoseGrid g, GridAxis axis)
         {
             if (g is null) throw new ArgumentNullException(nameof(g));
             int n = Count(g, axis);
@@ -51,7 +51,7 @@ namespace DSC.Library.Resampling
         }
 
         /// <summary>Whether a point lies within the grid, with a micron of slack for rounding at the edges.</summary>
-        public static bool Contains(DoseMatrixOptimal g, double x, double y, double z)
+        public static bool Contains(IDoseGrid g, double x, double y, double z)
         {
             const double slack = 1e-3;
             return x >= g.X0 - slack && x <= g.XMax + slack

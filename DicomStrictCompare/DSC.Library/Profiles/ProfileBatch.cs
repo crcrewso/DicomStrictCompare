@@ -62,7 +62,27 @@ namespace DSC.Library.Profiles
     {
         /// <summary>The scan checked against its own header (<see cref="ScanHeaderCheck"/>); a flag, never a change to the result.</summary>
         public ScanHeaderCheckResult HeaderCheck { get; init; } = ScanHeaderCheckResult.NotChecked;
+
+        /// <summary>What the pair needs to be compared again at another criterion (<see cref="ProfileBatch.Rescore"/>);
+        /// null for a row made elsewhere.</summary>
+        internal PairInputs? Inputs { get; init; }
+
+        /// <summary>The dose voxels kept for this pair (<see cref="DoseLineReading"/>); null when the dose couldn't be read.</summary>
+        public DoseLineReading? Reading => Inputs?.Reading;
     }
+
+    /// <summary>
+    /// A pair's inputs that don't depend on the criterion: its pairing notes, its session's scale and centre, the header
+    /// check, and the dose voxels it reads, or why the dose couldn't be read.
+    /// </summary>
+    internal sealed record PairInputs(
+        IReadOnlyList<string> CandidateNotes,
+        SessionScale? Session,
+        string? SessionWhy,
+        double? CentreMm,
+        ScanHeaderCheckResult ScanCheck,
+        DoseLineReading? Reading,
+        string? ReadFailure);
 
     /// <summary>A scan that no dose pairs with, and the reason.</summary>
     public sealed record UnmatchedScan(ScanRef Scan, string Reason)
@@ -109,9 +129,9 @@ namespace DSC.Library.Profiles
             var clock = Stopwatch.StartNew();
 
             var (scans, scanFiles, unreadableScans) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes);
-            // MP7: each session's curves share its PDD's dmax, when asked for; from every scan, so a partial run (below)
-            // scales as the whole one does.
-            var sessions = options.Comparison.ScaleBySession ? SessionScales(scans) : null;
+            // MP7: each session's curves share its PDD's dmax; from every scan, so a partial run (below) scales as the whole
+            // one does. Found whether asked for or not, so a rescore can turn it on.
+            var sessions = SessionScales(scans);
             // PM2: each session's field centre, from every scan too; the metrics are taken about it as well as about the CAX.
             var centres = SessionCentres(scans);
             // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
@@ -154,7 +174,7 @@ namespace DSC.Library.Profiles
             var byDose = pairs.GroupBy(p => p.Candidate.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray();
             progress?.Invoke($"{pairs.Count} scan-dose pairs over {byDose.Length} doses; {unmatched.Count} scans unpaired");
 
-            if (sessions is not null)
+            if (options.Comparison.ScaleBySession)
                 progress?.Invoke($"{pairs.Count(p => sessions.TryGetValue(p.Scan, out var s) && s.Scale is not null)} of {pairs.Count} scan-dose pairs scaled by their session's PDD");
 
             int threads = Threads(options.Threads, byDose.Select(g => g.First().Candidate.Dose.Dose));
@@ -170,37 +190,28 @@ namespace DSC.Library.Profiles
                 catch (Exception ex) when (ex is IOException or DicomFormatException or InvalidOperationException or OutOfMemoryException)
                 { loadFailure = "the dose couldn't be read: " + ex.Message; }
 
-                foreach (var (scan, candidate0) in group)
+                // The central-axis column is the same for every pair of this dose that shares a frame.
+                var axisBlocks = new Dictionary<PhantomFrame, IReadOnlyList<DoseLineReading.Block>>();
+                double reach = Math.Max(DoseLineReading.DefaultDepthReachMm, options.Comparison.DepthShift?.RangeMm ?? 0);
+                foreach (var (scan, candidate) in group)
                 {
-                    var candidate = candidate0;
-                    SessionScale? session = null;
-                    if (sessions is not null && sessions.TryGetValue(scan, out var s))
-                    {
-                        session = s.Scale;
-                        if (s.Why is { } why) candidate = candidate0 with { Notes = candidate0.Notes.Append(why).ToArray() };
-                    }
+                    var (scale, why) = sessions.TryGetValue(scan, out var s) ? s : (null, null);
+                    var inputs = new PairInputs(candidate.Notes, scale, why, centres.GetValueOrDefault(scan).CentreMm, checks[scan], null, null);
                     if (grid is null)
                     {
-                        rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, null, null, loadFailure));
+                        rows.Add(Score(scan, dose, algorithm, candidate.Plan, null, inputs with { ReadFailure = loadFailure }, options.Comparison));
                         continue;
                     }
                     var (frame, refusal) = PhantomFrame.For(dose.Beam, dose.Plan?.SetupFor(dose.Beam!), grid, scan.Profile.Beam.Ssd);
                     if (frame is null)
                     {
-                        rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, null, null, refusal));
+                        rows.Add(Score(scan, dose, algorithm, candidate.Plan, null, inputs with { ReadFailure = refusal }, options.Comparison));
                         continue;
                     }
-                    try
-                    {
-                        var result = ProfileComparison.Compare(scan.Profile, grid, frame, options.Comparison, dose.Dose.SourcePath, session: session);
-                        // The dose has no alignment to take out: its side stays on the nominal axis.
-                        result = ProfileComparison.Centred(result, centres.GetValueOrDefault(scan).CentreMm, 0);
-                        rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, frame, result, null));
-                    }
-                    catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
-                    {
-                        rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, frame, null, ex.Message));
-                    }
+                    if (!axisBlocks.TryGetValue(frame, out var axis)) axisBlocks[frame] = axis = DoseLineReading.AxisBlocks(grid, frame);
+                    var reading = DoseLineReading.For(grid, frame, scan.Profile.Scan, reach, axis);
+                    // Compared through the kept voxels, as a rescore will be, so the two give the same numbers.
+                    rows.Add(Score(scan, dose, algorithm, candidate.Plan, frame, inputs with { Reading = reading }, options.Comparison));
                 }
                 int n = Interlocked.Increment(ref done);
                 if (n % 10 == 0 || n == byDose.Length) progress?.Invoke($"{n} of {byDose.Length} doses compared");
@@ -209,12 +220,7 @@ namespace DSC.Library.Profiles
             return new ProfileBatchResult
             {
                 Rows = rows.OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.ScanNumber)
-                    .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal)
-                    .Select(r => r with
-                    {
-                        HeaderCheck = WithMirrorCheck(checks[r.Scan], r),
-                        PairingNotes = r.Scan.HeaderFixNote is { } fixNote ? r.PairingNotes.Prepend(fixNote).ToArray() : r.PairingNotes,
-                    }).ToArray(),
+                    .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray(),
                 Unmatched = unmatched,
                 UnreadableScans = unreadableScans,
                 UnreadableDoses = folder.Unreadable,
@@ -226,6 +232,91 @@ namespace DSC.Library.Profiles
                 Threads = threads,
                 Elapsed = clock.Elapsed,
                 HeaderFixesPath = options.HeaderFixes is { Fixes.Count: > 0 } f ? f.SourcePath : null,
+            };
+        }
+
+        /// <summary>One pair compared at <paramref name="options"/> from its <paramref name="inputs"/>: by a run, and again by
+        /// <see cref="Rescore"/>.</summary>
+        private static ProfilePairRow Score(ScanRef scan, RTDoseWithPlan dose, string? algorithm, BeamSetup plan, PhantomFrame? frame,
+            PairInputs inputs, ProfileComparisonOptions options)
+        {
+            IReadOnlyList<string> notes = inputs.CandidateNotes;
+            SessionScale? session = null;
+            if (options.ScaleBySession)
+            {
+                session = inputs.Session;
+                if (inputs.SessionWhy is { } why) notes = notes.Append(why).ToArray();
+            }
+            ProfilePairRow row;
+            if (frame is null || inputs.Reading is not { } reading)
+                row = new ProfilePairRow(scan, dose, algorithm, plan, notes, frame, null, inputs.ReadFailure);
+            else
+            {
+                try
+                {
+                    var result = ProfileComparison.Compare(scan.Profile, reading, frame, options, dose.Dose.SourcePath, session: session);
+                    // The dose has no alignment to take out: its side stays on the nominal axis.
+                    result = ProfileComparison.Centred(result, inputs.CentreMm, 0);
+                    row = new ProfilePairRow(scan, dose, algorithm, plan, notes, frame, result, null);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
+                {
+                    row = new ProfilePairRow(scan, dose, algorithm, plan, notes, frame, null, ex.Message);
+                }
+            }
+            return row with
+            {
+                HeaderCheck = WithMirrorCheck(inputs.ScanCheck, row),
+                PairingNotes = scan.HeaderFixNote is { } fixNote ? row.PairingNotes.Prepend(fixNote).ToArray() : row.PairingNotes,
+                Inputs = inputs,
+            };
+        }
+
+        /// <summary>
+        /// Whether <see cref="Rescore"/> can compare <paramref name="result"/> at <paramref name="options"/>: every row was
+        /// made by a run, and no depth-shift search reaches further than the voxels kept.
+        /// </summary>
+        public static bool CanRescore(ProfileBatchResult result, ProfileComparisonOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            ArgumentNullException.ThrowIfNull(options);
+            double range = options.DepthShift?.RangeMm ?? 0;
+            return result.Rows.All(r => r.Inputs is { } i && (i.Reading is null || range <= i.Reading.DepthReachMm + 1e-9));
+        }
+
+        /// <summary>
+        /// <paramref name="result"/>'s pairs compared again at <paramref name="options"/>, from the dose voxels each kept,
+        /// without reading a file (crcrewso, 2026-12-07). The same numbers a new run at <paramref name="options"/> gives;
+        /// the unpaired scans and the rest are the run's.
+        /// </summary>
+        public static ProfileBatchResult Rescore(ProfileBatchResult result, ProfileComparisonOptions options, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            ArgumentNullException.ThrowIfNull(options);
+            options.Validate();
+            if (!CanRescore(result, options))
+                throw new InvalidOperationException("These rows can't be rescored at this criterion; run again.");
+            var clock = Stopwatch.StartNew();
+            var rows = new ProfilePairRow[result.Rows.Count];
+            Parallel.For(0, rows.Length, new ParallelOptions { CancellationToken = cancellationToken }, i =>
+            {
+                var r = result.Rows[i];
+                rows[i] = Score(r.Scan, r.Dose, r.Algorithm, r.Plan, r.Frame, r.Inputs!, options);
+            });
+            return new ProfileBatchResult
+            {
+                Rows = rows,
+                Unmatched = result.Unmatched,
+                UnreadableScans = result.UnreadableScans,
+                UnreadableDoses = result.UnreadableDoses,
+                SkippedDoses = result.SkippedDoses,
+                PassedOver = result.PassedOver,
+                ScanFiles = result.ScanFiles,
+                Scans = result.Scans,
+                Doses = result.Doses,
+                Threads = result.Threads,
+                Elapsed = clock.Elapsed,
+                HeaderFixesPath = result.HeaderFixesPath,
             };
         }
 

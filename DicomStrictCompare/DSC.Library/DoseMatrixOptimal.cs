@@ -3,7 +3,7 @@ using EvilDICOM.RT;
 
 namespace DSC.Library
 {
-    public class DoseMatrixOptimal
+    public class DoseMatrixOptimal : IDoseGrid
     {
         public int DimensionX { get; }
         public int DimensionY { get; }
@@ -110,6 +110,8 @@ namespace DSC.Library
         }
 
         private AxisMaxima? _axisMaxima;
+
+        double IDoseGrid.ValueAt(double x, double y, double z) => Resampling.GridResampler.ValueAt(this, x, y, z);
 
         /// <summary>
         /// This grid's values times <paramref name="factor"/>, as a new grid that takes over the same array (DM3's MU

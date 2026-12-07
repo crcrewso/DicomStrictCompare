@@ -48,6 +48,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Rows appear as pairs finish,** and a run can be cancelled within a second.
 - **Doses vs scans:** PTW water-tank scans against calculated doses, with profile and depth-dose metrics, plots,
   header checks, and header fixes saved beside the scans. Also on the command line, as DSC.Profiles.
+- **Rescoring without the doses** (Doses vs scans): a criterion changed after a run, *Scale by session PDD* included,
+  rescores the rows at once from the few voxels each pair kept; no dose file is opened again.
 - **Scans vs scans:** two folders of scans against each other.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame.
 - **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the

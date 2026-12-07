@@ -109,7 +109,7 @@ namespace DSC.Library.Resampling
             return Lerp(c0, c1, tz);
         }
 
-        private static void Locate(double f, int dim, out int lower, out int upper, out double t)
+        internal static void Locate(double f, int dim, out int lower, out int upper, out double t)
         {
             const double snap = 1e-6;
             int i = (int)Math.Floor(f);
@@ -123,6 +123,6 @@ namespace DSC.Library.Resampling
             upper = Math.Min(i + 1, dim - 1);
         }
 
-        private static double Lerp(double a, double b, double t) => t == 0 ? a : a + (b - a) * t;
+        internal static double Lerp(double a, double b, double t) => t == 0 ? a : a + (b - a) * t;
     }
 }
