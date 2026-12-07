@@ -205,8 +205,18 @@ public sealed record ResultRow(
         o.DoseScale);
 }
 
+/// <summary>The doses left out before pairing because every criterion applies to <paramref name="Only"/> (DC4).</summary>
+public sealed record ModalityLeftOut(BeamsCompared Only, int Reference, int Evaluated)
+{
+    public int Total => Reference + Evaluated;
+    private string Other => Only == BeamsCompared.Photon ? "electron" : "photon";
+    public override string ToString() =>
+        $"{Total} {Other} dose(s) left out ({Reference} reference, {Evaluated} evaluated): every criterion applies to {Only.ToString().ToLowerInvariant()} beams only";
+}
+
 /// <summary>What a run would do (<see cref="ComparisonRunner.Preview"/>): its pairs, and its rows per criterion.</summary>
-public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Match, IReadOnlyList<int> RowsPerCriterion, int FlaggedPairs, TimeSpan Elapsed)
+public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Match, IReadOnlyList<int> RowsPerCriterion, int FlaggedPairs, TimeSpan Elapsed,
+    ModalityLeftOut? LeftOutByModality = null)
 {
     /// <summary>The rows a run would give: a pair under each criterion that applies to its beam.</summary>
     public int Rows => RowsPerCriterion.Sum();
@@ -219,6 +229,7 @@ public sealed record MatchPreview(ComparisonRequest Request, DoseMatchResult Mat
         + $"; {Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unpaired"
         // Up to: a pair that turns out byte identical isn't flagged, and only a run reads the grids to know.
         + (FlaggedPairs > 0 ? $"; up to {FlaggedPairs} pair(s) flagged by header checks" : "")
+        + (LeftOutByModality is { Total: > 0 } l ? $"; {l}" : "")
         + $"; {Elapsed.TotalSeconds:0.0} s";
 }
 
@@ -234,6 +245,9 @@ public sealed class ComparisonSession
     public required TimeSpan Elapsed { get; init; }
     public required DateTimeOffset StartedAt { get; init; }
 
+    /// <summary>Doses left out before pairing because every criterion applies to one modality (DC4); null when none was.</summary>
+    public ModalityLeftOut? LeftOutByModality { get; init; }
+
     public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedReference.Concat(Match.UnmatchedEvaluated);
 
     public string Summary =>
@@ -242,7 +256,8 @@ public sealed class ComparisonSession
         + $"{Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unpaired"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
         + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "")
-        + (PlanFindings.Count > 0 ? $"; {PlanFindings.Count} plan pair(s) differ at plan level (Plans tab)" : "");
+        + (PlanFindings.Count > 0 ? $"; {PlanFindings.Count} plan pair(s) differ at plan level (Plans tab)" : "")
+        + (LeftOutByModality is { Total: > 0 } l ? $"; {l}" : "");
 
     /// <summary>
     /// One line per plan pair whose plan-level checks found something (crcrewso, 2026-11-30, D46): each difference once,
@@ -296,8 +311,9 @@ public static class ComparisonRunner
     /// </summary>
     public static DoseMatrixOptimal LoadGrid(string path) => DoseGridReader.Read(path);
 
-    /// <summary>Both folders read headers only, and their doses paired: the run's first steps, and all of a preview.</summary>
-    private static (RTFolderContents Source, RTFolderContents Target, DoseMatchResult Match) ReadAndMatch(
+    /// <summary>Both folders read headers only, and their doses paired: the run's first steps, and all of a preview. When
+    /// every criterion applies to one modality, the other's doses are left out before pairing (DC4).</summary>
+    private static (RTFolderContents Source, RTFolderContents Target, DoseMatchResult Match, ModalityLeftOut? LeftOut) ReadAndMatch(
         ComparisonRequest request, IProgress<string>? progress, CancellationToken cancellation)
     {
         // Subfolders included (crcrewso, 2026-11-08: "all guis should scan subfolders"). A TPS export is
@@ -315,9 +331,31 @@ public static class ComparisonRunner
 
         // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).
         var rules = new PairingRules(request.Strategy) { Algorithms = request.Algorithms ?? AlgorithmTokens.Default, BeamMatch = request.BeamMatch, MachineNames = request.MachineNames, EnergyNames = request.EnergyNames };
-        var match = DoseMatcher.Match(source.Doses, target.Doses, rules, request.ReferenceAlgorithm, request.EvaluatedAlgorithm);
+        // DC4 (crcrewso, 2026-12-07: "if only photon or only electron criteria are selected, no non-electron dose files
+        // should load"): no criterion would compare the other modality's doses, so they aren't paired, checked, listed
+        // as unpaired or offered in Graphs, and no grid of theirs is read. A dose whose plan doesn't say is kept.
+        IReadOnlyList<RTDoseWithPlan> sourceDoses = source.Doses, targetDoses = target.Doses;
+        ModalityLeftOut? leftOut = null;
+        if (OnlyModality(request.Dtas) is { } only)
+        {
+            bool Other(RTDoseWithPlan d) => d.Beam?.RadiationType is { Length: > 0 } rt
+                && !string.Equals(rt, only.ToString(), StringComparison.OrdinalIgnoreCase);
+            leftOut = new ModalityLeftOut(only, source.Doses.Count(Other), target.Doses.Count(Other));
+            sourceDoses = source.Doses.Where(d => !Other(d)).ToArray();
+            targetDoses = target.Doses.Where(d => !Other(d)).ToArray();
+            if (leftOut.Total > 0) progress?.Report(leftOut.ToString());
+        }
+        var match = DoseMatcher.Match(sourceDoses, targetDoses, rules, request.ReferenceAlgorithm, request.EvaluatedAlgorithm);
         progress?.Report(match.ToString());
-        return (source, target, match);
+        return (source, target, match, leftOut);
+    }
+
+    /// <summary>The one modality every criterion applies to, or null when any compares both or they differ.</summary>
+    public static BeamsCompared? OnlyModality(IReadOnlyList<DtaSpec> dtas)
+    {
+        ArgumentNullException.ThrowIfNull(dtas);
+        var kinds = dtas.Select(d => d.AppliesTo).Distinct().ToArray();
+        return kinds.Length == 1 && kinds[0] != BeamsCompared.Both ? kinds[0] : null;
     }
 
     /// <summary>
@@ -329,13 +367,13 @@ public static class ComparisonRunner
     {
         ArgumentNullException.ThrowIfNull(request);
         var clock = Stopwatch.StartNew();
-        var (source, target, match) = ReadAndMatch(request, progress, cancellation);
+        var (source, target, match, leftOut) = ReadAndMatch(request, progress, cancellation);
         var criteria = request.Dtas.Select(d => d.ToCriterion()).ToArray();
         var perCriterion = criteria.Select(c => match.Pairs.Count(p => c.AppliesToBeam(p.Source.Beam))).ToArray();
         var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
         int flagged = match.Pairs.Count(p => headers.TryGetValue(p.Source.Dose.SourcePath, out var s) && headers.TryGetValue(p.Target.Dose.SourcePath, out var t)
             && HeaderChecks.For(s, t) is { Flagged: true });
-        return new MatchPreview(request, match, perCriterion, flagged, clock.Elapsed);
+        return new MatchPreview(request, match, perCriterion, flagged, clock.Elapsed, leftOut);
     }
 
     /// <summary>EvilDICOM's loader, kept for the tests and for anyone who wants to compare the two.</summary>
@@ -356,7 +394,7 @@ public static class ComparisonRunner
         var started = DateTimeOffset.UtcNow;
         var clock = Stopwatch.StartNew();
 
-        var (source, target, match) = ReadAndMatch(request, progress, cancellation);
+        var (source, target, match, leftOut) = ReadAndMatch(request, progress, cancellation);
 
         // The engine from settings (HandWritten unless chosen); a GPU one is released when the run ends.
         var engine = DoseComparers.Create(request.Comparer ?? new ComparerSettings());
@@ -418,6 +456,7 @@ public static class ComparisonRunner
             Rows = rows,
             Elapsed = clock.Elapsed,
             StartedAt = started,
+            LeftOutByModality = leftOut,
         };
     }
 

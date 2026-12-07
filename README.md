@@ -128,7 +128,10 @@ check. A GPU engine also uploads the pair once for all its criteria: the part of
 A result's elapsed time is therefore the pair's, shared by all its rows.
 
 **Applies to.** Each criterion can be limited to photon or electron beams, by the reference plan's RadiationType, or
-left at Both. A dose with no reference plan is compared only by Both criteria. The CSVs have an `AppliesTo` column.
+left at Photons and electrons. A dose with no reference plan is compared only by Photons and electrons criteria. The CSVs
+have an `AppliesTo` column. When every criterion applies to one modality, the other modality's doses are left out
+before pairing, on each side by its own plan, so they aren't checked or listed as unpaired; the summary counts them. A
+dose with no plan is kept.
 
 **Threads use physical cores only.** Every default thread count is one per physical core: SMT siblings are ignored,
 and so are Intel's low-power E-cores (a core with no L3 cache when other cores have one). The operating system

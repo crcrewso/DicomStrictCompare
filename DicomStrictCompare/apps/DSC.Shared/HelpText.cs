@@ -53,7 +53,8 @@ public static class HelpText
         + "lies between the reference doses at the DTA distance along each axis (a fast stand-in for a DTA search). TG-218 "
         + "notes that gamma is slightly more forgiving than the composite test.";
     public const string AppliesTo =
-        "Which beams this criterion compares (photons, electrons, or both), by the reference plan's radiation type. A pair with no reference plan is compared only by Photons and electrons.";
+        "Which beams this criterion compares (photons, electrons, or both), by the reference plan's radiation type. A pair with no reference plan is compared only by Photons and electrons. "
+        + "When every criterion applies to one modality, the other's doses are left out before pairing: not paired, checked or listed as unpaired, and the summary counts them.";
     public const string Maximum =
         "The global reference dose: what the threshold and a global dose difference are percentages of. Nothing is "
         + "rescaled; it only sets what 100% is. Volume maximum: the highest dose in the "
