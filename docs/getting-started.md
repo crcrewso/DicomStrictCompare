@@ -75,7 +75,8 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 
    Rows are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
 4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
-   with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list.
+   with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list, and *↑* and *↓* move the
+   chosen line. The next run uses the criteria in the list's order.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
    give. What doesn't pair is listed on the *Unpaired* tab, with the reason: the reference doses with no evaluated partner, and
    with *Also evaluated doses with no reference* ticked, the evaluated set's too.

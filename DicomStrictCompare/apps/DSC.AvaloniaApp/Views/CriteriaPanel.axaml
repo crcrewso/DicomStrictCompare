@@ -20,6 +20,8 @@
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
       <Button Content="Add" Command="{Binding AddCriterionCommand}"/>
       <Button Content="Remove" Command="{Binding RemoveCriterionCommand}"/>
+      <Button Content="↑" Command="{Binding MoveCriterionUpCommand}" ToolTip.Tip="{x:Static shared:HelpText.MoveCriterionUp}"/>
+      <Button Content="↓" Command="{Binding MoveCriterionDownCommand}" ToolTip.Tip="{x:Static shared:HelpText.MoveCriterionDown}"/>
     </StackPanel>
     <!-- The selected criterion's settings (crcrewso, 2026-11-30: the grid of columns was "a bit onerous"). -->
     <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Padding="8" BorderThickness="1" CornerRadius="4"

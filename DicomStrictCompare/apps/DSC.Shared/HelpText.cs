@@ -310,6 +310,8 @@ public static class HelpText
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
     public const string ExportResults = "Write the results, and the unpaired doses if any, as CSV files in a folder you choose.";
     public const string CriteriaList = "One line per criterion. Choose a line to see and change its settings below.";
+    public const string MoveCriterionUp = "Moves the chosen criterion up the list. The next run uses the criteria in this order.";
+    public const string MoveCriterionDown = "Moves the chosen criterion down the list. The next run uses the criteria in this order.";
 
     // Graphs
     public const string GraphEnergy = "List only the pairs at this energy.";

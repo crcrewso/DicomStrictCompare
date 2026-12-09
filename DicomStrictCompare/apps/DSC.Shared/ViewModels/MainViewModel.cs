@@ -65,6 +65,11 @@ public sealed partial class MainViewModel : ObservableObject
             if (problem is not null) Status = problem;
         }
         foreach (var d in DtaSpec.Defaults) Criteria.Add(new CriterionViewModel(d));
+        Criteria.CollectionChanged += (_, _) =>
+        {
+            MoveCriterionUpCommand.NotifyCanExecuteChanged();
+            MoveCriterionDownCommand.NotifyCanExecuteChanged();
+        };
         PlanFilter.Changed += (_, _) => RefilterResults();
         CriterionFilter.Changed += (_, _) => RefilterResults();
         Graph = new GraphViewModel(ComparisonRunner.LoadGrid);
@@ -411,7 +416,8 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isRunning;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     private ComparisonSession? _session;
-    [ObservableProperty] private CriterionViewModel? _selectedCriterion;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(MoveCriterionUpCommand), nameof(MoveCriterionDownCommand))]
+    private CriterionViewModel? _selectedCriterion;
 
     public ObservableCollection<CriterionViewModel> Criteria { get; } = new();
     public ObservableCollection<ResultRow> Rows { get; } = new();
@@ -536,6 +542,26 @@ public sealed partial class MainViewModel : ObservableObject
     private void RemoveCriterion()
     {
         if (SelectedCriterion is { } c) Criteria.Remove(c);
+    }
+
+    // The order of the list is the order of the next run's criteria (crcrewso, 2026-12-09: "criteria reordering").
+    [RelayCommand(CanExecute = nameof(CanMoveCriterionUp))]
+    private void MoveCriterionUp() => MoveCriterion(-1);
+
+    [RelayCommand(CanExecute = nameof(CanMoveCriterionDown))]
+    private void MoveCriterionDown() => MoveCriterion(+1);
+
+    private bool CanMoveCriterionUp() => SelectedCriterion is { } c && Criteria.IndexOf(c) > 0;
+    private bool CanMoveCriterionDown() =>
+        SelectedCriterion is { } c && Criteria.IndexOf(c) is var i && i >= 0 && i < Criteria.Count - 1;
+
+    private void MoveCriterion(int step)
+    {
+        if (SelectedCriterion is not { } c) return;
+        int from = Criteria.IndexOf(c), to = from + step;
+        if (from < 0 || to < 0 || to >= Criteria.Count) return;
+        Criteria.Move(from, to);
+        SelectedCriterion = c;   // a ListBox can drop the selection on a move
     }
 
     private bool CanRun() => !IsRunning;
