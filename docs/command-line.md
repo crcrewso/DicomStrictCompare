@@ -3,6 +3,16 @@
 The window takes options, so a run can be repeated from a script and checked by its exported CSV. The two tools,
 DSC.Profiles and DSC.Resample, are for scripted batches and the source build; the release file is the window.
 
+All three take `--version`, which prints the version, the build number (the commit's first 7 characters, as GitHub
+shows it) and the whole commit, then exits:
+
+```text
+DicomStrictCompare 2.0.0, build 1927dde
+commit 1927ddee062197ae399aba0a8ff0ec5c1c3de170
+```
+
+The same line is on the Settings tab under *About*, and at the foot of every Help page.
+
 ## The window
 
 ```text

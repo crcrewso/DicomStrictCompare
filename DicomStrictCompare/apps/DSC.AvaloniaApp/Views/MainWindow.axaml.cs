@@ -444,6 +444,12 @@ public partial class MainWindow : Window
     /// <summary>The user guide in the browser, at the part for the tab shown (RD13). F1 anywhere, or Settings' Help button.</summary>
     private async void OnHelp(object? sender, RoutedEventArgs e) => await OpenHelp();
 
+    /// <summary>About's Copy: the version, build and whole commit, as --version prints them (PK16).</summary>
+    private async void OnCopyAbout(object? sender, RoutedEventArgs e)
+    {
+        if (Clipboard is { } clipboard) await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, DSC.Library.BuildInfo.VersionText());
+    }
+
     private async Task OpenHelp()
     {
         string? tab = (Workflows.SelectedItem as TabItem)?.Header as string;

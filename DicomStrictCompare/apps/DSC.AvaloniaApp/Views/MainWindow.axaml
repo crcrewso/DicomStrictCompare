@@ -701,6 +701,13 @@
         <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding DepthOffsetDiodeElectronMm}"/>
       </Grid>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
+      <!-- PK16 (crcrewso, 2026-12-21): the build, also at the foot of every Help page and from the version switch. -->
+      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="About"/>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <SelectableTextBlock x:Name="AboutText" Text="{x:Static shared:AppVersion.About}" VerticalAlignment="Center"
+                             ToolTip.Tip="{x:Static shared:AppVersion.AboutDetail}"/>
+        <Button Content="Copy" Click="OnCopyAbout" ToolTip.Tip="Copy the version, build and commit, for a report or a question"/>
+      </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>
         <Button Content="Help (F1)" Click="OnHelp" ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>

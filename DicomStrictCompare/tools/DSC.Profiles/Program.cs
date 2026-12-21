@@ -31,6 +31,7 @@ using DSC.Plots;
 //                          symmetry_point)                               --iec-banding full|half   the IEC metrics' region
 //   --metrics-about cax|session  measured metrics about the nominal CAX (default) or each session's field centre (PM2)
 
+if (args is ["--version"]) { Console.WriteLine(DSC.Library.BuildInfo.VersionText("DSC.Profiles")); return 0; }
 if (args.Length < 3)
 {
     Console.Error.WriteLine("usage: DSC.Profiles <scansDir> <dosesDir> <outputDir> [--dose 2] [--distance 2] [--test gamma|strict]");
@@ -38,6 +39,7 @@ if (args.Length < 3)
     Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--depth-offsets cp,ce,dp,de] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
     Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes]");
     Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half] [--metrics-about cax|session]");
+    Console.Error.WriteLine("       DSC.Profiles --version");
     return 2;
 }
 

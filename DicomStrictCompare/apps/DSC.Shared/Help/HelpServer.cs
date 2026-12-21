@@ -89,7 +89,7 @@ public sealed class HelpServer : IDisposable
             string type;
             if (!HasGuide)
             {
-                body = System.Text.Encoding.UTF8.GetBytes(NoGuidePage);
+                body = WithBuildLine(System.Text.Encoding.UTF8.GetBytes(NoGuidePage));
                 type = "text/html; charset=utf-8";
             }
             else
@@ -100,6 +100,7 @@ public sealed class HelpServer : IDisposable
                 stream.CopyTo(copy);
                 body = copy.ToArray();
                 type = TypeOf(rest);
+                if (type.StartsWith("text/html", StringComparison.Ordinal)) body = WithBuildLine(body);
             }
             response.ContentType = type;
             response.ContentLength64 = body.Length;
@@ -107,6 +108,17 @@ public sealed class HelpServer : IDisposable
         }
         catch (Exception) { response.StatusCode = 500; }
         finally { try { response.Close(); } catch (Exception) { } }
+    }
+
+    /// <summary>The build, as About shows it, at the foot of every guide page (PK16).</summary>
+    public static string BuildFooter =>
+        $"<p style=\"font: 13px system-ui, sans-serif; opacity: .7; text-align: center; margin: 2em 0 1em\">{System.Net.WebUtility.HtmlEncode(DSC.Library.BuildInfo.Line())}</p>";
+
+    public static byte[] WithBuildLine(byte[] html)
+    {
+        string page = System.Text.Encoding.UTF8.GetString(html);
+        int end = page.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+        return System.Text.Encoding.UTF8.GetBytes(end < 0 ? page + BuildFooter : page.Insert(end, BuildFooter));
     }
 
     internal static string TypeOf(string path) => Path.GetExtension(path).ToLowerInvariant() switch

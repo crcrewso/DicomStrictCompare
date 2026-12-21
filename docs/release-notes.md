@@ -45,6 +45,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
+- **The build number** (the commit's first 7 characters) shows in the Settings tab's *About*, at the foot of every Help
+  page, and from `--version` on the window and both tools.
 - **A settings file saved before a setting existed keeps that setting's default.** It had come up zero or off: the
   figures' legend hidden, *Readers* and *Held* 0.
 - **Fixed depth offsets by detector and beam** (Settings tab, `--depth-offsets`): cylindrical chamber and diode, photons

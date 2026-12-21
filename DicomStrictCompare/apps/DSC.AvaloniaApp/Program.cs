@@ -9,11 +9,22 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // --version prints the build and exits (PK16). A Windows window program has no console of its own, so it borrows
+        // the one it was started from.
+        if (args.Contains("--version"))
+        {
+            if (OperatingSystem.IsWindows()) AttachConsole(-1);
+            Console.WriteLine(DSC.Library.BuildInfo.VersionText());
+            return;
+        }
         // The viewer's web view is WebKitGTK on Linux, which embeds only under GTK's X11 backend; Avalonia itself
         // runs on X11 (XWayland under a Wayland session), so GTK must not pick Wayland.
         if (OperatingSystem.IsLinux()) Environment.SetEnvironmentVariable("GDK_BACKEND", "x11");
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int processId);
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
         .UsePlatformDetect()

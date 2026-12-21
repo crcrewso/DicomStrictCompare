@@ -16,10 +16,12 @@ using DSC.Resample;
 //       (must agree within the half-unit rounding), and a fine-versus-coarse run through the
 //       comparison engine at 0.1% with no DTA, which must fail nowhere.
 
+if (args is ["--version"]) { Console.WriteLine(DSC.Library.BuildInfo.VersionText("DSC.Resample")); return 0; }
 if (args.Length == 0)
 {
     Console.Error.WriteLine("usage: DSC.Resample survey <file|dir>...");
     Console.Error.WriteLine("       DSC.Resample resample <sourceDir> <destinationDir> [--mm 5] [--parallel 3] [--overwrite]");
+    Console.Error.WriteLine("       DSC.Resample --version");
     return 2;
 }
 

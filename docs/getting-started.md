@@ -234,6 +234,10 @@ same machine when matching by beam parameters. Whole names, ignoring case; a nam
 both folders. **Energy names** do the same for energies, written 6X, 6FFF or 9E: `15X = 16X` pairs a 16X beam with a
 15X one.
 
+**About** shows the version and build number (`DicomStrictCompare 2.0.0, build 1927dde`); hover for the whole
+commit, and *Copy* copies all three for a report or a question. The same line is at the foot of every Help page, and
+`--version` prints it.
+
 **Reset all settings to default** puts every setting back at once. Where the settings file is kept is under
 [Where it keeps things](#where-it-keeps-things).
 
