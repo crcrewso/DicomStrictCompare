@@ -8,8 +8,11 @@ namespace DSC.Shared;
 /// <summary>The windows' colours: the system's, or light or dark whatever the system says (crcrewso, 2026-11-30).</summary>
 public enum AppTheme { System, Light, Dark }
 
-/// <summary>Where the scans tabs put their table: beside the figure, or above it with the two plots side by side (UX6).</summary>
-public enum ScansLayout { Beside, Above }
+/// <summary>
+/// Where the scans tabs put their table, around the figure (crcrewso, 2026-12-21: "change from beside, above to above,
+/// left, right, below"). Above and below, the figure's two plots sit side by side (UX6). Left was "Beside".
+/// </summary>
+public enum ScansLayout { Left = 0, Above = 1, Right = 2, Below = 3 }
 
 /// <summary>
 /// Settings that belong to this machine: how fast to run and how the windows look, never what a result is, except GPU
@@ -55,7 +58,7 @@ public sealed record MachineSettings
     public AppTheme Theme { get; init; } = AppTheme.System;
 
     /// <summary>The scans tabs' table beside the figure (the default) or above it (crcrewso, 2026-12-01, UX6); chosen in each scans tab.</summary>
-    public ScansLayout ScansLayout { get; init; } = ScansLayout.Beside;
+    public ScansLayout ScansLayout { get; init; } = ScansLayout.Left;
 
     /// <summary>Float on the graphics card, else double (the default). It can change counts; the tab says so.</summary>
     public bool GpuFloat { get; init; }
@@ -129,6 +132,7 @@ public sealed record MachineSettings
         try
         {
             string json = WithoutRemovedEngine(File.ReadAllText(path), out problem);
+            json = WithRenamedLayout(json);
             return JsonSerializer.Deserialize(json, MachineSettingsJson.Default.MachineSettings) ?? Defaults;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
@@ -150,6 +154,16 @@ public sealed record MachineSettings
             return json;
         settings["Engine"] = nameof(ComparerKind.OpenCl);
         note = "The ILGPU engine was removed in 2.0; the graphics card now runs through OpenCL, with the same counts.";
+        return settings.ToJsonString();
+    }
+
+    /// <summary>A file saved before 2026-12-21 names the table's place "Beside", now <see cref="ScansLayout.Left"/>, the same place.</summary>
+    internal static string WithRenamedLayout(string json)
+    {
+        if (JsonNode.Parse(json) is not JsonObject settings || settings["ScansLayout"] is not JsonValue layout
+            || !layout.TryGetValue(out string? name) || !string.Equals(name, "Beside", StringComparison.OrdinalIgnoreCase))
+            return json;
+        settings["ScansLayout"] = nameof(ScansLayout.Left);
         return settings.ToJsonString();
     }
 

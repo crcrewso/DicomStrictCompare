@@ -154,8 +154,8 @@ Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) a
 criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
 *Export results (CSV)* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
 header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' detectors
-are ticked. **Table** puts the table beside the figure, or above it with the curves and the points side by side, to
-see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
+are ticked. **Table** puts the table above, left of, right of or below the figure; above or below, the curves and the
+points sit side by side, to see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
 in Doses vs doses.
 
 **Scale by session PDD** (Doses vs scans) compares a measuring session's curves on one scale, its PDD's reading at

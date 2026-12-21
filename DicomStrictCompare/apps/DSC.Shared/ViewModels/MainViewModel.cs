@@ -250,7 +250,7 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<AppTheme> ThemeChoices { get; } = Enum.GetValues<AppTheme>();
 
     /// <summary>The scans tabs' table beside the figure or above it; each window rearranges both tabs as it changes.</summary>
-    [ObservableProperty] private ScansLayout _scansLayout = ScansLayout.Beside;
+    [ObservableProperty] private ScansLayout _scansLayout = ScansLayout.Left;
     /// <summary>The Results table's column order and hidden columns, kept with the settings; the window applies them.</summary>
     [ObservableProperty] private string[]? _resultsColumnOrder;
     [ObservableProperty] private string[]? _resultsHiddenColumns;

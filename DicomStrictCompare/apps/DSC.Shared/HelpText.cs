@@ -100,8 +100,9 @@ public static class HelpText
     public const string PassRateDoses = "Pass rate: passed points as a percentage of evaluated points (100 less the failed percentage).";
     public const string PassRate = "Pass rate: passed points as a percentage of evaluated points.";
     public const string ScansLayout =
-        "The scans tabs' table beside the figure, or above it with the curves and the points side by side, to see more of "
-        + "each row. Both scans tabs follow it. Saved plot files keep the figure as it is beside. Kept with the settings.";
+        "Where the scans tabs' table goes around the figure: above, left, right or below. Above or below, the curves and the "
+        + "points sit side by side, to see more of each row. Both scans tabs follow it. Saved plot files keep the figure as "
+        + "it is with the table at the side. Kept with the settings.";
     public const string ProfileMetricsSection =
         "Which profile metrics the scans tabs' plots and exports show, for both curves of a pair. The comparison computes "
         + "them all, so a change shows at once. The default set: field width, CAX offset, flatness by "

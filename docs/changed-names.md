@@ -57,6 +57,7 @@ These break nothing, but a guide or a habit may use the old words.
 | Was | Now |
 |---|---|
 | *Tolerance %*, *Tol %*, *Dose %* | *Dose difference %* |
+| The scans tabs' *Table*: *Beside* (2026-12-21) | *Left* (also *Above*, *Right*, *Below*); a saved *Beside* opens as *Left* |
 | *Distance mm* | *DTA mm* |
 | *Cutoff %*, *Thr %* | *Threshold %* (the low-dose threshold) |
 | The 3D viewer page's *Threshold* | *Hide below* (the address keeps `threshold=`) |

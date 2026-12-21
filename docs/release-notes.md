@@ -45,6 +45,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
+- **The scans tabs' table can go above, left of, right of or below the figure** (was beside or above; *Beside* is now
+  *Left*, and a saved setting moves with it).
 - **A fix for every scan in a file changes only what was changed in the form;** each scan keeps its own header for
   the rest. Before, the one scan's values went to every scan in the file. The form highlights, subtly, each value changed since it
   opened.

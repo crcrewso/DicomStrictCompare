@@ -52,7 +52,7 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) => { foreach (var c in _choosers) c.Apply(); };
         foreach (var box in new[] { ScanLayoutBox, ScanSetLayoutBox })
         {
-            box.ItemsSource = Enum.GetValues<ScansLayout>();
+            box.ItemsSource = new[] { ScansLayout.Above, ScansLayout.Left, ScansLayout.Right, ScansLayout.Below };   // as crcrewso listed them
             box.SelectionChanged += (_, _) => { if (_layoutVm is { } m && box.SelectedItem is ScansLayout l) m.ScansLayout = l; };
         }
         ScalingChanged += (_, _) => ReattachViewer();
@@ -489,7 +489,8 @@ public partial class MainWindow : Window
     private ScanSetViewModel? _scanSets;
 
     private MainViewModel? _layoutVm;
-    private bool TableAbove => _layoutVm?.ScansLayout == ScansLayout.Above;
+    /// <summary>The table above or below: the figure is wide and short, so its two plots go side by side.</summary>
+    private bool TableAbove => _layoutVm?.ScansLayout is ScansLayout.Above or ScansLayout.Below;
 
     /// <summary>The scans tabs' Table choice: both tabs follow it as it changes (UX6), from either tab (UX17).</summary>
     private void AttachLayout()
@@ -511,29 +512,34 @@ public partial class MainWindow : Window
     private readonly ColumnChooser[] _choosers;
 
     /// <summary>
-    /// Table beside the figure (columns), or above it (rows) with the curves and points side by side, so a row shows more
-    /// (crcrewso, 2026-12-01: "switch from the Left/Right Upper/Right Lower layout to a Top/Left Lower/Right Lower").
+    /// The table above, left of, right of or below the figure (crcrewso, 2026-12-01, UX6; then 2026-12-21: "above, left,
+    /// right, below"). Above or below, the curves and points sit side by side, so a row shows more.
     /// </summary>
     private void ApplyScansLayout()
     {
-        foreach (var box in new[] { ScanLayoutBox, ScanSetLayoutBox }) box.SelectedItem = _layoutVm?.ScansLayout ?? ScansLayout.Beside;
-        foreach (var grid in new[] { ScanSplit, ScanSetSplit }) Arrange(grid, TableAbove);
+        var layout = _layoutVm?.ScansLayout ?? ScansLayout.Left;
+        foreach (var box in new[] { ScanLayoutBox, ScanSetLayoutBox }) box.SelectedItem = layout;
+        foreach (var grid in new[] { ScanSplit, ScanSetSplit }) Arrange(grid, layout);
         DrawScan();
         DrawScanSet();
 
-        static void Arrange(Grid grid, bool above)
+        static void Arrange(Grid grid, ScansLayout layout)
         {
             var (table, sash, plot) = (grid.Children[0], (GridSplitter)grid.Children[1], grid.Children[2]);
+            bool above = layout is ScansLayout.Above or ScansLayout.Below;      // stacked in rows
+            bool tableFirst = layout is ScansLayout.Above or ScansLayout.Left;  // the table in the first row or column
             grid.ColumnDefinitions.Clear();
             grid.RowDefinitions.Clear();
             // The table gets the larger share: at 833 layout units it showed only two rows at 4:5 (RL18).
-            if (above) grid.RowDefinitions.AddRange(new[] { new RowDefinition(5, GridUnitType.Star), new RowDefinition(8, GridUnitType.Pixel), new RowDefinition(4, GridUnitType.Star) });
-            else grid.ColumnDefinitions.AddRange(new[] { new ColumnDefinition(5, GridUnitType.Star), new ColumnDefinition(8, GridUnitType.Pixel), new ColumnDefinition(6, GridUnitType.Star) });
-            for (int i = 0; i < 3; i++)
+            double tableShare = 5, plotShare = above ? 4 : 6;
+            var (first, last) = tableFirst ? (tableShare, plotShare) : (plotShare, tableShare);
+            if (above) grid.RowDefinitions.AddRange(new[] { new RowDefinition(first, GridUnitType.Star), new RowDefinition(8, GridUnitType.Pixel), new RowDefinition(last, GridUnitType.Star) });
+            else grid.ColumnDefinitions.AddRange(new[] { new ColumnDefinition(first, GridUnitType.Star), new ColumnDefinition(8, GridUnitType.Pixel), new ColumnDefinition(last, GridUnitType.Star) });
+            int tableAt = tableFirst ? 0 : 2, plotAt = tableFirst ? 2 : 0;
+            foreach (var (child, at) in new[] { (table, tableAt), ((Control)sash, 1), (plot, plotAt) })
             {
-                var child = grid.Children[i];
-                Grid.SetRow(child, above ? i : 0);
-                Grid.SetColumn(child, above ? 0 : i);
+                Grid.SetRow(child, above ? at : 0);
+                Grid.SetColumn(child, above ? 0 : at);
             }
             sash.ResizeDirection = above ? GridResizeDirection.Rows : GridResizeDirection.Columns;
             sash.Width = above ? double.NaN : 8;
