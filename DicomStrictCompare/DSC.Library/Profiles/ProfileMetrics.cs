@@ -36,6 +36,17 @@ namespace DSC.Library.Profiles
             Values = values;
         }
 
+        /// <summary>
+        /// <see cref="From"/>, or null with the reason when the scan can't be a line (fewer than three points, positions
+        /// that repeat or go backwards, a value that isn't finite): for checks that should pass such a scan by rather than
+        /// stop a whole folder (FX22).
+        /// </summary>
+        public static ProfileLine? TryFrom(Profile profile, out string? problem)
+        {
+            try { problem = null; return From(profile); }
+            catch (ArgumentException ex) { problem = ex.Message; return null; }
+        }
+
         public static ProfileLine From(Profile profile)
         {
             if (profile is null) throw new ArgumentNullException(nameof(profile));

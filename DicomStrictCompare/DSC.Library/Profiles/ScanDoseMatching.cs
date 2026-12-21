@@ -310,7 +310,7 @@ namespace DSC.Library.Profiles
             if (said.Success) return (said.Groups[1].Value.ToUpperInvariant(), "the scan's comment");
             if (scan.Scan.CurveType != CurveType.Inplane || scan.Points.Count < 5
                 || scan.Beam.CollimatorAngleDegrees is { } c && AngleApart(c, 0) > 0.1) return (null, null);
-            var line = ProfileLine.From(scan);
+            if (ProfileLine.TryFrom(scan, out _) is not { } line) return (null, null);   // FX22
             if (line.Positions[0] > 0 || line.Positions[^1] < 0) return (null, null);
             var (left, right) = ScanHeaderCheck.SteepestEdges(line);
             if (left is not { } l || right is not { } r || r <= l) return (null, null);

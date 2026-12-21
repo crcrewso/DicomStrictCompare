@@ -128,7 +128,8 @@ namespace DSC.Library.Profiles
             options.Comparison.Validate();
             var clock = Stopwatch.StartNew();
 
-            var (scans, scanFiles, unreadableScans) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes);
+            var (scans, scanFiles, readProblems) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes);
+            var unreadableScans = readProblems.ToList();   // and any scan that can't be paired below (FX22)
             // MP7: each session's curves share its PDD's dmax; from every scan, so a partial run (below) scales as the whole
             // one does. Found whether asked for or not, so a rescore can turn it on.
             var sessions = SessionScales(scans);
@@ -156,6 +157,9 @@ namespace DSC.Library.Profiles
             var checks = new Dictionary<ScanRef, ScanHeaderCheckResult>(ReferenceEqualityComparer.Instance);
             foreach (var scan in scans)
             {
+              // FX22: one scan that can't be checked or paired is listed and passed by; it doesn't stop the folder.
+              try
+              {
                 var check = checks[scan] = ScanHeaderCheck.Check(scan.Profile);
                 if (scan.Profile.Scan.CurveType == CurveType.Unknown)
                 {
@@ -170,6 +174,12 @@ namespace DSC.Library.Profiles
                 var (chosen, passed) = ScanDoseMatching.ChooseFinest(candidates, d => AlgorithmTokens.Default.Of(d));
                 foreach (var c in chosen) pairs.Add((scan, c));
                 foreach (var (c, why) in passed) passedOver.Add((scan, c.Dose.Dose.SourcePath, why));
+              }
+              catch (Exception ex) when (IsScanProblem(ex))
+              {
+                checks.Remove(scan);
+                unreadableScans.Add(($"{scan.File} scan {scan.ScanNumber}", "couldn't be paired: " + ex.Message));
+              }
             }
             var byDose = pairs.GroupBy(p => p.Candidate.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray();
             progress?.Invoke($"{pairs.Count} scan-dose pairs over {byDose.Length} doses; {unmatched.Count} scans unpaired");
@@ -195,6 +205,9 @@ namespace DSC.Library.Profiles
                 double reach = Math.Max(DoseLineReading.DefaultDepthReachMm, options.Comparison.DepthShift?.RangeMm ?? 0);
                 foreach (var (scan, candidate) in group)
                 {
+                  // FX22: a pair that can't be compared gets a row saying why; the other pairs go on.
+                  try
+                  {
                     var (scale, why) = sessions.TryGetValue(scan, out var s) ? s : (null, null);
                     var inputs = new PairInputs(candidate.Notes, scale, why, centres.GetValueOrDefault(scan).CentreMm, checks[scan], null, null);
                     if (grid is null)
@@ -212,6 +225,12 @@ namespace DSC.Library.Profiles
                     var reading = DoseLineReading.For(grid, frame, scan.Profile.Scan, reach, axis);
                     // Compared through the kept voxels, as a rescore will be, so the two give the same numbers.
                     rows.Add(Score(scan, dose, algorithm, candidate.Plan, frame, inputs with { Reading = reading }, options.Comparison));
+                  }
+                  catch (Exception ex) when (IsScanProblem(ex))
+                  {
+                    rows.Add(new ProfilePairRow(scan, dose, algorithm, candidate.Plan, candidate.Notes, null, null,
+                        "couldn't be compared: " + ex.Message));
+                  }
                 }
                 int n = Interlocked.Increment(ref done);
                 if (n % 10 == 0 || n == byDose.Length) progress?.Invoke($"{n} of {byDose.Length} doses compared");
@@ -452,7 +471,7 @@ namespace DSC.Library.Profiles
                 if (exclude is not null && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(exclude.IsMatch)) continue;
                 MCCResult result;
                 try { result = MCCParser.ParseFile(file); files++; }
-                catch (Exception ex) when (ex is IOException or FormatException or InvalidOperationException or ArgumentException)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException || IsScanProblem(ex))
                 { unreadable.Add((file, ex.Message)); continue; }
                 foreach (var scan in result.Scans)
                 {
@@ -464,12 +483,20 @@ namespace DSC.Library.Profiles
                             ? new ScanRef(file, relative, scan.ScanNumber, profile)
                             : ScanHeaderFixes.Fixed(file, relative, scan.ScanNumber, profile, fix));
                     }
-                    catch (Exception ex) when (ex is FormatException or InvalidOperationException or ArgumentException)
+                    catch (Exception ex) when (IsScanProblem(ex))
                     { unreadable.Add(($"{file} scan {scan.ScanNumber}", ex.Message)); }
                 }
             }
             return (scans, files, unreadable);
         }
+
+        /// <summary>
+        /// What one bad scan, or one bad scan-dose pair, can throw: caught and reported for that scan alone, so the rest of
+        /// the folder is still read and compared (FX22). Not cancellation, not running out of memory.
+        /// </summary>
+        internal static bool IsScanProblem(Exception ex) =>
+            ex is ArgumentException or InvalidOperationException or NotSupportedException or IndexOutOfRangeException
+                or ArithmeticException or FormatException;
 
         /// <summary>The physical cores, or the caller's count, capped so the largest grid times the count fits half the free memory.</summary>
         private static int Threads(int? requested, IEnumerable<RTDoseResult> doses)

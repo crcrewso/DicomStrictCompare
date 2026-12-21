@@ -73,7 +73,7 @@ namespace DSC.Library.Profiles
             var curve = scan.Scan.CurveType;
             if (curve is not (CurveType.Crossplane or CurveType.Inplane) || scan.Points.Count < 5) return ScanHeaderCheckResult.NotChecked;
 
-            var line = ProfileLine.From(scan);
+            if (ProfileLine.TryFrom(scan, out _) is not { } line) return ScanHeaderCheckResult.NotChecked;   // FX22
             if (line.Positions[0] > 0 || line.Positions[^1] < 0) return ScanHeaderCheckResult.NotChecked;
             double cax = line.ValueAt(0);
             if (!(cax > 0.2 * line.Values.Max())) return ScanHeaderCheckResult.NotChecked;
@@ -159,12 +159,12 @@ namespace DSC.Library.Profiles
             var curve = measured.Scan.CurveType;
             if (wedgeAngleDegrees is not > 0 || curve is not (CurveType.Crossplane or CurveType.Inplane)
                 || measured.Points.Count < 5 || calculated.Points.Count < 5) return null;
-            var line = ProfileLine.From(measured);
+            if (ProfileLine.TryFrom(measured, out _) is not { } line || ProfileLine.TryFrom(calculated, out _) is not { } calc) return null;   // FX22
             if (line.Positions[0] > 0 || line.Positions[^1] < 0) return null;
             var (left, right) = SteepestEdges(line);
             if (left is not { } l || right is not { } r || r <= l) return null;
             double centre = (l + r) / 2, reach = (r - l) / 2 * 0.8;
-            if (Slope(line, centre, reach) is not { } m || Slope(ProfileLine.From(calculated), centre, reach) is not { } c) return null;
+            if (Slope(line, centre, reach) is not { } m || Slope(calc, centre, reach) is not { } c) return null;
             if (Math.Abs(m) <= SlopeTolerancePercent || Math.Abs(c) <= SlopeTolerancePercent || Math.Sign(m) == Math.Sign(c)) return null;
             var ci = CultureInfo.InvariantCulture;
             string axis = curve == CurveType.Inplane ? "inplane" : "crossplane";
