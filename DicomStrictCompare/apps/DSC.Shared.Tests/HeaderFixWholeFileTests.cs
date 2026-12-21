@@ -64,6 +64,23 @@ public class HeaderFixWholeFileTests
     }
 
     [TestMethod]
+    public void TheChangedValuesAreMarkedForTheFormToHighlight()
+    {
+        var form = Form(new ScanHeaderFixes());
+        Assert.IsFalse(form.EnergyChanged || form.WedgeChanged || form.MirrorCrossplaneChanged, "nothing changed on opening");
+        var raised = new List<string?>();
+        form.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        form.WedgeAngle = "30";
+        Assert.IsTrue(form.WedgeChanged);
+        CollectionAssert.Contains(raised, nameof(HeaderFixViewModel.WedgeChanged), "the form is told");
+        Assert.IsFalse(form.EnergyChanged, "only what changed");
+        form.MirrorCrossplane = true;
+        Assert.IsTrue(form.MirrorCrossplaneChanged);
+        form.WedgeAngle = "open";
+        Assert.IsFalse(form.WedgeChanged, "back as it was, not highlighted");
+    }
+
+    [TestMethod]
     public void OneScansFixStillCarriesTheWholeHeader()
     {
         var form = Form(new ScanHeaderFixes());

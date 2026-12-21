@@ -45,7 +45,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.
 - **A fix for every scan in a file changes only what was changed in the form;** each scan keeps its own header for
-  the rest. Before, the one scan's values went to every scan in the file.
+  the rest. Before, the one scan's values went to every scan in the file. The form highlights, subtly, each value changed since it
+  opened.
 - **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
 - **Matching by beam parameters (preview):** pairs doses by what their beams deliver, whatever they are called.
   *Parameters…* chooses the parameters, their tolerances and which must match, and many to one or many to many.

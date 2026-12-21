@@ -170,8 +170,41 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     private (string Energy, bool Fff, string Cross, string In, string Wedge, string? Direction, string Curve, bool MirrorIn, bool MirrorCross)? _start;
 
     /// <summary>Notes the values as filled, so <see cref="ToFix"/> can tell what the person changed.</summary>
-    public void RememberStart() =>
+    public void RememberStart()
+    {
         _start = (Energy, Fff, FieldCrossplaneMm, FieldInplaneMm, WedgeAngle, WedgeDirection, Curve, MirrorInplane, MirrorCrossplane);
+        RaiseChanged();
+    }
+
+    // Each value changed since the form opened, which the form highlights, subtly (crcrewso, 2026-12-21: "the changes
+    // should be highlighted, subtly"): what a fix for every scan in the file carries.
+    public bool EnergyChanged => _start is { } s && Energy != s.Energy;
+    public bool FffChanged => _start is { } s && Fff != s.Fff;
+    public bool FieldCrossplaneChanged => _start is { } s && FieldCrossplaneMm != s.Cross;
+    public bool FieldInplaneChanged => _start is { } s && FieldInplaneMm != s.In;
+    public bool WedgeChanged => _start is { } s && (WedgeAngle != s.Wedge || WedgeDirection != s.Direction);
+    public bool CurveChanged => _start is { } s && Curve != s.Curve;
+    public bool MirrorInplaneChanged => _start is { } s && MirrorInplane != s.MirrorIn;
+    public bool MirrorCrossplaneChanged => _start is { } s && MirrorCrossplane != s.MirrorCross;
+
+    private static readonly string[] Watched =
+    {
+        nameof(Energy), nameof(Fff), nameof(FieldCrossplaneMm), nameof(FieldInplaneMm), nameof(WedgeAngle), nameof(WedgeDirection),
+        nameof(Curve), nameof(MirrorInplane), nameof(MirrorCrossplane),
+    };
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_start is not null && Array.IndexOf(Watched, e.PropertyName) >= 0) RaiseChanged();
+    }
+
+    private void RaiseChanged()
+    {
+        foreach (var name in new[] { nameof(EnergyChanged), nameof(FffChanged), nameof(FieldCrossplaneChanged), nameof(FieldInplaneChanged),
+            nameof(WedgeChanged), nameof(CurveChanged), nameof(MirrorInplaneChanged), nameof(MirrorCrossplaneChanged) })
+            OnPropertyChanged(name);
+    }
 
     /// <summary>The fix the form describes, or null with <see cref="Problem"/> set when a value can't be used.</summary>
     public ScanHeaderFix? ToFix()
