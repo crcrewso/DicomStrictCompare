@@ -126,8 +126,9 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         string? originalWedgeText = null;
         if (scan.OriginalBeam is null) originalWedgeText = wedgeText;
         var originalCurve = (scan.OriginalScan ?? scan.Profile.Scan).CurveType;
-        return new HeaderFixViewModel
+        var form = new HeaderFixViewModel
         {
+            ExistingFileFix = fixes.Fixes.FirstOrDefault(f => f.Scan is null && string.Equals(f.File, key, StringComparison.OrdinalIgnoreCase)),
             File = key,
             ScanNumber = scan.ScanNumber,
             ScansInFile = scansInFile,
@@ -158,7 +159,19 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             MirrorInplane = fix?.MirrorInplane == true,
             MirrorCrossplane = fix?.MirrorCrossplane == true,
         };
+        form.RememberStart();
+        return form;
     }
+
+    /// <summary>The file's fix for every scan, if it has one: a whole-file fix keeps what it set unless changed here.</summary>
+    public ScanHeaderFix? ExistingFileFix { get; init; }
+
+    /// <summary>The form's values as it opened, so a whole-file fix carries only what was changed.</summary>
+    private (string Energy, bool Fff, string Cross, string In, string Wedge, string? Direction, string Curve, bool MirrorIn, bool MirrorCross)? _start;
+
+    /// <summary>Notes the values as filled, so <see cref="ToFix"/> can tell what the person changed.</summary>
+    public void RememberStart() =>
+        _start = (Energy, Fff, FieldCrossplaneMm, FieldInplaneMm, WedgeAngle, WedgeDirection, Curve, MirrorInplane, MirrorCrossplane);
 
     /// <summary>The fix the form describes, or null with <see cref="Problem"/> set when a value can't be used.</summary>
     public ScanHeaderFix? ToFix()
@@ -171,6 +184,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             return null;
         }
         Problem = "";
+        if (WholeFile && _start is { } start) return ChangedForEveryScan(start, Number);
         if (Number(Energy, "The energy") is not { } energy) return null;
         if (Number(FieldCrossplaneMm, "The crossplane field") is not { } cross) return null;
         if (Number(FieldInplaneMm, "The inplane field") is not { } inplane) return null;
@@ -186,6 +200,54 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         var fix = new ScanHeaderFix(File, WholeFile ? null : ScanNumber, energy, IsElectron ? null : Fff, inplane, cross, wedge,
             wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow, curve,
             MirrorInplane ? true : null, MirrorCrossplane ? true : null);
+        if (fix.Refusal() is { } why) { Problem = why; return null; }
+        return fix;
+    }
+
+    /// <summary>The curve the form names, or null for as the file says (and for a depth dose, whose curve isn't set).</summary>
+    private CurveType? CurveChosen() => !CanSetCurve ? null : Curve switch
+    {
+        "Inplane" => CurveType.Inplane,
+        "Crossplane" => CurveType.Crossplane,
+        "Diagonal" => OriginalCurve is CurveType.Inplane or CurveType.NegativeDiagonal ? CurveType.NegativeDiagonal : CurveType.PositiveDiagonal,
+        _ => null,
+    };
+
+    /// <summary>
+    /// "Every scan in this file" (crcrewso, 2026-12-21: "should only fix the change made with that table"): only the
+    /// values changed in the form, and what the file's fix already set, go to every scan; each scan keeps its own header
+    /// for the rest, since the form was filled from this one scan.
+    /// </summary>
+    private ScanHeaderFix? ChangedForEveryScan(
+        (string Energy, bool Fff, string Cross, string In, string Wedge, string? Direction, string Curve, bool MirrorIn, bool MirrorCross) start,
+        Func<string, string, double?> number)
+    {
+        var ci = CultureInfo.InvariantCulture;
+        var was = ExistingFileFix;
+        double? energy = was?.Energy, cross = was?.FieldCrossplaneMm, inplane = was?.FieldInplaneMm, wedge = was?.WedgeAngle;
+        string? direction = was?.WedgeDirection;
+        bool? fff = was?.Fff, mirrorIn = was?.MirrorInplane, mirrorCross = was?.MirrorCrossplane;
+        CurveType? curve = was?.Curve;
+        if (Energy != start.Energy && (energy = number(Energy, "The energy")) is null) return null;
+        if (FieldCrossplaneMm != start.Cross && (cross = number(FieldCrossplaneMm, "The crossplane field")) is null) return null;
+        if (FieldInplaneMm != start.In && (inplane = number(FieldInplaneMm, "The inplane field")) is null) return null;
+        if (!IsElectron && Fff != start.Fff) fff = Fff;
+        if (WedgeAngle != start.Wedge || WedgeDirection != start.Direction)
+        {
+            wedge = WedgeAngle == "open" ? 0 : double.Parse(WedgeAngle, ci);
+            direction = wedge > 0 ? WedgeDirection : null;
+        }
+        if (Curve != start.Curve) curve = CurveChosen();
+        if (MirrorInplane != start.MirrorIn) mirrorIn = MirrorInplane ? true : null;
+        if (MirrorCrossplane != start.MirrorCross) mirrorCross = MirrorCrossplane ? true : null;
+        string? note = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
+        if (energy is null && cross is null && inplane is null && fff is null && wedge is null && curve is null
+            && mirrorIn is null && mirrorCross is null)
+        {
+            Problem = "Nothing is changed for every scan in this file: change a value first, or untick it to fix this scan only.";
+            return null;
+        }
+        var fix = new ScanHeaderFix(File, null, energy, fff, inplane, cross, wedge, direction, note, DateTime.UtcNow, curve, mirrorIn, mirrorCross);
         if (fix.Refusal() is { } why) { Problem = why; return null; }
         return fix;
     }

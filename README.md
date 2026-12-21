@@ -327,7 +327,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **Header fixes.** A wrong header can be corrected per scan, or for every scan in a file: energy, FFF, field size,
   wedge, a profile's direction (inplane, crossplane or diagonal), and
   *Mirrored* inplane or crossplane, for a scan taken with the tank or its software the other way round along that axis
-  (its positions and that axis's offsets change sign).
+  (its positions and that axis's offsets change sign). A fix for every scan in a file carries only what was changed in the form (and what the file's
+  fix already set); each scan keeps its own header for the rest, since the form is filled from one scan.
   Fixes are kept in `dsc-header-fixes.json` in the scans folder (`ScanHeaderFixes`); the scan files are never
   changed. Each scan is read as if its header had said the fixed values, so pairing and the header check use them (a
   right fix clears the check's flag), and every row it gives says what was fixed and what the file said (the results'
