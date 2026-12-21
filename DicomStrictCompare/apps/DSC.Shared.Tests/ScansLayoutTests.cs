@@ -43,3 +43,23 @@ public class ScansLayoutTests
         finally { File.Delete(path); }
     }
 }
+
+/// <summary>A settings file saved before a setting existed: that setting keeps its default, not zero or false (the UX25
+/// legend came up hidden for every existing file, 2026-12-21).</summary>
+[TestClass]
+public class SettingsFileMissingSettingsTests
+{
+    [TestMethod]
+    public void ASettingTheFileDoesNotNameKeepsItsDefault()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "dsc-legend-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(path, "{\"Theme\": \"Dark\"}");
+            var s = MachineSettings.Load(path, out _);
+            Assert.AreEqual("True True 4 2 1", $"{s.ProfileLegend} {s.PartialTargetReads} {s.Readers} {s.PairsHeld} {s.Version}",
+                "legend, partial reads, readers, held, version");
+        }
+        finally { File.Delete(path); }
+    }
+}

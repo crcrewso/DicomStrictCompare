@@ -132,7 +132,7 @@ public sealed record MachineSettings
         try
         {
             string json = WithoutRemovedEngine(File.ReadAllText(path), out problem);
-            json = WithRenamedLayout(json);
+            json = WithDefaults(WithRenamedLayout(json));
             return JsonSerializer.Deserialize(json, MachineSettingsJson.Default.MachineSettings) ?? Defaults;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
@@ -155,6 +155,23 @@ public sealed record MachineSettings
         settings["Engine"] = nameof(ComparerKind.OpenCl);
         note = "The ILGPU engine was removed in 2.0; the graphics card now runs through OpenCL, with the same counts.";
         return settings.ToJsonString();
+    }
+
+    /// <summary>
+    /// The file's values laid over <see cref="Defaults"/>: the source-generated reader gives a setting the file doesn't
+    /// name zero or false, not its default, so a file saved before a setting existed lost it (the UX25 legend came up
+    /// hidden; Readers and Held came up 0).
+    /// </summary>
+    internal static string WithDefaults(string json)
+    {
+        if (JsonNode.Parse(json) is not JsonObject file) return json;
+        var merged = JsonNode.Parse(JsonSerializer.Serialize(Defaults, MachineSettingsJson.Default.MachineSettings))!.AsObject();
+        foreach (var (name, value) in file.ToArray())
+        {
+            string key = merged.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) ?? name;
+            merged[key] = value?.DeepClone();
+        }
+        return merged.ToJsonString();
     }
 
     /// <summary>A file saved before 2026-12-21 names the table's place "Beside", now <see cref="ScansLayout.Left"/>, the same place.</summary>
