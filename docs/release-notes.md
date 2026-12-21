@@ -39,6 +39,10 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
   highlighted, and plan-level findings are listed once on the *Plans* tab.
 - **A field-edge check** of each dose against its plan's jaws.
+- **One unreadable scan no longer stops a folder.** A scan whose positions repeat, or that a check can't use, is listed
+  as unreadable or as a failed pair, and the rest of the folder is read and compared.
+- **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
+  images.
 - **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
 - **Matching by beam parameters (preview):** pairs doses by what their beams deliver, whatever they are called.
   *Parameters…* chooses the parameters, their tolerances and which must match, and many to one or many to many.

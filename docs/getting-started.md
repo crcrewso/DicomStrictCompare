@@ -179,6 +179,8 @@ defines symmetry. A change shows at once, with no run, and is kept with the sett
 the nominal axis: one shift per session (folder, day and detector) and axis, the median of its profiles' FWHM
 midpoints, the same for every profile in it. A tank set up off-centre then doesn't read as asymmetry, and a field off
 the others' centre still shows its own CAX offset. A calculated dose stays on its nominal axis.
+*Show the profile figures' legend* hides or shows the legend of file names and colours on the Graphs and scans figures,
+on screen and in saved images; each figure's right-click menu has the same switch. Kept with the settings.
 
 ![Scans vs scans: one row per pair of scans, and the chosen pair's curves above its gamma, point by point](images/scansets.png)
 

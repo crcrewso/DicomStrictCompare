@@ -53,6 +53,20 @@ public static class ProfilePlot
     /// both sides. 450, not 300: at 1267 x 833 a Beside figure kept its legend and the metrics box still didn't fit (RL25).
     /// </summary>
     public static bool RoomForLegend(double height) => height <= 0 || height >= LegendMinimumHeight;
+
+    /// <summary>
+    /// The legend of file names and colours, shown or hidden for every profile figure, drawn or saved (crcrewso,
+    /// 2026-12-21, UX25: "file name and colour legend for profile plots should be an option"). The colours stay either way.
+    /// </summary>
+    public static bool LegendShown
+    {
+        get => _legendShown;
+        set { if (_legendShown == value) return; _legendShown = value; LegendShownChanged?.Invoke(); }
+    }
+    private static bool _legendShown = true;
+
+    /// <summary>Raised when <see cref="LegendShown"/> changes, so a window draws its figures again.</summary>
+    public static event Action? LegendShownChanged;
     public const double LegendMinimumHeight = 450;
 
     /// <summary>Draws the comparison into a multiplot, making it two plots (curves above, points below) if it isn't.</summary>
@@ -165,7 +179,8 @@ public static class ProfilePlot
         points.Legend.IsVisible = false;
 
         RemoveLegendPanels(curves);
-        if (legend)
+        if (!LegendShown) curves.Legend.IsVisible = false;   // UX25: hidden by choice, in either size
+        else if (legend)
         {
             curves.ShowLegend(Edge.Bottom);
             curves.Legend.Orientation = Orientation.Horizontal;
@@ -635,7 +650,8 @@ public static class ProfilePlot
         // The legend goes below the plot, outside the data: inside, its file names overlapped the metrics box on a narrow
         // plot (crcrewso, 2026-12-01: "the legend and the metrics overlapped").
         RemoveLegendPanels(plot);
-        if (!legend) { plot.Legend.IsVisible = false; plot.Axes.AutoScaleY(); return; }
+        // UX25: hidden by choice, the panel goes but the metrics box stays whole (only a short figure shortens it).
+        if (!legend || !LegendShown) { plot.Legend.IsVisible = false; plot.Axes.AutoScaleY(); return; }
         plot.ShowLegend(Edge.Bottom);
         // Side by side and wrapped, so the panel is a line or two, not one per item: stacked, it left a 40 px plot in a
         // medium Avalonia window (RL20, FX11).
@@ -691,7 +707,7 @@ public static class ProfilePlot
         plot.YLabel(gamma ? "Gamma" : r.Options.Local ? "Eval. - ref. (% of point)" : "Eval. - ref. (% of max)");
         // A short figure's points plot is too small for its legend box, which covered most of it (RL25); the title
         // gives the counts.
-        plot.Legend.IsVisible = legend;
+        plot.Legend.IsVisible = legend && LegendShown;   // UX25
         plot.Legend.FontSize = 10;
         plot.Legend.Alignment = Alignment.UpperRight;
         plot.Axes.AutoScaleY();

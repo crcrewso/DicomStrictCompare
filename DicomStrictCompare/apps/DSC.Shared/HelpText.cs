@@ -132,6 +132,12 @@ public static class HelpText
 
     public const string MetricsAboutSessionCentreLabel = "Measured metrics about the session's field centre";
 
+    public const string ProfileLegendLabel = "Show the profile figures' legend (file names and colours)";
+    public const string ProfileLegend =
+        "The legend of file names and colours on the Graphs, Doses vs scans and Scans vs scans figures, on screen and in "
+        + "saved images. Unticked, the curves keep their colours (measured blue, calculated orange) without the names. "
+        + "Also on each figure's right-click menu. Kept with the settings.";
+
     public const string MetricsAboutSessionCentre =
         "Unticked, every metric is taken about the nominal central axis, so a tank set up off-centre reads as asymmetry "
         + "and CAX offset. Ticked, a measured profile's metrics are taken about its session's field centre: the median FWHM "

@@ -119,6 +119,19 @@ public partial class MainWindow : Window
         Action redraw = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { DrawScan(); DrawScanSet(); });
         DSC.Library.Profiles.ProfileMetricChoice.Changed += redraw;
         Closed += (_, _) => DSC.Library.Profiles.ProfileMetricChoice.Changed -= redraw;
+        // UX25: the legend shown or hidden, from the Settings tab or any figure's right-click menu; every figure follows.
+        Action redrawAll = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { DrawScan(); DrawScanSet(); Draw(_graph?.Curves); });
+        DSC.Plots.ProfilePlot.LegendShownChanged += redrawAll;
+        Closed += (_, _) => DSC.Plots.ProfilePlot.LegendShownChanged -= redrawAll;
+        foreach (var figure in new[] { ScanPlot, ScanSetPlot, GraphPlot })
+        {
+            figure.Menu?.AddSeparator();
+            figure.Menu?.Add("Show or hide the legend", _ =>
+            {
+                if (DataContext is MainViewModel vm) vm.ProfileLegend = !vm.ProfileLegend;
+                else DSC.Plots.ProfilePlot.LegendShown = !DSC.Plots.ProfilePlot.LegendShown;
+            });
+        }
         ScanPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScan(); };
         ScanSetPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScanSet(); };
         // On the way down (tunnel), before the plot control's own handling marks the events handled.
@@ -636,7 +649,7 @@ public partial class MainWindow : Window
             plot.Title(curves.Count > 1 ? first.Title.Split(" at ")[0] + " at every depth" : first.Title);
             plot.XLabel(first.AxisLabel);
             plot.YLabel(first.ValueLabel);
-            plot.Legend.IsVisible = true;
+            plot.Legend.IsVisible = DSC.Plots.ProfilePlot.LegendShown;   // UX25
             plot.Legend.Alignment = Alignment.UpperRight;
             plot.Axes.AutoScale();
             // The scans figures' opening view: a long electron depth dose doesn't squeeze the curve.

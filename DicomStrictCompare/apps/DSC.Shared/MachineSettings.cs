@@ -89,6 +89,9 @@ public sealed record MachineSettings
     /// <summary>PM2: measured profiles' metrics about their session's field centre, not the nominal CAX.</summary>
     public bool MetricsAboutSessionCentre { get; init; }
 
+    /// <summary>The profile figures' legend of file names and colours, shown (the default) or hidden (UX25).</summary>
+    public bool ProfileLegend { get; init; } = true;
+
     /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
         ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.DefaultSet

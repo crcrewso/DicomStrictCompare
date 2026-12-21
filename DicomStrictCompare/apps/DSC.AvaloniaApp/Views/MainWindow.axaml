@@ -685,6 +685,7 @@
       </ItemsControl>
       <CheckBox Content="{x:Static shared:HelpText.IecHalfFieldLabel}" IsChecked="{Binding IecHalfField}" ToolTip.Tip="{x:Static shared:HelpText.IecBanding}"/>
       <CheckBox Content="{x:Static shared:HelpText.MetricsAboutSessionCentreLabel}" IsChecked="{Binding MetricsAboutSessionCentre}" ToolTip.Tip="{x:Static shared:HelpText.MetricsAboutSessionCentre}"/>
+      <CheckBox Content="{x:Static shared:HelpText.ProfileLegendLabel}" IsChecked="{Binding ProfileLegend}" ToolTip.Tip="{x:Static shared:HelpText.ProfileLegend}"/>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>

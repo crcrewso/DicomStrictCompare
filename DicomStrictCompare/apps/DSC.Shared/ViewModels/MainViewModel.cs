@@ -277,6 +277,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _metricsAboutSessionCentre;
     partial void OnMetricsAboutSessionCentreChanged(bool value) => MetricsChanged();
 
+    /// <summary>UX25: the profile figures' legend of file names and colours; the windows' figures and the saved images follow it.</summary>
+    [ObservableProperty] private bool _profileLegend = true;
+    partial void OnProfileLegendChanged(bool value)
+    {
+        DSC.Plots.ProfilePlot.LegendShown = value;
+        SaveSettings();
+    }
+
     /// <summary>The ticked metrics, the banding and the axis, as the plots and exports read them.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice =>
         new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding, MetricsAboutSessionCentre);
@@ -311,6 +319,7 @@ public sealed partial class MainViewModel : ObservableObject
         ProfileMetrics = MachineSettings.MetricsToSave(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric)),
         IecBanding = IecBanding,
         MetricsAboutSessionCentre = MetricsAboutSessionCentre,
+        ProfileLegend = ProfileLegend,
         BeamMatch = BeamMatchSettings.Format() == BeamMatchSettings.Default.Format() ? null : BeamMatchSettings.Format(),
     };
 
@@ -342,6 +351,7 @@ public sealed partial class MainViewModel : ObservableObject
             foreach (var item in ProfileMetricItems) item.IsChecked = chosen.Shown.Contains(item.Metric);
             IecBanding = chosen.Banding;
             MetricsAboutSessionCentre = chosen.AboutSessionCentre;
+            ProfileLegend = s.ProfileLegend;
         }
         finally { _loadingSettings = false; }
         ApplyMetrics();
