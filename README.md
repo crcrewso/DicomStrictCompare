@@ -313,7 +313,8 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
   grid whose file name sorts later, is listed under *Unpaired* as not used. *Before 2026-12-01, every matching dose gave
   a row.*
   **A header fix takes effect when it's saved:** that scan, or every scan in its file, is recalculated at once. *Apply*
-  does the same and leaves the form open, so the result shows behind it and the fix can be changed again.
+  does the same and leaves the form open, so the result shows behind it and the fix can be changed again. A scan's fix
+  can also be removed from its row's right-click menu, without the form.
 - **Header check.** Pairing trusts each scan's header, so each crossplane and inplane scan's curve is first checked
   against it (`ScanHeaderCheck`). A scan is flagged when:
   - its field, measured between the steepest points of its two penumbrae and projected to the SSD, is more than 15%

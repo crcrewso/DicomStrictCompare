@@ -217,12 +217,35 @@ public partial class MainWindow : Window
             fixB.Click += (_, _) => { if (_scanSets.FixHeaderBCommand.CanExecute(setRow)) _scanSets.FixHeaderBCommand.Execute(setRow); };
             yield return fixA;
             yield return fixB;
+            // Remove fix from the menu too (crcrewso, 2026-12-21), for a scan that has one.
+            if (setRow.Pair.A.HeaderFix is { } a)
+            {
+                var removeA = new MenuItem { Header = new TextBlock { Text = RemoveFixText(a, "set A's scan") } };
+                removeA.Click += (_, _) => { if (_scanSets.RemoveHeaderFixACommand.CanExecute(setRow)) _scanSets.RemoveHeaderFixACommand.Execute(setRow); };
+                yield return removeA;
+            }
+            if (setRow.Pair.B.HeaderFix is { } b)
+            {
+                var removeB = new MenuItem { Header = new TextBlock { Text = RemoveFixText(b, "set B's scan") } };
+                removeB.Click += (_, _) => { if (_scanSets.RemoveHeaderFixBCommand.CanExecute(setRow)) _scanSets.RemoveHeaderFixBCommand.Execute(setRow); };
+                yield return removeB;
+            }
         }
         if (item is not ScanPairRow row || _scans is null) yield break;
         var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header…" } };
         fix.Click += (_, _) => { if (_scans.FixHeaderCommand.CanExecute(row)) _scans.FixHeaderCommand.Execute(row); };
         yield return fix;
+        if (row.Pair.Scan.HeaderFix is { } own)
+        {
+            var remove = new MenuItem { Header = new TextBlock { Text = RemoveFixText(own, "this scan") } };
+            remove.Click += (_, _) => { if (_scans.RemoveHeaderFixCommand.CanExecute(row)) _scans.RemoveHeaderFixCommand.Execute(row); };
+            yield return remove;
+        }
     }
+
+    /// <summary>"Remove this scan's header fix", or the file's when that's the fix the scan has: it touches every scan in the file.</summary>
+    private static string RemoveFixText(DSC.Library.Profiles.ScanHeaderFix fix, string where) =>
+        fix.Scan is null ? $"Remove the file-wide header fix on {where} (every scan in its file)" : $"Remove the header fix on {where}";
 
     /// <summary>The profile metrics' pop-up, from either scans tab: ticks apply at once.</summary>
     private async void OnProfileMetrics(object? sender, RoutedEventArgs e)

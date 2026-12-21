@@ -52,6 +52,23 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         await AnswerAsync(fixes, form, outcome);
     }
 
+    /// <summary>
+    /// Removes the header fix a row's scan has, from its right-click menu (crcrewso, 2026-12-21: "remove fix should also be
+    /// available as a right click"): the scan's own, or the file's when that's the one it has; then recalculates, as the
+    /// form's Remove fix does.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanFixHeader))]
+    private async Task RemoveHeaderFixAsync(ScanPairRow? row)
+    {
+        row ??= SelectedRow;
+        if (row?.Pair.Scan.HeaderFix is not { } fix || _ran is null || _result is null) return;
+        var (fixes, problem) = ScanRows.LoadFixes(_ran.Scans);
+        if (fixes is null) { Status = problem!; return; }
+        var form = HeaderFixViewModel.For(row, _ran.Scans, fixes, ScanRows.ScansInFile(_result, row.Pair.Scan.File));
+        form.WholeFile = fix.Scan is null;
+        await AnswerAsync(fixes, form, HeaderFixOutcome.Remove);
+    }
+
     /// <summary>Saves or removes the form's fix and recalculates the scans it touches: Save, Remove, and Apply (which leaves the form open).</summary>
     private async Task AnswerAsync(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
     {

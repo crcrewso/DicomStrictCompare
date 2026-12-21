@@ -52,4 +52,38 @@ public class ScanSetHeaderFixTests
         }
         finally { Directory.Delete(root, true); }
     }
+
+    /// <summary>Remove fix from a row's right-click menu (crcrewso, 2026-12-21: "remove fix should also be available as a right click").</summary>
+    [TestMethod]
+    public async Task ARowsHeaderFixCanBeRemovedWithoutTheForm()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "ptw scans"))) dir = dir.Parent;
+        if (dir is null) Assert.Inconclusive("resources/ptw scans not found above " + AppContext.BaseDirectory);
+        string scan = Directory.GetFiles(Path.Combine(dir!.FullName, "resources", "ptw scans"), "*.mcc").Single();
+        string root = Path.Combine(Path.GetTempPath(), "dsc-scanset-remove-" + Guid.NewGuid().ToString("N"));
+        string a = Path.Combine(root, "A"), b = Path.Combine(root, "B");
+        Directory.CreateDirectory(a);
+        Directory.CreateDirectory(b);
+        File.Copy(scan, Path.Combine(a, "scan.mcc"));
+        File.Copy(scan, Path.Combine(b, "scan.mcc"));
+        try
+        {
+            var vm = new ScanSetViewModel((_, _) => Task.FromResult<string?>(null)) { FolderA = a, FolderB = b };
+            await vm.RunCommand.ExecuteAsync(null);
+            var profile = vm.Rows.First(r => r.Pair.A.Profile.Scan.CurveType == CurveType.Crossplane);
+            int number = profile.Pair.A.ScanNumber;
+            vm.EditHeaderFix = form => { form.WholeFile = false; form.Note = "test"; return Task.FromResult(HeaderFixOutcome.Save); };
+            await vm.FixHeaderACommand.ExecuteAsync(profile);
+            var fixedRow = vm.Rows.FirstOrDefault(r => r.Pair.A.ScanNumber == number && r.Pair.A.HeaderFix is not null)
+                ?? throw new AssertFailedException("the fixed scan's row, after the run again");
+
+            Assert.IsTrue(vm.RemoveHeaderFixACommand.CanExecute(fixedRow));
+            await vm.RemoveHeaderFixACommand.ExecuteAsync(fixedRow);
+            Assert.AreEqual(0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(a)).Fixes.Count, "the fix is gone from set A's file");
+            StringAssert.StartsWith(vm.Status, "Header fix removed for scan.mcc scan " + number);
+            Assert.IsFalse(vm.Rows.Any(r => r.Pair.A.HeaderFix is not null), "and the run again no longer applies it");
+        }
+        finally { Directory.Delete(root, true); }
+    }
 }

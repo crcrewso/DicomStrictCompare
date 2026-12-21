@@ -126,6 +126,29 @@ public sealed partial class ScanSetViewModel : ObservableObject
         await AnswerAsync(fixes, form, outcome);
     }
 
+    /// <summary>Removes the header fix a row's set A scan has, from its right-click menu (crcrewso, 2026-12-21), as the form's Remove fix does.</summary>
+    [RelayCommand(CanExecute = nameof(CanFixHeader))]
+    private Task RemoveHeaderFixAAsync(ScanSetRow? row) => RemoveHeaderFixAsync(row, setA: true);
+
+    /// <summary>As <see cref="RemoveHeaderFixAAsync"/>, for the row's set B scan.</summary>
+    [RelayCommand(CanExecute = nameof(CanFixHeader))]
+    private Task RemoveHeaderFixBAsync(ScanSetRow? row) => RemoveHeaderFixAsync(row, setA: false);
+
+    private async Task RemoveHeaderFixAsync(ScanSetRow? row, bool setA)
+    {
+        row ??= SelectedRow;
+        if (row is null || _ran is null || _result is null) return;
+        var scan = setA ? row.Pair.A : row.Pair.B;
+        if (scan.HeaderFix is not { } fix) return;
+        string folder = setA ? _ran.FolderA : _ran.FolderB;
+        var (fixes, problem) = ScanRows.LoadFixes(folder);
+        if (fixes is null) { Status = problem!; return; }
+        var form = HeaderFixViewModel.For(scan, setA ? row.Pair.HeaderCheckA : row.Pair.HeaderCheckB, folder, fixes,
+            ScanSetRows.ScansInFile(_result, scan.File, setA));
+        form.WholeFile = fix.Scan is null;
+        await AnswerAsync(fixes, form, HeaderFixOutcome.Remove);
+    }
+
     /// <summary>Saves or removes the form's fix and runs the comparison again: Save, Remove, and Apply (form left open).</summary>
     private async Task AnswerAsync(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
     {
