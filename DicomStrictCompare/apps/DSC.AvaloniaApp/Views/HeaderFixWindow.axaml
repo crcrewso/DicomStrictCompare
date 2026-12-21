@@ -50,14 +50,16 @@
     </Grid>
 
     <TextBlock Text="{Binding Problem}" Foreground="#C0392B" TextWrapping="Wrap" IsVisible="{Binding HasProblem}"/>
+    <TextBlock Text="{Binding AppliedNote}" TextWrapping="Wrap" IsVisible="{Binding HasAppliedNote}"/>
     <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7">
-      <Run Text="Saved in "/><Run Text="{Binding FixesPath}"/><Run Text=". The scan file isn't changed. Saving recalculates the scans it touches."/>
+      <Run Text="Saved in "/><Run Text="{Binding FixesPath}"/><Run Text=". The scan file isn't changed. Save or Apply recalculates the scans it touches; Apply keeps this form open."/>
     </TextBlock>
 
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Content="Remove fix" Click="OnRemove" IsVisible="{Binding HasFix}" ToolTip.Tip="{x:Static shared:HelpText.FixRemove}"/>
       <Button Content="Cancel" Click="OnCancel" IsCancel="True"/>
-      <Button Content="Save" Click="OnSave" Classes="accent" IsDefault="True"/>
+      <Button Content="Apply" Click="OnApply" IsVisible="{Binding CanApply}" IsEnabled="{Binding !IsApplying}" ToolTip.Tip="{x:Static shared:HelpText.FixApply}"/>
+      <Button Content="Save" Click="OnSave" Classes="accent" IsDefault="True" IsEnabled="{Binding !IsApplying}"/>
     </StackPanel>
   </StackPanel>
 </Window>

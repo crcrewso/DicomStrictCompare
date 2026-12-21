@@ -391,6 +391,9 @@ public static class HelpText
     public const string FixRemove =
         "Removes this scan's own fix, or with \"Every scan in this file\" ticked, the file's; the other stays.";
     public const string FixWholeFile = "Apply the fix to every scan in this file, not only this one.";
+    public const string FixApply =
+        "Saves the fix and recalculates the scans it touches, leaving this form open, so you can see the result behind it and "
+        + "change the fix again. Save then closes; Cancel closes and keeps what was applied.";
 
     // Viewer
     public const string ViewerReference = "The reference RT Dose file.";

@@ -46,7 +46,15 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         var (fixes, problem) = ScanRows.LoadFixes(_ran.Scans);
         if (fixes is null) { Status = problem!; return; }
         var form = HeaderFixViewModel.For(row, _ran.Scans, fixes, ScanRows.ScansInFile(_result!, row.Pair.Scan.File));
+        form.ApplyNow = () => AnswerAsync(fixes, form, HeaderFixOutcome.Save);
         var outcome = await EditHeaderFix(form);
+        if (outcome == HeaderFixOutcome.Save && form.AlreadyApplied) return;   // Apply did it; nothing changed since
+        await AnswerAsync(fixes, form, outcome);
+    }
+
+    /// <summary>Saves or removes the form's fix and recalculates the scans it touches: Save, Remove, and Apply (which leaves the form open).</summary>
+    private async Task AnswerAsync(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
+    {
         var (said, changed) = ScanRows.Answer(fixes, form, outcome);
         if (said is not null) Status = said;
         if (!changed || _result is null || _ran is not { } ran) return;

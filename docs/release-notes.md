@@ -43,6 +43,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   as unreadable or as a failed pair, and the rest of the folder is read and compared.
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.
+- **Apply in the Fix scan header form:** saves and recalculates without closing it.
 - **Match:** pairs the doses and counts a run's rows without comparing, in seconds.
 - **Matching by beam parameters (preview):** pairs doses by what their beams deliver, whatever they are called.
   *Parameters…* chooses the parameters, their tolerances and which must match, and many to one or many to many.

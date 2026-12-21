@@ -431,6 +431,25 @@ public class ScanComparisonTests
             Assert.AreEqual("Diagonal", shown.Curve);
             Assert.AreEqual(0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).Fixes.Count);
             vm.SetResult(batch, folder, scansDir, null, null, gamma);   // the removal recalculated what it touched
+            // Apply (crcrewso, 2026-12-21): saves and recalculates with the form still open; Cancel afterwards keeps it.
+            vm.EditHeaderFix = async form =>
+            {
+                form.WedgeAngle = "30";
+                form.WedgeDirection = "IN";
+                await form.ApplyAsync();
+                StringAssert.Contains(vm.Status, "Recalculated:", "applied while the form is open");
+                Assert.IsTrue(form.AlreadyApplied);
+                StringAssert.StartsWith(form.AppliedNote, "Applied at ");
+                return HeaderFixOutcome.Cancel;
+            };
+            await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[0]);
+            Assert.AreEqual(30.0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).For("sub/pretend.mcc", 1)!.WedgeAngle!.Value,
+                "Cancel after Apply keeps what was applied");
+            vm.SetResult(batch, folder, scansDir, null, null, gamma);
+            vm.EditHeaderFix = form => Task.FromResult(HeaderFixOutcome.Remove);
+            await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[0]);
+            Assert.AreEqual(0, ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).Fixes.Count);
+            vm.SetResult(batch, folder, scansDir, null, null, gamma);
             vm.EditHeaderFix = form => { shown = form; return Task.FromResult(HeaderFixOutcome.Cancel); };
             await vm.FixHeaderCommand.ExecuteAsync(vm.Rows[1]);
             Assert.IsFalse(shown.CanSetCurve, "a depth dose's curve can't be set");

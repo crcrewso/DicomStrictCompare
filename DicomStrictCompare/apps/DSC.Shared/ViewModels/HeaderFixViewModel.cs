@@ -65,6 +65,36 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProblem))] private string _problem = "";
 
     public bool HasProblem => Problem.Length > 0;
+
+    /// <summary>
+    /// Apply (crcrewso, 2026-12-21: "apply the change and let it recalculate but not close the popup"): saves the fix and
+    /// recalculates the scans it touches, leaving the form open. Set by the tab that opened the form; null hides Apply.
+    /// </summary>
+    public Func<Task>? ApplyNow { get; set; }
+    public bool CanApply => ApplyNow is not null;
+    /// <summary>The fix the last Apply saved, so Save with nothing changed since closes without recalculating again.</summary>
+    public ScanHeaderFix? Applied { get; private set; }
+    [ObservableProperty] private bool _isApplying;
+    /// <summary>What the last Apply did, shown under the form.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAppliedNote))] private string _appliedNote = "";
+    public bool HasAppliedNote => AppliedNote.Length > 0;
+
+    /// <summary>Saves and recalculates, as Save does, but stays open; nothing when a value can't be used (Problem says why).</summary>
+    public async Task ApplyAsync()
+    {
+        if (ApplyNow is null || IsApplying || ToFix() is not { } fix) return;
+        IsApplying = true;
+        try
+        {
+            await ApplyNow();
+            Applied = fix;
+            AppliedNote = $"Applied at {DateTime.Now:HH:mm:ss}: {fix.Describe()}. Save closes; Cancel closes and keeps it.";
+        }
+        finally { IsApplying = false; }
+    }
+
+    /// <summary>Whether Save would save what Apply already did: then it only closes.</summary>
+    public bool AlreadyApplied => Applied is not null && ToFix() is { } now && now with { Changed = null } == Applied with { Changed = null };
     public bool HasCheck => CheckSays.Length > 0;
     public bool CanFixWholeFile => ScansInFile > 1;
 

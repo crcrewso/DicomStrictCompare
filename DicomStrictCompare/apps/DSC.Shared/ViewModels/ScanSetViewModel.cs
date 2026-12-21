@@ -120,7 +120,15 @@ public sealed partial class ScanSetViewModel : ObservableObject
         if (fixes is null) { Status = problem!; return; }
         var form = HeaderFixViewModel.For(scan, setA ? row.Pair.HeaderCheckA : row.Pair.HeaderCheckB, folder, fixes,
             ScanSetRows.ScansInFile(_result, scan.File, setA));
+        form.ApplyNow = () => AnswerAsync(fixes, form, HeaderFixOutcome.Save);
         var outcome = await EditHeaderFix(form);
+        if (outcome == HeaderFixOutcome.Save && form.AlreadyApplied) return;   // Apply did it; nothing changed since
+        await AnswerAsync(fixes, form, outcome);
+    }
+
+    /// <summary>Saves or removes the form's fix and runs the comparison again: Save, Remove, and Apply (form left open).</summary>
+    private async Task AnswerAsync(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
+    {
         var (said, changed) = ScanRows.Answer(fixes, form, outcome);
         if (said is not null) Status = said;
         if (!changed) return;
