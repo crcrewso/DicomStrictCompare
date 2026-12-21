@@ -217,6 +217,15 @@ The Settings tab holds what applies to this machine and this user. Each control 
 **Profile metrics** are on this tab too, with what each default is and why: the same setting as *Profile metrics…* on
 the scans tabs (see [Water-tank scans](#water-tank-scans)), so a tick in either place shows in both.
 
+**Depth offsets (mm).** A fixed offset for each detector and beam: cylindrical (thimble) chamber and diode, photons
+and electrons. It is added to every measured scan's depth as it is read; negative moves it toward the surface. For a
+cylindrical chamber's effective point of measurement TG-51 uses −0.6 *r* for photons and −0.5 *r* for electrons, *r* the
+cavity radius: for a Semiflex 31010 (*r* = 2.75 mm), −1.65 and −1.38. Doses vs scans moves depth doses' points and reads
+each profile's dose that much shallower or deeper (the table still lists its nominal depth); Scans vs scans moves depth
+doses only. Plane-parallel chambers and arrays are left as they are. Leave 0 where the tank software already shifted
+the scans, or it is applied twice. Each moved scan says so in its notes, and the settings line names the offsets. The
+same as `--depth-offsets` on the command line.
+
 **Pairing.** **Algorithm names** say which words in a plan label or beam name mark an algorithm, as
 `Algorithm = token, token; …`. This changes which doses pair, so it can change counts: AAA pairs only with AAA, and a
 dose with no algorithm only with others that have none. **Machine names** give a renamed machine its other names, as

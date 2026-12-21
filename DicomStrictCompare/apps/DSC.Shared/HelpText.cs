@@ -133,6 +133,14 @@ public static class HelpText
 
     public const string MetricsAboutSessionCentreLabel = "Measured metrics about the session's field centre";
 
+    public const string DepthOffsetsSection =
+        "A fixed depth offset in mm for each detector and beam, added to every measured scan's depth as it is read, before "
+        + "the scans tabs compare it: negative moves it toward the surface, as for a cylindrical chamber's effective point of "
+        + "measurement (TG-51 uses -0.6 r for photons and -0.5 r for electrons, r the cavity radius). Thimble chambers and "
+        + "diodes only, by the scan's detector; plane-parallel chambers and arrays are left as they are. Doses vs scans "
+        + "moves depth doses and reads each profile's dose at its offset depth (listed at its nominal depth); Scans vs scans "
+        + "moves depth doses only. On top of anything the tank "
+        + "software already applied, so leave 0 where it did. Each moved scan says so in its notes; at most 10 mm either way.";
     public const string ProfileLegendLabel = "Show the profile figures' legend (file names and colours)";
     public const string ProfileLegend =
         "The legend of file names and colours on the Graphs, Doses vs scans and Scans vs scans figures, on screen and in "

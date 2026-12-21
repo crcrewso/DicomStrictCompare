@@ -686,6 +686,20 @@
       <CheckBox Content="{x:Static shared:HelpText.IecHalfFieldLabel}" IsChecked="{Binding IecHalfField}" ToolTip.Tip="{x:Static shared:HelpText.IecBanding}"/>
       <CheckBox Content="{x:Static shared:HelpText.MetricsAboutSessionCentreLabel}" IsChecked="{Binding MetricsAboutSessionCentre}" ToolTip.Tip="{x:Static shared:HelpText.MetricsAboutSessionCentre}"/>
       <CheckBox Content="{x:Static shared:HelpText.ProfileLegendLabel}" IsChecked="{Binding ProfileLegend}" ToolTip.Tip="{x:Static shared:HelpText.ProfileLegend}"/>
+      <!-- Fixed depth offsets by detector and beam (crcrewso, 2026-12-21). -->
+      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Depth offsets (mm)"/>
+      <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.DepthOffsetsSection}"/>
+      <Grid ColumnDefinitions="160,80,80" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8" HorizontalAlignment="Left"
+            ToolTip.Tip="{x:Static shared:HelpText.DepthOffsetsSection}">
+        <TextBlock Grid.Column="1" Text="Photons"/>
+        <TextBlock Grid.Column="2" Text="Electrons"/>
+        <TextBlock Grid.Row="1" Text="Cylindrical chamber" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DepthOffsetChamberPhotonMm}"/>
+        <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding DepthOffsetChamberElectronMm}"/>
+        <TextBlock Grid.Row="2" Text="Diode" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DepthOffsetDiodePhotonMm}"/>
+        <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding DepthOffsetDiodeElectronMm}"/>
+      </Grid>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>

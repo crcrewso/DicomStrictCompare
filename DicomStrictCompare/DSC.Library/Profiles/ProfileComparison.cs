@@ -71,6 +71,8 @@ namespace DSC.Library.Profiles
     /// by default. The windows use 95 (crcrewso, 2026-11-30).</param>
     /// <param name="ScaleBySession">Doses vs scans: scale each measuring session's curves by its PDD at dmax, not each
     /// curve on its own (MP7, <see cref="ProfileBatch.SessionScales"/>).</param>
+    /// <param name="DepthOffsets">Fixed depth offsets by detector type and modality, applied as scans are read
+    /// (<see cref="Profiles.DepthOffsets"/>); null for none.</param>
     public sealed record ProfileComparisonOptions(
         double DosePercent,
         double DistanceMm,
@@ -85,7 +87,8 @@ namespace DSC.Library.Profiles
         double CentralAxisFallbackFraction = 0.8,
         double ConstancyRegionFraction = 0.8,
         double PassRatePercent = 100,
-        bool ScaleBySession = false)
+        bool ScaleBySession = false,
+        DepthOffsets? DepthOffsets = null)
     {
         public void Validate()
         {
@@ -99,6 +102,7 @@ namespace DSC.Library.Profiles
             if (!(ConstancyRegionFraction > 0 && ConstancyRegionFraction <= 1)) throw new ArgumentOutOfRangeException(nameof(ConstancyRegionFraction));
             if (!(PassRatePercent > 0 && PassRatePercent <= 100)) throw new ArgumentOutOfRangeException(nameof(PassRatePercent), "must be above 0 and at most 100");
             DepthShift?.Validate();
+            DepthOffsets?.Validate();
         }
 
         /// <summary>The criterion as text: "Gamma 2%/2 mm/10%, global, measured reference".</summary>
@@ -108,7 +112,8 @@ namespace DSC.Library.Profiles
             + FormattableString.Invariant($", {Reference.ToString().ToLowerInvariant()} reference")
             + (DepthShift is { } s ? FormattableString.Invariant($", depth shift search ±{s.RangeMm:0.##} mm by {s.StepMm:0.###}, fitted {s.FitFromMm:0.#}-{s.FitToMm:0.#} mm above {s.FitAbovePercent:0.#}% of dmax") : "")
             + (PassRatePercent < 100 ? FormattableString.Invariant($", pass rate {PassRatePercent:0.##}%") : "")
-            + (ScaleBySession ? ", scaled by each session's PDD" : "");
+            + (ScaleBySession ? ", scaled by each session's PDD" : "")
+            + (DepthOffsets is { IsNone: false } o ? $", depth offsets: {o.Describe()}" : "");
     }
 
     /// <summary>

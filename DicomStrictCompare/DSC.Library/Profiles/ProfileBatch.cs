@@ -37,6 +37,16 @@ namespace DSC.Library.Profiles
     {
         /// <summary>The header fix applied to <see cref="Profile"/>, if any; <see cref="OriginalBeam"/> is then the file's own.</summary>
         public ScanHeaderFix? HeaderFix { get; init; }
+        /// <summary>"depth offset -1.65 mm (cylindrical chamber, photons)" when <see cref="DepthOffsets"/> moved it; null otherwise.</summary>
+        public string? DepthOffsetNote { get; init; }
+        /// <summary>The header fix's note and the depth offset's, "; "-joined, or null.</summary>
+        public string? ReadNotes => (HeaderFixNote, DepthOffsetNote) switch
+        {
+            (null, null) => null,
+            ({ } f, null) => f,
+            (null, { } d) => d,
+            ({ } f, { } d) => f + "; " + d,
+        };
         public BeamKey? OriginalBeam { get; init; }
         /// <summary>The file's own curve, when a fix changed it; null otherwise.</summary>
         public ScanKey? OriginalScan { get; init; }
@@ -128,7 +138,8 @@ namespace DSC.Library.Profiles
             options.Comparison.Validate();
             var clock = Stopwatch.StartNew();
 
-            var (scans, scanFiles, readProblems) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes);
+            var (scans, scanFiles, readProblems) = ReadScans(scansFolder, options.ExcludeFolderPattern, progress, options.HeaderFixes,
+                options.Comparison.DepthOffsets);
             var unreadableScans = readProblems.ToList();   // and any scan that can't be paired below (FX22)
             // MP7: each session's curves share its PDD's dmax; from every scan, so a partial run (below) scales as the whole
             // one does. Found whether asked for or not, so a rescore can turn it on.
@@ -170,7 +181,7 @@ namespace DSC.Library.Profiles
                 }
                 var (candidates, reason) = ScanDoseMatching.Match(scan.Profile, doses);
                 if (candidates.Count == 0)
-                    unmatched.Add(new UnmatchedScan(scan, (reason ?? "no dose pairs with it") + (scan.HeaderFixNote is { } n ? "; " + n : "")) { HeaderCheck = check });
+                    unmatched.Add(new UnmatchedScan(scan, (reason ?? "no dose pairs with it") + (scan.ReadNotes is { } n ? "; " + n : "")) { HeaderCheck = check });
                 var (chosen, passed) = ScanDoseMatching.ChooseFinest(candidates, d => AlgorithmTokens.Default.Of(d));
                 foreach (var c in chosen) pairs.Add((scan, c));
                 foreach (var (c, why) in passed) passedOver.Add((scan, c.Dose.Dose.SourcePath, why));
@@ -286,7 +297,7 @@ namespace DSC.Library.Profiles
             return row with
             {
                 HeaderCheck = WithMirrorCheck(inputs.ScanCheck, row),
-                PairingNotes = scan.HeaderFixNote is { } fixNote ? row.PairingNotes.Prepend(fixNote).ToArray() : row.PairingNotes,
+                PairingNotes = scan.ReadNotes is { } readNotes ? row.PairingNotes.Prepend(readNotes).ToArray() : row.PairingNotes,
                 Inputs = inputs,
             };
         }
@@ -454,11 +465,12 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// Every scan of every PTW mcc file under a folder, mapped, with any header fix applied; files that can't be read
-        /// are listed.
+        /// Every scan of every PTW mcc file under a folder, mapped, with any header fix applied, then any depth offset
+        /// (to depth doses alone when <paramref name="offsetProfiles"/> is false); files that can't be read are listed.
         /// </summary>
         public static (IReadOnlyList<ScanRef> Scans, int Files, IReadOnlyList<(string Path, string Reason)> Unreadable) ReadScans(
-            string folder, string? excludeFolderPattern = null, Action<string>? progress = null, ScanHeaderFixes? fixes = null)
+            string folder, string? excludeFolderPattern = null, Action<string>? progress = null, ScanHeaderFixes? fixes = null,
+            DepthOffsets? offsets = null, bool offsetProfiles = true)
         {
             var exclude = excludeFolderPattern is { Length: > 0 } p ? new Regex(p, RegexOptions.IgnoreCase) : null;
             var mapper = new MCCMeasurementMapper();
@@ -479,9 +491,12 @@ namespace DSC.Library.Profiles
                     {
                         var profile = mapper.MapScan(scan, result);
                         var fix = fixes?.For(ScanHeaderFixes.KeyOf(folder, file), scan.ScanNumber);
-                        scans.Add(fix is null
+                        var read = fix is null
                             ? new ScanRef(file, relative, scan.ScanNumber, profile)
-                            : ScanHeaderFixes.Fixed(file, relative, scan.ScanNumber, profile, fix));
+                            : ScanHeaderFixes.Fixed(file, relative, scan.ScanNumber, profile, fix);
+                        if (offsets is { IsNone: false } && offsets.Apply(read.Profile, offsetProfiles) is (var moved, { } note))
+                            read = read with { Profile = moved, DepthOffsetNote = note };
+                        scans.Add(read);
                     }
                     catch (Exception ex) when (IsScanProblem(ex))
                     { unreadable.Add(($"{file} scan {scan.ScanNumber}", ex.Message)); }

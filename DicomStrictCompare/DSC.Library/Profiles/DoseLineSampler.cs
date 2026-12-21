@@ -114,8 +114,8 @@ namespace DSC.Library.Profiles
             var down = geometry.DirectionFor(CurveType.Pdd);
             double offCross = scan.OffAxisCrossplane?.Millimetres ?? 0;
             double offIn = scan.OffAxisInplane?.Millimetres ?? 0;
-            double depth = scan.CurveType == CurveType.Pdd ? 0 : scan.Depth?.Millimetres
-                ?? throw new InvalidOperationException($"A {scan.CurveType} scan needs a depth.");
+            double depth = scan.CurveType == CurveType.Pdd ? 0 : (scan.Depth?.Millimetres
+                ?? throw new InvalidOperationException($"A {scan.CurveType} scan needs a depth.")) + scan.DepthOffsetMm;
             var anchor = new Position3(
                 frame.AxisXMm + cross.X * offCross + inplane.X * offIn + down.X * depth,
                 frame.SurfaceYMm + cross.Y * offCross + inplane.Y * offIn + down.Y * depth,

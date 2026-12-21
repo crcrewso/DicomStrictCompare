@@ -44,6 +44,41 @@ public class ScansLayoutTests
     }
 }
 
+/// <summary>The Settings tab's depth offsets: kept with the settings and taken by the scans tabs' next run (crcrewso, 2026-12-21).</summary>
+[TestClass]
+public class DepthOffsetSettingsTests
+{
+    [TestMethod]
+    public void TheOffsetsAreSavedAndReadBack()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "dsc-offsets-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            (new MachineSettings() with { DepthOffsetChamberPhotonMm = -1.65, DepthOffsetDiodeElectronMm = 0.3 }).Save(path);
+            var back = MachineSettings.Load(path, out _);
+            Assert.AreEqual(-1.65, back.DepthOffsetChamberPhotonMm);
+            Assert.AreEqual(0.3, back.DepthOffsetDiodeElectronMm);
+            Assert.AreEqual(0, back.DepthOffsetChamberElectronMm);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [TestMethod]
+    public void TheScansTabsOptionsCarryThem()
+    {
+        var saved = DSC.Shared.Graphs.ScanRows.Offsets;
+        try
+        {
+            DSC.Shared.Graphs.ScanRows.Offsets = new DSC.Library.Profiles.DepthOffsets(ChamberPhotonMm: -1.65);
+            var options = DSC.Shared.Graphs.ScanRows.Options(1, 1, DSC.Library.Profiles.ProfileTest.Gamma, DSC.Library.Profiles.ProfileReference.Measured, false, 10, false);
+            Assert.AreEqual(-1.65, options.DepthOffsets!.ChamberPhotonMm);
+            DSC.Shared.Graphs.ScanRows.Offsets = DSC.Library.Profiles.DepthOffsets.None;
+            Assert.IsNull(DSC.Shared.Graphs.ScanRows.Options(1, 1, DSC.Library.Profiles.ProfileTest.Gamma, DSC.Library.Profiles.ProfileReference.Measured, false, 10, false).DepthOffsets);
+        }
+        finally { DSC.Shared.Graphs.ScanRows.Offsets = saved; }
+    }
+}
+
 /// <summary>A settings file saved before a setting existed: that setting keeps its default, not zero or false (the UX25
 /// legend came up hidden for every existing file, 2026-12-21).</summary>
 [TestClass]

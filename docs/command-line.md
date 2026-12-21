@@ -102,6 +102,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
 | `--session-pdd` | off | Scale each measuring session's curves (same folder, day, detector and beam) by its PDD at dmax, not each curve on its own; with `--depth-shift`, the PDD's shift applies to its profiles (README, MP7) |
+| `--depth-offsets cp,ce,dp,de` | none | Fixed depth offsets in mm, negative toward the surface, for cylindrical chamber photons, electrons, diode photons, electrons (`-1.65,-1.38,0,0`); added to each scan's depth as it is read, as the Settings tab's *Depth offsets* |
 | `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep, over points at least 85% of the maximum |
 | `--plans REGEX` | all | Only doses whose plan label matches |
 | `--exclude REGEX` | none | Skip folders that match (the window's *Skip folders*) |

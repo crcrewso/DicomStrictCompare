@@ -95,11 +95,15 @@ public static class ScanRows
         + "direction from the header, else the scan's comment or slope, and SSD when the plan has one), the finest grid of each algorithm; the other matches are listed under Unpaired. The water surface comes from the plan, else the scan's SSD, checked against the dose. Depth doses are "
         + "normalized to their maximum, profiles at the central axis. The same comparison as DSC.Profiles.";
 
-    /// <summary>The criterion as the tab's controls describe it; the library's defaults for the rest.</summary>
+    /// <summary>The Settings tab's depth offsets (<see cref="DepthOffsets"/>), which every scans run and re-run takes.</summary>
+    public static DepthOffsets Offsets { get; set; } = DepthOffsets.None;
+
+    /// <summary>The criterion as the tab's controls describe it, with the Settings tab's depth offsets; the library's defaults for the rest.</summary>
     public static ProfileComparisonOptions Options(double dosePercent, double distanceMm, ProfileTest test, ProfileReference reference,
         bool local, double thresholdPercent, bool depthShift, double passRatePercent = 100, bool scaleBySession = false) =>
         new(dosePercent, distanceMm, test, reference, thresholdPercent, thresholdPercent, local,
-            DepthShift: depthShift ? new DepthShiftSearch() : null, PassRatePercent: passRatePercent, ScaleBySession: scaleBySession);
+            DepthShift: depthShift ? new DepthShiftSearch() : null, PassRatePercent: passRatePercent, ScaleBySession: scaleBySession,
+            DepthOffsets: Offsets.IsNone ? null : Offsets);
 
     /// <summary>"3 pass every point, 1 fail somewhere", or at a pass rate below 100 "3 pass, 1 fail" (the criterion names the rate).</summary>
     internal static string Outcomes(int passed, int failed, ProfileComparisonOptions options) =>

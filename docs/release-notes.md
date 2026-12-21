@@ -47,6 +47,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
 - **A settings file saved before a setting existed keeps that setting's default.** It had come up zero or off: the
   figures' legend hidden, *Readers* and *Held* 0.
+- **Fixed depth offsets by detector and beam** (Settings tab, `--depth-offsets`): cylindrical chamber and diode, photons
+  and electrons, negative toward the surface, for the effective point of measurement.
 - **The scans tabs' table can go above, left of, right of or below the figure** (was beside or above; *Beside* is now
   *Left*, and a saved setting moves with it).
 - **A fix for every scan in a file changes only what was changed in the form;** each scan keeps its own header for

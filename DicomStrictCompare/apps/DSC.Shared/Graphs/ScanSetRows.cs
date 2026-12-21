@@ -225,8 +225,8 @@ public static class ScanSetRows
         var parts = new List<string> { $"Row {row.Row}: {aliasA} {row.ScanA} against {aliasB} {row.ScanB}" };
         if (pair.HeaderCheckA.Summary is { } a) parts.Add($"CHECK {aliasA}'S HEADER: " + a);
         if (pair.HeaderCheckB.Summary is { } b) parts.Add($"CHECK {aliasB}'S HEADER: " + b);
-        if (pair.A.HeaderFixNote is { } fa) parts.Add($"{aliasA}: {fa}");
-        if (pair.B.HeaderFixNote is { } fb) parts.Add($"{aliasB}: {fb}");
+        if (pair.A.ReadNotes is { } fa) parts.Add($"{aliasA}: {fa}");
+        if (pair.B.ReadNotes is { } fb) parts.Add($"{aliasB}: {fb}");
         if (pair.Candidates > 1) parts.Add($"{aliasB} measured this curve {pair.Candidates} times; each is its own row");
         string sa = ScanRows.Scanned(pair.A.Profile), sb = ScanRows.Scanned(pair.B.Profile);
         if (sa != sb) parts.Add($"SCANNED DIFFERENTLY: {aliasA} {(sa.Length > 0 ? sa : "not recorded")}, {aliasB} {(sb.Length > 0 ? sb : "not recorded")}");

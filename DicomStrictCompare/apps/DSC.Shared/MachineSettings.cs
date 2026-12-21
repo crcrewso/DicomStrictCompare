@@ -95,6 +95,12 @@ public sealed record MachineSettings
     /// <summary>The profile figures' legend of file names and colours, shown (the default) or hidden (UX25).</summary>
     public bool ProfileLegend { get; init; } = true;
 
+    /// <summary>Fixed depth offsets in mm, negative toward the surface, by detector and modality (DSC.Library.Profiles.DepthOffsets).</summary>
+    public double DepthOffsetChamberPhotonMm { get; init; }
+    public double DepthOffsetChamberElectronMm { get; init; }
+    public double DepthOffsetDiodePhotonMm { get; init; }
+    public double DepthOffsetDiodeElectronMm { get; init; }
+
     /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
         ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.DefaultSet

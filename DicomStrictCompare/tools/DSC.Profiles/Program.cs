@@ -17,6 +17,8 @@ using DSC.Plots;
 //   --max-gamma inf        gamma search cap (pymedphys max_gamma)        --interp 10       gamma interp_fraction
 //   --depth-shift 3[,0.1]  search a depth-dose shift of +-3 mm in 0.1 mm steps, fitted from 5 to 50 mm deep above 85% of dmax
 //   --session-pdd          scale each session's curves by its PDD at dmax, not each curve on its own (MP7)
+//   --depth-offsets cp,ce,dp,de  fixed depth offsets, mm (negative toward the surface): cylindrical chamber photons,
+//                          electrons, diode photons, electrons; e.g. -1.65,-1.38,0,0
 //   --plans <regex>        only doses whose plan label matches           --exclude <regex> skip scan folders matching
 //   --threads N            doses loaded at once                          --curves          also write every curve
 //   --stem name            output file stem (default "profiles")
@@ -33,7 +35,7 @@ if (args.Length < 3)
 {
     Console.Error.WriteLine("usage: DSC.Profiles <scansDir> <dosesDir> <outputDir> [--dose 2] [--distance 2] [--test gamma|strict]");
     Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--threshold 10] [--pdd-threshold 10] [--max-gamma inf]");
-    Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
+    Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--depth-offsets cp,ce,dp,de] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
     Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes]");
     Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half] [--metrics-about cax|session]");
     return 2;
@@ -45,6 +47,7 @@ var test = ProfileTest.Gamma;
 var reference = ProfileReference.Measured;
 bool local = false, curves = false;
 DepthShiftSearch? shift = null;
+DepthOffsets? offsets = null;
 bool sessionPdd = false;
 string? plans = null, exclude = null, stem = "profiles", headerFixes = null;
 bool noHeaderFixes = false;
@@ -69,6 +72,13 @@ for (int i = 3; i < args.Length; i++)
         case "--max-gamma": maxGamma = args[++i] is "inf" ? double.PositiveInfinity : double.Parse(args[i], ci); break;
         case "--interp": interp = double.Parse(args[++i], ci); break;
         case "--session-pdd": sessionPdd = true; break;
+        case "--depth-offsets":
+        {
+            var mm = args[++i].Split(',').Select(s => double.Parse(s, ci)).ToArray();
+            if (mm.Length != 4) { Console.Error.WriteLine("--depth-offsets takes four numbers: chamber photons, electrons, diode photons, electrons"); return 2; }
+            offsets = new DepthOffsets(mm[0], mm[1], mm[2], mm[3]);
+            break;
+        }
         case "--depth-shift":
         {
             var parts = args[++i].Split(',');
@@ -125,7 +135,7 @@ Directory.CreateDirectory(output);
 ProfileMetricChoice.Current = new ProfileMetricChoice(metrics, banding, aboutSession);
 
 var comparison = new ProfileComparisonOptions(dose, distance, test, reference, cutoff, pddCutoff, local, maxGamma, interp, shift,
-    ScaleBySession: sessionPdd);
+    ScaleBySession: sessionPdd, DepthOffsets: offsets);
 try { comparison.Validate(); }
 catch (ArgumentOutOfRangeException ex) { Console.Error.WriteLine($"invalid criterion: {ex.Message}"); return 2; }
 

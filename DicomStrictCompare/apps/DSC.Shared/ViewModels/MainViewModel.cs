@@ -285,6 +285,32 @@ public sealed partial class MainViewModel : ObservableObject
         SaveSettings();
     }
 
+    /// <summary>
+    /// Fixed depth offsets in mm by detector and modality, negative toward the surface (crcrewso, 2026-12-21: "support
+    /// electron/photon diode/ion chamber having negative depth for depth correction"); the scans tabs' next run takes them.
+    /// </summary>
+    [ObservableProperty] private double _depthOffsetChamberPhotonMm;
+    [ObservableProperty] private double _depthOffsetChamberElectronMm;
+    [ObservableProperty] private double _depthOffsetDiodePhotonMm;
+    [ObservableProperty] private double _depthOffsetDiodeElectronMm;
+    partial void OnDepthOffsetChamberPhotonMmChanged(double value) => DepthOffsetsChanged();
+    partial void OnDepthOffsetChamberElectronMmChanged(double value) => DepthOffsetsChanged();
+    partial void OnDepthOffsetDiodePhotonMmChanged(double value) => DepthOffsetsChanged();
+    partial void OnDepthOffsetDiodeElectronMmChanged(double value) => DepthOffsetsChanged();
+
+    /// <summary>The four offsets, each held within ±<see cref="DSC.Library.Profiles.DepthOffsets.LimitMm"/> mm.</summary>
+    public DSC.Library.Profiles.DepthOffsets DepthOffsets => new(Held(DepthOffsetChamberPhotonMm), Held(DepthOffsetChamberElectronMm),
+        Held(DepthOffsetDiodePhotonMm), Held(DepthOffsetDiodeElectronMm));
+
+    private static double Held(double mm) => double.IsFinite(mm)
+        ? Math.Clamp(mm, -DSC.Library.Profiles.DepthOffsets.LimitMm, DSC.Library.Profiles.DepthOffsets.LimitMm) : 0;
+
+    private void DepthOffsetsChanged()
+    {
+        DSC.Shared.Graphs.ScanRows.Offsets = DepthOffsets;
+        SaveSettings();
+    }
+
     /// <summary>The ticked metrics, the banding and the axis, as the plots and exports read them.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice =>
         new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding, MetricsAboutSessionCentre);
@@ -320,6 +346,10 @@ public sealed partial class MainViewModel : ObservableObject
         IecBanding = IecBanding,
         MetricsAboutSessionCentre = MetricsAboutSessionCentre,
         ProfileLegend = ProfileLegend,
+        DepthOffsetChamberPhotonMm = DepthOffsets.ChamberPhotonMm,
+        DepthOffsetChamberElectronMm = DepthOffsets.ChamberElectronMm,
+        DepthOffsetDiodePhotonMm = DepthOffsets.DiodePhotonMm,
+        DepthOffsetDiodeElectronMm = DepthOffsets.DiodeElectronMm,
         BeamMatch = BeamMatchSettings.Format() == BeamMatchSettings.Default.Format() ? null : BeamMatchSettings.Format(),
     };
 
@@ -352,6 +382,11 @@ public sealed partial class MainViewModel : ObservableObject
             IecBanding = chosen.Banding;
             MetricsAboutSessionCentre = chosen.AboutSessionCentre;
             ProfileLegend = s.ProfileLegend;
+            DepthOffsetChamberPhotonMm = s.DepthOffsetChamberPhotonMm;
+            DepthOffsetChamberElectronMm = s.DepthOffsetChamberElectronMm;
+            DepthOffsetDiodePhotonMm = s.DepthOffsetDiodePhotonMm;
+            DepthOffsetDiodeElectronMm = s.DepthOffsetDiodeElectronMm;
+            DSC.Shared.Graphs.ScanRows.Offsets = DepthOffsets;
         }
         finally { _loadingSettings = false; }
         ApplyMetrics();

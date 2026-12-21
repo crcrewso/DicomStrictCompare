@@ -19,6 +19,9 @@ namespace DSC.Library.Profiles
         public Distance? OffAxisInplane { get; }
         public Distance? OffAxisCrossplane { get; }
         public double? ScanAngleDegrees { get; }
+        /// <summary>A profile's fixed depth offset (<see cref="DepthOffsets"/>), in mm, not rounded: the dose is read at
+        /// <see cref="Depth"/> plus this, while <see cref="Depth"/> stays the nominal depth the scan is listed and paired by.</summary>
+        public double DepthOffsetMm { get; init; }
 
         public ScanKey(
             CurveType curveType,

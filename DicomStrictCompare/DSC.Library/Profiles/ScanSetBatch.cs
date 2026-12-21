@@ -67,9 +67,11 @@ namespace DSC.Library.Profiles
             options.Comparison.Validate();
             var clock = Stopwatch.StartNew();
 
-            var (a, filesA, unreadableA) = ProfileBatch.ReadScans(folderA, options.ExcludeFolderPattern, progress, options.FixesA);
+            var (a, filesA, unreadableA) = ProfileBatch.ReadScans(folderA, options.ExcludeFolderPattern, progress, options.FixesA,
+                options.Comparison.DepthOffsets, offsetProfiles: false);
             cancellationToken.ThrowIfCancellationRequested();
-            var (b, filesB, unreadableB) = ProfileBatch.ReadScans(folderB, options.ExcludeFolderPattern, progress, options.FixesB);
+            var (b, filesB, unreadableB) = ProfileBatch.ReadScans(folderB, options.ExcludeFolderPattern, progress, options.FixesB,
+                options.Comparison.DepthOffsets, offsetProfiles: false);
             progress?.Invoke($"A: {a.Count} scans in {filesA} files; B: {b.Count} scans in {filesB} files; pairing");
 
             var (pairs, unmatchedA, unmatchedB) = Pair(a, b);
@@ -142,7 +144,7 @@ namespace DSC.Library.Profiles
                 (otherBeams.Contains(s.Profile.Beam)
                     ? $"set {other} measured this beam but not this curve ({s.Profile.Scan})"
                     : $"set {other} has no scan of this beam ({s.Profile.Beam})" + Nearest(s.Profile.Beam, otherBeams, other))
-                + (s.HeaderFixNote is { } note ? "; " + note : "");
+                + (s.ReadNotes is { } note ? "; " + note : "");
         }
 
         /// <summary>
