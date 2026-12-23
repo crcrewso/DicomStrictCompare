@@ -28,6 +28,24 @@ namespace DSC.Library.Tests
             Assert.AreEqual(0, set.Unresolved.Count);
         }
 
+        /// <summary>FX26: most wedged scans name the wedge only in WEDGE; an electron scan's WEDGE number isn't a wedge.</summary>
+        [TestMethod]
+        [DataRow("X", "WEDGE=60OUT", 60.0)]
+        [DataRow("X", "WEDGE=10 in", 10.0)]
+        [DataRow("X", "WEDGE=10 Y1 IN", 10.0)]
+        [DataRow("X", "WEDGE=EDW45out", 45.0)]
+        [DataRow("X", "WEDGE=D15", 15.0)]
+        [DataRow("X", "WEDGE=WedgesNone", null)]
+        [DataRow("E", "WEDGE=10", null)]
+        public void TheWedgeTextGivesTheBeamItsAngle(string modality, string header, double? expected)
+        {
+            var lines = System.IO.File.ReadAllLines(TestData.PTWScan)
+                .Select(l => l.Replace("MODALITY=X", "MODALITY=" + modality).Replace("WEDGE_ANGLE=0.00", header)).ToArray();
+            var profile = new MCCMeasurementMapper().Map(MCCParser.Parse(lines)).AllProfiles.First();
+            Assert.AreEqual(expected, profile.Beam.WedgeAngleDegrees);
+            Assert.AreEqual(expected, ScanDoseMatching.FromScan(profile).Setup!.WedgeAngleDegrees, "doses pair by the same wedge");
+        }
+
         [TestMethod]
         public void ElevenProfilesUnderElevenDistinctScanKeys()
         {

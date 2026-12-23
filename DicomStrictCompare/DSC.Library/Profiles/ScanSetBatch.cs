@@ -53,7 +53,8 @@ namespace DSC.Library.Profiles
     /// later measurement, or one detector or tank against another. A scan pairs with every scan of the other set whose
     /// beam (<see cref="BeamKey"/>: modality, energy, filter, field, SSD, wedge) and curve (<see cref="ScanKey"/>: type,
     /// depth, off-axis position, angle) are equal; both keys are quantised, so files that spell a number differently
-    /// still pair. Each pair is compared by <see cref="ProfileComparison.Compare(Profile, Profile, ProfileComparisonOptions)"/>.
+    /// still pair. A profile along a wedge also needs the same IN or OUT. A file that leaves out its wedge angle or an
+    /// off-axis position means the same as one that writes 0 (FX26). Each pair is compared by <see cref="ProfileComparison.Compare(Profile, Profile, ProfileComparisonOptions)"/>.
     /// Rows come back sorted by A's file and scan number, then B's, so a run's output is stable.
     /// </summary>
     public static class ScanSetBatch
@@ -124,28 +125,55 @@ namespace DSC.Library.Profiles
         {
             if (a is null) throw new ArgumentNullException(nameof(a));
             if (b is null) throw new ArgumentNullException(nameof(b));
-            var byKey = b.ToLookup(s => (s.Profile.Beam, s.Profile.Scan));
-            var beamsB = new HashSet<BeamKey>(b.Select(s => s.Profile.Beam));
-            var beamsA = new HashSet<BeamKey>(a.Select(s => s.Profile.Beam));
-            var keysA = new HashSet<(BeamKey, ScanKey)>(a.Select(s => (s.Profile.Beam, s.Profile.Scan)));
+            var keys = new Dictionary<ScanRef, PairKey>(ReferenceEqualityComparer.Instance);
+            foreach (var s in a.Concat(b)) keys[s] = PairKey.Of(s.Profile);
+            var byKey = b.ToLookup(s => keys[s]);
+            var keysB = b.Select(s => keys[s]).ToHashSet();
+            var keysA = a.Select(s => keys[s]).ToHashSet();
             var pairs = new List<(ScanRef, ScanRef, int)>();
             var unmatchedA = new List<UnmatchedScan>();
             foreach (var s in a)
             {
-                var candidates = byKey[(s.Profile.Beam, s.Profile.Scan)].ToArray();
+                var candidates = byKey[keys[s]].ToArray();
                 if (candidates.Length == 0)
-                    unmatchedA.Add(new UnmatchedScan(s, Why(s, beamsB, "B")));
+                    unmatchedA.Add(new UnmatchedScan(s, Why(s, keysB, "B")));
                 foreach (var c in candidates) pairs.Add((s, c, candidates.Length));
             }
-            var unmatchedB = b.Where(s => !keysA.Contains((s.Profile.Beam, s.Profile.Scan)))
-                .Select(s => new UnmatchedScan(s, Why(s, beamsA, "A"))).ToArray();
+            var unmatchedB = b.Where(s => !keysA.Contains(keys[s]))
+                .Select(s => new UnmatchedScan(s, Why(s, keysA, "A"))).ToArray();
             return (pairs, unmatchedA, unmatchedB);
 
-            static string Why(ScanRef s, HashSet<BeamKey> otherBeams, string other) =>
-                (otherBeams.Contains(s.Profile.Beam)
+            string Why(ScanRef s, HashSet<PairKey> others, string other)
+            {
+                var key = keys[s];
+                string why = others.Any(o => o.Beam == key.Beam && o.Scan == key.Scan)
+                    ? $"set {other} measured this curve only with the wedge {(key.WedgeDirection == "IN" ? "OUT" : key.WedgeDirection == "OUT" ? "IN" : "IN or OUT, which this scan doesn't say")}"
+                    : others.Any(o => o.Beam == key.Beam)
                     ? $"set {other} measured this beam but not this curve ({s.Profile.Scan})"
-                    : $"set {other} has no scan of this beam ({s.Profile.Beam})" + Nearest(s.Profile.Beam, otherBeams, other))
-                + (s.ReadNotes is { } note ? "; " + note : "");
+                    : $"set {other} has no scan of this beam ({s.Profile.Beam})" + Nearest(key.Beam, others.Select(o => o.Beam).Distinct(), other);
+                return why + (s.ReadNotes is { } note ? "; " + note : "");
+            }
+        }
+
+        /// <summary>
+        /// What two scans must share to pair: the beam and the curve, with a wedge angle or off-axis position the file
+        /// leaves out read as 0, and the wedge's IN or OUT for a profile along it. A depth dose, or a profile across the
+        /// wedge, is the same either way.
+        /// </summary>
+        private sealed record PairKey(BeamKey Beam, ScanKey Scan, string? WedgeDirection)
+        {
+            public static PairKey Of(Profile p)
+            {
+                var (b, s) = (p.Beam, p.Scan);
+                double wedge = b.Modality == Modality.Photon ? b.WedgeAngleDegrees ?? 0 : 0;
+                var beam = new BeamKey(b.Modality, b.Energy, b.IsFff, b.FieldInplane, b.FieldCrossplane, b.Ssd, b.GantryAngleDegrees,
+                    b.CollimatorAngleDegrees, wedge);
+                var zero = Distance.FromMillimetres(0);
+                var scan = new ScanKey(s.CurveType, s.Depth, s.OffAxisInplane ?? zero, s.OffAxisCrossplane ?? zero, s.ScanAngleDegrees)
+                    { DepthOffsetMm = s.DepthOffsetMm };
+                return new PairKey(beam, scan, wedge > 0 && WedgeAngle.RunsAlong(s.CurveType, b.CollimatorAngleDegrees)
+                    ? ScanDoseMatching.FromScan(p).Setup?.WedgeDirection : null);
+            }
         }
 
         /// <summary>
@@ -174,7 +202,7 @@ namespace DSC.Library.Profiles
             Add("SSD", mine.Ssd, theirs.Ssd, x => "at SSD " + Mm(x));
             Add("gantry angle", mine.GantryAngleDegrees, theirs.GantryAngleDegrees, x => "at gantry " + Deg(x));
             Add("collimator angle", mine.CollimatorAngleDegrees, theirs.CollimatorAngleDegrees, x => "at collimator " + Deg(x));
-            Add("wedge", mine.WedgeAngleDegrees, theirs.WedgeAngleDegrees, x => "with wedge " + Deg(x));
+            Add("wedge", mine.WedgeAngleDegrees, theirs.WedgeAngleDegrees, x => x > 0 ? "with wedge " + Deg(x) : "open");
             return d;
         }
     }

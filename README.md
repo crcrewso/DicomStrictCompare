@@ -265,10 +265,12 @@ The **Scans vs scans** tab compares two folders of PTW scans: a baseline against
 measurement, or one detector or tank against another.
 
 - **Pairing.** A scan of set A pairs with every scan of set B of the same beam and the same curve:
-  - the beam: modality, energy, FFF, field, SSD, gantry, collimator and wedge;
-  - the curve: depth dose or profile, depth, off-axis position and angle.
+  - the beam: modality, energy, FFF, field, SSD, gantry, collimator and wedge angle (from the header's angle or its text,
+    "10 in");
+  - the curve: depth dose or profile, depth, off-axis position and angle, and for a profile along a wedge, its IN or OUT.
 
-  Both are compared after rounding, so files that spell a number differently still pair. A curve that set B
+  Both are compared after rounding, so files that spell a number differently still pair, as do a header that leaves out a
+  wedge or off-axis position and one that writes 0. A curve that set B
   measured more than once gives a row for each, marked *Ambiguous*. An unpaired scan says why, naming what
   differs from the nearest beam the other set did measure ("set A has it at SSD 1000 mm, not at SSD 950 mm").
 - **The comparison** is the Doses vs scans one, with set B read by linear interpolation in place of the dose:

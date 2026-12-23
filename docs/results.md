@@ -316,7 +316,7 @@ sets' names; below, A and B.
 : Each set's folder, and the scan file and its number.
 
 `Candidates`
-: How many of set B's scans share this scan's beam and curve (*Ambiguous* in the table). Above 1, each is its own row:
+: How many of set B's scans share this scan's beam, wedge included, and curve (*Ambiguous* in the table). Above 1, each is its own row:
   check which is meant.
 
 `Energy`, `Field`, `Curve`, `Depth mm`

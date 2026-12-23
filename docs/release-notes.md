@@ -69,7 +69,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   header checks, and header fixes saved beside the scans. Also on the command line, as DSC.Profiles.
 - **Rescoring without the doses** (Doses vs scans): a criterion changed after a run, *Scale by session PDD* included,
   rescores the rows at once from the few voxels each pair kept; no dose file is opened again.
-- **Scans vs scans:** two folders of scans against each other.
+- **Scans vs scans:** two folders of scans against each other. *Builds before 2026-12-23 could pair different wedges when
+  the header gave the wedge only as text ("10 in"): run those comparisons again.*
 - **Graphs** draws electron pairs as well as photon ones, opening at the scans figures' view, so a long electron depth
   dose isn't squeezed into its first few centimetres.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame.

@@ -81,6 +81,7 @@ namespace DSC.Library.Profiles
             double offIn = Number(headers, "COLL_OFFSET_INPLANE") ?? 0;
             var (angle, direction) = ScanWedge(b.WedgeAngleDegrees, Text(headers, "WEDGE"));
             string? source = null;
+            if (b.Modality == Modality.Electron) (angle, direction) = (null, null);   // some electron scans write WEDGE=10
             if (angle is > 0 && direction is null) (direction, source) = InferredWedgeDirection(scan);
             return (new BeamSetup(b.Modality, energy, b.IsFff == true, cross.Millimetres, inplane.Millimetres, offCross, offIn,
                 b.CollimatorAngleDegrees, angle, direction, b.Ssd?.Millimetres, source), null);
@@ -285,10 +286,10 @@ namespace DSC.Library.Profiles
                 + $"on {app}: only cone-sized electron fields pair";
         }
 
-        /// <summary>A PTW scan's wedge: WEDGE_ANGLE when it's set, else the WEDGE text ("10 in", "60 out").</summary>
+        /// <summary>A PTW scan's wedge: the WEDGE text ("10 in", "60OUT", "10 Y1 IN", "EDW60in", "D15"), else WEDGE_ANGLE when it's set.</summary>
         public static (double? Angle, string? Direction) ScanWedge(double? wedgeAngle, string? wedgeText)
         {
-            var m = Regex.Match(wedgeText ?? "", @"^\s*(\d+(?:\.\d+)?)\s*(in|out)?\s*$", RegexOptions.IgnoreCase);
+            var m = Regex.Match(wedgeText ?? "", @"^\s*(?:EDW|D)?\s*(\d+(?:\.\d+)?)\s*(?:Y[12])?\s*(in|out)?\s*$", RegexOptions.IgnoreCase);
             if (m.Success)
                 return (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
                         m.Groups[2].Success ? m.Groups[2].Value.ToUpperInvariant() : null);

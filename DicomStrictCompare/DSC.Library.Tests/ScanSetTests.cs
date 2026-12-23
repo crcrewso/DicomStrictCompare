@@ -145,5 +145,38 @@ namespace DSC.Library.Tests
             StringAssert.Contains(unmatchedA.Single(u => u.Scan.File == "a4").Reason, "no scan of this beam");
             Assert.AreEqual("b4", unmatchedB.Single().Scan.File);
         }
+
+        /// <summary>FX26: a wedge pairs with its own angle, and along the wedge its own IN or OUT; a header that leaves out
+        /// a zero pairs with one that writes it.</summary>
+        [TestMethod]
+        public void WedgesPairByAngleAndDirection()
+        {
+            static ScanRef S(string file, CurveType type, double? wedge, string? text, double? offAxis = null)
+            {
+                var beam = new BeamKey(Modality.Photon, 6, false, Distance.FromMillimetres(100), Distance.FromMillimetres(100),
+                    Distance.FromMillimetres(1000), 0, 0, wedge);
+                var headers = new Dictionary<string, string>();
+                if (text is not null) headers["WEDGE"] = text;
+                var points = Range(-80, 80, 1).Select(p => new ProfilePoint(Distance.FromMillimetres(p), Field(50)(p), null));
+                return new(file, ".", 1, new Profile(beam, new ScanKey(type, type == CurveType.Pdd ? null : Distance.FromMillimetres(50),
+                    Distance.FromMillimetres(offAxis)), points, MeasurementConditions.Empty with { RawHeaders = headers }));
+            }
+            var a = new[]
+            {
+                S("30in", CurveType.Inplane, 30, "30 in"), S("30in across", CurveType.Crossplane, 30, "30 in"),
+                S("60in", CurveType.Inplane, 60, "60IN"), S("open", CurveType.Inplane, null, null),
+            };
+            var b = new[]
+            {
+                S("30IN", CurveType.Inplane, 30, "30IN"), S("30OUT", CurveType.Inplane, 30, "30OUT"), S("45IN", CurveType.Inplane, 45, "45IN"),
+                S("30OUT across", CurveType.Crossplane, 30, "30OUT"), S("60OUT", CurveType.Inplane, 60, "60OUT"),
+                S("open, zeros written", CurveType.Inplane, 0, null, 0),
+            };
+            var (pairs, unmatchedA, unmatchedB) = ScanSetBatch.Pair(a, b);
+            CollectionAssert.AreEquivalent(new[] { "30in-30IN", "30in across-30OUT across", "open-open, zeros written" },
+                pairs.Select(p => $"{p.A.File}-{p.B.File}").ToArray());
+            StringAssert.Contains(unmatchedA.Single().Reason, "set B measured this curve only with the wedge OUT");
+            StringAssert.Contains(unmatchedB.Single(u => u.Scan.File == "45IN").Reason, "with wedge");
+        }
     }
 }

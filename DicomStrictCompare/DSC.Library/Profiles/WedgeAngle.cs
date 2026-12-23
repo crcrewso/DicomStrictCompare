@@ -67,8 +67,7 @@ namespace DSC.Library.Profiles
             double header = setup.WedgeAngleDegrees!.Value;
             bool inplane = curve == CurveType.Inplane;
             double along = inplane ? setup.InplaneMm : setup.CrossplaneMm, across = inplane ? setup.CrossplaneMm : setup.InplaneMm;
-            // An EDW moves a Y jaw: along inplane at collimator 0 or 180, crossplane at 90 or 270.
-            bool dynamic = Math.Abs(Math.Sin((setup.CollimatorDegrees ?? 0) * Math.PI / 180)) < 0.01 == inplane;
+            bool dynamic = RunsAlong(curve, setup.CollimatorDegrees);
             Reading No(string why) => new(header, double.NaN, double.NaN, 1, 1, dynamic, "", why);
 
             if (Math.Min(along, across) < SmallestFieldMm - FieldToleranceMm) return No("the field is under 10 x 10 cm");
@@ -98,6 +97,16 @@ namespace DSC.Library.Profiles
                 return new Reading(header, half, At(setup.Energy, side, r => r.FallPerCm), 1, 1, dynamic,
                     $"from the slope and a nominal {setup.Energy.ToString("0.#", ci)} MV depth dose{uncorrected}", null);
             return No("outside the EDW table, and its session has no depth dose of the beam");
+        }
+
+        /// <summary>
+        /// Whether a profile runs along a dynamic wedge, which moves a Y jaw: inplane at collimator 0 or 180, crossplane at
+        /// 90 or 270. No collimator angle is 0.
+        /// </summary>
+        internal static bool RunsAlong(CurveType curve, double? collimatorDegrees)
+        {
+            double sin = Math.Abs(Math.Sin((collimatorDegrees ?? 0) * Math.PI / 180));
+            return curve == CurveType.Inplane ? sin < 0.01 : curve == CurveType.Crossplane && sin > 0.99;
         }
 
         /// <summary>One beam's way from slope to angle; see <see cref="For"/>.</summary>

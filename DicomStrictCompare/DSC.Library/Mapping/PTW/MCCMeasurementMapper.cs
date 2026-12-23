@@ -47,8 +47,10 @@ namespace DSC.Library.Mapping.PTW
         {
             if (scan is null) throw new ArgumentNullException(nameof(scan));
 
+            var conditions = MapConditions(scan);
+            var modality = MapModality(scan.Modality);
             var beam = new BeamKey(
-                modality: MapModality(scan.Modality),
+                modality: modality,
                 energy: scan.Energy,
                 isFff: MapFilter(scan.Filter),
                 // PTW states every length in millimetres. Saying so here, once, is the whole of the
@@ -58,7 +60,10 @@ namespace DSC.Library.Mapping.PTW
                 ssd: Distance.FromMillimetres(scan.Ssd),
                 gantryAngleDegrees: scan.Gantry,
                 collimatorAngleDegrees: scan.CollAngle,
-                wedgeAngleDegrees: scan.WedgeAngle);
+                // Most wedged scans name the wedge only in WEDGE ("10 in"); an electron scan's WEDGE isn't a wedge.
+                wedgeAngleDegrees: modality == Modality.Photon
+                    ? ScanDoseMatching.ScanWedge(scan.WedgeAngle, conditions.RawHeaders.GetValueOrDefault("WEDGE")).Angle ?? scan.WedgeAngle
+                    : scan.WedgeAngle);
 
             CurveType curve = Diagonal(MapCurveType(scan.ScanCurvetype), scan.ScanDiagonal, scan.ScanAngle);
 
@@ -77,7 +82,7 @@ namespace DSC.Library.Mapping.PTW
                 beam,
                 key,
                 points,
-                MapConditions(scan),
+                conditions,
                 new Provenance(result.SourcePath, Vendor, ReaderName, scan.ScanNumber),
                 NormalizationType.AsMeasured,
                 DetectorGeometryCorrection.Unknown,
