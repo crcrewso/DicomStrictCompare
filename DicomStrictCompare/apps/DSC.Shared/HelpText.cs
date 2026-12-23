@@ -106,7 +106,7 @@ public static class HelpText
     public const string ProfileMetricsSection =
         "Which profile metrics the scans tabs' plots and exports show, for both curves of a pair. The comparison computes "
         + "them all, so a change shows at once. The default set: field width, CAX offset, flatness by "
-        + "variance and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile constancy (the "
+        + "variance, symmetry by CAX point difference and, for a wedged profile, its wedge angle. CPQR's and TG-142's routine test is beam profile constancy (the "
         + "Constancy column); flatness and symmetry are here for those who work to them. The same choice is on the Settings tab, "
         + "which says what each default is.";
     /// <summary>The Settings tab's fuller account of the profile metrics and their defaults (crcrewso, 2026-12-04).</summary>
@@ -119,7 +119,8 @@ public static class HelpText
         + "offset, the field centre less the central axis, in half-sample steps; Flatness by variance, (max - min) / "
         + "(max + min) × 100 over the central 80% of the field, AAPM TG-45's equation 1; and Symmetry by CAX point "
         + "difference, the largest difference between mirrored points over the CAX dose, × 100. No report read defines "
-        + "symmetry: TG-45, TG-142 and TG-198 test its change from baseline.\n\n"
+        + "symmetry: TG-45, TG-142 and TG-198 test its change from baseline. A wedged profile also has its Wedge angle at "
+        + "10 cm deep.\n\n"
         + "Not ticked by default: Field width, to the sample (FauxPID's count of whole samples); Flatness by ratio and "
         + "Symmetry by point ratio (IEC 60976), ratios where 100 is perfect; Flatness by CAX variance and by CAX ratio; and "
         + "Symmetry by area. IEC region by half-field, off by default, bands the two IEC metrics as FauxPID's code does "
@@ -188,6 +189,12 @@ public static class HelpText
         DSC.Library.Profiles.ProfileMetric.SymmetryAreaIntegrated =>
             "As Symmetry by area, with each half's area integrated over position between the interpolated 50% edges, so the "
             + "sample spacing doesn't matter. Use it for scans stepped unevenly. Negative: the left side is higher.",
+        DSC.Library.Profiles.ProfileMetric.WedgeAngle =>
+            "A wedged photon profile's angle as if it had been scanned at 10 cm deep: its slope across the central half of the "
+            + "field over the depth dose's fall at 10 cm. For dynamic wedges at 6, 10 and 15 MV, 10 x 10 to 20 x 20 cm, SSD 100 cm, the "
+            + "fall and the depth correction come from simulated wedges. Otherwise the session's own depth dose is used, "
+            + "with no depth correction. A real EDW reads below its name: about 26° for 30° at 10 x 10. Not taken under "
+            + "10 x 10 cm. The notes say which way was used and the header's angle.",
         _ => "",
     };
     /// <summary>A match mode's hover text.</summary>

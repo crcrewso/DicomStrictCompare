@@ -514,8 +514,10 @@ public static class ProfilePlot
                 ? FormattableString.Invariant($"{ms} / {cs} (about the session centre, {at:+0.00;-0.00} mm):") : $"{ms} / {cs}:");
             foreach (var info in choice.ShownInfo)
             {
+                // Only a wedged profile has a wedge angle; an open one gets no line for it.
+                if (info.Metric == ProfileMetric.WedgeAngle && choice.Value(m, info.Metric) is null && choice.Value(c, info.Metric) is null) continue;
                 string Side(double? v) => v is { } d ? ProfileMetricChoice.Format(info.Metric, d) : "-";
-                lines.Add($"  {info.Short} {Side(choice.Value(m, info.Metric))} / {Side(choice.Value(c, info.Metric))}{(info.Unit.Length > 0 ? " " + info.Unit : "")}");
+                lines.Add($"  {info.Short} {Side(choice.Value(m, info.Metric))} / {Side(choice.Value(c, info.Metric))}{(info.Unit.Length == 0 ? "" : info.Unit == "°" ? info.Unit : " " + info.Unit)}");
             }
         }
         if (r.ConstancyPercent is { } constancy) lines.Add(F($"constancy {constancy:0.000}%"));
@@ -526,7 +528,7 @@ public static class ProfilePlot
 
     /// <summary>
     /// A short figure's box (no room for the legend): three lines, the ones that matter for the curve, the first saying
-    /// which side is which. A profile keeps its first chosen field size or width, flatness and symmetry; a photon depth dose dmax, D100 and D200; an
+    /// which side is which. A profile keeps its first chosen field size or width, flatness (a wedged one its wedge angle) and symmetry; a photon depth dose dmax, D100 and D200; an
     /// electron one dmax, R50 and D100. Above at 1900 x 1250 px on a 150% monitor left the curves plot about 70 px, and five
     /// lines at font 9 didn't fit (RL38 at 485549f). The export and a larger figure keep every line.
     /// </summary>
@@ -537,7 +539,8 @@ public static class ProfilePlot
         ArgumentNullException.ThrowIfNull(labels);
         bool pdd = r.MeasuredDepthDose is not null || r.CalculatedDepthDose is not null;
         bool electron = r.Measured.Beam.Modality == Modality.Electron;
-        string[] keep = !pdd ? new[] { "field ", "flatness", "symmetry" }
+        bool wedged = lines.Any(l => l.TrimStart().StartsWith("wedge angle", StringComparison.Ordinal));
+        string[] keep = !pdd ? new[] { "field ", wedged ? "wedge angle" : "flatness", "symmetry" }
             : electron ? new[] { "dmax", "R50", "PDD(10 cm)" } : new[] { "dmax", "PDD(10 cm)", "PDD(20 cm)" };
         var values = keep.Select(k => lines.Select(l => l.TrimStart()).FirstOrDefault(l => l.StartsWith(k, StringComparison.Ordinal)))
             .Where(l => l is not null).Select(l => l!).ToList();

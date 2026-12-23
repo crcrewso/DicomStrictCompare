@@ -125,7 +125,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--plot-size WxH` | 1200x900 | Pixels, at least 100x100 |
 | `--header-fixes FILE` | the scans folder's `dsc-header-fixes.json` | Corrections to scan headers |
 | `--no-header-fixes` | off | Use the scan files' headers as they are |
-| `--metrics default\|all\|NAME,NAME` | default | The profile metrics in the results: `default` is field width, CAX offset, flatness by variance and symmetry by CAX point difference; names are the column stems (see {doc}`results`) |
+| `--metrics default\|all\|NAME,NAME` | default | The profile metrics in the results: `default` is field width, CAX offset, flatness by variance, symmetry by CAX point difference and wedge angle; names are the column stems (see {doc}`results`) |
 | `--iec-banding full\|half` | full | The IEC metrics' region: on the full field (IEC 60976), or per half-field as FauxPID's code does |
 | `--metrics-about cax\|session` | cax | Measured metrics about the nominal CAX, or about each session's field centre (one shift per session and axis) |
 

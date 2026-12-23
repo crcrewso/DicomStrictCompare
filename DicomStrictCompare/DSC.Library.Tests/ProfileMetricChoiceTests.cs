@@ -33,7 +33,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void TheDefaultSetAndTheIecMetricsFollowTheBanding()
         {
-            CollectionAssert.AreEqual(new[] { ProfileMetric.FieldWidth, ProfileMetric.CaxOffset, ProfileMetric.FlatnessVariance, ProfileMetric.SymmetryCaxPoint },
+            CollectionAssert.AreEqual(new[] { ProfileMetric.FieldWidth, ProfileMetric.CaxOffset, ProfileMetric.FlatnessVariance, ProfileMetric.SymmetryCaxPoint, ProfileMetric.WedgeAngle },
                 ProfileMetricChoice.Default.Shown.ToArray());
             var report = ProfileMetrics.All(Ramped(1.0, 0.5));
             var half = new ProfileMetricChoice(new[] { ProfileMetric.FlatnessIec }, IecBanding.HalfField);
@@ -49,7 +49,7 @@ namespace DSC.Library.Tests
         public void TheCommandLineNamesMetricsByEnumOrColumn()
         {
             CollectionAssert.AreEqual(ProfileMetricChoice.DefaultSet.ToArray(), ProfileMetricChoice.Parse("Default").ToArray());
-            Assert.AreEqual(11, ProfileMetricChoice.Parse("all").Count);
+            Assert.AreEqual(12, ProfileMetricChoice.Parse("all").Count);
             CollectionAssert.AreEqual(new[] { ProfileMetric.FieldWidth, ProfileMetric.SymmetryIec }, ProfileMetricChoice.Parse("field_width, SymmetryIec").ToArray());
             Assert.ThrowsExactly<FormatException>(() => ProfileMetricChoice.Parse("flatness_nope"));
         }

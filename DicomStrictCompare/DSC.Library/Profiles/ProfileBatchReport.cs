@@ -96,12 +96,12 @@ namespace DSC.Library.Profiles
             // PM2: when measured metrics are about the session centre, the centre used comes first, so the export says so.
             (metrics.AboutSessionCentre ? new[] { "metrics_centre_measured_mm" } : Array.Empty<string>())
             .Concat(metrics.ShownInfo.SelectMany(m =>
-                new[] { "measured", "calculated" }.Select(side => $"{m.Column}_{side}" + (m.Unit == "mm" ? "_mm" : ""))));
+                new[] { "measured", "calculated" }.Select(side => $"{m.Column}_{side}" + (m.Unit switch { "mm" => "_mm", "°" => "_deg", _ => "" }))));
 
         /// <summary>The export's precision: as before for the four it always had, four places for the unitless ratios.</summary>
         private static string MetricFormat(ProfileMetric m) => m switch
         {
-            ProfileMetric.FieldSize or ProfileMetric.FieldWidth or ProfileMetric.CaxOffset => "0.00",
+            ProfileMetric.FieldSize or ProfileMetric.FieldWidth or ProfileMetric.CaxOffset or ProfileMetric.WedgeAngle => "0.00",
             ProfileMetric.FlatnessCaxVariance or ProfileMetric.FlatnessCaxRatio => "0.0000",
             _ => "0.000",
         };

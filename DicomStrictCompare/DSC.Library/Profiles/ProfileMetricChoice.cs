@@ -5,12 +5,13 @@ using System.Linq;
 
 namespace DSC.Library.Profiles
 {
-    /// <summary>The profile metrics a user can choose: FauxPID's nine, the interpolated field width and the integrated area symmetry.</summary>
+    /// <summary>The profile metrics a user can choose: FauxPID's nine, the interpolated field width, the integrated area symmetry and the wedge angle.</summary>
     public enum ProfileMetric
     {
         FieldSize, FieldWidth, CaxOffset,
         FlatnessVariance, FlatnessIec, FlatnessCaxVariance, FlatnessCaxRatio,
         SymmetryCaxPoint, SymmetryIec, SymmetryArea, SymmetryAreaIntegrated,
+        WedgeAngle,
     }
 
     /// <summary>
@@ -39,16 +40,18 @@ namespace DSC.Library.Profiles
             new ProfileMetricInfo(ProfileMetric.SymmetryIec, "Symmetry by point ratio (IEC 60976)", "symmetry (IEC ratio)", "%", "symmetry_iec", "symmetry IEC %"),
             new ProfileMetricInfo(ProfileMetric.SymmetryArea, "Symmetry by area", "symmetry (area)", "%", "symmetry_area", "symmetry area %"),
             new ProfileMetricInfo(ProfileMetric.SymmetryAreaIntegrated, "Symmetry by area, integrated", "symmetry (area, integrated)", "%", "symmetry_area_integrated", "symmetry area integrated %"),
+            new ProfileMetricInfo(ProfileMetric.WedgeAngle, "Wedge angle at 10 cm deep", "wedge angle", "°", "wedge_angle", "wedge angle deg"),
         };
 
         /// <summary>
         /// The default set: the interpolated FWHM width, the CAX offset, flatness as (max - min) / (max + min) within 80% of
         /// the field (AAPM TG-45's equation 1) and symmetry as the largest point difference over the CAX dose (no report
-        /// defines symmetry; TG-45, TG-142 and TG-198 test its change from baseline). The IEC metrics are the alternative.
+        /// defines symmetry; TG-45, TG-142 and TG-198 test its change from baseline). The IEC metrics are the alternative. A wedged profile also has its wedge angle.
         /// </summary>
         public static IReadOnlyList<ProfileMetric> DefaultSet { get; } = new[]
         {
             ProfileMetric.FieldWidth, ProfileMetric.CaxOffset, ProfileMetric.FlatnessVariance, ProfileMetric.SymmetryCaxPoint,
+            ProfileMetric.WedgeAngle,
         };
 
         public static ProfileMetricChoice Default { get; } = new(DefaultSet, IecBanding.FullField);
@@ -113,15 +116,16 @@ namespace DSC.Library.Profiles
                 ProfileMetric.SymmetryIec => half ? report.SymmetryByPointRatioIecHalfFieldPercent : report.SymmetryByPointRatioIecPercent,
                 ProfileMetric.SymmetryArea => report.SymmetryByAreaPercent,
                 ProfileMetric.SymmetryAreaIntegrated => report.SymmetryByAreaIntegratedPercent,
+                ProfileMetric.WedgeAngle => report.WedgeAngleDegrees,
                 _ => double.NaN,
             };
             return double.IsFinite(v) ? v : null;
         }
 
-        /// <summary>How a value is written: 0.0 mm for sizes, 0.00 for offsets and percentages, 0.0000 for the unitless ratios.</summary>
+        /// <summary>How a value is written: 0.0 for sizes and the wedge angle, 0.00 for offsets and percentages, 0.0000 for the unitless ratios.</summary>
         public static string Format(ProfileMetric metric, double value) => value.ToString(metric switch
         {
-            ProfileMetric.FieldSize or ProfileMetric.FieldWidth => "0.0",
+            ProfileMetric.FieldSize or ProfileMetric.FieldWidth or ProfileMetric.WedgeAngle => "0.0",
             ProfileMetric.CaxOffset => "+0.00;-0.00;0.00",
             ProfileMetric.FlatnessCaxVariance or ProfileMetric.FlatnessCaxRatio => "0.0000",
             ProfileMetric.SymmetryCaxPoint or ProfileMetric.SymmetryArea or ProfileMetric.SymmetryAreaIntegrated => "+0.00;-0.00;0.00",

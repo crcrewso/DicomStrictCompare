@@ -465,7 +465,8 @@ public class ScanComparisonTests
             Assert.AreEqual(4, results.Length, "a header and three rows");
             // The default set of metrics, beside the depth-dose ones (crcrewso, 2026-12-03).
             StringAssert.Contains(results[0], "field_width_measured_mm,field_width_calculated_mm,cax_offset_measured_mm,cax_offset_calculated_mm,"
-                + "flatness_variance_measured,flatness_variance_calculated,symmetry_point_measured,symmetry_point_calculated,dmax_measured_mm");
+                + "flatness_variance_measured,flatness_variance_calculated,symmetry_point_measured,symmetry_point_calculated,"
+                + "wedge_angle_measured_deg,wedge_angle_calculated_deg,dmax_measured_mm");
             string plotFile = Directory.GetFiles(Path.Combine(outDir, "profiles-plots")).Single();
             Assert.IsTrue(Path.GetFileName(plotFile).StartsWith("0002 pretend s2 "), plotFile);
             Assert.IsTrue(results[2].EndsWith("," + Path.Combine("profiles-plots", Path.GetFileName(plotFile))), results[2]);

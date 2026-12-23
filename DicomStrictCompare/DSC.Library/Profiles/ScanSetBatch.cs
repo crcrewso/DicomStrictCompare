@@ -77,6 +77,7 @@ namespace DSC.Library.Profiles
             var (pairs, unmatchedA, unmatchedB) = Pair(a, b);
             // PM2: each set's session centres, so each side is measured about its own tank setup.
             var (centresA, centresB) = (ProfileBatch.SessionCentres(a), ProfileBatch.SessionCentres(b));
+            var (fallsA, fallsB) = (WedgeAngle.SessionFalls(a), WedgeAngle.SessionFalls(b));   // PM4
             progress?.Invoke($"{pairs.Count} pairs; {unmatchedA.Count} A and {unmatchedB.Count} B scans unpaired");
 
             var checks = new ConcurrentDictionary<ScanRef, ScanHeaderCheckResult>(ReferenceEqualityComparer.Instance);
@@ -89,7 +90,7 @@ namespace DSC.Library.Profiles
                 string? failure = null;
                 try
                 {
-                    result = ProfileComparison.Compare(pair.A.Profile, pair.B.Profile, options.Comparison);
+                    result = ProfileComparison.Compare(pair.A.Profile, pair.B.Profile, options.Comparison, fallsA.GetValueOrDefault(pair.A), fallsB.GetValueOrDefault(pair.B));
                     result = ProfileComparison.Centred(result, centresA.GetValueOrDefault(pair.A).CentreMm, centresB.GetValueOrDefault(pair.B).CentreMm);
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException) { failure = ex.Message; }

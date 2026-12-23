@@ -227,7 +227,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   measured metrics were taken about, in mm; blank when the session had none. The Scans vs scans export gives each
   side's.
 
-Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets)
+Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets, `_deg` for the wedge angle)
 : Profiles only: the metrics ticked in *Profile metrics…* (`--metrics` on the command line), in this order. **Bold**
   ones are the default set; the settings file says which were written. Flatness by variance is AAPM TG-45's
   equation (1); TG-45, TG-142 and TG-198 give no formula for symmetry and test its change from baseline. The two
@@ -247,6 +247,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 | Symmetry by point ratio (IEC 60976) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
 | Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field, one value per sample (FauxPID's sum, so wrong on unevenly stepped scans) |
 | Symmetry by area, integrated | `symmetry_area_integrated` | The same, each half integrated over position between the interpolated 50% edges, so the spacing doesn't matter |
+| **Wedge angle at 10 cm deep** | `wedge_angle` | A wedged photon profile's angle as if scanned at 10 cm deep; blank for an open field ({ref}`how it's found <wedge-angle>`) |
 
 `dmax_*`, `pdd_10cm_*`, `pdd_20cm_*`, `r50_*`
 : Depth doses: the depth of maximum; the percentage depth dose at 10 and 20 cm (PDD(10 cm), PDD(20 cm), of the
@@ -255,7 +256,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
   electron beam quality index; on a photon curve R50 and R80 are given for convenience and aren't report quantities.
 
 `notes`
-: Metrics that couldn't be taken, and fallbacks.
+: Metrics that couldn't be taken, and fallbacks. For a wedged profile, how its angle was found, beside the header's.
 
 `failure`
 : Why the pair couldn't be compared, when it couldn't.
@@ -284,6 +285,24 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 
 `point_value`
 : The point's gamma, or for the strict test 0 for a pass and 1 for a failure. Empty where the point wasn't evaluated.
+
+(wedge-angle)=
+### The wedge angle
+
+The angle a wedged photon profile would have at 10 cm deep, whatever depth it was scanned at, for each side of a pair:
+
+- **Slope:** a straight line fitted to ln(dose) across the central half of the field, in the plane it was scanned in.
+- **Depth dose:** how fast the dose falls with depth at 10 cm. The angle is the arctangent of the slope over this fall.
+- **Dynamic wedges** (EDW) at 6, 10 and 15 MV, 10 × 10 to 20 × 20 cm, SSD 100 cm, scanned 1.5 to 30 cm deep: the fall and
+  the correction from the scan's depth to 10 cm come from Monte Carlo simulated wedges. The 6 and 15 MV wedges use
+  published segmented treatment tables; the 10 MV one is fitted to measurements, because none is published.
+- **Anything else** (a larger field, another SSD or energy) uses the same session's depth dose of that wedge or of its
+  open field; failing that, at 6, 10 and 15 MV, a nominal one. Neither is corrected for the scan's depth, and `notes` says so.
+- **Blank** for open fields, electrons, fields under 10 × 10 cm, off-axis profiles and fields, and profiles across the wedge.
+
+A dynamic wedge reads below its name at 10 × 10 cm (about 26° for a 30° wedge, 56° for a 60°) and within about 1° of it
+at 20 × 20. A scan's header doesn't say whether a wedge is dynamic or a hard one, so a hard wedge along the inplane
+direction is read as a dynamic one.
 
 ## Scans vs scans
 

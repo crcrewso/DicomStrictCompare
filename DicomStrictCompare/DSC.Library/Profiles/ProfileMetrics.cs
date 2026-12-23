@@ -152,7 +152,8 @@ namespace DSC.Library.Profiles
         double FieldWidthMm = double.NaN,
         double FlatnessByRatioIecHalfFieldPercent = double.NaN,
         double SymmetryByPointRatioIecHalfFieldPercent = double.NaN,
-        double SymmetryByAreaIntegratedPercent = double.NaN)
+        double SymmetryByAreaIntegratedPercent = double.NaN,
+        double WedgeAngleDegrees = double.NaN)
     {
         public override string ToString() =>
             (Magnification == 1 ? "" : $"at nominal plane (/{Magnification:0.000}): ")

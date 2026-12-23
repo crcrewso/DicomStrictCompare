@@ -92,7 +92,8 @@ namespace DSC.Library.Profiles
         double? CentreMm,
         ScanHeaderCheckResult ScanCheck,
         DoseLineReading? Reading,
-        string? ReadFailure);
+        string? ReadFailure,
+        DepthDoseFall? Fall = null);
 
     /// <summary>A scan that no dose pairs with, and the reason.</summary>
     public sealed record UnmatchedScan(ScanRef Scan, string Reason)
@@ -146,6 +147,8 @@ namespace DSC.Library.Profiles
             var sessions = SessionScales(scans);
             // PM2: each session's field centre, from every scan too; the metrics are taken about it as well as about the CAX.
             var centres = SessionCentres(scans);
+            // PM4: each wedged profile's session depth dose, for wedges outside the EDW table.
+            var falls = WedgeAngle.SessionFalls(scans);
             // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
             if (options.OnlyScans is { } only) scans = scans.Where(only).ToArray();
             progress?.Invoke($"{scans.Count} scans in {scanFiles} files; reading dose headers");
@@ -220,7 +223,8 @@ namespace DSC.Library.Profiles
                   try
                   {
                     var (scale, why) = sessions.TryGetValue(scan, out var s) ? s : (null, null);
-                    var inputs = new PairInputs(candidate.Notes, scale, why, centres.GetValueOrDefault(scan).CentreMm, checks[scan], null, null);
+                    var inputs = new PairInputs(candidate.Notes, scale, why, centres.GetValueOrDefault(scan).CentreMm, checks[scan], null, null,
+                        falls.GetValueOrDefault(scan));
                     if (grid is null)
                     {
                         rows.Add(Score(scan, dose, algorithm, candidate.Plan, null, inputs with { ReadFailure = loadFailure }, options.Comparison));
@@ -284,7 +288,7 @@ namespace DSC.Library.Profiles
             {
                 try
                 {
-                    var result = ProfileComparison.Compare(scan.Profile, reading, frame, options, dose.Dose.SourcePath, session: session);
+                    var result = ProfileComparison.Compare(scan.Profile, reading, frame, options, dose.Dose.SourcePath, session: session, fall: inputs.Fall);
                     // The dose has no alignment to take out: its side stays on the nominal axis.
                     result = ProfileComparison.Centred(result, inputs.CentreMm, 0);
                     row = new ProfilePairRow(scan, dose, algorithm, plan, notes, frame, result, null);
@@ -425,7 +429,7 @@ namespace DSC.Library.Profiles
                 : $"{scan.File}|{c.Detector.Name}|{c.Detector.SerialNumber}";
         }
 
-        private static bool IsAxisPdd(Profile p) =>
+        internal static bool IsAxisPdd(Profile p) =>
             p.Scan.CurveType == CurveType.Pdd
             && Math.Abs(p.Scan.OffAxisCrossplane?.Millimetres ?? 0) < 0.5 && Math.Abs(p.Scan.OffAxisInplane?.Millimetres ?? 0) < 0.5;
 

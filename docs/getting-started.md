@@ -170,9 +170,10 @@ PDD* and *Depth shift* included, and the rows are the ones a new run would give.
 folders, a new plan filter, or new files.
 
 **Profile metrics…**, beside *Export results (CSV)* on both scans tabs, chooses which of FauxPID's profile metrics the
-figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods (hover over each for its formula). The
+figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods, and the wedge angle (hover over each for its formula). The
 default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
-(AAPM TG-45's equation) and symmetry by CAX point difference. CPQR's and TG-142's routine test is beam profile
+(AAPM TG-45's equation), symmetry by CAX point difference and, for a wedged profile, its wedge angle at 10 cm deep
+({ref}`how it's found <wedge-angle>`). CPQR's and TG-142's routine test is beam profile
 constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
 defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
 *Measured metrics about the session's field centre* takes a scan's metrics about its session's field centre instead of

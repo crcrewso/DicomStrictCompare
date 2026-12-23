@@ -386,7 +386,7 @@ dotnet run --project DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesD
 - **Also reported:**
   - **constancy:** the mean relative difference over the central 80% of the reference field;
   - **FauxPID's profile metrics** for both sides, the ones chosen with *Profile metrics…* beside the export (`--metrics`): by default field
-    width, CAX offset, flatness by variance and symmetry by CAX point difference;
+    width, CAX offset, flatness by variance, symmetry by CAX point difference and, for a wedged profile, its wedge angle at 10 cm deep;
   - **depth-dose metrics** (dmax, PDD(10 cm), PDD(20 cm), R50) for both sides;
   - **an optional depth-dose shift search** (`--depth-shift 3,0.1`), off by default: the calculation read at depth + s,
     each curve to its own maximum, and the s with the smallest mean squared difference over measured depths 5 to 50 mm

@@ -226,7 +226,8 @@ namespace DSC.Library.Profiles
     public static class ProfileComparison
     {
         public static ProfileComparisonResult Compare(Profile measured, IDoseGrid grid, PhantomFrame frame,
-            ProfileComparisonOptions options, string dosePath = "", bool gridInGray = true, SessionScale? session = null)
+            ProfileComparisonOptions options, string dosePath = "", bool gridInGray = true, SessionScale? session = null,
+            DepthDoseFall? fall = null)
         {
             if (measured is null) throw new ArgumentNullException(nameof(measured));
             if (grid is null) throw new ArgumentNullException(nameof(grid));
@@ -355,6 +356,8 @@ namespace DSC.Library.Profiles
                 constancy = Constancy(reference, evaluated, options.ConstancyRegionFraction, notes);
                 mm = Metrics(m, "measured", notes);
                 cm = Metrics(c, "calculated", notes);
+                var wedge = WedgeAngle.For(measured, fall);
+                (mm, cm) = WithWedgeAngles(mm, m, wedge, cm, c, wedge, notes);
             }
 
             return new ProfileComparisonResult
@@ -395,7 +398,8 @@ namespace DSC.Library.Profiles
         /// by the same rule; gamma's evaluated side is put on an even grid at its own finest step.
         /// </para>
         /// </summary>
-        public static ProfileComparisonResult Compare(Profile a, Profile b, ProfileComparisonOptions options)
+        public static ProfileComparisonResult Compare(Profile a, Profile b, ProfileComparisonOptions options,
+            DepthDoseFall? fallA = null, DepthDoseFall? fallB = null)
         {
             if (a is null) throw new ArgumentNullException(nameof(a));
             if (b is null) throw new ArgumentNullException(nameof(b));
@@ -476,6 +480,7 @@ namespace DSC.Library.Profiles
                 constancy = Constancy(reference, evaluated, options.ConstancyRegionFraction, notes);
                 ma = Metrics(m, "A", notes);
                 mb = Metrics(c, "B", notes);
+                (ma, mb) = WithWedgeAngles(ma, m, WedgeAngle.For(a, fallA), mb, c, WedgeAngle.For(b, fallB), notes);
             }
 
             return new ProfileComparisonResult
@@ -808,6 +813,25 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
+        /// PM4: both sides' reports with their wedge angles, each read from its normalized curve (a slope of ln(dose), which
+        /// no scaling changes), and one note saying how, beside the header's angle. Unchanged for an open field.
+        /// </summary>
+        private static (ProfileMetricsReport? A, ProfileMetricsReport? B) WithWedgeAngles(ProfileMetricsReport? a, Profile curveA, WedgeAngle.Reading? readA,
+            ProfileMetricsReport? b, Profile curveB, WedgeAngle.Reading? readB, List<string> notes)
+        {
+            if (readA?.Problem is { } why) notes.Add($"wedge angle not taken: {why}");
+            double? angleA = readA?.Of(curveA), angleB = readB?.Of(curveB);
+            if (angleA is not null || angleB is not null)
+            {
+                var (first, second) = (readA ?? readB!, readB ?? readA!);
+                string headers = first.HeaderDegrees == second.HeaderDegrees ? FormattableString.Invariant($"the header says {first.HeaderDegrees:0.#}°")
+                    : FormattableString.Invariant($"the headers say {first.HeaderDegrees:0.#}° and {second.HeaderDegrees:0.#}°");
+                notes.Add($"wedge angle at 10 cm deep {(angleA is null ? readB : readA)!.How}; {headers}");
+            }
+            return (a is null ? null : a with { WedgeAngleDegrees = angleA ?? double.NaN }, b is null ? null : b with { WedgeAngleDegrees = angleB ?? double.NaN });
+        }
+
+        /// <summary>
         /// PM2: <paramref name="result"/>, a batch's own fresh result, with its metrics also taken about each side's session
         /// centre, in mm (null: that side not centred). Transverse profiles only; anything else comes back unchanged.
         /// </summary>
@@ -819,8 +843,9 @@ namespace DSC.Library.Profiles
             var notes = new List<string>();
             var mm = measuredCentreMm is { } a ? Metrics(result.Measured, "measured (session centre)", notes, a) : null;
             var cm = calculatedCentreMm is { } b ? Metrics(result.Calculated, "calculated (session centre)", notes, b) : null;
-            result.MeasuredMetricsCentred = mm;
-            result.CalculatedMetricsCentred = cm;
+            // The wedge angle is a slope, the same about either centre.
+            result.MeasuredMetricsCentred = mm is null ? null : mm with { WedgeAngleDegrees = result.MeasuredMetrics?.WedgeAngleDegrees ?? double.NaN };
+            result.CalculatedMetricsCentred = cm is null ? null : cm with { WedgeAngleDegrees = result.CalculatedMetrics?.WedgeAngleDegrees ?? double.NaN };
             result.MeasuredCentreMm = mm is null ? null : measuredCentreMm;
             result.CalculatedCentreMm = cm is null ? null : calculatedCentreMm;
             return result;
