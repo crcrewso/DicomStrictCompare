@@ -7,7 +7,7 @@
   <!-- A CheckList as a dropdown of check boxes with All and None (crcrewso, 2026-11-17). The button says what is ticked. -->
   <DropDownButton Content="{Binding Summary}" MinWidth="170" HorizontalContentAlignment="Left">
     <DropDownButton.Flyout>
-      <Flyout Placement="BottomEdgeAlignedLeft">
+      <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
         <StackPanel Spacing="6" MinWidth="220">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="All" Command="{Binding AllCommand}"/>

@@ -5,5 +5,16 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <!-- Two ways a first click was lost (FX25). Hover text opens above its control, not at the pointer: near the bottom
+         of the screen it slid under the pointer and took the click. -->
+    <Style Selector=":is(Button), :is(ComboBox), :is(TextBox)">
+      <Setter Property="ToolTip.Placement" Value="Top"/>
+      <Setter Property="ToolTip.VerticalOffset" Value="-4"/>
+    </Style>
+    <!-- And a click outside an open list closes it and still reaches the control under it. -->
+    <Style Selector="ComboBox /template/ Popup#PART_Popup">
+      <Setter Property="OverlayDismissEventPassThrough" Value="True"/>
+      <Setter Property="OverlayInputPassThroughElement" Value="{Binding $parent[ComboBox]}"/>
+    </Style>
   </Application.Styles>
 </Application>
