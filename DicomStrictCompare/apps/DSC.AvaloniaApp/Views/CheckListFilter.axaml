@@ -8,8 +8,8 @@
   <DropDownButton Content="{Binding Summary}" MinWidth="170" HorizontalContentAlignment="Left">
     <DropDownButton.Flyout>
       <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-        <StackPanel Spacing="6" MinWidth="220">
-          <StackPanel Orientation="Horizontal" Spacing="6">
+        <StackPanel Spacing="{DynamicResource Gap6}" MinWidth="220">
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Gap6}">
             <Button Content="All" Command="{Binding AllCommand}"/>
             <Button Content="None" Command="{Binding NoneCommand}"/>
           </StackPanel>

@@ -1,6 +1,10 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using DSC.AvaloniaApp.Density;
 using DSC.AvaloniaApp.Views;
 using DSC.Shared;
 using DSC.Shared.ViewModels;
@@ -18,6 +22,27 @@ public partial class App : Application
         _ => Avalonia.Styling.ThemeVariant.Default,
     };
 
+    private CompactStyles? _compact;
+
+    /// <summary>The compact or the standard view, in every open window at once.</summary>
+    private void ApplyDensity(bool compact)
+    {
+        Styles.OfType<FluentTheme>().First().DensityStyle = compact ? DensityStyle.Compact : DensityStyle.Normal;
+        _compact ??= new CompactStyles();
+        if (compact)
+        {
+            if (!Styles.Contains(_compact)) Styles.Add(_compact);
+        }
+        else if (Styles.Remove(_compact))
+        {
+            // Avalonia takes a removed style off logical children only, so a table's cells and headings, inside its
+            // template, kept the compact one. Adding a style restyles every control; this one changes nothing.
+            var restyle = new Style(x => x.Is<Window>()) { Setters = { new Setter(Control.TagProperty, null) } };
+            Styles.Add(restyle);
+            Styles.Remove(restyle);
+        }
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -28,9 +53,14 @@ public partial class App : Application
             var viewModel = new MainViewModel(window.PickFolderAsync, MachineSettings.DefaultPath);
             var options = LaunchOptions.FromCommandLine();
             viewModel.Apply(options);
-            // The Settings tab's theme, now and as it changes (crcrewso, 2026-11-30).
+            // The Settings tab's theme and view, now and as they change (crcrewso, 2026-11-30 and 2026-12-24).
             ApplyTheme(viewModel.Theme);
-            viewModel.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Theme)) ApplyTheme(viewModel.Theme); };
+            ApplyDensity(viewModel.CompactView);
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.Theme)) ApplyTheme(viewModel.Theme);
+                if (e.PropertyName == nameof(MainViewModel.CompactView)) ApplyDensity(viewModel.CompactView);
+            };
             window.DataContext = viewModel;
             window.Opened += async (_, _) =>
             {

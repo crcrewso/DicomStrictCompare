@@ -23,8 +23,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   point.
 - **Diagonal scans are read along the diagonal.** A PTW file marks one with `SCAN_DIAGONAL` or a 45° `SCAN_ANGLE`;
   earlier 2.0 builds read it as an axis profile, so it failed. See the README's *Geometry*.
-- **The windows start with three criteria:** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, each with
-  a 10% threshold, and the *global reference dose* set to the central-axis maximum.
+- **The windows start with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
+  only, and 3%/2 mm global gamma for both, each with a 10% threshold, and the *global reference dose* set to
+  the central-axis maximum.
 
 ### New
 
@@ -41,6 +42,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **A field-edge check** of each dose against its plan's jaws.
 - **One unreadable scan no longer stops a folder.** A scan whose positions repeat, or that a check can't use, is listed
   as unreadable or as a failed pair, and the rest of the folder is read and compared.
+- **A compact view,** on by default: slightly smaller text and less white space, so more rows fit on a smaller monitor.
+  Untick *Compact view* on the Settings tab for the standard one.
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.

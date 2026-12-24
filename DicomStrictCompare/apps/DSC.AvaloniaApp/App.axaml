@@ -4,6 +4,7 @@
              RequestedThemeVariant="Default">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="/Density/Standard.axaml" />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
     <!-- Two ways a first click was lost (FX25). Hover text opens above its control, not at the pointer: near the bottom
          of the screen it slid under the pointer and took the click. -->

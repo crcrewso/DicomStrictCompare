@@ -223,9 +223,9 @@ point whose search can't reach any evaluation point is not analyzed, as in pymed
 The criteria list shows one line per criterion; choosing a line shows its settings below it, and every setting has
 hover text. The library can also trim voxels off the edge of the overlap; the window doesn't offer it.
 
-**The window starts with** 0.1%/0 mm global, 3%/2 mm local, and 3%/2 mm global gamma, all with a 10% threshold,
-and the **global reference dose** set to the central-axis maximum (crcrewso, 2026-11-18), which falls back to the volume
-maximum where the jaws aren't on the axis.
+**The window starts with** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams only (crcrewso,
+2026-12-24), and 3%/2 mm global gamma for both, all with a 10% threshold, and the **global reference dose** set to the
+central-axis maximum (crcrewso, 2026-11-18), which falls back to the volume maximum where the jaws aren't on the axis.
 
 ### The difference viewer
 

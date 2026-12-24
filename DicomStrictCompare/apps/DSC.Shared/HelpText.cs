@@ -207,6 +207,8 @@ public static class HelpText
         _ => "",
     };
     public const string Theme = "Light or dark colours, or the system's choice. Saved with the other settings.";
+    public const string CompactView = "Slightly smaller text and about half the white space, so more rows fit on a smaller monitor. "
+        + "On by default; saved with the other settings.";
     public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
     public const string PassRateSetting = "The pass rate limit: a pair passes when at least this percentage of its evaluated points pass; 100 asks for every "
         + "point. TG-218 calls such a limit a tolerance limit; its 95% is for gamma 3%/2 mm/10%, global, in IMRT QA, not for this test.";

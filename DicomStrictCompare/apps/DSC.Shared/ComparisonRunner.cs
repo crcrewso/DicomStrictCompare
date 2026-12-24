@@ -57,11 +57,14 @@ public sealed record DtaSpec(double DoseDifferencePercent, double DistanceMm, do
     /// <summary>The test, as the export's Test column says it: <c>strict</c> (TG-218's composite test) or <c>gamma</c>.</summary>
     public string Test => Gamma ? "gamma" : "strict";
 
-    /// <summary>The windows' starting criteria (crcrewso, 2026-11-18): 0.1%/0 mm, 3%/2 mm local, 3%/2 mm global gamma.</summary>
+    /// <summary>
+    /// The windows' starting criteria (crcrewso, 2026-11-18): 0.1%/0 mm, for photon beams only since 2026-12-24; 3%/2 mm
+    /// local, for electron beams only since then; and 3%/2 mm global gamma for both.
+    /// </summary>
     public static IReadOnlyList<DtaSpec> Defaults { get; } = new[]
     {
-        new DtaSpec(0.1, 0.0, 10.0, Global: true),
-        new DtaSpec(3.0, 2.0, 10.0, Global: false),
+        new DtaSpec(0.1, 0.0, 10.0, Global: true, AppliesTo: BeamsCompared.Photon),
+        new DtaSpec(3.0, 2.0, 10.0, Global: false, AppliesTo: BeamsCompared.Electron),
         new DtaSpec(3.0, 2.0, 10.0, Global: true, Gamma: true),
     };
 

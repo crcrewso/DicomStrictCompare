@@ -57,6 +57,9 @@ public sealed record MachineSettings
     /// <summary>Light, dark, or the system's choice (the default).</summary>
     public AppTheme Theme { get; init; } = AppTheme.System;
 
+    /// <summary>Slightly smaller text and less white space, for smaller monitors; on by default (crcrewso, 2026-12-24).</summary>
+    public bool CompactView { get; init; } = true;
+
     /// <summary>The scans tabs' table beside the figure (the default) or above it (crcrewso, 2026-12-01, UX6); chosen in each scans tab.</summary>
     public ScansLayout ScansLayout { get; init; } = ScansLayout.Left;
 

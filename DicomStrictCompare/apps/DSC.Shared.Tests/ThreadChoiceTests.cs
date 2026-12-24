@@ -56,11 +56,12 @@ public class ThreadChoiceTests
     [TestMethod]
     public void TheWindowStartsAtTheAgreedCriteriaAndCaxMax()
     {
-        // crcrewso, 2026-11-18: 0.1%/0 mm, 3%/2 mm local, 3%/2 mm global gamma, CAX normalization.
+        // crcrewso, 2026-11-18: 0.1%/0 mm, 3%/2 mm local, 3%/2 mm global gamma, CAX normalization. Since 2026-12-24 the
+        // first is for photon beams only and the second for electron beams only.
         CollectionAssert.AreEqual(new[]
         {
-            new DtaSpec(0.1, 0, 10, Global: true),
-            new DtaSpec(3, 2, 10, Global: false),
+            new DtaSpec(0.1, 0, 10, Global: true, AppliesTo: BeamsCompared.Photon),
+            new DtaSpec(3, 2, 10, Global: false, AppliesTo: BeamsCompared.Electron),
             new DtaSpec(3, 2, 10, Global: true, Gamma: true),
         }, DtaSpec.Defaults.ToArray());
         var vm = NewMain(Path.Combine(_dir, "settings.json"));
@@ -127,6 +128,21 @@ public class ThreadChoiceTests
         vm.ResetSettingsCommand.Execute(null);
         Assert.AreEqual((AppTheme.System, MachineSettings.Defaults.Readers, false), (vm.Theme, vm.Readers, vm.GpuFloat));
         Assert.AreEqual(MachineSettings.Defaults, MachineSettings.Load(path, out _));
+    }
+
+    [TestMethod]
+    public void TheCompactViewIsOnByDefaultKeptAndReset()
+    {
+        // crcrewso, 2026-12-24: a switch on the Settings tab, on by default, for a settings file from before it too.
+        string path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, "{ \"Version\": 1, \"Theme\": \"Dark\" }");
+        var vm = NewMain(path);
+        Assert.IsTrue(vm.CompactView);
+        vm.CompactView = false;
+        Assert.IsFalse(NewMain(path).CompactView, "turned off, it stays off");
+        vm.ResetSettingsCommand.Execute(null);
+        Assert.IsTrue(vm.CompactView);
+        Assert.IsTrue(NewMain(path).CompactView);
     }
 
     [TestMethod]

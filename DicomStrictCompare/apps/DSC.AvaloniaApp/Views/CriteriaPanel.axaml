@@ -8,8 +8,8 @@
 
   <!-- The criteria list and Max for Doses vs doses. Hover text comes from HelpText. -->
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding $parent[views:CriteriaPanel].Title}" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"/>
-    <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+    <TextBlock DockPanel.Dock="Top" Text="{Binding $parent[views:CriteriaPanel].Title}" FontWeight="SemiBold" Margin="{DynamicResource Bottom6}" TextWrapping="Wrap"/>
+    <StackPanel DockPanel.Dock="Bottom" Spacing="{DynamicResource Gap4}" Margin="{DynamicResource Top6}">
       <TextBlock Text="Global reference dose" ToolTip.Tip="{x:Static shared:HelpText.Maximum}"/>
       <ComboBox ItemsSource="{Binding MaximumChoices}" SelectedItem="{Binding Maximum}" HorizontalAlignment="Stretch"
                 ToolTip.Tip="{x:Static shared:HelpText.Maximum}">
@@ -17,18 +17,18 @@
       </ComboBox>
       <!-- GPU float is on the Settings tab since 2026-11-17, beside the engine it applies to. -->
     </StackPanel>
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" Margin="{DynamicResource Top6}">
       <Button Content="Add" Command="{Binding AddCriterionCommand}"/>
       <Button Content="Remove" Command="{Binding RemoveCriterionCommand}"/>
       <Button Content="↑" Command="{Binding MoveCriterionUpCommand}" ToolTip.Tip="{x:Static shared:HelpText.MoveCriterionUp}"/>
       <Button Content="↓" Command="{Binding MoveCriterionDownCommand}" ToolTip.Tip="{x:Static shared:HelpText.MoveCriterionDown}"/>
     </StackPanel>
     <!-- The selected criterion's settings (crcrewso, 2026-11-30: the grid of columns was "a bit onerous"). -->
-    <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Padding="8" BorderThickness="1" CornerRadius="4"
+    <Border DockPanel.Dock="Bottom" Margin="{DynamicResource Top6}" Padding="8" BorderThickness="1" CornerRadius="4"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
             IsVisible="{Binding SelectedCriterion, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Grid DataContext="{Binding SelectedCriterion}" x:DataType="vm:CriterionViewModel"
-            ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+            ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Text="Dose difference %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DoseDifferencePercent}" ToolTip.Tip="{x:Static shared:HelpText.Tolerance}"/>
         <TextBlock Grid.Row="1" Text="DTA mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Distance}"/>

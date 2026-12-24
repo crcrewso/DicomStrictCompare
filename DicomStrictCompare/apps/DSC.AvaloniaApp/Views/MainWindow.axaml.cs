@@ -511,7 +511,22 @@ public partial class MainWindow : Window
     private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ScansLayout)) ApplyScansLayout();
+        if (e.PropertyName == nameof(MainViewModel.CompactView)) RefitAutoColumns();
         foreach (var c in _choosers) if (c.Follows(e.PropertyName)) c.Apply();
+    }
+
+    /// <summary>
+    /// An Auto column stays as wide as its widest content so far, so the compact view kept the standard one's widths.
+    /// Set anew, it fits what it shows now. A column the user dragged has a width of its own and keeps it.
+    /// </summary>
+    private void RefitAutoColumns()
+    {
+        foreach (var grid in new[] { ResultsGrid, ScanPairsGrid, ScanSetPairsGrid })
+            foreach (var column in grid.Columns.Where(c => c.Width.IsAuto).ToArray())
+            {
+                column.Width = new DataGridLength(20);
+                column.Width = DataGridLength.Auto;
+            }
     }
 
     /// <summary>The Results, Doses vs scans and Scans vs scans tables' column choosers.</summary>

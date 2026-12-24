@@ -1,3 +1,4 @@
+using DSC.Library.Comparing;
 using DSC.Library.Matching;
 using DSC.Shared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -81,11 +82,12 @@ public class ComparisonRunnerTests
     [TestMethod]
     public async Task CancelFromTheGuiStopsTheRunWithinASecond()
     {
-        // What the Cancel button does: three default criteria over 26 self-pairs would take about
+        // What the Cancel button does: three criteria on all 26 self-pairs would take about
         // 50 s; cancel two seconds in, once comparisons are under way, and time the stop.
         string resources = Resources();
         // The engines must be running to be cancelled, and a folder against itself is byte identical throughout.
-        var request = new ComparisonRequest(resources, resources, "Ref", "Tgt", DtaSpec.Defaults, SkipIdenticalPairs: false);
+        var criteria = DtaSpec.Defaults.Select(d => d with { AppliesTo = BeamsCompared.Both }).ToArray();
+        var request = new ComparisonRequest(resources, resources, "Ref", "Tgt", criteria, SkipIdenticalPairs: false);
         using var cts = new CancellationTokenSource();
         var log = new List<string>();
 

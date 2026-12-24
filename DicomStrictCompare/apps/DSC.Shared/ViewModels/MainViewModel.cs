@@ -249,6 +249,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private AppTheme _theme = AppTheme.System;
     public IReadOnlyList<AppTheme> ThemeChoices { get; } = Enum.GetValues<AppTheme>();
 
+    /// <summary>The compact view; the app applies it to its windows as it changes.</summary>
+    [ObservableProperty] private bool _compactView = MachineSettings.Defaults.CompactView;
+
     /// <summary>The scans tabs' table beside the figure or above it; each window rearranges both tabs as it changes.</summary>
     [ObservableProperty] private ScansLayout _scansLayout = ScansLayout.Left;
     /// <summary>The Results table's column order and hidden columns, kept with the settings; the window applies them.</summary>
@@ -334,6 +337,7 @@ public sealed partial class MainViewModel : ObservableObject
         MachineNames = string.IsNullOrWhiteSpace(MachineNames) ? null : MachineNames,
         EnergyNames = string.IsNullOrWhiteSpace(EnergyNames) ? null : EnergyNames,
         Theme = Theme,
+        CompactView = CompactView,
         ScansLayout = ScansLayout,
         GpuFloat = GpuFloat,
         ResultsColumnOrder = ResultsColumnOrder,
@@ -368,6 +372,7 @@ public sealed partial class MainViewModel : ObservableObject
             MachineNames = s.MachineNames ?? "";
             EnergyNames = s.EnergyNames ?? "";
             Theme = s.Theme;
+            CompactView = s.CompactView;
             ScansLayout = s.ScansLayout;
             GpuFloat = s.GpuFloat;
             ResultsColumnOrder = s.ResultsColumnOrder;
@@ -424,6 +429,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnReadersChanged(int value) => SaveSettings();
     partial void OnPairsHeldChanged(int value) => SaveSettings();
     partial void OnThemeChanged(AppTheme value) => SaveSettings();
+    partial void OnCompactViewChanged(bool value) => SaveSettings();
     partial void OnScansLayoutChanged(ScansLayout value) => SaveSettings();
     partial void OnResultsColumnOrderChanged(string[]? value) => SaveSettings();
     partial void OnResultsHiddenColumnsChanged(string[]? value) => SaveSettings();

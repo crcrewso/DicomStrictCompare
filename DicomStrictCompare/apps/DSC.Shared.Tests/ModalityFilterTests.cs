@@ -33,6 +33,16 @@ public class ModalityFilterTests
     }
 
     [TestMethod]
+    public void TheStartingCriteriaRunOneStrictTestPerModalityAndGammaOnBoth()
+    {
+        // crcrewso, 2026-12-24. The resources hold 18 photon and 8 electron pairs.
+        string resources = ComparisonRunnerTests.Resources();
+        var p = ComparisonRunner.Preview(new ComparisonRequest(resources, resources, "Ref", "Tgt", DtaSpec.Defaults, DoseMatchStrategy.PlanUidAndBeamNumber));
+        CollectionAssert.AreEqual(new[] { 18, 8, 26 }, p.RowsPerCriterion.ToArray());
+        Assert.IsNull(p.LeftOutByModality);
+    }
+
+    [TestMethod]
     public void PhotonOnlyLeavesTheElectronsOut()
     {
         var p = Preview(BeamsCompared.Photon, BeamsCompared.Photon);

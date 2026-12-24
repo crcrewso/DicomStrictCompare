@@ -43,12 +43,12 @@
        doses against water-tank scans, with a doses folder, a scans folder and a 1D criterion. -->
   <!-- Last, Settings: this machine's engine, threads and reading, for every tab that compares doses. -->
   <Grid>
-  <TabControl x:Name="Workflows" Margin="6,6,6,0">
+  <TabControl x:Name="Workflows" Margin="{DynamicResource WorkflowsMargin}">
   <TabItem Header="Doses vs doses" x:Name="DosesTab">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="6,12,6,12">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource TabMargin}">
 
     <!-- Inputs: two folders, two aliases, the matching strategy -->
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,180,Auto,140" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,180,Auto,140" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
       <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}"/>
       <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ReferenceFolder}" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
       <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseSourceCommand}" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}"/>
@@ -67,7 +67,7 @@
       <TextBox Grid.Row="1" Grid.Column="6" Text="{Binding EvaluatedAlgorithm}" PlaceholderText="if names lack it"
                ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
 
-      <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Orientation="Horizontal" Spacing="16">
+      <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Orientation="Horizontal" Spacing="{DynamicResource Gap16}">
         <!-- Plan UID is hidden (crcrewso, 2026-12-03); the command line's match uid still chooses it. -->
         <TextBlock Text="Match doses by" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}"/>
         <RadioButton Content="plan label and beam name" IsChecked="{Binding MatchByPlanLabelAndBeamName}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}" GroupName="match"/>
@@ -78,7 +78,7 @@
     </Grid>
 
     <!-- Work area: criteria on the left, results in tabs on the right -->
-    <Grid Grid.Row="1" ColumnDefinitions="340,8,*" Margin="0,12,0,0" x:Name="WorkArea">
+    <Grid Grid.Row="1" ColumnDefinitions="340,8,*" Margin="{DynamicResource Top12}" x:Name="WorkArea">
 
       <views:CriteriaPanel Grid.Column="0" Title="Criteria" x:Name="CriteriaArea"/>
 
@@ -89,10 +89,10 @@
         <TabItem Header="Results">
           <DockPanel>
           <!-- Filters as on the scans tabs (crcrewso, 2026-12-03): plan and criterion lists, what to show, and words to find. -->
-          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Bottom6}">
             <!-- Which columns show, kept with the settings; headers drag to reorder (crcrewso, 2026-12-02). -->
             <Button DockPanel.Dock="Right" VerticalAlignment="Top" x:Name="ResultColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ResultColumns}"/>
-          <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+          <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
             <TextBlock Text="Plan" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ResultPlanFilter}"/>
             <views:CheckListFilter DataContext="{Binding PlanFilter}" ToolTip.Tip="{x:Static shared:HelpText.ResultPlanFilter}"/>
             <TextBlock Text="Criterion" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ResultCriterionFilter}"/>
@@ -100,12 +100,12 @@
             <TextBlock Text="Show" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ResultShow}"/>
             <ComboBox ItemsSource="{Binding ResultShows}" SelectedItem="{Binding ResultShow}" MinWidth="130"
                       ToolTip.Tip="{x:Static shared:HelpText.ResultShow}"/>
-            <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
+            <TextBlock Text="Find" VerticalAlignment="Center" Margin="{DynamicResource Left8}" ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
             <TextBox Text="{Binding ResultFind}" PlaceholderText="e.g. STBjaw 10x10" MinWidth="200"
                      ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
-            <CheckBox IsChecked="{Binding OnlyFlagged}" Margin="8,0,0,0"
+            <CheckBox IsChecked="{Binding OnlyFlagged}" Margin="{DynamicResource Left8}"
                       Content="{x:Static shared:HelpText.OnlyFlaggedLabel}" ToolTip.Tip="{x:Static shared:HelpText.OnlyFlagged}"/>
-            <TextBlock Text="{Binding ResultsListed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            <TextBlock Text="{Binding ResultsListed}" VerticalAlignment="Center" Margin="{DynamicResource Left8}"/>
           </WrapPanel>
           </DockPanel>
           <!-- Rows come from code-behind: the view model's Rows through a filter (Only flagged rows). Text columns
@@ -117,7 +117,7 @@
               <DataGridTextColumn Binding="{Binding Key}" Width="320">
                 <DataGridTextColumn.Header><TextBlock Text="Key" ToolTip.Tip="{x:Static shared:HelpText.Key}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding Criterion.Label}" Width="180">
+              <DataGridTextColumn Binding="{Binding Criterion.Label}" Width="290">
                 <DataGridTextColumn.Header><TextBlock Text="Criterion" ToolTip.Tip="{x:Static shared:HelpText.Criterion}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding WorstOf}" Width="Auto">
@@ -162,7 +162,7 @@
         </TabItem>
         <TabItem Header="Unpaired">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,6">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="{DynamicResource Gap12}" Margin="{DynamicResource Bottom6}">
               <CheckBox Content="Also evaluated doses with no reference" IsChecked="{Binding ShowUnmatchedEvaluated}"
                         ToolTip.Tip="{x:Static shared:HelpText.UnmatchedEvaluated}"/>
               <TextBlock Text="{Binding UnmatchedNote}" VerticalAlignment="Center" Opacity="0.7"/>
@@ -182,9 +182,9 @@
              owns the choice and the curve; this view only hands the curve to ScottPlot (code-behind).
              Water-tank scans have their own tab, Doses vs scans, since 2026-11-17. -->
         <TabItem Header="Graphs" x:Name="GraphsTab">
-          <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="6" Margin="0,6,0,0"
+          <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource Top6}"
                 DataContext="{Binding Graph}" x:DataType="vm:GraphViewModel">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
               <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}"/>
               <ComboBox ItemsSource="{Binding Energies}" SelectedItem="{Binding SelectedEnergy}" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
               <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}"/>
@@ -199,15 +199,15 @@
               </ComboBox>
               <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="120" VerticalAlignment="Center"/>
             </StackPanel>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
               <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}"/>
               <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}" MinWidth="150" IsEnabled="{Binding HasBeams}">
                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBlock Text="Depth" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}"/>
+              <TextBlock Text="Depth" VerticalAlignment="Center" Margin="{DynamicResource Left12}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}"/>
               <ComboBox ItemsSource="{Binding DepthChoices}" SelectedItem="{Binding Depth}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}" MinWidth="130" IsEnabled="{Binding DepthEnabled}"/>
               <TextBlock Text="{Binding DepthText}" VerticalAlignment="Center" MinWidth="70"/>
-              <TextBlock Text="Depths offered" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
+              <TextBlock Text="Depths offered" VerticalAlignment="Center" Margin="{DynamicResource Left12}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
               <TextBox Text="{Binding DepthsText}" Width="220" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
             </StackPanel>
             <sp:AvaPlot Grid.Row="2" x:Name="GraphPlot"/>
@@ -219,19 +219,19 @@
         <!-- The difference viewer (2026-11-18), a Doses vs doses sub-tab since 2026-12-01 (crcrewso, UX1): two doses as gamma and % difference maps in NiiVue, in the beam frame, served
              from this machine only. "View difference" on a result row opens that pair here. -->
         <TabItem Header="3D viewer" x:Name="ViewerTab">
-          <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" Margin="0,6,0,0">
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource Top6}">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Gap8}">
               <TextBlock Text="Reference dose" VerticalAlignment="Center" Width="115" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}"/>
               <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}" PlaceholderText="Reference RT Dose"/>
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerReference" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}"/>
             </Grid>
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Gap8}">
               <TextBlock Text="Evaluated dose" VerticalAlignment="Center" Width="115" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}"/>
               <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}" PlaceholderText="Evaluated RT Dose"/>
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerEvaluated" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}"/>
             </Grid>
             <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
-            <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+            <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
               <TextBlock Text="Dose difference %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
               <TextBox Text="{Binding DoseText}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ViewerDose}"/>
               <TextBlock Text="DTA mm" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ViewerDistance}"/>
@@ -263,15 +263,15 @@
     </Grid>
 
     <!-- Actions and status -->
-    <DockPanel Grid.Row="2" Margin="0,12,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+    <DockPanel Grid.Row="2" Margin="{DynamicResource Top12}">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
         <Button Content="Match" Command="{Binding MatchCommand}" ToolTip.Tip="{x:Static shared:HelpText.MatchButton}"/>
         <Button Content="Run" Command="{Binding RunCommand}" ToolTip.Tip="{x:Static shared:HelpText.RunComparison}" Classes="accent"/>
         <Button Content="Cancel" Command="{Binding CancelCommand}"/>
         <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearResults}"/>
         <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportResults}"/>
       </StackPanel>
-      <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="160" Margin="0,0,12,0"/>
+      <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="160" Margin="{DynamicResource Right12}"/>
       <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>
@@ -282,9 +282,9 @@
        the chosen pair's figure is drawn beside it by DSC.Plots.ProfilePlot (code-behind), the same figure saved. -->
   <TabItem Header="Doses vs scans" x:Name="ScansTab">
     <Grid DataContext="{Binding Scans}" x:DataType="vm:ScanComparisonViewModel"
-          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="6" Margin="6,12,6,12">
+          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
 
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DosesFolder}" PlaceholderText="Folder of RT Dose and RT Plan files (searched with its subfolders)"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
@@ -301,7 +301,7 @@
                  ToolTip.Tip="{x:Static shared:HelpText.ScanExclude}"/>
       </Grid>
 
-      <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
         <TextBlock Text="Criterion" FontWeight="SemiBold" VerticalAlignment="Center"/>
         <TextBlock Text="Dose difference %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}"/>
         <TextBox Text="{Binding DosePercent}" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}" Width="60"/>
@@ -327,12 +327,12 @@
            only the ticked energies' fields. Built from the run's rows, so they hold only what was measured. -->
       <!-- The table beside or above the figure, chosen here (crcrewso, 2026-12-03, UX17), and the columns shown (UX18). -->
       <DockPanel Grid.Row="2">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" VerticalAlignment="Top">
           <TextBlock Text="Table" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
           <ComboBox x:Name="ScanLayoutBox" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
           <Button x:Name="ScanColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ScanColumns}"/>
         </StackPanel>
-      <WrapPanel x:Name="ScanFilters" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <WrapPanel x:Name="ScanFilters" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
         <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/>
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
         <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/>
@@ -345,10 +345,10 @@
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
         <TextBlock Text="Show" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}"/>
         <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
-        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
+        <TextBlock Text="Find" VerticalAlignment="Center" Margin="{DynamicResource Left8}" ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasRows}"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
-        <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="{DynamicResource Left8}"/>
       </WrapPanel>
       </DockPanel>
 
@@ -413,7 +413,7 @@
         <sp:AvaPlot Grid.Column="2" x:Name="ScanPlot"/>
       </Grid>
 
-      <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
         <TextBlock Text="Format" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}"/>
         <ComboBox ItemsSource="{Binding PlotFormats}" SelectedItem="{Binding PlotFormat}" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}" MinWidth="80"/>
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
@@ -421,20 +421,20 @@
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeader}"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>
-        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}"/>
+        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="{DynamicResource Left16}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}"/>
         <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}" MinWidth="100"/>
       </WrapPanel>
 
       <!-- Actions and status, as Doses vs doses has them (UX15 C6). -->
       <DockPanel Grid.Row="5">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" VerticalAlignment="Top">
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
           <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
           <Button Content="Profile metrics…" Click="OnProfileMetrics" ToolTip.Tip="{x:Static shared:HelpText.ProfileMetricsButton}"/>
           <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
         </StackPanel>
-        <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="{DynamicResource Right12}" VerticalAlignment="Center"/>
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
       </DockPanel>
       <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
@@ -448,9 +448,9 @@
   <!-- Scans vs scans (crcrewso, 2026-11-30): two folders of scans, each A scan against B's of the same beam and curve. -->
   <TabItem Header="Scans vs scans" x:Name="ScanSetsTab">
     <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel"
-          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="6" Margin="6,12,6,12">
+          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
 
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Set A" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}" PlaceholderText="Folder of PTW mcc files, the reference by default (searched with its subfolders)"/>
         <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseACommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
@@ -467,7 +467,7 @@
         <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding AliasB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>
       </Grid>
 
-      <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
         <TextBlock Text="Criterion" FontWeight="SemiBold" VerticalAlignment="Center"/>
         <TextBlock Text="Dose difference %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}"/>
         <TextBox Text="{Binding DosePercent}" ToolTip.Tip="{x:Static shared:HelpText.ScanDose}" Width="60"/>
@@ -490,12 +490,12 @@
 
       <!-- The table beside or above the figure, chosen here (crcrewso, 2026-12-03, UX17), and the columns shown (UX18). -->
       <DockPanel Grid.Row="2">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" VerticalAlignment="Top">
           <TextBlock Text="Table" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
           <ComboBox x:Name="ScanSetLayoutBox" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScansLayout}"/>
           <Button x:Name="ScanSetColumnsButton" Content="Columns…" ToolTip.Tip="{x:Static shared:HelpText.ScanColumns}"/>
         </StackPanel>
-      <WrapPanel x:Name="ScanSetFilters" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <WrapPanel x:Name="ScanSetFilters" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
         <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/>
         <Panel IsEnabled="{Binding HasRows}"><views:CheckListFilter DataContext="{Binding EnergyFilter}" ToolTip.Tip="{x:Static shared:HelpText.ScanEnergyFilter}"/></Panel>
         <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanFieldFilter}"/>
@@ -506,10 +506,10 @@
         <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" ToolTip.Tip="{x:Static shared:HelpText.ScanCurveFilter}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
         <TextBlock Text="Show" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}"/>
         <ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding Show}" ToolTip.Tip="{x:Static shared:HelpText.ScanShow}" MinWidth="130" IsEnabled="{Binding HasRows}"/>
-        <TextBlock Text="Find" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
+        <TextBlock Text="Find" VerticalAlignment="Center" Margin="{DynamicResource Left8}" ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasRows}"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
-        <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="{DynamicResource Left8}"/>
       </WrapPanel>
       </DockPanel>
 
@@ -578,7 +578,7 @@
         <sp:AvaPlot Grid.Column="2" x:Name="ScanSetPlot"/>
       </Grid>
 
-      <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
+      <WrapPanel Grid.Row="4" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
         <TextBlock Text="Format" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}"/>
         <ComboBox ItemsSource="{Binding PlotFormats}" SelectedItem="{Binding PlotFormat}" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}" MinWidth="80"/>
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
@@ -588,20 +588,20 @@
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderB}"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>
-        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="16,0,0,0" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}"/>
+        <TextBlock Text="Plots in the export" VerticalAlignment="Center" Margin="{DynamicResource Left16}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}"/>
         <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}" MinWidth="100"/>
       </WrapPanel>
 
       <!-- Actions and status, as Doses vs doses has them (UX15 C6). -->
       <DockPanel Grid.Row="5">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" VerticalAlignment="Top">
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
           <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
           <Button Content="Profile metrics…" Click="OnProfileMetrics" ToolTip.Tip="{x:Static shared:HelpText.ProfileMetricsButton}"/>
           <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
         </StackPanel>
-        <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="{DynamicResource Right12}" VerticalAlignment="Center"/>
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
       </DockPanel>
       <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
@@ -618,10 +618,10 @@
   <TabItem Header="Settings">
     <!-- Scrolls: the profile metrics' account runs past a short window (2026-12-04). -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="6,12,6,12" Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
+    <StackPanel Margin="{DynamicResource TabMargin}" Spacing="{DynamicResource Gap10}" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
       <!-- A label shows its setting's hover text too (crcrewso, 2026-12-02). -->
-      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap8}">
         <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Engine}"/>
         <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding EngineChoices}" SelectedItem="{Binding SelectedEngine}" MinWidth="280"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Engine}">
@@ -652,14 +652,17 @@
         <TextBlock Grid.Row="7" Text="Theme" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
         <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
+        <TextBlock Grid.Row="8" Text="Compact view" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
+        <CheckBox Grid.Row="8" Grid.Column="1" x:Name="CompactViewBox" IsChecked="{Binding CompactView}"
+                  ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
       </Grid>
       <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
-      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Graphics-card precision"/>
+      <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Graphics-card precision"/>
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.GpuFloatSection}"/>
       <CheckBox Content="{x:Static shared:HelpText.GpuFloatLabel}" IsChecked="{Binding GpuFloat}" ToolTip.Tip="{x:Static shared:HelpText.GpuFloat}"/>
-      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Pairing"/>
+      <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Pairing"/>
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.PairingSection}"/>
-      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="0" RowSpacing="8">
+      <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="0" RowSpacing="{DynamicResource Gap8}">
         <TextBlock Text="Algorithm names" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
         <TextBox Grid.Column="1" Text="{Binding AlgorithmNames}"
                  ToolTip.Tip="{x:Static shared:HelpText.AlgorithmNames}"/>
@@ -671,7 +674,7 @@
                  ToolTip.Tip="{x:Static shared:HelpText.EnergyNames}"/>
       </Grid>
       <!-- Which FauxPID profile metrics the scans tabs show and export (crcrewso, 2026-12-03); also behind each scans tab's Profile metrics… (2026-12-04). -->
-      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Profile metrics"/>
+      <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Profile metrics"/>
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.ProfileMetricsSettings}"/>
       <ItemsControl ItemsSource="{Binding ProfileMetricItems}">
         <ItemsControl.ItemsPanel>
@@ -687,9 +690,9 @@
       <CheckBox Content="{x:Static shared:HelpText.MetricsAboutSessionCentreLabel}" IsChecked="{Binding MetricsAboutSessionCentre}" ToolTip.Tip="{x:Static shared:HelpText.MetricsAboutSessionCentre}"/>
       <CheckBox Content="{x:Static shared:HelpText.ProfileLegendLabel}" IsChecked="{Binding ProfileLegend}" ToolTip.Tip="{x:Static shared:HelpText.ProfileLegend}"/>
       <!-- Fixed depth offsets by detector and beam (crcrewso, 2026-12-21). -->
-      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="Depth offsets (mm)"/>
+      <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Depth offsets (mm)"/>
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.DepthOffsetsSection}"/>
-      <Grid ColumnDefinitions="160,80,80" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8" HorizontalAlignment="Left"
+      <Grid ColumnDefinitions="160,80,80" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap8}" HorizontalAlignment="Left"
             ToolTip.Tip="{x:Static shared:HelpText.DepthOffsetsSection}">
         <TextBlock Grid.Column="1" Text="Photons"/>
         <TextBlock Grid.Column="2" Text="Electrons"/>
@@ -702,13 +705,13 @@
       </Grid>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
       <!-- PK16 (crcrewso, 2026-12-21): the build, also at the foot of every Help page and from the version switch. -->
-      <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="About"/>
-      <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="About"/>
+      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
         <SelectableTextBlock x:Name="AboutText" Text="{x:Static shared:AppVersion.About}" VerticalAlignment="Center"
                              ToolTip.Tip="{x:Static shared:AppVersion.AboutDetail}"/>
         <Button Content="Copy" Click="OnCopyAbout" ToolTip.Tip="Copy the version, build and commit, for a report or a question"/>
       </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
         <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>
         <Button Content="Help (F1)" Click="OnHelp" ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
       </StackPanel>
@@ -717,7 +720,7 @@
   </TabItem>
   </TabControl>
   <!-- On every tab, beside the tab headers: F1 needn't work everywhere (crcrewso, 2026-12-02). -->
-  <Button Content="Help (F1)" Click="OnHelp" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,14,0"
+  <Button Content="Help (F1)" Click="OnHelp" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource HelpButtonMargin}"
           ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
   </Grid>
 </Window>

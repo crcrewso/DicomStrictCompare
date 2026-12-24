@@ -74,9 +74,10 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
      evaluated dose × 100/99. The row's key and the `DoseScale` column say so.
 
    Rows are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
-4. **Check the criteria.** The window starts with 0.1%/0 mm global, 3%/2 mm local and 3%/2 mm global gamma, each
-   with a 10% threshold. Choose a line to change it; *Add* and *Remove* change the list, and *↑* and *↓* move the
-   chosen line. The next run uses the criteria in the list's order.
+4. **Check the criteria.** The window starts with 0.1%/0 mm global for photon beams only, 3%/2 mm local for
+   electron beams only, and 3%/2 mm global gamma for both, each with a 10% threshold. A pair whose reference dose has
+   no plan gets the gamma row only, as its beam type isn't known.
+   Choose a line to change it; *Add* and *Remove* change the list, and *↑* and *↓* move the chosen line. The next run uses the criteria in the list's order.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
    give. What doesn't pair is listed on the *Unpaired* tab, with the reason: the reference doses with no evaluated partner, and
    with *Also evaluated doses with no reference* ticked, the evaluated set's too.
@@ -214,6 +215,7 @@ The Settings tab holds what applies to this machine and this user. Each control 
 | Setting | What it does |
 |---|---|
 | **Theme** | Light, dark, or the system's choice. |
+| **Compact view** | Slightly smaller text and about half the white space, so more rows fit on a smaller monitor. On by default. |
 
 **Profile metrics** are on this tab too, with what each default is and why: the same setting as *Profile metrics…* on
 the scans tabs (see [Water-tank scans](#water-tank-scans)), so a tick in either place shows in both.
