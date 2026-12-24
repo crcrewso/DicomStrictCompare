@@ -137,7 +137,7 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 The tab's *Export*, and DSC.Profiles, write the same files, named from a stem (`profiles` by default):
 
 - `<stem>-results.csv`: one row per scan and dose;
-- `<stem>-unpaired.csv`: scans no dose paired with, and files that couldn't be read;
+- `<stem>-unpaired.csv`: scans no dose paired with, and files and folders that couldn't be read;
 - `<stem>-settings.txt`: what was run, by which build, and the counts;
 - `<stem>-curves.csv`, with DSC.Profiles' `--curves`: every compared curve, point by point;
 - `<stem>-plots/`: the plots chosen.
@@ -270,7 +270,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 : The scan, as in the results.
 
 `reason`
-: Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file that couldn't be read.
+: Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file, or a folder you may not open, that couldn't be read.
 
 `header_check`
 : As in the results.

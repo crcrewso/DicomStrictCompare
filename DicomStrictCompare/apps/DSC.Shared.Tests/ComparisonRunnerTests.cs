@@ -52,6 +52,25 @@ public class ComparisonRunnerTests
         Assert.IsTrue(log.Count >= 5, "the runner reports progress");
     }
 
+    /// <summary>FX27: the log names what a folder held that couldn't be read.</summary>
+    [TestMethod]
+    public void TheLogNamesWhatCouldNotBeRead()
+    {
+        string root = Directory.CreateTempSubdirectory("dsc-unread-").FullName;
+        try
+        {
+            string dose = Directory.GetFiles(Resources(), "RD*.dcm").OrderBy(f => f, StringComparer.Ordinal).First();
+            File.Copy(dose, Path.Combine(root, "RD.dcm"));
+            string shut = Path.Combine(root, "shut");
+            using var closed = new DSC.Library.Tests.ClosedFolder(shut);
+            var log = new List<string>();
+            ComparisonRunner.Run(new ComparisonRequest(root, root, "Ref", "Tgt", new[] { new DtaSpec(2, 2, 95, true) },
+                DoseMatchStrategy.PlanUidAndBeamNumber), new SynchronousProgress(log));
+            Assert.AreEqual(2, log.Count(l => l.StartsWith("Not read: " + shut, StringComparison.Ordinal)), "once for each side\n" + string.Join("\n", log));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [TestMethod]
     public void TheSpreadsheetHasOneRowPerComparisonAndOpensAsCsv()
     {

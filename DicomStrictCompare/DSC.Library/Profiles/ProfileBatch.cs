@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using DSC.Library.Comparing;
 using DSC.Library.Mapping.PTW;
 using DSC.Library.Matching;
+using DSC.Library.Results;
 using DSC.Library.Results.DICOM;
 using DSC.Library.Results.PTW;
 
@@ -470,7 +471,8 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// Every scan of every PTW mcc file under a folder, mapped, with any header fix applied, then any depth offset
-        /// (to depth doses alone when <paramref name="offsetProfiles"/> is false); files that can't be read are listed.
+        /// (to depth doses alone when <paramref name="offsetProfiles"/> is false); files that can't be read,
+        /// and folders that may not be opened, are listed.
         /// </summary>
         public static (IReadOnlyList<ScanRef> Scans, int Files, IReadOnlyList<(string Path, string Reason)> Unreadable) ReadScans(
             string folder, string? excludeFolderPattern = null, Action<string>? progress = null, ScanHeaderFixes? fixes = null,
@@ -481,10 +483,15 @@ namespace DSC.Library.Profiles
             var scans = new List<ScanRef>();
             var unreadable = new List<(string, string)>();
             int files = 0;
-            foreach (string file in Directory.EnumerateFiles(folder, "*.mcc", SearchOption.AllDirectories).OrderBy(f => f, NaturalOrder.Comparer))
+            bool Excluded(string relative) =>
+                exclude is not null && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(exclude.IsMatch);
+            var closed = new List<(string Path, string Reason)>();
+            var found = FolderFiles.Find(folder, "*.mcc", recursive: true, closed);
+            unreadable.AddRange(closed.Where(c => !Excluded(Path.GetRelativePath(folder, c.Path))));
+            foreach (string file in found.OrderBy(f => f, NaturalOrder.Comparer))
             {
                 string relative = Path.GetRelativePath(folder, Path.GetDirectoryName(file)!);
-                if (exclude is not null && relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(exclude.IsMatch)) continue;
+                if (Excluded(relative)) continue;
                 MCCResult result;
                 try { result = MCCParser.ParseFile(file); files++; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException || IsScanProblem(ex))

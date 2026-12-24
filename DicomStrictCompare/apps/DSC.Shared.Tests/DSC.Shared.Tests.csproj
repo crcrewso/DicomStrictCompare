@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DSC.Shared\DSC.Shared.csproj" />
+    <Compile Include="..\..\DSC.Library.Tests\ClosedFolder.cs" />
   </ItemGroup>
 
 </Project>

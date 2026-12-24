@@ -314,6 +314,14 @@ public static class ComparisonRunner
     /// </summary>
     public static DoseMatrixOptimal LoadGrid(string path) => DoseGridReader.Read(path);
 
+    /// <summary>Names in the log what a folder held that couldn't be read, files and closed folders alike; the first 20.</summary>
+    private static void ReportUnread(RTFolderContents contents, IProgress<string>? progress)
+    {
+        const int most = 20;
+        foreach (var (path, reason) in contents.Unreadable.Take(most)) progress?.Report($"Not read: {path}: {reason}");
+        if (contents.Unreadable.Count > most) progress?.Report($"Not read: {contents.Unreadable.Count - most} more");
+    }
+
     /// <summary>Both folders read headers only, and their doses paired: the run's first steps, and all of a preview. When
     /// every criterion applies to one modality, the other's doses are left out before pairing (DC4).</summary>
     private static (RTFolderContents Source, RTFolderContents Target, DoseMatchResult Match, ModalityLeftOut? LeftOut) ReadAndMatch(
@@ -325,11 +333,13 @@ public static class ComparisonRunner
         progress?.Report($"Reading reference folder {request.ReferenceFolder} and its subfolders");
         var source = RTFolderReader.Read(request.ReferenceFolder, recursive: true, headersOnly: true);
         progress?.Report(source.ToString());
+        ReportUnread(source, progress);
         cancellation.ThrowIfCancellationRequested();
 
         progress?.Report($"Reading evaluated folder {request.EvaluatedFolder} and its subfolders");
         var target = RTFolderReader.Read(request.EvaluatedFolder, recursive: true, headersOnly: true);
         progress?.Report(target.ToString());
+        ReportUnread(target, progress);
         cancellation.ThrowIfCancellationRequested();
 
         // AAA pairs with AAA: each dose's algorithm from its names, else its folder's (crcrewso, 2026-11-16).

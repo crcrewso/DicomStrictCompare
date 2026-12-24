@@ -108,7 +108,7 @@ namespace DSC.Library.Results.DICOM
         /// Reads every DICOM file in a folder. Files that are neither RT Dose nor RT Plan are skipped
         /// without complaint; files that look like they should parse and do not are reported in
         /// <see cref="RTFolderContents.Unreadable"/> rather than throwing, so one bad file in a folder
-        /// of twenty-six does not lose the other twenty-five.
+        /// of twenty-six does not lose the other twenty-five. A sub-folder that may not be opened is listed there too.
         /// </summary>
         /// <param name="headersOnly">
         /// Read each dose's header and not its voxels, for pairing large folders; the doses' voxels
@@ -121,13 +121,10 @@ namespace DSC.Library.Results.DICOM
             if (!Directory.Exists(directory))
                 throw new DirectoryNotFoundException(directory);
 
-            string[] paths = Directory
-                .GetFiles(directory, searchPattern,
-                    recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+            var unreadable = new List<(string, string)>();
+            string[] paths = FolderFiles.Find(directory, searchPattern, recursive, unreadable)
                 .OrderBy(p => p, StringComparer.Ordinal)
                 .ToArray();
-
-            var unreadable = new List<(string, string)>();
 
             // Pass one: the plans, indexed by the UID a dose will reference.
             var plansByUid = new Dictionary<string, RTPlanResult>(StringComparer.Ordinal);
