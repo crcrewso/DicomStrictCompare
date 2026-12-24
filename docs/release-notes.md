@@ -76,7 +76,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   the header gave the wedge only as text ("10 in"): run those comparisons again.*
 - **Graphs** draws electron pairs as well as photon ones, opening at the scans figures' view, so a long electron depth
   dose isn't squeezed into its first few centimetres.
-- **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame.
+- **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame. Its gamma runs on the
+  graphics card where there is one, with the same counts; its map files are deleted when DSC closes.
 - **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the
   reference's counts, except the graphics card in float, which may differ on a few points in millions.
 - **Settings** saved in the user's own folder: theme, engine, threads and reading, with *Reset all settings to

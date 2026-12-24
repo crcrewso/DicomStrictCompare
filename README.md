@@ -240,6 +240,13 @@ the command line.
   as a % of the maximum used, or of each reference point for a local criterion), on the reference grid, with the reference
   dose underneath. The strict test runs on the comparison's own sample points, so each voxel shows its nearest one.
   Written as NIfTI, a format most medical imaging tools read.
+- **Gamma runs on the graphics card** where there is one OpenCL can use (crcrewso, 2026-12-24), in single precision whatever
+  the *Graphics-card precision* setting, and otherwise on the CPU; the status line says which. Points within rounding of
+  gamma 1 are computed again in double on the CPU, so the counts are the comparison's. Doses stay loaded for another
+  criterion or a return to an earlier pair, up to 1 GB in memory and 1 GB on the card, the one used longest ago dropped
+  first. The comparison itself doesn't use this.
+- **The map files** are in the temporary folder while DSC is open, up to 1 GB, and are deleted when it closes. What a crash
+  left is deleted when the next session draws its first map. Save a copy elsewhere to keep one.
 - **Byte-identical pairs** count every voxel in the comparison and only those above the threshold in the viewer.
 - **The frame is the beam's:** x along the collimator-0 X jaws, y along the Y jaws, z along the beam axis toward
   the source. The origin is the isocentre for an arc and the phantom's centre for a static gantry. Head first

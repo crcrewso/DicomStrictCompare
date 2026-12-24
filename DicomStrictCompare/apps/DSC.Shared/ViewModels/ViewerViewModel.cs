@@ -34,6 +34,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ComputeCommand))] private bool _isBusy;
 
     private ViewerServer? _server;
+    private readonly ViewerMemory _memory = new();
     private CancellationTokenSource? _run;
 
     /// <summary>A row's DM3 MU scale for the evaluated dose; 1 once either dose is chosen by hand.</summary>
@@ -77,7 +78,6 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         if (!File.Exists(SourcePath) || !File.Exists(TargetPath)) { Status = "Both doses must be existing files."; ShowMessage(Status); return; }
         _run?.Cancel();
         var run = _run = new CancellationTokenSource();
-        string folder = Path.Combine(Path.GetTempPath(), "DSC-viewer", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
         var progress = new Progress<string>(line => Status = line);
         IsBusy = true;
         ShowMessage($"Computing {Path.GetFileName(SourcePath)} vs {Path.GetFileName(TargetPath)}…");
@@ -86,13 +86,13 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
             string source = SourcePath, target = TargetPath;
             var criterion = new DtaSpec(dose, distance, cutoff, Global, Gamma).ToCriterion();
             var (maximum, scale) = (Maximum, _targetScale);
-            var maps = await Task.Run(() => DifferenceViewer.Prepare(source, target, criterion, maximum, folder, progress, run.Token, scale));
+            var maps = await Task.Run(() => DifferenceViewer.Prepare(source, target, criterion, maximum, _memory.NewFolder(), progress, run.Token, scale, _memory));
             if (_server is null) _server = new ViewerServer(maps.Folder); else _server.Show(maps.Folder);
             // A new address each time, so the page reloads with the new maps.
             Url = new Uri(_server.Url + "?t=" + Ticks());
             double pass = maps.Evaluated > 0 ? 100.0 * (maps.Evaluated - maps.Failed) / maps.Evaluated : double.NaN;
             Status = string.Create(CultureInfo.InvariantCulture,
-                $"{maps.Title}: {pass:0.0}% pass ({maps.Failed:N0} of {maps.Evaluated:N0} fail), {maps.Criterion}. Frame: {maps.FrameNote}.");
+                $"{maps.Title}: {pass:0.0}% pass ({maps.Failed:N0} of {maps.Evaluated:N0} fail), {maps.Criterion}. Frame: {maps.FrameNote}.{(maps.GammaBy.Length > 0 ? $" Gamma by {maps.GammaBy}." : "")}");
         }
         catch (OperationCanceledException) { Status = "Cancelled."; ShowMessage(Status); }
         catch (Exception ex) { Status = "Couldn't compute the maps: " + ex.Message; ShowMessage(Status); }
@@ -119,9 +119,11 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
 
     private static string Say(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
+    /// <summary>When DSC closes: stops the page's server and deletes this session's maps.</summary>
     public void Dispose()
     {
         _run?.Cancel();
         _server?.Dispose();
+        _memory.Dispose();
     }
 }

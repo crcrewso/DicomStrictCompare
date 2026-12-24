@@ -45,6 +45,9 @@ namespace DSC.Library.Maps
         public int Failed { get; }
         public int DifferenceEvaluated { get; }
 
+        /// <summary>Whether the caller's own gamma (a graphics card's) made <see cref="Gamma"/>, rather than <see cref="GammaShell"/>.</summary>
+        public bool GammaFromCaller { get; private init; }
+
         private DifferenceMap(DoseMatrixOptimal grid, float[] source, float[]? gamma, float[]? dta, float[] percent,
             Criterion? criterion, GammaOptions? options, ReferenceMaximum reference, double maximum, double cutoff,
             bool localPercent, int evaluated, int failed, int percentEvaluated)
@@ -72,15 +75,17 @@ namespace DSC.Library.Maps
         /// comparison used (crcrewso, 2026-11-30: the viewer computes with the row's parameters). <see cref="Evaluated"/>
         /// and <see cref="Failed"/> are then the comparison's counts.
         /// </summary>
+        /// <param name="fasterGamma">Tried first for a gamma criterion (<see cref="OpenClGamma"/>); <see cref="GammaShell"/> runs when it is null or returns null.</param>
         public static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, Criterion criterion,
-            ReferenceMaximum reference, CancellationToken cancellation = default)
+            ReferenceMaximum reference, CancellationToken cancellation = default, Func<GammaOptions, CancellationToken, GammaMapValues?>? fasterGamma = null)
         {
             if (criterion is null) throw new ArgumentNullException(nameof(criterion));
-            return Compute(source, target, criterion, reference, criterion.Dta.Threshold * 100, cancellation);
+            return Compute(source, target, criterion, reference, criterion.Dta.Threshold * 100, cancellation, fasterGamma);
         }
 
         private static DifferenceMap Compute(DoseMatrixOptimal source, DoseMatrixOptimal target, Criterion? criterion,
-            ReferenceMaximum reference, double thresholdPercent, CancellationToken cancellation)
+            ReferenceMaximum reference, double thresholdPercent, CancellationToken cancellation,
+            Func<GammaOptions, CancellationToken, GammaMapValues?>? fasterGamma = null)
         {
             if (source is null) throw new ArgumentNullException(nameof(source));
             if (target is null) throw new ArgumentNullException(nameof(target));
@@ -116,20 +121,29 @@ namespace DSC.Library.Maps
             float[]? gammaMap = null, dtaMap = null;
             int evaluated = 0, failed = 0;
             GammaOptions? used = null;
+            bool faster = false;
             if (criterion?.Gamma is { } gamma)
             {
                 // As BatchComparer: the Max setting's dose normalizes global gamma and the cutoff, unless one was set.
                 used = gamma with { MaxGamma = GammaCap, SkipOncePassed = false, RandomSubset = null };
                 if (reference.Used == MaximumKind.CaxMax && used.GlobalNormalization is null) used = used with { GlobalNormalization = norm };
-                var result = GammaShell.Compare(source, target, used, cancellation);
-                gammaMap = new float[n];
-                for (int i = 0; i < n; i++) gammaMap[i] = (float)result.Gamma[i];
-                evaluated = result.Analyzed;
-                failed = result.Analyzed - result.Passed;
+                if (fasterGamma?.Invoke(used, cancellation) is { } quick)
+                {
+                    (gammaMap, evaluated, failed) = (quick.Gamma, quick.Analyzed, quick.Failed);
+                    faster = true;
+                }
+                else
+                {
+                    var result = GammaShell.Compare(source, target, used, cancellation);
+                    gammaMap = new float[n];
+                    for (int i = 0; i < n; i++) gammaMap[i] = (float)result.Gamma[i];
+                    evaluated = result.Analyzed;
+                    failed = result.Analyzed - result.Passed;
+                }
             }
             else if (criterion is not null) (dtaMap, evaluated, failed) = DtaMap(source, target, criterion, norm, cancellation);
             return new DifferenceMap(source, dose, gammaMap, dtaMap, percent, criterion, used, reference, max, thresholdPercent, local,
-                evaluated, failed, percentEvaluated);
+                evaluated, failed, percentEvaluated) { GammaFromCaller = faster };
         }
 
         /// <summary>

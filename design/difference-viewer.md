@@ -28,8 +28,35 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
   map voxels into the beam frame in mm, not into RAS. So NiiVue's "axial" view is across the beam, and its coronal
   view is the X jaws against depth.
 - `DifferenceViewer` (Shared/Viewer) writes `dose.nii`, `gamma.nii`, `percent.nii` and `info.json` to a temporary
-  folder.
+  folder, one per pair and criterion inside the session's own (`MapFolders`).
 - `ViewerServer` serves them, the page and NiiVue on 127.0.0.1, at a random port and path. Nothing leaves the machine.
+
+## Speed, and what is kept (2026-12-24)
+
+crcrewso: *"maybe it should check for gpu, if gpu then load both initial volumes as float, and calculate, if not gpu then
+fall back to cpu"*, and *"if the user asks to explore a different set, the old set(s) should remain loaded to some maximum"*.
+
+- **`OpenClGamma`** (DSC.Library/Gamma) is `GammaShell`'s search in OpenCL, in float: the same shells and steps, over the
+  points still searching. Positions are a whole cell and a remainder, so a large grid costs no precision.
+  - A gamma within max(0.0001, 0.000004 / the dose criterion as a fraction) of 1 is computed again by `GammaShell` in
+    double, so passes and failures are the comparison's. The band is an estimate of float's rounding, checked by the tests and the
+    pairs below, not proved.
+  - Work goes to the card in pieces of about 40 ms, so the screen keeps drawing and Windows' 2 s limit isn't reached.
+  - It returns null for what it doesn't do (a single plane, no maximum gamma, a random subset, a dose that isn't finite), and
+    `GammaShell` runs.
+- **`ViewerMemory`** (Shared/Viewer) keeps doses, on the card and in memory, and remembers finished maps. Each has a 1 GB limit;
+  the one used longest ago goes first. A dose is known by path, size, date and scale, so a changed file is read again.
+- **Starting the card** took 0.3 to 0.9 s, and 14 s in Windows Sandbox. After 2 s, maps go to the CPU until it's ready. Closing DSC
+  while the card is still starting leaves the process running, without a window, until the driver returns: 9 s in Sandbox.
+- **`MapFolders`**: one folder per session with a lock file beside it. The maps are deleted when DSC closes; a session that
+  crashed is cleaned up by the next one's first map, and one still running is never touched.
+- **Measured** on a Radeon RX 9070 XT and a CPU at 14 threads: P1Ref against P1 Acuros, X-100, 200 × 201 × 201 against
+  201 × 202 × 204 points, 2,862,112 analyzed, cap 3.
+
+  | Criterion | CPU | Card, doses sent | Card, doses kept | Failing, both | Largest gamma difference |
+  |---|---|---|---|---|---|
+  | 3%/2 mm | 6.7 s | 0.30 s | 0.19 s | 3,583 | 0.0000064 |
+  | 1%/1 mm | 82.6 s | 1.03 s | 0.57 s | 500,661 | 0.0000201 |
 
 ## The page
 
@@ -66,6 +93,6 @@ y jaws, z = beam axis. Center of rotation is iso for dynamic gantry, center of p
 
 ## Not done
 
-- Gamma for one pair at 2.5 mm against a finer target took about 3 minutes, and nothing is cached between opens.
+- The graphics card gamma has run on an AMD card on Windows and an Intel one on Linux. NVIDIA is untested.
 - The point context of SS4 (depth from the surface, distance from the 50% edge) is not shown: those wait on the surface
   and field-edge conventions being unified.

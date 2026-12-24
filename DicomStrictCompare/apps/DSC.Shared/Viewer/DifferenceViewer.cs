@@ -18,7 +18,7 @@ public sealed record ViewerMaps(
     string Folder, string Title, string SourceFile, string TargetFile, string FrameNote, string Criterion,
     double SourceMaximumGy, double ThresholdPercent, int Evaluated, int Failed, int DifferenceEvaluated,
     double[] GridSpacingMm, int[] GridShape, string[] Volumes,
-    string Test = "gamma", bool Local = false, double ReferenceGy = 0, string ReferenceNote = "");
+    string Test = "gamma", bool Local = false, double ReferenceGy = 0, string ReferenceNote = "", string GammaBy = "");
 
 /// <summary>
 /// Turns a pair of doses into the files NiiVue opens (crcrewso, 2026-11-18): the source dose, the gamma map and the
@@ -39,34 +39,41 @@ public static class DifferenceViewer
     /// Reads both doses, finds the source's plan beam for the frame and the maximum, computes the maps under
     /// <paramref name="criterion"/> as the comparison does (<see cref="DifferenceMap"/>) and writes them to <paramref name="folder"/>.
     /// <paramref name="targetScale"/> multiplies the evaluated dose first, as a row scaled by MU was (DM3).
+    /// With <paramref name="memory"/>, doses and finished maps from before are used again and gamma runs on the graphics
+    /// card where there is one; maps already finished come back in their own folder, not <paramref name="folder"/>.
     /// </summary>
     public static ViewerMaps Prepare(string sourcePath, string targetPath, Criterion criterion, MaximumKind maximum, string folder,
-        IProgress<string>? progress = null, CancellationToken cancellation = default, double targetScale = 1)
+        IProgress<string>? progress = null, CancellationToken cancellation = default, double targetScale = 1, ViewerMemory? memory = null)
     {
-        Directory.CreateDirectory(folder);
+        if (criterion.Gamma is not null) memory?.FindCard();
         progress?.Report($"Reading {Path.GetFileName(sourcePath)}");
-        var source = DoseGridReader.Read(sourcePath);
+        var (source, sourceKey) = memory?.Read(sourcePath) ?? (DoseGridReader.Read(sourcePath), "");
         var withPlan = FindPlan(sourcePath);
         var (frame, refusal) = BeamFrame.For(withPlan?.Beam, withPlan?.Beam is { } b ? withPlan.Plan?.SetupFor(b) : null, source);
         if (frame is null) throw new InvalidOperationException("Can't place the beam frame: " + refusal);
         progress?.Report($"Frame: {frame.Note}");
         progress?.Report($"Reading {Path.GetFileName(targetPath)}");
-        var target = DoseGridReader.Read(targetPath);
+        var (target, targetKey) = memory?.Read(targetPath, targetScale) ?? (DoseGridReader.Read(targetPath), "");
         if (targetScale != 1)
         {
-            target = target.ScaledInPlace(targetScale);
+            if (memory is null) target = target.ScaledInPlace(targetScale);
             progress?.Report(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Evaluated dose scaled × {targetScale:0.0000} by MU, as its row was"));
         }
         cancellation.ThrowIfCancellationRequested();
+        string inputs = memory is null ? "" : ViewerMemory.Inputs(sourceKey, targetKey, withPlan?.Plan?.SourcePath, criterion, maximum);
+        if (memory?.Finished(inputs) is { } finished) return finished;
         var reference = ReferenceMaximum.For(source, withPlan?.Beam, maximum);
         progress?.Report($"Computing {Describe(criterion, reference, criterion.Dta.Threshold * 100)} and the % difference");
-        var map = DifferenceMap.Compute(source, target, criterion, reference, cancellation);
-        return Write(map, frame, sourcePath, targetPath, folder, withPlan, progress);
+        var map = DifferenceMap.Compute(source, target, criterion, reference, cancellation,
+            memory is null ? null : (options, stop) => memory.Gamma(source, sourceKey, target, targetKey, options, stop));
+        var maps = Write(map, frame, sourcePath, targetPath, folder, withPlan, progress, map.Gamma is null ? "" : memory?.GammaBy ?? "the CPU");
+        memory?.Finish(inputs, maps);
+        return maps;
     }
 
     /// <summary>Writes already computed maps, so a caller holding the grids can skip the reads.</summary>
     public static ViewerMaps Write(DifferenceMap map, BeamFrame frame, string sourcePath, string targetPath, string folder,
-        RTDoseWithPlan? source = null, IProgress<string>? progress = null)
+        RTDoseWithPlan? source = null, IProgress<string>? progress = null, string gammaBy = "")
     {
         Directory.CreateDirectory(folder);
         var volumes = new List<string> { DoseFile };
@@ -84,7 +91,7 @@ public static class DifferenceViewer
         var maps = new ViewerMaps(folder, title, Path.GetFileName(sourcePath), Path.GetFileName(targetPath), frame.Note, criterion,
             map.SourceMaximum, map.ThresholdPercent, map.Evaluated, map.Failed, map.DifferenceEvaluated,
             new[] { map.Grid.XRes, map.Grid.YRes, map.Grid.ZRes }, new[] { map.Grid.DimensionX, map.Grid.DimensionY, map.Grid.DimensionZ },
-            volumes.ToArray(), test, map.LocalPercent, map.Reference.Dose, map.Reference.Note);
+            volumes.ToArray(), test, map.LocalPercent, map.Reference.Dose, map.Reference.Note, gammaBy);
         File.WriteAllText(Path.Combine(folder, InfoFile), JsonSerializer.Serialize(maps, ViewerJson.Default.ViewerMaps));
         progress?.Report($"Maps written to {folder}");
         return maps;

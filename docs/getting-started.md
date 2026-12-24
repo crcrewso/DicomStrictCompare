@@ -119,6 +119,9 @@ criterion, and shows where its points fail: linked slices and a 3D view, in the 
 
 ![The 3D viewer inside Doses vs doses: gamma above 1 for two doses of the same field 6% apart in monitor units, as slices and in 3D](images/viewer.png)
 
+Gamma uses the graphics card where it can, and the line under the view says what computed it. Going back to an earlier pair,
+or changing the criterion, is quicker than the first look, as DSC keeps recent doses loaded. The maps are deleted when DSC closes.
+
 - **Show:** gamma (or the strict test's failures), the signed % difference, or the dose alone.
 - **View:** slices and 3D, either alone, or both.
 - **Hide below** hides values smaller than it: at 1, every passing point.

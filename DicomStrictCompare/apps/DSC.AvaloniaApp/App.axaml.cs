@@ -79,6 +79,7 @@ public partial class App : Application
                 }
             };
             desktop.MainWindow = window;
+            desktop.Exit += (_, _) => viewModel.Viewer.Dispose();   // deletes the 3D viewer's maps
         }
         base.OnFrameworkInitializationCompleted();
     }

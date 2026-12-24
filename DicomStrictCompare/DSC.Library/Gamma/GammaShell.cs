@@ -44,7 +44,11 @@ namespace DSC.Library.Gamma
         /// order; NaN marks points that were not analyzed.
         /// </summary>
         public static GammaResult Compute(GammaGrid reference, GammaGrid evaluation, GammaOptions options,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default) => ComputeAt(reference, evaluation, options, null, cancellationToken);
+
+        /// <summary><see cref="Compute"/> at the given reference points only (their indices), all others left NaN; null is every point.</summary>
+        internal static GammaResult ComputeAt(GammaGrid reference, GammaGrid evaluation, GammaOptions options, int[]? only,
+            CancellationToken cancellationToken)
         {
             if (reference is null) throw new ArgumentNullException(nameof(reference));
             if (evaluation is null) throw new ArgumentNullException(nameof(evaluation));
@@ -80,7 +84,8 @@ namespace DSC.Library.Gamma
 
             // Which reference points are analyzed.
             var toCalc = new bool[n];
-            for (int i = 0; i < n; i++) toCalc[i] = refDose[i] >= lowerDoseCutoff;
+            if (only is null) for (int i = 0; i < n; i++) toCalc[i] = refDose[i] >= lowerDoseCutoff;
+            else foreach (int i in only) toCalc[i] = refDose[i] >= lowerDoseCutoff;
             if (options.RandomSubset is { } subset)
             {
                 int[] eligible = Enumerable.Range(0, n).Where(i => toCalc[i]).ToArray();
