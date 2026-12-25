@@ -92,6 +92,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **This guide inside the program:** *Help (F1)* on every tab, or F1, opens it in the browser at the part for the tab
   you're on. It's served from your own computer, so it works offline.
 - **Every export names the build** that wrote it.
+- **CSV files open correctly in Excel,** with "°" and accented names. A script may have to skip the byte-order mark they
+  now start with; see {doc}`results`.
 - **Profile metrics** for scans and dose lines: FauxPID's nine, the interpolated field width, and *Symmetry by area,
   integrated*, which unlike FauxPID's sum doesn't depend on the sample spacing. They can be taken about each measuring
   session's field centre instead of the nominal axis, so tank alignment isn't read as the machine's.
