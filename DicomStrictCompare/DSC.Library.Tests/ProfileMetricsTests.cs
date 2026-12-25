@@ -132,6 +132,26 @@ namespace DSC.Library.Tests
             Assert.AreEqual(100 * 1.044 / 0.98, ProfileMetrics.FlatnessByRatioIec(Field(200, x => 1 - 0.0004 * x, centreMm: -30)), 1e-9);
         }
 
+        /// <summary>
+        /// FX30: scaling the positions to the nominal plane must not move a beam centre off its sample, or each point is
+        /// compared with one a sample too far along.
+        /// </summary>
+        [TestMethod]
+        public void PointsArePairedAboutTheBeamCentreAtAnyMagnification()
+        {
+            foreach (double magnification in new[] { 1.0, 1.015, 1.05, 1.1, 0.957 })
+                for (int centre = -20; centre <= 20; centre++)
+                {
+                    // A tilted 92 mm field: under 10 cm in every plane, and 80% of it is between samples.
+                    var line = Field(92, x => 1 + 0.0004 * x, centre);
+                    var m = ProfileMetrics.All(line, 0, magnification);
+                    int last = (int)Math.Floor((46 / magnification - 10) * magnification + 1e-9);
+                    string why = $"centre {centre} mm, magnification {magnification}";
+                    Assert.AreEqual(100 * (1 + 0.0004 * (centre + last)) / (1 + 0.0004 * (centre - last)), m.SymmetryByPointRatioIecPercent, 1e-9, why);
+                    Assert.AreEqual(ProfileMetrics.SymmetryByArea(line), m.SymmetryByAreaPercent, 1e-9, why);
+                }
+        }
+
         [TestMethod]
         public void AStepBetweenTheHalvesIsASymmetryAndNotMuchElse()
         {

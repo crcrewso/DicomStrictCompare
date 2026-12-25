@@ -28,6 +28,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   changes, as both curves are normalized before they're compared.
 - **A session is one scan file,** not a folder and day as earlier guides said. The grouping itself hasn't changed. A row scaled by
   a PDD from another day now says so.
+- **IEC and area symmetry pair the right points.** When the field's centre fell on a sample, earlier 2.0 builds could
+  compare each point with one a sample too far along. IEC flatness of off-centre fields from 10 to 30 cm now leaves out
+  the same length at each edge.
 - **The window starts with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
   only, and 3%/2 mm global gamma for both, each with a 10% threshold, and the *global reference dose* set to
   the central-axis maximum.

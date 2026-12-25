@@ -102,12 +102,18 @@ namespace DSC.Library.Profiles
             return Values[lo] + t * (Values[hi] - Values[lo]);
         }
 
-        /// <summary>The last sample at or before a position, and the first at or after it.</summary>
+        /// <summary>
+        /// The last sample at or before a position, and the first at or after it. A sample within 1e-9 mm is at it:
+        /// scaled positions carry rounding.
+        /// </summary>
         internal (int Left, int Right) Straddling(double position)
         {
+            const double slack = 1e-9;
             int found = Array.BinarySearch(Positions, position);
             if (found >= 0) return (found, found);
             int right = ~found;
+            if (right < Count && Positions[right] - position <= slack) return (right, right);
+            if (right > 0 && position - Positions[right - 1] <= slack) return (right - 1, right - 1);
             return (right - 1, right);
         }
     }
