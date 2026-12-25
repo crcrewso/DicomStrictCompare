@@ -14,7 +14,7 @@ namespace DSC.Library.Maps
     /// <summary>
     /// The frame a difference map is shown in: what matters is the axis relative to the beam (crcrewso, 2026-11-18).
     /// x runs along the collimator-0 X jaws, y along the collimator-0 Y jaws, z along the beam axis, positive toward the
-    /// source (IEC 61217's gantry system, so depth runs down the screen). The origin is the isocentre for an arc and the
+    /// source (so depth runs down the screen). The origin is the isocentre for an arc and the
     /// phantom's centre for a static gantry. The collimator angle is ignored on purpose.
     /// <para>Head first supine at couch 0 only, as <see cref="ScanGeometry"/>; other setups are refused, not guessed.</para>
     /// </summary>

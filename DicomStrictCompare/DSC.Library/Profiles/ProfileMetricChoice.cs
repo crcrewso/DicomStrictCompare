@@ -33,11 +33,11 @@ namespace DSC.Library.Profiles
             new ProfileMetricInfo(ProfileMetric.FieldWidth, "Field width (FWHM)", "field width", "mm", "field_width", "field width mm"),
             new ProfileMetricInfo(ProfileMetric.CaxOffset, "CAX offset", "CAX offset", "mm", "cax_offset", "CAX offset mm"),
             new ProfileMetricInfo(ProfileMetric.FlatnessVariance, "Flatness by variance", "flatness (variance)", "%", "flatness_variance", "flatness variance %"),
-            new ProfileMetricInfo(ProfileMetric.FlatnessIec, "Flatness by ratio (IEC 60976)", "flatness (IEC ratio)", "%", "flatness_iec", "flatness IEC %"),
+            new ProfileMetricInfo(ProfileMetric.FlatnessIec, "Flatness by ratio (IEC)", "flatness (IEC ratio)", "%", "flatness_iec", "flatness IEC %"),
             new ProfileMetricInfo(ProfileMetric.FlatnessCaxVariance, "Flatness by CAX variance", "flatness (CAX variance)", "", "flatness_cax_variance", "flatness CAX variance"),
             new ProfileMetricInfo(ProfileMetric.FlatnessCaxRatio, "Flatness by CAX ratio", "flatness (CAX ratio)", "", "flatness_cax_ratio", "flatness CAX ratio"),
             new ProfileMetricInfo(ProfileMetric.SymmetryCaxPoint, "Symmetry by CAX point difference", "symmetry (CAX point)", "%", "symmetry_point", "symmetry CAX point %"),
-            new ProfileMetricInfo(ProfileMetric.SymmetryIec, "Symmetry by point ratio (IEC 60976)", "symmetry (IEC ratio)", "%", "symmetry_iec", "symmetry IEC %"),
+            new ProfileMetricInfo(ProfileMetric.SymmetryIec, "Symmetry by point ratio (IEC)", "symmetry (IEC ratio)", "%", "symmetry_iec", "symmetry IEC %"),
             new ProfileMetricInfo(ProfileMetric.SymmetryArea, "Symmetry by area", "symmetry (area)", "%", "symmetry_area", "symmetry area %"),
             new ProfileMetricInfo(ProfileMetric.SymmetryAreaIntegrated, "Symmetry by area, integrated", "symmetry (area, integrated)", "%", "symmetry_area_integrated", "symmetry area integrated %"),
             new ProfileMetricInfo(ProfileMetric.WedgeAngle, "Wedge angle at 10 cm deep", "wedge angle", "°", "wedge_angle", "wedge angle deg"),
@@ -158,7 +158,7 @@ namespace DSC.Library.Profiles
         public override string ToString() =>
             (Shown.Count == 0 ? "none" : string.Join(", ", ShownInfo.Select(m => m.Column)))
             + (Shown.Any(m => m is ProfileMetric.FlatnessIec or ProfileMetric.SymmetryIec)
-                ? "; IEC banding " + (Banding == IecBanding.HalfField ? "half-field (FauxPID's code)" : "full field (IEC 60976)") : "");
+                ? "; IEC banding " + (Banding == IecBanding.HalfField ? "half-field (FauxPID's code)" : "full field (FauxPID's documentation)") : "");
 
         public override bool Equals(object? obj) => obj is ProfileMetricChoice o && o.Banding == Banding && o.AboutSessionCentre == AboutSessionCentre && o.Shown.SequenceEqual(Shown);
         public override int GetHashCode() => HashCode.Combine(Banding, Shown.Count);

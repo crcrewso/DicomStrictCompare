@@ -14,7 +14,7 @@ namespace DSC.Library.Profiles
     /// algorithm to get the angle as if that one scan was at D10").
     /// <para>
     /// tan(angle) = lateral slope / depth-dose fall at 10 cm. The lateral slope is a straight line fitted to ln(dose) over
-    /// the central half of the field (IEC 60976's region), widened to the scan's depth, per cm in the measurement plane.
+    /// the central half of the field, widened to the scan's depth, per cm in the measurement plane.
     /// </para>
     /// <para>
     /// For enhanced dynamic wedges (EDW) at 6, 10 and 15 MV, 10 x 10 to 20 x 20 cm, SSD 100 cm and depths of 1.5 to 30 cm,
@@ -40,8 +40,8 @@ namespace DSC.Library.Profiles
         /// From crane's EGSnrc simulations of EDWs (C8 and C9, 2026-12-22 and 23; c9_wedge_table.csv, sha256 30356677db88),
         /// the directly simulated 60 degree wedges. ByDepth doesn't depend on the wedge angle: in the 10 MV runs, whose
         /// left-right tilt was averaged out, it holds within 0.3 degrees from 10 to 60 degrees at every depth. 6 MV and 15 MV
-        /// use published golden segmented treatment tables (Papatheodorou 1999, Brezovich 2006); 10 MV has none published and
-        /// is fitted to crcrewso's measurements.
+        /// use published golden segmented treatment tables (Papatheodorou 1999, doi:10.1088/0031-9155/44/2/016;
+        /// Brezovich 2006, doi:10.1120/jacmp.v7i3.2186); 10 MV has none published and is fitted to crcrewso's measurements.
         /// </summary>
         private static readonly Row[] Table =
         {

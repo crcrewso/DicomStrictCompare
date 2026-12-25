@@ -11,7 +11,8 @@ PolyForm Shield License 1.0.0), `LICENSE-AGPL-FALLBACK.md` and `LICENSE-AGPL-3.0
 
 **Check the download** against `SHA256SUMS.txt`, published beside the files:
 
-- Windows (PowerShell): `Get-FileHash .\DSC-v2-Beta.exe`
+- Windows (PowerShell): `Get-FileHash .\DSC-v2-Beta.exe`, and compare the *Hash* it prints with the file's line in
+  `SHA256SUMS.txt` (upper or lower case doesn't matter)
 - Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`
 
 GitHub also records where each file was built: `gh attestation verify <file> --repo crcrewso/DicomStrictCompare`.
@@ -46,6 +47,17 @@ you're on. It's carried inside the program and served from your own computer, so
 
 Nothing is written beside the program, so it runs from a read-only folder or a network share.
 
+## Limits
+
+Check these before relying on a result:
+
+- **Doses are absolute, and calculated head first supine.** Relative doses haven't been tested. The 3D viewer and the
+  scans tabs refuse any other position.
+- **It's made for commissioning phantoms.** Nothing in the method should stop it working on patient doses, but that isn't
+  what it's tested on.
+- **The coarser grid decides.** A pair is compared only where its two grids overlap, at the coarser grid's points.
+- **Scans need gantry and couch at 0,** and must already be dose, not depth ionization.
+
 ## A first comparison of doses
 
 1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
@@ -53,37 +65,29 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
-   *Beam parameters (preview)* ignores names: two doses pair when their beams match. The matching is settled; the work
-   around it (this window, its settings, what the rows report) is still being finished. *Parameters…* opens the list:
-   - **Use** and **Must match** for each parameter, in a fixed order: image set, energy, applicator, wedge, blocks,
-     gantry, collimator, couch, jaws, MLC leaves, isocentre, isocentre depth on the CAX, MU, dose grid spacing,
-     algorithm, machine name, plan label and beam name. Each shows its **tolerance**: angles ±0.1°, jaws ±0.1 mm,
-     leaves ±1 mm, isocentre ±1 mm, isocentre depth ±3 mm, MU ±1 MU; the others match exactly.
-   - **Isocentre depth on the CAX** is for doses planned on different image sets, whose isocentre coordinates differ:
-     how far the isocentre is below where the central axis enters the dose, read from each dose along the axis. Untick
-     *Image set* and *Isocentre* and tick it. It's good to about half a voxel, hence ±3 mm.
-   - A dose that pairs with nothing is tried again without the lowest ticked parameter not marked *Must match*, then
-     the next up. By default that drops the machine's name, then MU, then the isocentre. Its row says what it left out.
-   - **Many to one:** each evaluated dose pairs with the closest reference dose. **Many to many:** every matching
-     combination, each its own row; once an evaluated dose has matched, nothing more is dropped for it. In many to
-     many, *MLC field may match a jaw field* pairs a reference field shaped by its jaws with an evaluated field whose
-     MLC makes the same opening.
-   - Plan label and beam name can be used too, with *Ignore trailing numbers on evaluated*: Plan-01, Plan02 and Plan3
-     match Plan.
-   - *Scale the evaluated dose by the MU ratio when MU differ* (off by default): a pair at 100 and 99 MU compares the
-     evaluated dose × 100/99. The row's key and the `DoseScale` column say so.
+   *Beam parameters (preview)* ignores names and pairs beams that match:
+   [Matching by beam parameters](#matching-by-beam-parameters).
+4. **Check the criteria.** The window starts with three, each with a 10% threshold:
+   - **Strict 0.1%/0 mm, global,** for photon beams;
+   - **Strict 3%/2 mm, local,** for electron beams;
+   - **Gamma 3%/2 mm, global,** for both. A pair whose reference dose has no plan gets this row only, as its beam type
+     isn't known.
 
-   Rows are then named by their beams. Pairing by plan UID is left to the command line (`--match uid`).
-4. **Check the criteria.** The window starts with 0.1%/0 mm global for photon beams only, 3%/2 mm local for
-   electron beams only, and 3%/2 mm global gamma for both, each with a 10% threshold. A pair whose reference dose has
-   no plan gets the gamma row only, as its beam type isn't known.
+   *Strict* is a dose difference or a distance, whichever passes. Its distance test looks only along the three axes, so
+   it can fail a point that a full search would pass, never the reverse. **Global reference dose,** below the list, is
+   what the percentages are of: the central-axis maximum, or the volume maximum where the jaws aren't on the axis.
+   {doc}`comparison` explains each test.
+
    Choose a line to change it; *Add* and *Remove* change the list, and *↑* and *↓* move the chosen line. The next run uses the criteria in the list's order.
 5. **Match** (optional): it pairs the doses without comparing them, in seconds, and says how many rows a run will
    give. What doesn't pair is listed on the *Unpaired* tab, with the reason: the reference doses with no evaluated partner, and
    with *Also evaluated doses with no reference* ticked, the evaluated set's too.
-6. **Run.** Rows appear as pairs finish. A large run can take hours; *Cancel* stops it within a second, and *Clear*
-   empties the results, keeping the folders and criteria.
-7. **Export results (CSV)** writes the rows, and any unpaired doses, into a folder you choose.
+6. **Run.** Rows appear as pairs finish. *Cancel* stops a run within a second, and *Clear*
+   empties the results, keeping the folders and criteria. A large run can take hours: the engine it starts with is the
+   original, one thread, and the slowest. *Settings, Engine* has faster ones, with the same counts.
+7. **Read the result.** *Pass %* is the share of tested points that passed: 100 means the doses agree everywhere under
+   that criterion. This tab gives no verdict; the limit is yours to set.
+8. **Export results (CSV)** writes the rows, and any unpaired doses, into a folder you choose.
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
@@ -108,9 +112,36 @@ it came from. It opens at the same view as the scans figures: a depth dose from 
 
 ```{note}
 **The pictures use the repository's own test phantom,** in `DicomStrictCompare/resources/`, as the reference. The
-evaluated is the same doses resampled to 3 mm with `DSC.Resample resample --mm 3`. The 3 mm nodes fall on the 1 mm
-grid, so the doses agree there and nothing fails. The *Checks* column flags the grid instead.
+evaluated is the same doses resampled to 3 mm with `DSC.Resample resample --mm 3`. The 3 mm points fall on the 1 mm
+grid, so most pairs agree exactly. The plan calculated at 5 mm doesn't: interpolating it to 3 mm and back fails about half
+its photon points at 0.1%/0 mm. The *Checks* column flags every pair's grid.
 ```
+
+(matching-by-beam-parameters)=
+## Matching by beam parameters
+
+A preview: the matching is settled, and the work around it (its window, its settings, what the rows report) is still
+being finished. Two doses pair when their beams match, whatever they are called. *Parameters…* opens the list:
+
+- **Use** and **Must match** for each parameter, in a fixed order: image set, energy, applicator, wedge, blocks,
+  gantry, collimator, couch, jaws, MLC leaves, isocentre, isocentre depth on the CAX, MU, dose grid spacing,
+  algorithm, machine name, plan label and beam name. Each shows its **tolerance**: angles ±0.1°, jaws ±0.1 mm,
+  leaves ±1 mm, isocentre ±1 mm, isocentre depth ±3 mm, MU ±1 MU; the others match exactly.
+- **A dose that pairs with nothing** is tried again without the lowest ticked parameter not marked *Must match*, then
+  the next up. By default that drops the machine's name, then MU, then the isocentre. Its row says what it left out.
+- **Many to one:** each evaluated dose pairs with the closest reference dose. **Many to many:** every matching
+  combination, each its own row; once an evaluated dose has matched, nothing more is dropped for it. In many to many,
+  *MLC field may match a jaw field* pairs a reference field shaped by its jaws with an evaluated field whose MLC makes
+  the same opening.
+- **Isocentre depth on the CAX** is for doses planned on different image sets, whose isocentre coordinates differ: how
+  far the isocentre is below where the central axis enters the dose. Untick *Image set* and *Isocentre* and tick it. It's
+  good to about half a voxel, hence ±3 mm.
+- **Plan label and beam name** can be used too, with *Ignore trailing numbers on evaluated*: Plan-01, Plan02 and Plan3
+  match Plan.
+- **Scale the evaluated dose by the MU ratio when MU differ** (off by default): a pair at 100 and 99 MU compares the
+  evaluated dose × 100/99. The row's key and the `DoseScale` column say so.
+
+Rows are named by their beams. Pairing by plan UID is only on the command line (`--match uid`).
 
 ## Where two doses disagree
 
@@ -132,15 +163,30 @@ or changing the criterion, is quicker than the first look, as DSC keeps recent d
 - **Print / PDF** prints this view, the failures, the % difference, or both (*PDF of*), each on its own page with the
   pair's details. Choose *Save as PDF* in the print dialog. It's most reliable in the browser (*Open in browser*).
 
-The maps are computed when the pair opens. A 1 mm grid with a gamma criterion can take several minutes.
+The maps are computed when the pair opens. Without a graphics card, a 1 mm grid with a gamma criterion can take several minutes.
 
 ## Water-tank scans
 
-- **Doses vs scans** compares PTW `.mcc` scans with the calculated doses of the same beams: choose a folder of doses
-  (and plans) and a folder of scans, then *Run*. Choose a row to see its curves and gamma; Ctrl or Shift click several
-  rows, for example one field's profiles at every depth, to draw them together.
-- **Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against
-  another. It takes one row at a time.
+**Doses vs scans** compares PTW `.mcc` scans with the calculated doses of the same beams:
+
+1. **Choose the folders:** *Doses*, with the plans the doses came from, and *Scans*. Sub-folders are included. *Skip folders*
+   and *Plan label filter* leave some out.
+2. **Check the criterion.** It starts as gamma 1%/1 mm, global, 10% threshold, with the measurement as the reference.
+   *Pass rate limit %* is the share of a pair's points that must pass for the pair to pass: 95% to start with.
+3. **Run.** Each scan pairs with the dose of the same field, going by the scan's header and the plan, never by file
+   names. It takes the finest grid of each algorithm, so AAA and Acuros give a row each.
+4. **Choose a row** to see its curves, and its gamma point by point. Ctrl or Shift click several, for example one field's
+   profiles at every depth, to draw them together.
+5. **Look at *Unpaired*,** which says why each scan there has no dose, and at any row whose *Header* says "check": the
+   scan disagrees with its own header, so it may have the wrong dose. *Fix scan header…* corrects it.
+6. **Export results (CSV)** writes the rows, the unpaired scans, and the plots you choose.
+
+**Scans vs scans** works the same way with two folders of scans: a baseline against a later measurement, or one detector
+against another. Set A is the reference unless *Reference set* says B. It draws one pair at a time.
+
+{doc}`scan-comparison` says how scans pair, how a dose is read along a scan, and how the curves are normalized.
+
+### The figures
 
 In both scans figures, the mouse wheel zooms along the position axis only, about the pointer, with each plot's height
 following the data in view, out as far as the whole scan; a double click goes back to the opening view. Saved figures
@@ -154,6 +200,10 @@ use the same view:
 Every edge is a multiple of 5 mm, rounded outwards, and either curve of the pair, whichever reaches further, sets
 it. The whole scan the wheel zooms out to is rounded the same way.
 
+### Filters, columns and layout
+
+*Find* lists the rows that hold every word you type: "10FFF 6x6" gives the 10FFF folder's 6 × 6 scans.
+
 Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) and *Skip folders* on the right; the
 criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
 *Export results (CSV)* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
@@ -161,6 +211,8 @@ header names it), and the tables show it as a column; in Scans vs scans a pair s
 are ticked. **Table** puts the table above, left of, right of or below the figure; above or below, the curves and the
 points sit side by side, to see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
 in Doses vs doses.
+
+### More options
 
 **Scale by session PDD** (Doses vs scans) compares a measuring session's curves on one scale, its PDD's reading at
 dmax against the dose's 3 × 3 central-axis dose there, instead of normalizing each curve on its own. A profile whose
@@ -176,10 +228,10 @@ folders, a new plan filter, or new files.
 **Profile metrics…**, beside *Export results (CSV)* on both scans tabs, chooses which of FauxPID's profile metrics the
 figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods, and the wedge angle (hover over each for its formula). The
 default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
-(AAPM TG-45's equation), symmetry by CAX point difference and, for a wedged profile, its wedge angle at 10 cm deep
-({ref}`how it's found <wedge-angle>`). CPQR's and TG-142's routine test is beam profile
+(AAPM [TG-45](references.md)'s equation), symmetry by CAX point difference and, for a wedged profile, its wedge angle at 10 cm deep
+({ref}`how it's found <wedge-angle>`). [CPQR](references.md)'s and [TG-142](references.md)'s routine test is beam profile
 constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
-defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as IEC 60976 states.
+defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as its documentation states.
 *Measured metrics about the session's field centre* takes a scan's metrics about its session's field centre instead of
 the nominal axis: one shift per session (folder, day and detector) and axis, the median of its profiles' FWHM
 midpoints, the same for every profile in it. A tank set up off-centre then doesn't read as asymmetry, and a field off
@@ -191,8 +243,8 @@ on screen and in saved images; each figure's right-click menu has the same switc
 
 Here, the repository's scan file is compared with a copy of itself, so every point passes with gamma 0.
 
-*Crossplane* and *inplane* are PTW's words (TG-106 and TRS-483 write cross-plane and in-plane): crossplane runs
-left to right (IEC X), inplane gun to target (IEC Y). Scans are compared as dose: DSC doesn't convert an electron
+*Crossplane* and *inplane* are PTW's words ([TG-106](references.md) and [TRS-483](references.md) write cross-plane and in-plane): crossplane runs
+left to right, inplane gun to target. Scans are compared as dose: DSC doesn't convert an electron
 depth ionization scan to dose, so export converted curves.
 
 A diagonal scan (40 × 40 fields, usually) is read from the dose along its diagonal. A scan whose header is wrong, a
@@ -225,7 +277,7 @@ the scans tabs (see [Water-tank scans](#water-tank-scans)), so a tick in either 
 
 **Depth offsets (mm).** A fixed offset for each detector and beam: cylindrical (thimble) chamber and diode, photons
 and electrons. It is added to every measured scan's depth as it is read; negative moves it toward the surface. For a
-cylindrical chamber's effective point of measurement TG-51 uses −0.6 *r* for photons and −0.5 *r* for electrons, *r* the
+cylindrical chamber's effective point of measurement [TG-51](references.md) uses −0.6 *r* for photons and −0.5 *r* for electrons, *r* the
 cavity radius: for a Semiflex 31010 (*r* = 2.75 mm), −1.65 and −1.38. Doses vs scans moves depth doses' points and reads
 each profile's dose that much shallower or deeper (the table still lists its nominal depth); Scans vs scans moves depth
 doses only. Plane-parallel chambers and arrays are left as they are. Leave 0 where the tank software already shifted
@@ -249,7 +301,7 @@ commit, and *Copy* copies all three for a report or a question. The same line is
 
 ## From the command line
 
-The window takes options, so a run can be repeated from a script:
+The window takes options, so a run with the starting criteria can be repeated from a script:
 
 ```text
 DicomStrictCompare --reference old --evaluated new --match label --run --export results

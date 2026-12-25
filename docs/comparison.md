@@ -1,0 +1,115 @@
+# How doses are compared
+
+What *Doses vs doses* does between choosing two folders and showing a pass rate. {doc}`results` describes each column.
+
+## Which doses pair
+
+Doses pair when they share a key, chosen with *Match doses by*: the plan label and beam name, the same with the
+patient, or the beam's own parameters. Doses that pair with nothing are listed on *Unpaired*, never skipped silently.
+
+- **The algorithm is part of the key,** so AAA pairs only with AAA. Eclipse's exports don't record it, so it's read from
+  the plan label and beam name, by the words in *Settings, Algorithm names*. When they have none, the folder's
+  *Algorithm* box is used. A dose with no algorithm, or whose names give two, pairs only with others that have none.
+- **When several doses share a key,** every reference and evaluated pairing of it is compared, and each criterion keeps
+  the worst: a pairing that couldn't be compared first, then the lowest pass rate, then the most failed points. The row
+  names the two files and says *worst of N* under *Ambiguous*.
+- **When every criterion applies to one beam type,** photons or electrons, the other's doses are left out before pairing.
+  The summary counts them.
+- **Doses are never normalized to each other.** The one scaling offered is by the plans' MU ratio, off by default
+  ([Matching by beam parameters](#matching-by-beam-parameters)).
+
+(global-reference-dose)=
+## The global reference dose
+
+The threshold, and a global dose difference, are percentages of one dose: the global reference dose. It only sets what
+100% is; nothing is rescaled.
+
+- **Central-axis maximum** (the default): the highest dose on the reference's central axis, averaged over 3 × 3 voxels;
+  for an arc, about the isocentre. It's used only when the plan's jaws are on the axis. Otherwise the volume maximum
+  is, and the row says why.
+- **Volume maximum:** the reference grid's highest voxel.
+
+Every row names the one it used, under *Global ref. dose*.
+
+## Which points are tested
+
+The two doses are compared point by point where their grids overlap, on the coarser grid. The points tested are the
+**reference's**: a point counts when the reference dose there is at least *Threshold %* of the global reference dose. The
+evaluated dose has no say in this, so one that falls far below the reference fails instead of being left out.
+
+The threshold follows the gamma convention ([TG-218](references.md) recommends 10%). [TRS-430](references.md), [TG-53](references.md) and [MPPG 5.a](references.md) give the low-dose
+region its own looser criterion instead, so a DSC pass rate can't be read against their tables.
+
+## The strict test
+
+TG-218's composite test, with a quick stand-in for the distance search. A point passes when either holds:
+
+1. **Dose difference:** the two doses differ by no more than *Dose difference %* of the global reference dose
+   (*global*), or of the reference dose at that point (*local*). For example, 12.1 Gy against 15.0 Gy, with a 100 Gy
+   global reference dose and 3%, passes globally (2.9 Gy against 3 Gy) and fails locally (2.9 Gy against 0.36 Gy).
+2. **Distance:** with *DTA mm* above 0, the evaluated dose lies between the lowest and highest of the reference doses
+   that distance away along ±x, ±y and ±z.
+
+**The stand-in is never more lenient than a full search.** If the evaluated dose lies between two of those reference
+doses, the reference takes that dose somewhere on the way between them, within the distance. It can fail a point that a
+full search would pass, for example where the matching dose lies only off the axes.
+
+## Gamma
+
+A criterion with *Gamma* ticked uses the gamma index instead, with the same dose difference, distance and threshold.
+It's a port of pymedphys' gamma. In a sweep of 70 cases (7 pairs, 0.1%/0.1 mm to 10%/10 mm, global and local) it gave
+pymedphys 0.41.0's counts exactly.
+
+- Gamma is slightly more forgiving than the composite test (TG-218 §2.E), so the two pass rates aren't
+  interchangeable.
+- A point whose search can't reach the evaluated grid, at the edge of a phantom, is left out, not failed, as in
+  pymedphys.
+
+## The pass rate
+
+The points that passed, as a percentage of the points tested. **100% means the doses agree everywhere under that
+criterion.** Doses vs doses gives the rate alone, with no verdict: what is good enough is yours to decide. The scans tabs
+do give one, against *Pass rate limit %*.
+
+**Byte-identical pairs skip the test.** When two grids have the same geometry and every dose the same bits, every
+voxel counts as compared and passing, and *Checks* begins "identical, byte for byte".
+
+## Checks made before any dose is compared
+
+- **Header checks:** the two sides' files and plans are compared, and *Checks* says what differs. Rows are highlighted
+  (⚠) for what changes the numbers' meaning: grid spacing 1.5 times apart or more, dose units, type or summation, or any
+  beam setting. The full list is under {doc}`results`. Eclipse's heterogeneity tag records an HU override
+  but not a material one, so it neither shows nor rules out a difference.
+- **Edge check:** for static, open, flattened photon fields, each dose's 50% edges at 10 cm deep against its own plan's
+  jaws; over 2 mm is reported. Wedged, MLC-shaped, FFF and electron fields aren't checked.
+
+## Engines
+
+Every engine gives the reference's counts. The tests check each one against the original, one-thread comparison on every
+reference file and on random edge cases. The faster ones skip points that can't reach the threshold.
+
+**Float on the graphics card is the exception,** and is off by default. Many consumer cards run double precision far
+slower than float; in float, a point within rounding of a limit may go the other way, a few in millions.
+
+*Threads* defaults to one per full-speed physical core. *Pairs at once*, at 0, is as many as fit in half the free memory.
+
+## In the 3D viewer
+
+- **The counts are the row's.** The viewer takes the row's own criterion and global reference dose. Its gamma runs in
+  float on a graphics card, with points near 1 computed again in double, or on the CPU when there's no card. A
+  byte-identical pair is the exception: the row counts every voxel, the viewer only those above the threshold.
+- **The frame is the beam's:** x along the collimator-0 X jaws, y along the Y jaws toward the gantry, z along the beam
+  toward the source. The origin is the isocentre for an arc, and the phantom's centre for a static gantry.
+- **Only head first supine at couch 0.** A plan that doesn't state its position is taken as head first supine, and the
+  frame's note says so. Any other position is refused.
+- **The strict test's failures** are drawn at each voxel's nearest comparison point.
+- **Nothing leaves your computer:** the page is served to this machine alone.
+
+## Where the methods come from
+
+- **Distance to agreement:** [Van Dyk et al. 1993](https://doi.org/10.1016/0360-3016(93)90206-B).
+- **The composite test:** [Harms et al. 1998](https://doi.org/10.1118/1.598363).
+- **Gamma:** [Low et al. 1998](https://doi.org/10.1118/1.598248), as implemented in
+  [pymedphys](https://doi.org/10.21105/joss.04555).
+
+{doc}`references` lists these in full, with every report the guide cites.

@@ -35,7 +35,7 @@ namespace DSC.Library.Checks
     /// there moves the plane about 1 mm and the scaling by about 0.1%.
     /// </para>
     /// <para>
-    /// <b>Axes</b> (IEC 61217, head-first supine, gantry 0): at collimator 0 the X jaws lie along +DICOM x and the Y
+    /// <b>Axes</b> (head-first supine, gantry 0): at collimator 0 the X jaws lie along +DICOM x and the Y
     /// jaws along +z. A collimator angle turns both by that angle about the beam, as seen from the source. Only
     /// multiples of 45 degrees are checked; 90 is common on older Varian machines because of the EPID's geometry. Only static photon beams at gantry and couch 0 are checked: electrons are
     /// not, because the applicator defines the field; nor wedged fields, whose profile is tilted; nor FFF fields, for

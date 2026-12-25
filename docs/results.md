@@ -42,15 +42,15 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 ### The criterion
 
 `DoseDifferencePercent`, `DtaMm`, `ThresholdPercent`
-: The dose-difference criterion in % (*Dose difference %* in the windows), the
-  distance-to-agreement criterion in mm (0: dose difference only), and the low-dose threshold: points below this %
-  of the maximum aren't compared.
+: The dose-difference criterion in % (*Dose difference %* in the window), the
+  distance-to-agreement criterion in mm (0: dose difference only), and the low-dose threshold: points where the
+  reference is below this % of the global reference dose aren't compared.
 
 `Scope`
-: `global`: the dose difference is a % of the maximum. `local`: of each reference point.
+: `global`: the dose difference is a % of the global reference dose. `local`: of the reference dose at each point.
 
 `Test`
-: `strict`: the strict test, TG-218's composite test: dose difference, or else the evaluated dose lies between the
+: `strict`: the strict test, [TG-218](references.md)'s composite test: dose difference, or else the evaluated dose lies between the
   reference doses at the DTA distance along each axis (a fast stand-in for a DTA search). `gamma`: the gamma index,
   which TG-218 notes is slightly more forgiving than the composite test.
 
@@ -69,7 +69,7 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 : Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50% points within 2 mm of the jaws.
   `agree`; `reference:` or `evaluated:` with each jaw that disagrees; or `not checked` and why. Only static open photon
   fields at gantry and couch 0 are checked, not FFF, wedged or MLC-shaped ones. It's a warning; the pair is still
-  compared. TRS-430 gives 2 mm for the field width at 50% (RW50); CPQR has 1 mm tolerance and 2 mm action for jaw
+  compared. [TRS-430](references.md) gives 2 mm for the field width at 50% (RW50); [CPQR](references.md) has 1 mm tolerance and 2 mm action for jaw
   position (Linear Accelerators, ML14).
 
 `Checks`
@@ -96,11 +96,15 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 
 ### The counts
 
+The reference's points are the ones tested. There is no pass or fail for a pair here, only its pass rate; the scans tabs
+have *Pass rate limit %*.
+
 `TotalVoxels`
 : Voxels in the region where the two grids overlap, on the coarser grid.
 
 `Evaluated`
-: Points at or above the threshold. For an identical pair, every voxel.
+: Points evaluated: those where the reference is at or above the threshold. For an identical pair, every voxel. (Elsewhere,
+  as in `EvaluatedFile`, *evaluated* is the side under test.)
 
 `Failed`, `PassRatePercent`
 : Evaluated points that failed, as a count; and the pass rate, the points that passed as a % of `Evaluated` (*Pass %*
@@ -108,7 +112,8 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 
 `MaxGamma`
 : The largest gamma found (gamma criteria only). The search stops at 1.1, so 1.1 means 1.1 or more. It also stops at a
-  point once it passes, so a value of 1 or less is an upper bound.
+  point once it passes, so a value of 1 or less is an upper bound. The 3D viewer's maps stop at 3 instead, and the scans tabs' gamma has no
+  ceiling.
 
 `ElapsedSeconds`
 : Seconds the pair took. A pair is loaded once for all its criteria, so its rows share the time.
@@ -142,7 +147,7 @@ The tab's *Export*, and DSC.Profiles, write the same files, named from a stem (`
 - `<stem>-curves.csv`, with DSC.Profiles' `--curves`: every compared curve, point by point;
 - `<stem>-plots/`: the plots chosen.
 
-A pair passes when at least *Pass rate limit %* of its evaluated points pass: 95% by default in the windows, and every
+A pair passes when at least *Pass rate limit %* of its evaluated points pass: 95% by default in the window, and every
 point in DSC.Profiles. A pair with no evaluated points fails. TG-218 calls such a limit a tolerance limit; its 95% is
 for gamma at 3%/2 mm/10%, global, in IMRT QA, a much looser test than these defaults.
 
@@ -219,7 +224,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 `constancy_percent`
 : Profiles only: the mean of |calculated − measured| / measured, in %, over the central 80% of the reference field.
-  The formula is TG-142's beam profile constancy, but a calculation against a measurement isn't a constancy: read it
+  The formula is [TG-142](references.md)'s beam profile constancy, but a calculation against a measurement isn't a constancy: read it
   as the mean difference over the central 80%.
 
 `metrics_centre_measured_mm`
@@ -229,9 +234,10 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for sizes and offsets, `_deg` for the wedge angle)
 : Profiles only: the metrics ticked in *Profile metrics…* (`--metrics` on the command line), in this order. **Bold**
-  ones are the default set; the settings file says which were written. Flatness by variance is AAPM TG-45's
-  equation (1); TG-45, TG-142 and TG-198 give no formula for symmetry and test its change from baseline. The two
-  IEC metrics are ratios: 100 is perfect, larger is worse. Sizes are projected to the nominal plane (100 cm from the
+  ones are the default set; the settings file says which were written. Flatness by variance is AAPM [TG-45](references.md)'s
+  equation (1); TG-45, TG-142 and [TG-198](references.md) give no formula for symmetry and test its change from baseline. The two
+  IEC metrics are as FauxPID gives them; they weren't checked against [the standard](references.md#standards-not-consulted).
+  They are ratios: 100 is perfect, larger is worse. Sizes are projected to the nominal plane (100 cm from the
   source), and the 50% level is of the central-axis (CAX) dose, which for FFF and wedged fields isn't half the maximum.
 
 | Metric | Column stem | Meaning |
@@ -240,11 +246,11 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 | **Field width (FWHM)** | `field_width` | Between the 50% points, interpolated between samples |
 | **CAX offset** | `cax_offset` | The field centre's offset from the central axis; it moves in half-sample steps |
 | **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80% of the field |
-| Flatness by ratio (IEC 60976) | `flatness_iec` | max / min × 100 over the IEC 60976 region |
-| Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field |
+| Flatness by ratio (IEC) | `flatness_iec` | max / min × 100 over the IEC region: the field less 2 cm up to 10 cm, 80% of it up to 30 cm, less 6 cm above |
+| Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field. It reaches the 50% edges, so the penumbra sets most of it: about 0.5 even for a flat field |
 | Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90% of the field |
 | **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80% of the field; negative: the higher-position side is higher |
-| Symmetry by point ratio (IEC 60976) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
+| Symmetry by point ratio (IEC) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
 | Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field, one value per sample (FauxPID's sum, so wrong on unevenly stepped scans) |
 | Symmetry by area, integrated | `symmetry_area_integrated` | The same, each half integrated over position between the interpolated 50% edges, so the spacing doesn't matter |
 | **Wedge angle at 10 cm deep** | `wedge_angle` | A wedged photon profile's angle as if scanned at 10 cm deep; blank for an open field ({ref}`how it's found <wedge-angle>`) |
@@ -252,13 +258,13 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 `dmax_*`, `pdd_10cm_*`, `pdd_20cm_*`, `r50_*`
 : Depth doses: the depth of maximum; the percentage depth dose at 10 and 20 cm (PDD(10 cm), PDD(20 cm), of the
   maximum); and the depth beyond the maximum where the dose falls to 50%. A "depth dose" on screen is the reports'
-  percentage depth dose (PDD); `Pdd` in the exports is the same curve, and TG-53 calls it FDD. R50 is the reports'
+  percentage depth dose (PDD); `Pdd` in the exports is the same curve, and [TG-53](references.md) calls it FDD. R50 is the reports'
   electron beam quality index; on a photon curve R50 and R80 are given for convenience and aren't report quantities.
 
 `notes`
 : Metrics that couldn't be taken, and fallbacks. For a wedged profile, how its angle was found, beside the header's.
 
-`failure`
+`error`
 : Why the pair couldn't be compared, when it couldn't.
 
 `plot`
@@ -295,7 +301,8 @@ The angle a wedged photon profile would have at 10 cm deep, whatever depth it wa
 - **Depth dose:** how fast the dose falls with depth at 10 cm. The angle is the arctangent of the slope over this fall.
 - **Dynamic wedges** (EDW) at 6, 10 and 15 MV, 10 × 10 to 20 × 20 cm, SSD 100 cm, scanned 1.5 to 30 cm deep: the fall and
   the correction from the scan's depth to 10 cm come from Monte Carlo simulated wedges. The 6 and 15 MV wedges use
-  published segmented treatment tables; the 10 MV one is fitted to measurements, because none is published.
+  published segmented treatment tables ([6 MV](https://doi.org/10.1088/0031-9155/44/2/016),
+  [15 MV](https://doi.org/10.1120/jacmp.v7i3.2186)); the 10 MV one is fitted to measurements, because none is published.
 - **Anything else** (a larger field, another SSD or energy) uses the same session's depth dose of that wedge or of its
   open field; failing that, at 6, 10 and 15 MV, a nominal one. Neither is corrected for the scan's depth, and `notes` says so.
 - **Blank** for open fields, electrons, fields under 10 × 10 cm, off-axis profiles and fields, and profiles across the wedge.
@@ -329,7 +336,7 @@ sets' names; below, A and B.
 : Each scan's detector, as `detector` above.
 
 `Criterion`
-: The criterion as the windows write it: the test, dose difference, DTA and low-dose threshold, global or local,
+: The criterion as the window writes it: the test, dose difference, DTA and low-dose threshold, global or local,
   the reference set and the pass rate. For example `Gamma 1%/1 mm/10%, global, A reference, pass rate 95%`.
 
 `Evaluated`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`

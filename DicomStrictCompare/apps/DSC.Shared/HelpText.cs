@@ -79,7 +79,7 @@ public static class HelpText
     public const string Criterion = "This row's criterion: dose / distance / threshold, global or local, and gamma.";
     public const string Ambiguous =
         "\"worst of N\" when N doses on the other side matched this key: every pairing was compared and this row is the "
-        + "worst (a failure first, then the highest % failed).";
+        + "worst (a pairing that couldn't be compared first, then the lowest pass rate).";
     public const string MaximumUsed = "Global reference dose used: the volume maximum, or the central-axis maximum and why.";
     public const string EdgeCheck =
         "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50% points should lie within 2 mm of "
@@ -122,9 +122,9 @@ public static class HelpText
         + "symmetry: TG-45, TG-142 and TG-198 test its change from baseline. A wedged profile also has its Wedge angle at "
         + "10 cm deep.\n\n"
         + "Not ticked by default: Field width, to the sample (FauxPID's count of whole samples); Flatness by ratio and "
-        + "Symmetry by point ratio (IEC 60976), ratios where 100 is perfect; Flatness by CAX variance and by CAX ratio; and "
+        + "Symmetry by point ratio (IEC), as FauxPID gives them, ratios where 100 is perfect; Flatness by CAX variance and by CAX ratio; and "
         + "Symmetry by area. IEC region by half-field, off by default, bands the two IEC metrics as FauxPID's code does "
-        + "instead of as IEC 60976 states.\n\n"
+        + "instead of as its documentation states.\n\n"
         + "CPQR's and TG-142's routine test is beam profile constancy (the Constancy column); flatness and symmetry are here "
         + "for those who work to them. DSC.Profiles takes --metrics default, all, or names. Reset all settings to default "
         + "puts these defaults back. The metrics are ported from FauxPID.";
@@ -155,7 +155,7 @@ public static class HelpText
         + "session and axis, the same for every profile in it, so a field off the others' centre still shows its own "
         + "CAX offset. A calculated dose stays on its nominal axis. Both are always taken; this chooses which is shown.";
     public const string IecBanding =
-        "The region the two IEC metrics use. Unticked, the full field, as IEC 60976 and FauxPID's documentation state it "
+        "The region the two IEC metrics use. Unticked, the full field, as FauxPID's documentation states it "
         + "(fields up to 10 cm less 2 cm, up to 30 cm 80%, larger less 6 cm). Ticked, each half-field banded on its own, "
         + "as FauxPID's code does, which matches its numbers.";
 
@@ -175,14 +175,14 @@ public static class HelpText
         DSC.Library.Profiles.ProfileMetric.FlatnessVariance =>
             "(max - min) / (max + min) × 100 over the central 80% of the field: AAPM TG-45's equation 1. DSC's field is between the "
             + "points at 50% of the CAX dose, and its 80% is centred on the axis; TG-45's on the profile.",
-        DSC.Library.Profiles.ProfileMetric.FlatnessIec => "max / min × 100 over IEC 60976's region, which depends on the field size. 100 is perfect; larger is worse.",
+        DSC.Library.Profiles.ProfileMetric.FlatnessIec => "max / min × 100 over a region that depends on the field size, as FauxPID gives it for IEC. 100 is perfect; larger is worse.",
         DSC.Library.Profiles.ProfileMetric.FlatnessCaxVariance => "(max - min) / CAX over the whole field (Sun Nuclear's CAX variance).",
         DSC.Library.Profiles.ProfileMetric.FlatnessCaxRatio => "max / CAX over 90% of the field (Sun Nuclear's CAX ratio).",
         DSC.Library.Profiles.ProfileMetric.SymmetryCaxPoint =>
             "The largest difference between two points mirrored about the axis, over the CAX dose, x 100, within 80% of the "
             + "field: the CAX point difference (Sun Nuclear's name). No report defines symmetry; TG-45, TG-142 and TG-198 test "
             + "its change from baseline. Negative: the right side is higher.",
-        DSC.Library.Profiles.ProfileMetric.SymmetryIec => "Higher / lower × 100 for the mirrored pair with the largest difference, over IEC 60976's region. 100 is perfect; larger is worse.",
+        DSC.Library.Profiles.ProfileMetric.SymmetryIec => "Higher / lower × 100 for the mirrored pair with the largest difference, over the same region as Flatness by ratio (IEC). 100 is perfect; larger is worse.",
         DSC.Library.Profiles.ProfileMetric.SymmetryArea =>
             "The difference of the two halves' areas over their sum, × 200, within 80% of the field (Sun Nuclear's area symmetry, "
             + "as FauxPID sums it: one value per sample, so it is wrong on unevenly stepped scans; see the integrated one).",

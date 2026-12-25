@@ -1,7 +1,7 @@
 // Ported from FauxPID (FauxPID/algorithms/metrics.py and docs/ALGORITHMS.md, crcrewso,
 // commit 1014da2 of 2026-08-28) to C# for DicomStrictCompare on 2026-11-09 at crcrewso's
 // request ("get the algorithms ported and I can deal with the implementation later"). The formulas
-// come from the Sun Nuclear IC Profiler help and IEC 60976, as FauxPID's documentation states.
+// come from FauxPID, whose documentation names the Sun Nuclear IC Profiler help and IEC 60976. The standard itself was not read.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -113,13 +113,13 @@ namespace DSC.Library.Profiles
     }
 
     /// <summary>
-    /// How the IEC 60976 flattened region is taken from the field. Both are offered because each has
+    /// How the "IEC" flattened region, as FauxPID gives it, is taken from the field. Both are offered because each has
     /// its place (crcrewso, 2026-11-09).
     /// </summary>
     public enum IecBanding
     {
         /// <summary>
-        /// On the nominal full field size, as the standard and FauxPID's documentation state it: a
+        /// On the nominal full field size, as FauxPID's documentation states it: a
         /// field up to 10 cm less 2 cm, 80% of one up to 30 cm, a larger one less 6 cm; each side
         /// gives up half the reduction. The default.
         /// </summary>
@@ -188,11 +188,11 @@ namespace DSC.Library.Profiles
     /// Two things are not FauxPID's. Field sizes are nominal: <see cref="All(Profile, double)"/>
     /// projects a profile scanned at depth back to the plane field sizes are named in
     /// (<see cref="ProfileLine.ProjectedToNominal"/>), because a 10 cm field at 10 cm depth is 11 cm
-    /// wide and is still the 10 cm field (crcrewso, 2026-11-09). And the IEC 60976 region can be banded
-    /// either on that nominal full field size, as the standard and FauxPID's documentation state it,
+    /// wide and is still the 10 cm field (crcrewso, 2026-11-09). And the "IEC" region can be banded
+    /// either on that nominal full field size, as FauxPID's documentation states it,
     /// or on each half-field as FauxPID's code does it (<see cref="IecBanding"/>, a parameter of the two
     /// IEC metrics; full-field is the default). The two differ: the half-field rule subtracts twice
-    /// the standard's margin and moves the band changes to 20 and 60 cm fields.
+    /// the documented margin and moves the band changes to 20 and 60 cm fields.
     /// </para>
     /// <para>
     /// Each metric throws <see cref="InvalidOperationException"/> when the curve cannot support it (no
@@ -276,7 +276,7 @@ namespace DSC.Library.Profiles
             return 100 * (max - min) / (max + min);
         }
 
-        /// <summary>max / min x 100 over the IEC 60976 region about the CAX (see <see cref="IecRegion"/>).</summary>
+        /// <summary>max / min x 100 over the IEC region, as FauxPID gives it, about the CAX (see <see cref="IecRegion"/>).</summary>
         public static double FlatnessByRatioIec(ProfileLine line, double caxPosition = 0, IecBanding banding = IecBanding.FullField)
         {
             var (l, r) = EdgesWithCaxInside(line, caxPosition);
@@ -325,7 +325,7 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// IEC 60976 point ratio: over mirrored sample pairs about the <b>beam centre</b> within the IEC
+        /// The IEC point ratio, as FauxPID gives it: over mirrored sample pairs about the <b>beam centre</b> within the IEC
         /// region, the pair with the largest difference, reported as higher / lower x 100.
         /// </summary>
         public static double SymmetryByPointRatioIec(ProfileLine line, double caxPosition = 0, IecBanding banding = IecBanding.FullField)
@@ -448,11 +448,11 @@ namespace DSC.Library.Profiles
         public static double CaxValue(ProfileLine line, double caxPosition = 0) => line.ValueAt(caxPosition);
 
         /// <summary>
-        /// One side's share of the IEC 60976 flattened region, in mm, for a field of nominal size
+        /// One side's share of the IEC flattened region, as FauxPID gives it, in mm, for a field of nominal size
         /// <paramref name="fieldSizeMm"/> whose side extends <paramref name="sideLengthMm"/> from the
         /// centre.
         /// <para>
-        /// <see cref="IecBanding.FullField"/>: the standard's wording and FauxPID's
+        /// <see cref="IecBanding.FullField"/>: FauxPID's
         /// <c>docs/ALGORITHMS.md</c>. A field up to 10 cm is reduced by 2 cm, one up to 30 cm is taken
         /// at 80%, a larger one is reduced by 6 cm; each side gives up half the reduction, so an
         /// asymmetric field keeps its asymmetry.

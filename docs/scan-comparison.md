@@ -1,0 +1,84 @@
+# How scans are compared
+
+What the two scans tabs do with a folder of PTW `.mcc` scans. DSC.Profiles does the same from the command line.
+
+## Which scans pair
+
+Pairing goes by what each scan's header says, never by file names. A scan that pairs with nothing is listed on
+*Unpaired*, with the reason.
+
+**With a dose** (Doses vs scans), the plan beam must be the same field:
+
+- modality, energy and FFF;
+- field size and centre along the tank's two axes, within 0.5 mm, from the jaws turned by the collimator, or from the
+  applicator for electrons. An electron dose with a custom cutout is skipped, and *Unpaired* names it;
+- wedge angle, and IN or OUT. When the header gives an angle but no direction, it's taken from the scan's comment
+  ("Y1 IN"), else from an inplane profile's slope, and the row's notes say which;
+- SSD, where the plan states one.
+
+Of the doses that match, a scan pairs with the **finest grid of each algorithm**, so AAA and AXB give two rows. The
+others are listed under *Unpaired* as not used.
+
+**With another scan** (Scans vs scans), a scan of set A pairs with every scan of set B that has the same beam and curve:
+
+- the beam: modality, energy, FFF, field, SSD, gantry, collimator and wedge angle;
+- the curve: depth dose or profile, depth, off-axis position and angle, and IN or OUT for a profile along a wedge.
+
+A curve that set B measured more than once gives a row for each, marked *Ambiguous*.
+
+## When a header is wrong
+
+Pairing trusts the header, so each axis profile is checked against it. *Header* says "check" when:
+
+- the field measured between the steepest points of the penumbrae is more than 15% off the header's;
+- the header says open, but a photon field slopes more than 3% from side to side. Fields under 3 cm or off the axis
+  aren't checked for this;
+- a wedged scan slopes the opposite way to its dose (*looks mirrored*).
+
+A flag changes nothing else: the scan is still paired and compared as its header says.
+
+***Fix scan header…*** corrects energy, FFF, field size, wedge, a profile's direction, or a mirrored axis, for one scan or
+every scan in its file. The rows are recalculated at once. *Apply* does the same and leaves the form open. Fixes are kept
+in `dsc-header-fixes.json` in the scans folder, and every row they touch says so. The scan files are never changed.
+
+## Where a scan lies in the dose
+
+- **Only head first supine, at gantry and couch 0.**
+- **Depth** is from the water surface: the plan's surface entry point, else its SSD, else the scan's SSD. The dose's own
+  surface is always checked against it.
+- **Crossplane** runs toward the patient's left, and **inplane** from the gantry toward the feet, as a tank is normally
+  set up. If yours was turned round, mark the scans *Mirrored* in the header fix.
+- **Diagonal scans** are read from the dose along their own line, 45° between the axes. Which of the two diagonals a file
+  means is assumed, not confirmed. An open square field reads the same along either.
+
+## How the curves are compared
+
+- **Normalization:** a depth dose to its maximum. A profile to its central axis, or to its maximum when either side's
+  central axis is under 80% of its maximum (an off-axis field).
+- **Test:** gamma, or the strict test along the scan ({doc}`comparison`). The reference is the measurement, or set A, unless
+  you choose otherwise. The reference's points are the ones tested, and the threshold is a percentage of its maximum.
+- **Verdict:** a pair passes when at least *Pass rate limit %* of its points pass: 95% to start with. DSC.Profiles asks
+  for every point.
+- **Scans are compared as dose.** DSC doesn't convert depth ionization to dose, so export electron depth scans already
+  converted. R50 is then the R50 of dose, not R50,ion ([TRS-398](references.md) §7.3.2).
+
+### Depth shift
+
+*Depth shift* looks for the shift that best lines up two depth doses, for detectors with different effective points of
+measurement. It's off by default. It takes the smallest mean squared difference from 5 to 50 mm deep, where the
+measurement is at least 85% of its maximum.
+
+(session-pdd)=
+### Scaling by the session's PDD
+
+Normally each curve is normalized on its own, so a profile whose level is wrong at its depth still looks right. *Scale by
+session PDD* (Doses vs scans, off by default) puts a session's curves on one scale instead: the scans are divided by the
+session PDD's reading at dmax, and the doses by their 3 × 3 central-axis dose at that depth.
+
+A session is the same folder, day, detector and beam. One with no PDD on the axis, or with several, keeps the usual
+normalization, and its rows say so. With *Depth shift* too, the PDD's shift applies to its profiles.
+
+## What else each row gives
+
+- **Constancy:** the mean difference over the central 80% of the reference field.
+- **Profile metrics** and **depth-dose metrics** for both curves: {doc}`results` defines each one.

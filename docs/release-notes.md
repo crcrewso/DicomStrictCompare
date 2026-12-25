@@ -3,7 +3,8 @@
 ## 2.0.0
 
 *In preparation, on the `releases/2.0` branch.* 2.0 follows 0.3 (June 2024). It replaces the Windows Forms program
-with two new windows, adds water-tank scans and a 3D difference viewer, and ships as one portable file per window.
+with a new window, adds water-tank scans and a 3D difference viewer, and ships as one portable file for Windows and one for
+Linux.
 
 ### What changes for results you already have
 
@@ -22,8 +23,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **The scans tabs pass a pair at *Pass rate limit %* of its points,** 95% by default. DSC.Profiles still asks for every
   point.
 - **Diagonal scans are read along the diagonal.** A PTW file marks one with `SCAN_DIAGONAL` or a 45° `SCAN_ANGLE`;
-  earlier 2.0 builds read it as an axis profile, so it failed. See the README's *Geometry*.
-- **The windows start with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
+  earlier 2.0 builds read it as an axis profile, so it failed. See {doc}`scan-comparison`.
+- **The window starts with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
   only, and 3%/2 mm global gamma for both, each with a 10% threshold, and the *global reference dose* set to
   the central-axis maximum.
 

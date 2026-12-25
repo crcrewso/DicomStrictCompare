@@ -50,7 +50,7 @@ to use now.
 | DSC.Profiles | `--cutoff` | `--threshold` |
 | DSC.Profiles | `--pdd-cutoff` | `--pdd-threshold` |
 
-## In the windows
+## In the window
 
 These break nothing, but a guide or a habit may use the old words.
 
@@ -68,6 +68,8 @@ These break nothing, but a guide or a habit may use the old words.
 | *Max*: *Global maximum*, *CAX maximum* (*Normalization dose* in 2.0 builds of 2026-12-04) | *Global reference dose*: *Volume maximum*, *Central-axis maximum (3 × 3 mean)* |
 | *Max used* column (*Norm. dose* in 2.0 builds of 2026-12-04) | *Global ref. dose*; nothing is rescaled, it only sets what 100% is |
 | *Source (reference)* and *Target* (folders, viewer doses, aliases) | *Reference* and *Evaluated*, TG-218's words |
+| *Flatness by ratio (IEC 60976)*, *Symmetry by point ratio (IEC 60976)* | *… (IEC)*: taken from FauxPID, not from the standard |
+| "IEC banding full field (IEC 60976)" in the settings line of the scans exports | "IEC banding full field (FauxPID's documentation)" |
 | *Src MU*, *Tgt MU* | *Ref. MU*, *Eval. MU* |
 | *Target box only* | *Evaluated box only* |
 | *Compared* and *% failed* columns (Doses vs doses) | *Evaluated* and *Pass %* (the pass rate, as on the scans tabs) |

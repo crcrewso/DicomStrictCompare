@@ -89,7 +89,7 @@ public sealed record MachineSettings
     /// <summary>The beam-parameter match's settings (<see cref="DSC.Library.Matching.BeamMatchSettings.Format"/>), or null for the defaults.</summary>
     public string? BeamMatch { get; init; }
 
-    /// <summary>How the two IEC metrics band their region: on the full field (IEC 60976, the default) or per half-field (FauxPID's code).</summary>
+    /// <summary>How the two IEC metrics band their region: on the full field (FauxPID's documentation, the default) or per half-field (FauxPID's code).</summary>
     public DSC.Library.Profiles.IecBanding IecBanding { get; init; } = DSC.Library.Profiles.IecBanding.FullField;
 
     /// <summary>PM2: measured profiles' metrics about their session's field centre, not the nominal CAX.</summary>

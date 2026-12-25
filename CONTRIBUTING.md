@@ -34,7 +34,7 @@ You don't need to write C# to help.
   than one vendor's exports. **Never real patient data, even anonymized.**
 - **Port an algorithm.** Much of the maths here is ported from Python. See
   [AGENTS.md](AGENTS.md#python-as-the-reference-implementation) for how ports are done and credited.
-- **Improve the documentation.** If the README left you guessing, the fix helps the next person.
+- **Improve the documentation.** If the guide or the README left you guessing, the fix helps the next person.
 - **Try the window.** It's in `DicomStrictCompare/apps/DSC.AvaloniaApp`. An opinion from someone who'll use it is
   worth having.
 
@@ -134,6 +134,32 @@ The `coverage/` folder isn't committed. A new test
 that covers what wasn't covered is welcome; a test of numbers should check them against an independent source (a
 hand calculation, the Python a method was ported from), as `FauxPidProfileTests` does with FauxPID's.
 
+### The user guide
+
+The guide is in `docs/`: Sphinx with MyST Markdown, published on Read the Docs. Build it from the repository root:
+
+```bash
+uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html
+```
+
+A build of the window after that carries the guide inside it, for *Help* and F1. Without it, *Help* opens a page saying how
+to add it. The project page is `site/`; the *Pages* workflow publishes it when a push to `main` changes it.
+
+### Release files
+
+```bash
+pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1
+```
+
+This writes one exe on Windows, or an AppImage on Linux, with the licence files and `SHA256SUMS.txt` beside it.
+
+- **The name** is `DSC-v2-Beta`, set by `-ReleaseName`. The version is inside the program.
+- **The AppImage** needs `appimagetool`; without it you get the AppDir folder. The runtime it carries is pinned: pass the
+  file with `-AppImageRuntime`, and pin a new one at each release prep. The workflow checks the same file's SHA-256.
+- **The *Release build* workflow** does the same on GitHub's machines, run by hand, and adds build provenance.
+
+Neither publishes a release or creates a tag.
+
 ### Guidelines
 
 Do your best with these, and don't worry if you miss one. Reviewers are here to help get your work in.
@@ -141,8 +167,8 @@ Do your best with these, and don't worry if you miss one. Reviewers are here to 
 - **Test every change to the maths.** A small synthetic grid with an answer you can work out by hand is ideal;
   `ComparisonRulesTests.cs` shows the style. If you aren't sure how to test something, ask. That's a normal
   question, not a failure.
-- **Say when results change.** If your change alters what passes or fails, update the README and say so plainly
-  in the PR.
+- **Say when results change.** If your change alters what passes or fails, update the guide (`docs/comparison.md` or
+  `docs/scan-comparison.md`) and say so plainly in the PR.
 - **Follow the existing style.** `.editorconfig` covers most of it. Write "3%/2 mm", no space before "%".
 - **Keep PRs focused.** One idea per PR is easier to review and quicker to merge.
 - **Write clear commit messages:** the area, a colon, then an imperative summary (`Matching: ignore Eclipse save

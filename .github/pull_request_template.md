@@ -33,7 +33,7 @@ _Confirm which branch this targets (`main` unless the maintainer has said otherw
 
 - [ ] `dotnet build DicomStrictCompare/DicomStrictCompare.slnx` builds without new warnings.
 - [ ] `dotnet test DicomStrictCompare/DicomStrictCompare.slnx` passes, or the PR says which failures existed before.
-- [ ] **If results change:** the README says so, a test shows it, and the summary above says whose numbers move.
+- [ ] **If results change:** the guide says so, a test shows it, and the summary above says whose numbers move.
 - [ ] Ported code is named in `THIRD-PARTY-NOTICES.md` (source, file, commit) and its licence checked.
 - [ ] Hover text for any new control or column is in `apps/DSC.Shared/HelpText.cs`, used by both windows.
 - [ ] Docs updated under `docs/` if a column, option or behaviour changed.

@@ -1,7 +1,7 @@
 # Command line
 
-The window takes options, so a run can be repeated from a script and checked by its exported CSV. The two tools,
-DSC.Profiles and DSC.Resample, are for scripted batches and the source build; the release file is the window.
+The window takes options, so a run can be started from a script and checked by its exported CSV. Two tools go further,
+DSC.Profiles and DSC.Resample. They aren't in the release file: run them from the source.
 
 All three take `--version`, which prints the version, the build number (the commit's first 7 characters, as GitHub
 shows it) and the whole commit, then exits:
@@ -19,7 +19,17 @@ The same line is on the Settings tab under *About*, and at the foot of every Hel
 DicomStrictCompare [options]
 ```
 
-An option the window doesn't know is ignored, so the window still opens.
+An option the window doesn't know is ignored, so the window still opens. It stays open when a run finishes.
+
+**What a script can't set:**
+
+- **The criteria and the global reference dose.** A scripted run always uses the ones the window starts with; `--gamma` adds
+  one more.
+- **The scans tabs' criterion,** or anything on Scans vs scans. `--export` is for Doses vs doses only. To script scans, use
+  [DSC.Profiles](#dsc-profiles), which sets and exports everything.
+
+The engine, threads, algorithm names and the rest of the Settings tab come from this user's saved settings. Each exported row
+names its criterion, global reference dose and build, so a script can check that nothing changed.
 
 ### Doses vs doses
 
@@ -35,8 +45,9 @@ An option the window doesn't know is ignored, so the window still opens.
 `--match uid|label|patient|params`
 : How doses pair. `label` (the default): the plan label and beam name under any patient. `patient`: the patient,
   plan label and beam name. `uid`: the plan UID, ignoring Eclipse's save time, and the beam name; only from the command
-  line, as the windows don't offer it. `params` (a preview: the matching is settled, the tooling around it
-  unfinished): what each beam delivers, whatever it is called (see the guide). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
+  line, as the window doesn't offer it. `params` (a preview: the matching is settled, the tooling around it
+  unfinished): what each beam delivers, whatever it is called
+  ([Matching by beam parameters](#matching-by-beam-parameters)). Two planning systems give the same plans different UIDs, so their folders pair by `label` or `params`.
 
 `--beam-match "SETTINGS"`
 : The beam-parameter match's settings, as the *Parameters…* window sets them; it implies `--match params`. `one` or
@@ -46,10 +57,10 @@ An option the window doesn't know is ignored, so the window still opens.
   MLC field may match a jaw field). Each parameter named is set in full, so `mu=2` alone makes MU one that may be
   dropped. The names: `image`, `energy`, `applicator`, `wedge`, `blocks`, `gantry`, `collimator`, `couch`, `jaws`,
   `mlc`, `isocentre`, `depth` (isocentre depth on the CAX), `mu`, `grid`, `algorithm`, `machine`, `plan`, `beam`. For example
-  `--beam-match "many; jaws!~, -machine, plan~"`. The windows save the same text with their settings.
+  `--beam-match "many; jaws!~, -machine, plan~"`. The window saves the same text with its settings.
 
 `--gamma`
-: Adds a 3%/3 mm global gamma criterion, 10% threshold, to the three the windows start with.
+: Adds a 3%/3 mm global gamma criterion, 10% threshold, to the three the window starts with.
 
 `--gpu-float`
 : Ticks *Float on the graphics card*, for the GPU engines.
@@ -58,7 +69,7 @@ An option the window doesn't know is ignored, so the window still opens.
 : With `--reference` and `--evaluated`, runs the comparison as the window opens.
 
 `--export DIR`
-: With `--run`, writes the results as CSV into `DIR` when the run finishes (see {doc}`results`).
+: With `--run`, writes the Doses vs doses results as CSV into `DIR` when the run finishes (see {doc}`results`).
 
 `--show-graphs`
 : With `--run`, opens the Graphs tab once the run finishes.
@@ -88,10 +99,21 @@ An option the window doesn't know is ignored, so the window still opens.
 DicomStrictCompare --reference old --evaluated new --reference-alias AAA15 --evaluated-alias AAA18 --match label --run --export results
 ```
 
+(dsc-profiles)=
 ## DSC.Profiles
 
 Water-tank scans against calculated doses, from the command line: the same comparison, and the same files, as the
-Doses vs scans tab.
+Doses vs scans tab. **Its defaults are looser on the criterion and stricter on the verdict:** 2%/2 mm where the tab starts
+at 1%/1 mm, and every point must pass where the tab asks for 95%.
+
+It runs from the source, with the [.NET 10 SDK](https://dotnet.microsoft.com/):
+
+```text
+git clone https://github.com/crcrewso/DicomStrictCompare
+dotnet run --project DicomStrictCompare/DicomStrictCompare/tools/DSC.Profiles -- <scansDir> <dosesDir> <outputDir> [options]
+```
+
+Below, `DSC.Profiles` stands for that `dotnet run` line.
 
 ```text
 DSC.Profiles <scansDir> <dosesDir> <outputDir> [options]
@@ -111,7 +133,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--pdd-threshold %` | 10 | The same, for depth doses |
 | `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
-| `--session-pdd` | off | Scale each measuring session's curves (same folder, day, detector and beam) by its PDD at dmax, not each curve on its own; with `--depth-shift`, the PDD's shift applies to its profiles (README, MP7) |
+| `--session-pdd` | off | Scale each measuring session's curves (same folder, day, detector and beam) by its PDD at dmax, not each curve on its own; with `--depth-shift`, the PDD's shift applies to its profiles ([how](#session-pdd)) |
 | `--depth-offsets cp,ce,dp,de` | none | Fixed depth offsets in mm, negative toward the surface, for cylindrical chamber photons, electrons, diode photons, electrons (`-1.65,-1.38,0,0`); added to each scan's depth as it is read, as the Settings tab's *Depth offsets* |
 | `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep, over points at least 85% of the maximum |
 | `--plans REGEX` | all | Only doses whose plan label matches |
@@ -126,7 +148,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--header-fixes FILE` | the scans folder's `dsc-header-fixes.json` | Corrections to scan headers |
 | `--no-header-fixes` | off | Use the scan files' headers as they are |
 | `--metrics default\|all\|NAME,NAME` | default | The profile metrics in the results: `default` is field width, CAX offset, flatness by variance, symmetry by CAX point difference and wedge angle; names are the column stems (see {doc}`results`) |
-| `--iec-banding full\|half` | full | The IEC metrics' region: on the full field (IEC 60976), or per half-field as FauxPID's code does |
+| `--iec-banding full\|half` | full | The IEC metrics' region: on the full field, as FauxPID's documentation states it, or per half-field, as its code does |
 | `--metrics-about cax\|session` | cax | Measured metrics about the nominal CAX, or about each session's field centre (one shift per session and axis) |
 
 A pair passes only when every evaluated point passes; the tool has no pass-rate option. The window's *Pass rate limit %* is 95

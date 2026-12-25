@@ -203,7 +203,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void TheIecRegionHasBothBandings()
         {
-            // Full field (default): IEC 60976 and FauxPID's docs, X - 2 cm up to 10 cm, 80% up to 30 cm,
+            // Full field (default): FauxPID's docs, X - 2 cm up to 10 cm, 80% up to 30 cm,
             // X - 6 cm beyond, on the field size X; each side gives up half the reduction.
             Assert.AreEqual(40, ProfileMetrics.IecRegion(100, 50));    // 10 cm field: 8 cm region, 40 mm per side
             Assert.AreEqual(80, ProfileMetrics.IecRegion(200, 100));   // 20 cm field: 80%

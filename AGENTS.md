@@ -180,7 +180,8 @@ Python idioms don't carry over automatically. Watch for:
   surrounding code. `.gitattributes` normalizes line endings.
 - **Numbers carry units.** Use the `Units/` types, or put the unit in the name (`distanceMm`, `dosePercent`).
   A bare `double` called `tolerance` is how a 3% criterion becomes 0.03 mm.
-- **A change to comparison semantics needs three things:** a README update in the same PR, a test, and a line in
+- **A change to comparison semantics needs three things:** a guide update (`docs/comparison.md` or
+  `docs/scan-comparison.md`) in the same PR, a test, and a line in
   the PR description saying a user's numbers will change. Comparison semantics are what passes, what fails, and
   what counts.
 - **Comparers:**
@@ -213,11 +214,11 @@ Python idioms don't carry over automatically. Watch for:
 
 | Changed | Check |
 |---|---|
-| `DSC.Library/Comparing/`, `dta.cs`, `Gamma/` | README: *The comparison*, *Criteria you can set* |
-| `DSC.Library/Matching/` | README: *What it does* (the pairing rule) |
-| `DSC.Library/Profiles/` | README; `THIRD-PARTY-NOTICES.md` if the port changes |
-| Anything ported | `THIRD-PARTY-NOTICES.md` |
-| `global.json`, any `*.csproj` target | README: *Requirements*; this file's overview table |
+| `DSC.Library/Comparing/`, `dta.cs`, `Gamma/` | `docs/comparison.md`; `docs/getting-started.md` for a starting criterion |
+| `DSC.Library/Matching/` | `docs/comparison.md` and `docs/scan-comparison.md` (which pair); `docs/getting-started.md` (beam parameters) |
+| `DSC.Library/Profiles/` | `docs/scan-comparison.md`, `docs/results.md`; `design/scan-geometry.md`; `THIRD-PARTY-NOTICES.md` if the port changes |
+| Anything ported, or a new paper cited | `THIRD-PARTY-NOTICES.md`; `docs/references.md`, with its DOI |
+| `global.json`, any `*.csproj` target | README: *Build, run and test*; this file's overview table |
 
 ---
 

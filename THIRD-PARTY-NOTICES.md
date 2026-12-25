@@ -41,7 +41,8 @@ The MIT License, as it applies to each contribution listed above:
 - `lib/pymedphys/_interp/interp.py` — Copyright (C) 2024-2026 Matthew Jennings
 
 The algorithm follows Wendling et al., *A fast algorithm for gamma evaluation in 3D*, Med. Phys. 34
-(2007), <http://dx.doi.org/10.1118/1.2721657>.
+(2007), <https://doi.org/10.1118/1.2721657>. pymedphys itself: Biggs et al., J. Open Source Softw. 7, 4555 (2022),
+<https://doi.org/10.21105/joss.04555>.
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use those files except
 in compliance with the License. You may obtain a copy of the License at
@@ -61,8 +62,8 @@ not carried over (uneven evaluation axes are refused instead).
 (`FauxPID/algorithms/metrics.py` and `docs/ALGORITHMS.md`, commit `1014da2` of 2026-08-28). FauxPID is crcrewso's
 project, at [medphys-canada/FauxPID](https://github.com/medphys-canada/FauxPID), and is licensed under the Apache
 License, Version 2.0 (the same terms as the pymedphys entry above; the text is in `THIRD-PARTY-LICENSES.txt` and at
-<http://www.apache.org/licenses/LICENSE-2.0>). Its formulas come from the Sun Nuclear IC Profiler help and IEC 60976,
-as FauxPID's documentation states.
+<http://www.apache.org/licenses/LICENSE-2.0>). FauxPID's documentation gives the Sun Nuclear IC Profiler help and
+IEC 60976 as its formulas' sources; DSC took them from FauxPID, not from the standard.
 
 The port is a modification: the metric classes became static methods over a `ProfileLine` (positions in millimetres),
 the CAX is a position passed in rather than the profile's middle sample, and DSC adds an interpolated field width, a

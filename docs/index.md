@@ -18,6 +18,8 @@ Each release is one file you run where it is: an `.exe` for Windows, an AppImage
 :caption: Using it
 
 getting-started
+comparison
+scan-comparison
 ```
 
 ```{toctree}
@@ -28,4 +30,5 @@ results
 command-line
 release-notes
 changed-names
+references
 ```
