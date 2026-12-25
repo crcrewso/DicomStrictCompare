@@ -34,7 +34,7 @@ Exported per field, that's about 2,080 doses for each calculation, so four calcu
 - The prototypes' Graphs tab draws source over target, as a depth dose or a profile at dmax, 5, 10 or 20 cm.
 
 **Where that stops working for AAA against AXB, measured on the Prep18 and QAtpsPTW plans:**
-- **The plan labels differ.** `STBjawAAA` faces `STBjawAXB`, and in QAtpsPTW `SquareFieldsS` faces
+- **The plan labels differ.** `OpenJawAAA` faces `OpenJawAXB`, and in QAtpsPTW `SquareFieldsS` faces
   `SquFldsSAXB`. Identifier matching pairs nothing.
 - **The beam numbers differ.** The AXB plans were reordered by energy and field size (the agreed AXB field
   order), so UID matching would pair the wrong fields, even where the plan UIDs match.
@@ -84,7 +84,7 @@ source's volume maximum. Two settings are wanted:
      phantom's centre line, for example an MLC-shaped or shifted field.
 - **"CAX maximum under 80% of the volume maximum" also counts as off-axis.** It stays in the design but is **not
   yet implemented** (crcrewso, 2026-11-15). On the real data, CAX was under 80% of the volume maximum for 11 of 26
-  QAtpsPTW OtherFields, 26 of 392 QAEclipseDcf fields and 12 of 32 QASacDQA arcs.
+  QAtpsPTW OtherFields, 26 of 392 QAEclipseDcf fields and 12 of 32 delivery-QA arcs.
 - **A penumbra edge is the 50% point of the profile** (crcrewso, 2026-11-15).
 - **Where a plan exists, the 50% edge and the jaw position should agree within 2 mm.** A larger difference is a
   warning on the pair, beside the F3 plan check and F4 dose warnings. It means the dose and the plan may not belong
@@ -155,7 +155,7 @@ A comparison pairs with one of the two existing strategies, plus optional **labe
 Each rule is a regular expression and a replacement, applied to each side's plan label.
 
 **The rule that pairs AAA with AXB:** replace `(AAA|AXB)` with `{algorithm}` on both sides. That turns
-`STBjawAAA` and `STBjawAXB` into the same key, `STBjaw{algorithm}`. Matching is then by patient, rewritten label
+`OpenJawAAA` and `OpenJawAXB` into the same key, `OpenJaw{algorithm}`. Matching is then by patient, rewritten label
 and field name, so the AXB reorder doesn't matter.
 
 **Field rules do the same for field names.** Some sites put the algorithm in the field name too. In this

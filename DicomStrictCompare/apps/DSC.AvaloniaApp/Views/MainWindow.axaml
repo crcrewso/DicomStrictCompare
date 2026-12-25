@@ -101,7 +101,7 @@
             <ComboBox ItemsSource="{Binding ResultShows}" SelectedItem="{Binding ResultShow}" MinWidth="130"
                       ToolTip.Tip="{x:Static shared:HelpText.ResultShow}"/>
             <TextBlock Text="Find" VerticalAlignment="Center" Margin="{DynamicResource Left8}" ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
-            <TextBox Text="{Binding ResultFind}" PlaceholderText="e.g. STBjaw 10x10" MinWidth="200"
+            <TextBox Text="{Binding ResultFind}" PlaceholderText="e.g. OpenJaw 10x10" MinWidth="200"
                      ToolTip.Tip="{x:Static shared:HelpText.ResultFind}"/>
             <CheckBox IsChecked="{Binding OnlyFlagged}" Margin="{DynamicResource Left8}"
                       Content="{x:Static shared:HelpText.OnlyFlaggedLabel}" ToolTip.Tip="{x:Static shared:HelpText.OnlyFlagged}"/>

@@ -15,8 +15,8 @@ public class DoseRowsTests
     [TestMethod]
     public void PlansAreListedInNaturalOrderAndCriteriaInRunOrder()
     {
-        var rows = new[] { Row("a", "STB10"), Row("b", "STB9", 1), Row("c", null, 2), Row("d", "STB9") };
-        CollectionAssert.AreEqual(new[] { "plan unknown", "STB9", "STB10" }, DoseRows.Plans(rows).ToArray());
+        var rows = new[] { Row("a", "Square10"), Row("b", "Square9", 1), Row("c", null, 2), Row("d", "Square9") };
+        CollectionAssert.AreEqual(new[] { "plan unknown", "Square9", "Square10" }, DoseRows.Plans(rows).ToArray());
         CollectionAssert.AreEqual(new[] { DtaSpec.Defaults[0].Label, DtaSpec.Defaults[1].Label, DtaSpec.Defaults[2].Label },
             DoseRows.Criteria(rows).ToArray());
     }
@@ -38,10 +38,10 @@ public class DoseRowsTests
     [TestMethod]
     public void PlanAndCriterionSetsKeepOnlyWhatIsTicked()
     {
-        var row = Row("a", "STBjawAAA", 1);
+        var row = Row("a", "OpenJawAAA", 1);
         Assert.IsTrue(DoseRows.Keeps(row, null, null, null, None));
-        Assert.IsTrue(DoseRows.Keeps(row, new HashSet<string> { "STBjawAAA" }, new HashSet<string> { DtaSpec.Defaults[1].Label }, null, None));
-        Assert.IsFalse(DoseRows.Keeps(row, new HashSet<string> { "STBmlcAAA" }, null, null, None));
+        Assert.IsTrue(DoseRows.Keeps(row, new HashSet<string> { "OpenJawAAA" }, new HashSet<string> { DtaSpec.Defaults[1].Label }, null, None));
+        Assert.IsFalse(DoseRows.Keeps(row, new HashSet<string> { "OpenMlcAAA" }, null, null, None));
         Assert.IsFalse(DoseRows.Keeps(row, null, new HashSet<string> { DtaSpec.Defaults[0].Label }, null, None));
         Assert.IsFalse(DoseRows.Keeps(row, new HashSet<string>(), null, null, None), "nothing ticked shows nothing");
     }
@@ -49,10 +49,10 @@ public class DoseRowsTests
     [TestMethod]
     public void FindNeedsEveryWordAndKeepsNumbersWhole()
     {
-        var row = Row("STBjawAAA / 06x16x16", "STBjawAAA");
-        Assert.IsTrue(DoseRows.Keeps(row, null, null, null, ScanRows.Words("stbjaw 16x16")));
-        Assert.IsFalse(DoseRows.Keeps(row, null, null, null, ScanRows.Words("stbjaw 6x6")), "6x6 isn't found in 16x16");
-        Assert.IsFalse(DoseRows.Keeps(row, null, null, null, ScanRows.Words("stbmlc")));
+        var row = Row("OpenJawAAA / 06x16x16", "OpenJawAAA");
+        Assert.IsTrue(DoseRows.Keeps(row, null, null, null, ScanRows.Words("openjaw 16x16")));
+        Assert.IsFalse(DoseRows.Keeps(row, null, null, null, ScanRows.Words("openjaw 6x6")), "6x6 isn't found in 16x16");
+        Assert.IsFalse(DoseRows.Keeps(row, null, null, null, ScanRows.Words("openmlc")));
     }
 
     [TestMethod]

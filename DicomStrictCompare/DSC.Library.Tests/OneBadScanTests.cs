@@ -9,7 +9,7 @@ namespace DSC.Library.Tests
 {
     /// <summary>
     /// FX22 (crcrewso, 2026-12-21): "failure to load one file should also not stop the whole collection". A whole Water
-    /// Tank folder stopped at the first profile whose positions repeat (Atlantis-2's diagonal 40 x 40 scans, Oasis's
+    /// Tank folder stopped at the first profile whose positions repeat (one machine's diagonal 40 x 40 scans, another's
     /// processed PinPoint files): the header check threw, and the run with it.
     /// </summary>
     [TestClass]

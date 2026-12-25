@@ -29,7 +29,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void OneVoxelMoreEachSideIsExtentOnly()
         {
-            // STBdlgAXB, E15V15 against E18V15: 201 rows from y -100 against 203 from y -102, both 2 mm.
+            // OpenDlgAXB, E15V15 against E18V15: 201 rows from y -100 against 203 from y -102, both 2 mm.
             var m = GridMismatch.Of(Grid(2, 2, 2, y0: -100, ny: 201), Grid(2, 2, 2, y0: -102, ny: 203));
             Assert.AreEqual(GridMismatchLevel.Extent, m.Level);
             Assert.IsFalse(m.Significant);
@@ -73,7 +73,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void TheWorstAxisSetsTheRatioEitherWayRound()
         {
-            // STBepidAAASm: 1 x 1 x 1 mm against 2.5 x 2.5 x 3 mm.
+            // OpenEpidAAASm: 1 x 1 x 1 mm against 2.5 x 2.5 x 3 mm.
             var fine = Grid(1, 1, 1);
             var coarse = Grid(2.5, 2.5, 3);
             foreach (var m in new[] { GridMismatch.Of(fine, coarse), GridMismatch.Of(coarse, fine) })

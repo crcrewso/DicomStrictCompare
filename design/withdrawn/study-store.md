@@ -316,7 +316,7 @@ He asked for E11V11 vs E15V11 and E15V15 Prod vs TrueBeamA, ignoring the wedges,
     - E11V11 vs E15V11: 2, 107 and 107 of 329;
     - E15V15 Prod vs TrueBeamA: 12, 22 and 34 of 40.
   - In E11V11 vs E15V11, 222 of 329 pass 100% even at 0.1%/0 mm. At 1%/1 mm, 80 of the 107 are the electron
-    flat-field plans (`STBflatE`, `AiXflatE`, `ClinacAflatE`).
+    flat-field plans (`OpenFlatE`, `ClinacAflatE`).
 - **Decided:** the threshold applies to each criterion separately. A pair is kept when any criterion falls below it,
   and it keeps one result volume (gamma or percent difference, SS-Q7) with a failed-points mask for each criterion
   it fell below.

@@ -66,10 +66,10 @@ namespace DSC.Library.Tests
         public void TheAlgorithmTokenRuleGivesBothLabelsOneKey()
         {
             var rules = PairingRules.AcrossAlgorithms();
-            Assert.AreEqual("STBjaw{algorithm}", rules.SourceKeyLabel("STBjawAAA"));
-            Assert.AreEqual("STBjaw{algorithm}", rules.TargetKeyLabel("STBjawAXB"));
+            Assert.AreEqual("OpenJaw{algorithm}", rules.SourceKeyLabel("OpenJawAAA"));
+            Assert.AreEqual("OpenJaw{algorithm}", rules.TargetKeyLabel("OpenJawAXB"));
             // A Small Cube plan keeps its Sm, so it cannot pair with a Large Cube plan.
-            Assert.AreEqual("STBjaw{algorithm}Sm", rules.SourceKeyLabel("STBjawAAASm"));
+            Assert.AreEqual("OpenJaw{algorithm}Sm", rules.SourceKeyLabel("OpenJawAAASm"));
         }
 
         [TestMethod]

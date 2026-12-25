@@ -45,7 +45,7 @@
     Reference pairs from the repository, all modes and shapes, results in ./dsc-perf-<machine>-<time>.zip
 
 .EXAMPLE
-    ./Measure-DscPerformance.ps1 -PairList pairs-E11V11-E15V11-AiXflatXaaa.tsv -DataRoot 'D:\Data' -Anonymous
+    ./Measure-DscPerformance.ps1 -PairList pairs-E11V11-E15V11-ClinacAflatXaaa.tsv -DataRoot 'D:\Data' -Anonymous
     An Eclipse version-matrix list whose paths are relative to D:\Data, anonymized.
 #>
 [CmdletBinding()]

@@ -11,8 +11,8 @@ namespace DSC.Library.Matching
     /// applied with <see cref="Regex.Replace(string, string)"/>.
     /// <para>
     /// The case it exists for (design/withdrawn/comparison-studies.md, F2): AAA and AXB copies of one plan differ
-    /// only in their label, <c>STBjawAAA</c> and <c>STBjawAXB</c>, so <c>(AAA|AXB)</c> to
-    /// <c>{algorithm}</c> gives both the key <c>STBjaw{algorithm}</c>.
+    /// only in their label, <c>OpenJawAAA</c> and <c>OpenJawAXB</c>, so <c>(AAA|AXB)</c> to
+    /// <c>{algorithm}</c> gives both the key <c>OpenJaw{algorithm}</c>.
     /// </para>
     /// </summary>
     public sealed record LabelRule

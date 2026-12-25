@@ -28,8 +28,8 @@ namespace DSC.Library.Tests
         public void TokensAreFoundAnywhereIgnoringCase()
         {
             var t = AlgorithmTokens.Default;
-            CollectionAssert.AreEqual(new[] { "AAA" }, t.Named("AiXflatXaaa").ToArray());
-            CollectionAssert.AreEqual(new[] { "AXB" }, t.Named("STBflatXaxbSm").ToArray());
+            CollectionAssert.AreEqual(new[] { "AAA" }, t.Named("ClinacAflatXaaa").ToArray());
+            CollectionAssert.AreEqual(new[] { "AXB" }, t.Named("OpenFlatXaxbSm").ToArray());
             CollectionAssert.AreEqual(new[] { "AXB" }, t.Named("P1 Acuros").ToArray());
             Assert.AreEqual(0, t.Named("AllCFields").Count);
             Assert.AreEqual(3, t.Named("AAA/AXB/eMC 11").Count, "a set described with all three names none");

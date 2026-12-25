@@ -265,7 +265,7 @@ public sealed class ComparisonSession
     /// <summary>
     /// One line per plan pair whose plan-level checks found something (crcrewso, 2026-11-30, D46): each difference once,
     /// with how many of the plan pair's field pairs show it and how many of those were byte identical. Flags first.
-    /// "ATBabfs06xAAA vs ATBabfs06xAAA: ⚠ grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm (18 of 18 pairs)".
+    /// "OpenField06xAAA vs OpenField06xAAA: ⚠ grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm (18 of 18 pairs)".
     /// </summary>
     public IReadOnlyList<string> PlanFindings => PlanFindingsOf(OnePerPair);
 
