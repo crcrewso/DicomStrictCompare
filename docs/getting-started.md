@@ -61,7 +61,7 @@ Check these before relying on a result:
 ## A first comparison of doses
 
 1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
-   for the reference calculation, one for the calculation under test.
+   for the reference calculation, one for the calculation under test. {doc}`preparing-doses` has advice.
 2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
@@ -184,7 +184,8 @@ The maps are computed when the pair opens. Without a graphics card, a 1 mm grid 
 **Scans vs scans** works the same way with two folders of scans: a baseline against a later measurement, or one detector
 against another. Set A is the reference unless *Reference set* says B. It draws one pair at a time.
 
-{doc}`scan-comparison` says how scans pair, how a dose is read along a scan, and how the curves are normalized.
+{doc}`preparing-profiles` has advice on the scans themselves. {doc}`scan-comparison` says how scans pair, how a dose is read
+along a scan, and how the curves are normalized.
 
 ### The figures
 

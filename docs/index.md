@@ -18,6 +18,8 @@ Each release is one file you run where it is: an `.exe` for Windows, an AppImage
 :caption: Using it
 
 getting-started
+preparing-doses
+preparing-profiles
 comparison
 scan-comparison
 ```

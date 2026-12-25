@@ -34,6 +34,8 @@ The papers and reports this guide cites, then two standards that were not consul
   electron beams*, Med. Phys. **26**(9), 1847–1870 (1999). <https://doi.org/10.1118/1.598691>
 - **TG-53:** B. Fraass et al., *Quality assurance for clinical radiotherapy treatment planning*, Med. Phys. **25**(10),
   1773–1829 (1998). <https://doi.org/10.1118/1.598373>
+- **TG-70:** B. J. Gerbi et al., *Recommendations for clinical electron beam dosimetry: Supplement to the recommendations of
+  Task Group 25*, Med. Phys. **36**(7), 3239–3279 (2009). <https://doi.org/10.1118/1.3125820>
 - **TG-106:** I. J. Das et al., *Accelerator beam data commissioning equipment and procedures*, Med. Phys. **35**(9),
   4186–4215 (2008). <https://doi.org/10.1118/1.2969070>
 - **TG-142:** E. E. Klein et al., *Quality assurance of medical accelerators*, Med. Phys. **36**(9), 4197–4212 (2009).
