@@ -1,0 +1,8 @@
+pair	reference	evaluated
+Acuros against AAA, 10 MV	RD.UnitTest.P1Ref.X-100A-10.0-1.dcm	RD.UnitTest.P1 Acuros.X-100X-10.0-1.dcm
+Acuros against AAA, 10 MV FFF	RD.UnitTest.P1Ref.F-100A-10.0-1.dcm	RD.UnitTest.P1 Acuros.F-100X-10.0-1.dcm
+Version 11.0 against 10.1, 10 MV	RD.UnitTest.P2 10.1.X-100X-10.1-1.dcm	RD.UnitTest.P3 11.0.X-100X-10.1-1.dcm
+101 MU against 95 MU, 10 MV	RD.UnitTest.P5 Varied MU.X-095A-10.0-1.dcm	RD.UnitTest.P5 Varied MU.X-101A-10.0-1.dcm
+Calculated on 5 mm against 1 mm, 10 MV	RD.UnitTest.P1Ref.X-100A-10.0-1.dcm	RD.UnitTest.P1 5 mm.X-100A-10.0-5.dcm
+Calculated on 2 mm against 1 mm, electrons	RD.UnitTest.P1Ref.e-100A-10.0-1-13.dcm	RD.UnitTest.P1 2 mm.e-100A-10.0-02-3.dcm
+No smoothing against 2D smoothing, electrons	RD.UnitTest.P4 E 2D.e-100A-10.0-1-12.dcm	RD.UnitTest.P4 E None.e-100A-10.0-1-N.dcm

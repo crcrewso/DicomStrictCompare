@@ -57,8 +57,9 @@ full search would pass, for example where the matching dose lies only off the ax
 ## Gamma
 
 A criterion with *Gamma* ticked uses the gamma index instead, with the same dose difference, distance and threshold.
-It's a port of pymedphys' gamma. In a sweep of 70 cases (7 pairs, 0.1%/0.1 mm to 10%/10 mm, global and local) it gave
-pymedphys 0.41.0's counts exactly.
+It's a port of pymedphys' gamma. On 7 pairs of the test doses at 10 criteria (0.1%/0.1 mm to 10%/10 mm, global and local), it
+gave pymedphys 0.41.0's counts exactly in all 70 cases. The scripts to repeat this are in
+[`benchmarks/gamma-pymedphys`](https://github.com/crcrewso/DicomStrictCompare/tree/main/DicomStrictCompare/benchmarks/gamma-pymedphys).
 
 - Gamma is slightly more forgiving than the composite test (TG-218 §2.E), so the two pass rates aren't
   interchangeable.
