@@ -250,7 +250,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 | **Field width (FWHM)** | `field_width` | Between the 50% points, interpolated between samples |
 | **CAX offset** | `cax_offset` | The field centre's offset from the central axis; it moves in half-sample steps |
 | **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80% of the field |
-| Flatness by ratio (IEC) | `flatness_iec` | max / min × 100 over the IEC region: the field less 2 cm up to 10 cm, 80% of it up to 30 cm, less 6 cm above |
+| Flatness by ratio (IEC) | `flatness_iec` | max / min × 100 over the IEC region: the field less 2 cm up to 10 cm, 80% of it up to 30 cm, less 6 cm above; the same length comes off each edge |
 | Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field. It reaches the 50% edges, so the penumbra sets most of it: about 0.5 even for a flat field |
 | Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90% of the field |
 | **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80% of the field; negative: the higher-position side is higher |

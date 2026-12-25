@@ -454,8 +454,8 @@ namespace DSC.Library.Profiles
         /// <para>
         /// <see cref="IecBanding.FullField"/>: FauxPID's
         /// <c>docs/ALGORITHMS.md</c>. A field up to 10 cm is reduced by 2 cm, one up to 30 cm is taken
-        /// at 80%, a larger one is reduced by 6 cm; each side gives up half the reduction, so an
-        /// asymmetric field keeps its asymmetry.
+        /// at 80%, a larger one is reduced by 6 cm; each side gives up half the reduction, whatever its
+        /// own length, so an asymmetric field keeps its asymmetry.
         /// </para>
         /// <para>
         /// <see cref="IecBanding.HalfField"/>: FauxPID's <c>metrics.py</c>. The side itself is banded:
@@ -468,7 +468,7 @@ namespace DSC.Library.Profiles
             {
                 IecBanding.FullField =>
                     fieldSizeMm <= 100 ? sideLengthMm - 10
-                    : fieldSizeMm <= 300 ? sideLengthMm * 0.8
+                    : fieldSizeMm <= 300 ? sideLengthMm - 0.1 * fieldSizeMm
                     : sideLengthMm - 30,
                 IecBanding.HalfField =>
                     sideLengthMm < 100 ? sideLengthMm - 20

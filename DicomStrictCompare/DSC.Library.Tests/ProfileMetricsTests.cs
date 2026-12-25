@@ -122,6 +122,16 @@ namespace DSC.Library.Tests
             Assert.IsTrue(ProfileMetrics.SymmetryByArea(line) > 0, "the right side is higher, so area symmetry is positive");
         }
 
+        /// <summary>RD22: a 20 cm field 3 cm off centre, -70 to 130 mm, is assessed from -50 to 110 mm.</summary>
+        [TestMethod]
+        public void AnOffCentreFieldLosesTheSameLengthAtEachEdge()
+        {
+            var line = Field(200, x => 1 + 0.0004 * x, centreMm: 30);
+            Assert.AreEqual(100 * 1.044 / 0.98, ProfileMetrics.FlatnessByRatioIec(line), 1e-9);
+            // Mirrored, the same field has the same flatness.
+            Assert.AreEqual(100 * 1.044 / 0.98, ProfileMetrics.FlatnessByRatioIec(Field(200, x => 1 - 0.0004 * x, centreMm: -30)), 1e-9);
+        }
+
         [TestMethod]
         public void AStepBetweenTheHalvesIsASymmetryAndNotMuchElse()
         {
@@ -213,6 +223,11 @@ namespace DSC.Library.Tests
             // An asymmetric 10 cm field, 40 mm one side and 60 the other, keeps its asymmetry.
             Assert.AreEqual(30, ProfileMetrics.IecRegion(100, 40));
             Assert.AreEqual(50, ProfileMetrics.IecRegion(100, 60));
+            // In every band both edges give up the same length: 20 mm each on a 20 cm field, 30 mm on a 40 cm one.
+            Assert.AreEqual(50, ProfileMetrics.IecRegion(200, 70), 1e-9);
+            Assert.AreEqual(110, ProfileMetrics.IecRegion(200, 130), 1e-9);
+            Assert.AreEqual(140, ProfileMetrics.IecRegion(400, 170));
+            Assert.AreEqual(200, ProfileMetrics.IecRegion(400, 230));
 
             // Half field: FauxPID's code, each side banded on its own length with the whole reduction.
             var half = IecBanding.HalfField;
