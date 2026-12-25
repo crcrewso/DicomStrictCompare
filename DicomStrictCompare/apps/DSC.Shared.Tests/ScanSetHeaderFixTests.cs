@@ -11,7 +11,9 @@ public class ScanSetHeaderFixTests
     /// profile comparison should also have header fix tooling"); the next run reads it.
     /// </summary>
     [TestMethod]
-    public async Task AFixToSetAsScanIsSavedInSetAsFolderAndTheNextRunUsesIt()
+    public void AFixToSetAsScanIsSavedInSetAsFolderAndTheNextRunUsesIt() => OneQueue.Run(AFixToSetAsScanIsSavedInSetAsFolderAndTheNextRunUsesItAsync);
+
+    private async Task AFixToSetAsScanIsSavedInSetAsFolderAndTheNextRunUsesItAsync()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "ptw scans"))) dir = dir.Parent;
@@ -55,7 +57,9 @@ public class ScanSetHeaderFixTests
 
     /// <summary>Remove fix from a row's right-click menu (crcrewso, 2026-12-21: "remove fix should also be available as a right click").</summary>
     [TestMethod]
-    public async Task ARowsHeaderFixCanBeRemovedWithoutTheForm()
+    public void ARowsHeaderFixCanBeRemovedWithoutTheForm() => OneQueue.Run(ARowsHeaderFixCanBeRemovedWithoutTheFormAsync);
+
+    private async Task ARowsHeaderFixCanBeRemovedWithoutTheFormAsync()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "ptw scans"))) dir = dir.Parent;

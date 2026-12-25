@@ -36,7 +36,9 @@ public class ScanComparisonTests
     private static string TempDir() => Path.Combine(Path.GetTempPath(), "dsc-scans-tab-test-" + Guid.NewGuid().ToString("N"));
 
     [TestMethod]
-    public async Task ASixMvScanFolderPairsWithNoTenMvDoseAndTheTabSaysWhy()
+    public void ASixMvScanFolderPairsWithNoTenMvDoseAndTheTabSaysWhy() => OneQueue.Run(ASixMvScanFolderPairsWithNoTenMvDoseAndTheTabSaysWhyAsync);
+
+    private async Task ASixMvScanFolderPairsWithNoTenMvDoseAndTheTabSaysWhyAsync()
     {
         string folder = Resources();
         var vm = new ScanComparisonViewModel((_, _) => Task.FromResult<string?>(null))
@@ -62,7 +64,9 @@ public class ScanComparisonTests
     /// 10 x 10 cm so it pairs with the reference doses.
     /// </summary>
     [TestMethod]
-    public async Task ACriterionChangeRescoresTheRowsWithoutANewRun()
+    public void ACriterionChangeRescoresTheRowsWithoutANewRun() => OneQueue.Run(ACriterionChangeRescoresTheRowsWithoutANewRunAsync);
+
+    private async Task ACriterionChangeRescoresTheRowsWithoutANewRunAsync()
     {
         string folder = Resources();
         string template = Directory.GetFiles(Path.Combine(folder, "ptw scans"), "*.mcc").Single();
@@ -100,7 +104,9 @@ public class ScanComparisonTests
 
     /// <summary>Clear empties the results and keeps the folders and criterion (crcrewso, 2026-12-01: results only).</summary>
     [TestMethod]
-    public async Task ClearEmptiesTheResultsAndKeepsTheInputs()
+    public void ClearEmptiesTheResultsAndKeepsTheInputs() => OneQueue.Run(ClearEmptiesTheResultsAndKeepsTheInputsAsync);
+
+    private async Task ClearEmptiesTheResultsAndKeepsTheInputsAsync()
     {
         string folder = Resources();
         string scans = Path.Combine(folder, "ptw scans");
@@ -126,7 +132,9 @@ public class ScanComparisonTests
 
     /// <summary>The same on Scans vs scans: a scan file against a copy of itself, then Clear.</summary>
     [TestMethod]
-    public async Task ClearEmptiesScansVsScansAndKeepsTheInputs()
+    public void ClearEmptiesScansVsScansAndKeepsTheInputs() => OneQueue.Run(ClearEmptiesScansVsScansAndKeepsTheInputsAsync);
+
+    private async Task ClearEmptiesScansVsScansAndKeepsTheInputsAsync()
     {
         string scan = Directory.GetFiles(Path.Combine(Resources(), "ptw scans"), "*.mcc").Single();
         string root = TempDir(), a = Path.Combine(root, "A"), b = Path.Combine(root, "B");
@@ -212,7 +220,9 @@ public class ScanComparisonTests
     /// them, and the export writes DSC.Profiles' files with the failing pair's plot named in its row.
     /// </summary>
     [TestMethod]
-    public async Task ABatchIsListedFilteredDrawnAndExportedAsTheProfilesToolWritesIt()
+    public void ABatchIsListedFilteredDrawnAndExportedAsTheProfilesToolWritesIt() => OneQueue.Run(ABatchIsListedFilteredDrawnAndExportedAsTheProfilesToolWritesItAsync);
+
+    private async Task ABatchIsListedFilteredDrawnAndExportedAsTheProfilesToolWritesItAsync()
     {
         string folder = Resources();
         var contents = RTFolderReader.Read(folder);
