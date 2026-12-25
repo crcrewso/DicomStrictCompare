@@ -4,6 +4,10 @@ Every table a comparison shows, and every file *Export* writes. CSV files use a 
 computer's language, so they read the same everywhere. Each results file names the build that wrote it, as
 `2.0.0+<commit>`.
 
+CSV files are UTF-8 with a byte-order mark at the start, so that Excel shows "°" and accented names correctly. A script
+must skip the mark, or it becomes part of the first column's name. In Python, open the file with `encoding="utf-8-sig"`;
+pandas skips the mark by itself.
+
 ## Doses vs doses
 
 *Export* writes `<reference>-vs-<evaluated>-<date>Z.csv`, one row per pair and criterion. When doses go unpaired, it also

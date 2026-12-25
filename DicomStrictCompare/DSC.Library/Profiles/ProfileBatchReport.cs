@@ -177,7 +177,7 @@ namespace DSC.Library.Profiles
                 });
                 sb.AppendLine(string.Join(",", fields.Select(Csv)));
             }
-            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(path, sb.ToString(), CsvFile.Encoding);
         }
 
         private static void WriteUnpaired(string path, string scans, ProfileBatchResult result)
@@ -204,12 +204,12 @@ namespace DSC.Library.Profiles
                 }.Select(Csv)));
             foreach (var (p, reason) in result.SkippedDoses)
                 sb.AppendLine(string.Join(",", new[] { p, "", "", "", "", "skipped dose: " + reason, "" }.Select(Csv)));
-            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(path, sb.ToString(), CsvFile.Encoding);
         }
 
         private static void WriteCurves(string path, ProfileBatchResult result)
         {
-            using var w = new StreamWriter(path, false, new UTF8Encoding(false));
+            using var w = new StreamWriter(path, false, CsvFile.Encoding);
             w.WriteLine("row,position_mm,measured_percent,calculated_percent,point_value");
             int row = 0;
             foreach (var r in result.Rows)

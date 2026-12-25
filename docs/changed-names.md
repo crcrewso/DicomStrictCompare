@@ -36,6 +36,7 @@ to use now.
 | Scans vs scans results CSV | `Failure` | `Error` |
 | Doses vs scans `<stem>-curves.csv` | `measured`, `calculated` (fractions, 1 = 100%) | `measured_percent`, `calculated_percent` (100 times the old value) |
 | Doses vs scans `<stem>-results.csv` | `session_factor` in cGy per reading unit | `session_factor` in Gy per reading unit (the old value divided by 100) |
+| Every CSV | UTF-8 | UTF-8 with a byte-order mark, for Excel. A script that reads it as plain UTF-8 finds the mark in the first column's name; in Python, use `encoding="utf-8-sig"` |
 | Doses vs scans `<stem>-results.csv` | `normalisation` | `normalization` |
 | Scans vs scans results CSV | `Normalisation` | `Normalization` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |

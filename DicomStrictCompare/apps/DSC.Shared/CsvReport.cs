@@ -87,13 +87,13 @@ public static class CsvReport
 
         var written = new List<string>();
         string results = Path.Combine(directory, stem + ".csv");
-        File.WriteAllText(results, ResultsText(session), new UTF8Encoding(false));
+        File.WriteAllText(results, ResultsText(session), DSC.Library.CsvFile.Encoding);
         written.Add(results);
 
         if (session.Unmatched.Any() || session.Match.AmbiguousKeys.Count > 0)
         {
             string unmatched = Path.Combine(directory, stem + "-unpaired.csv");
-            File.WriteAllText(unmatched, UnmatchedText(session), new UTF8Encoding(false));
+            File.WriteAllText(unmatched, UnmatchedText(session), DSC.Library.CsvFile.Encoding);
             written.Add(unmatched);
         }
         return written;

@@ -26,6 +26,7 @@ public class ScanSetExportTests
             ScanSetRows.Export(outDir, rows, result, scans, scans, "A", "B", options, PlotSelection.None, "png");
             var lines = File.ReadAllLines(Path.Combine(outDir, "scans-results.csv"));
             StringAssert.EndsWith(lines[0], ",DSC version");
+            CsvEncodingTests.AssertMarked(outDir, 2);
             Assert.IsTrue(lines.Skip(1).All(l => l.EndsWith("," + DSC.Library.BuildInfo.Full)), lines[1]);
         }
         finally { if (Directory.Exists(outDir)) Directory.Delete(outDir, true); }

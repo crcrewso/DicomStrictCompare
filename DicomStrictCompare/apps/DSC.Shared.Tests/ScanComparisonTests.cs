@@ -482,6 +482,10 @@ public class ScanComparisonTests
             Assert.IsTrue(results[2].EndsWith("," + Path.Combine("profiles-plots", Path.GetFileName(plotFile))), results[2]);
             Assert.IsTrue(results[1].EndsWith(","), "a passing row has no plot: " + results[1]);
             Assert.AreEqual(2, File.ReadAllLines(Path.Combine(outDir, "profiles-unpaired.csv")).Length);
+            // With curves, as DSC.Profiles --curves writes them: three CSV files.
+            string curvesDir = Path.Combine(outDir, "curves");
+            ProfileBatchReport.Write(curvesDir, "x", scansDir, folder, gamma, null, null, batch, curves: true, new Dictionary<int, string>());
+            CsvEncodingTests.AssertMarked(curvesDir, 3);
             // The settings file names the build that wrote it (release to-do PK7).
             StringAssert.StartsWith(File.ReadAllText(Path.Combine(outDir, "profiles-settings.txt")), $"DicomStrictCompare {DSC.Library.BuildInfo.Full}, run ");
 

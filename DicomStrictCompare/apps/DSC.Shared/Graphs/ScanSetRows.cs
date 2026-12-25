@@ -309,10 +309,10 @@ public static class ScanSetRows
                 x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
             csv.AppendLine(string.Join(",", cells.Select(Quote)));
         }
-        File.WriteAllText(results, csv.ToString());
+        File.WriteAllText(results, csv.ToString(), DSC.Library.CsvFile.Encoding);
 
         string unpaired = Path.Combine(folder, Stem + "-unpaired.csv");
-        File.WriteAllLines(unpaired, new[] { "Line" }.Concat(Unpaired(result, folderA, folderB, aliasA, aliasB).Select(Quote)));
+        File.WriteAllLines(unpaired, new[] { "Line" }.Concat(Unpaired(result, folderA, folderB, aliasA, aliasB).Select(Quote)), DSC.Library.CsvFile.Encoding);
         return $"Wrote {Path.GetFileName(results)} and {Path.GetFileName(unpaired)}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s) in {Stem}-plots" : "")
             + $" into {folder}";
 
