@@ -77,8 +77,13 @@ Normally each curve is normalized on its own, so a profile whose level is wrong 
 session PDD* (Doses vs scans, off by default) puts a session's curves on one scale instead: the scans are divided by the
 session PDD's reading at dmax, and the doses by their 3 × 3 central-axis dose at that depth.
 
-A session is the same folder, day, detector and beam. One with no PDD on the axis, or with several, keeps the usual
+A session is the same file, detector and beam. One with no PDD on the axis, or with several, keeps the usual
 normalization, and its rows say so. With *Depth shift* too, the PDD's shift applies to its profiles.
+
+A file can also be a processed set, put together from scans of different days. Its curves are still scaled by its PDD, and a
+row whose PDD is from another day says so. If such a profile's level looks off, check that the two readings share one scale:
+detector gain, reference and processing can differ between days. Or untick *Scale by session PDD*, so each curve is normalized
+on its own.
 
 ## What else each row gives
 

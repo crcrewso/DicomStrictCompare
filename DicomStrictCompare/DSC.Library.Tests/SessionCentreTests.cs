@@ -20,17 +20,17 @@ namespace DSC.Library.Tests
         private static double Field(double p, double centre) =>
             Math.Clamp((52.5 - Math.Abs(p - centre)) / 5, 0, 1) * (1 + 2e-5 * (p - centre) * (p - centre)) * 0.98 + 0.02;
 
-        private static ScanRef Scan(int n, CurveType curve, double centre, string folder = "/scans/6x", int day = 7)
+        private static ScanRef Scan(int n, CurveType curve, double centre, string file = "/scans/6x/set.mcc")
         {
             var conditions = MeasurementConditions.Empty with
             {
-                MeasuredAt = new DateTime(2026, 12, day, 9, 0, 0),
+                MeasuredAt = new DateTime(2026, 12, 7, 9, 0, 0),
                 Detector = new DetectorConditions(Name: "Semiflex"),
             };
             var points = Enumerable.Range(0, 141).Select(i => -70.0 + i)
                 .Select(p => new ProfilePoint(Distance.FromMillimetres(p), Field(p, centre), null));
             var profile = new Profile(Beam, new ScanKey(curve, curve == CurveType.Pdd ? null : Distance.FromMillimetres(100)), points, conditions);
-            return new ScanRef($"{folder}/file{n}.mcc", "6x", n, profile);
+            return new ScanRef(file, "6x", n, profile);
         }
 
         [TestMethod]
@@ -41,14 +41,14 @@ namespace DSC.Library.Tests
             {
                 Scan(1, CurveType.Crossplane, 2), Scan(2, CurveType.Crossplane, 2), Scan(3, CurveType.Crossplane, 3),
                 Scan(4, CurveType.Inplane, 0), Scan(5, CurveType.Inplane, 0),
-                Scan(6, CurveType.Crossplane, -4, day: 8),   // another day: its own session
+                Scan(6, CurveType.Crossplane, -4, "/scans/6x/other.mcc"),   // another file: its own session
                 Scan(7, CurveType.Pdd, 0),
             };
             var c = ProfileBatch.SessionCentres(scans);
             Assert.AreEqual(2, c[scans[0]].CentreMm!.Value, 0.01, "the median, not the mean, of 2, 2 and 3");
             Assert.AreEqual(c[scans[0]].CentreMm, c[scans[2]].CentreMm, "the same shift for every profile of the session");
             Assert.AreEqual(0, c[scans[3]].CentreMm!.Value, 0.01, "inplane on its own");
-            Assert.AreEqual(-4, c[scans[5]].CentreMm!.Value, 0.01, "another day, another setup");
+            Assert.AreEqual(-4, c[scans[5]].CentreMm!.Value, 0.01, "another file, another setup");
             Assert.IsNull(c[scans[6]].CentreMm, "a depth dose has none");
         }
 

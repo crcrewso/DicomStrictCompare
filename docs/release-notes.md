@@ -26,6 +26,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   earlier 2.0 builds read it as an axis profile, so it failed. See {doc}`scan-comparison`.
 - **Absolute dose is in Gy everywhere.** `session_factor` was in cGy, and a scan file in Gy was taken as cGy. No pass rate
   changes, as both curves are normalized before they're compared.
+- **A session is one scan file,** not a folder and day as earlier guides said. The grouping itself hasn't changed. A row scaled by
+  a PDD from another day now says so.
 - **The window starts with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
   only, and 3%/2 mm global gamma for both, each with a 10% threshold, and the *global reference dose* set to
   the central-axis maximum.

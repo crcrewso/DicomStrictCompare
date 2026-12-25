@@ -131,28 +131,32 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
-        public void SessionsAreAFolderADayADetectorAndABeam()
+        public void ASessionIsAFileADetectorAndABeam()
         {
-            ScanRef At(int n, CurveType c, double? depth, DateTime day, string folder = "/scans/6x", string detector = "Semiflex") =>
-                new($"{folder}/file{n}.mcc", "6x", n, Scan(c, depth, at: day, detector: detector));
-            var monday = new DateTime(2026, 12, 7, 9, 0, 0);
+            ScanRef At(string file, int n, CurveType c, double? depth, DateTime day, string detector = "Semiflex") =>
+                new($"/scans/6x/{file}.mcc", "6x", n, Scan(c, depth, at: day, detector: detector));
+            var monday = new DateTime(2026, 12, 7, 15, 0, 0);
             var scans = new[]
             {
-                At(1, CurveType.Pdd, null, monday),
-                At(2, CurveType.Crossplane, 50, monday.AddHours(2)),         // same day: scaled
-                At(3, CurveType.Crossplane, 50, monday.AddDays(1)),          // next day, no PDD: not scaled
-                At(4, CurveType.Crossplane, 50, monday, detector: "Diode"),  // another detector: not scaled
-                At(5, CurveType.Pdd, null, monday.AddDays(2)),
-                At(6, CurveType.Pdd, null, monday.AddDays(2).AddHours(1)),   // two PDDs that day: not scaled
-                At(7, CurveType.Crossplane, 50, monday.AddDays(2)),
+                At("set", 1, CurveType.Pdd, null, monday),
+                At("set", 2, CurveType.Crossplane, 50, monday.AddHours(2)),         // scaled
+                At("set", 3, CurveType.Crossplane, 50, monday.AddHours(10)),        // past midnight: scaled, nothing said
+                At("set", 4, CurveType.Crossplane, 50, monday.AddDays(90)),         // a processed set: scaled, with a note
+                At("set", 5, CurveType.Crossplane, 50, monday, detector: "Diode"),  // another detector: not scaled
+                At("alone", 1, CurveType.Crossplane, 50, monday),                   // the PDD is in another file: not scaled
+                At("two", 1, CurveType.Pdd, null, monday),
+                At("two", 2, CurveType.Pdd, null, monday.AddHours(1)),              // two PDDs: not scaled
+                At("two", 3, CurveType.Crossplane, 50, monday),
             };
             var s = ProfileBatch.SessionScales(scans);
             Assert.IsNotNull(s[scans[0]].Scale);
-            Assert.AreSame(s[scans[0]].Scale, s[scans[1]].Scale, "one factor for the session");
-            StringAssert.Contains(s[scans[2]].Why, "no PDD");
-            StringAssert.Contains(s[scans[3]].Why, "no PDD");
-            StringAssert.Contains(s[scans[6]].Why, "2 PDDs");
-            Assert.IsNull(s[scans[6]].Scale);
+            foreach (int i in new[] { 1, 2, 3 }) Assert.AreSame(s[scans[0]].Scale, s[scans[i]].Scale, "one factor for the session");
+            foreach (int i in new[] { 0, 1, 2 }) Assert.IsNull(s[scans[i]].Why);
+            StringAssert.Contains(s[scans[3]].Why, "PDD is from another day (2026-12-07, this scan 2027-03-07)");
+            StringAssert.Contains(s[scans[4]].Why, "no PDD");
+            StringAssert.Contains(s[scans[5]].Why, "no PDD");
+            StringAssert.Contains(s[scans[8]].Why, "2 PDDs");
+            Assert.IsNull(s[scans[8]].Scale);
         }
     }
 }

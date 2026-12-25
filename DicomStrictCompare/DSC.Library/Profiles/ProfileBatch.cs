@@ -356,9 +356,10 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// MP7 (crcrewso, 2026-12-04): scans grouped by measuring session (the same folder, measurement day and detector)
+        /// MP7 (crcrewso, 2026-12-04): scans grouped by session (<see cref="SessionOf"/>)
         /// and beam, each group scaled by its PDD on the axis. A group with no such PDD, or more than one, isn't scaled,
-        /// and says why; its curves are normalized each on its own as before.
+        /// and says why; its curves are normalized each on its own as before. A PDD from another day still scales, with a note
+        /// (crcrewso, 2026-12-24: "we can't fix everyone's data problems but we can make suggestions").
         /// </summary>
         public static Dictionary<ScanRef, (SessionScale? Scale, string? Why)> SessionScales(IEnumerable<ScanRef> scans)
         {
@@ -375,9 +376,9 @@ namespace DSC.Library.Profiles
                     why = scale is null ? "not scaled by the session: its PDD has no positive reading" : null;
                 }
                 else why = pdds.Length == 0
-                    ? "not scaled by the session: no PDD on the axis of the same beam in the same folder, day and detector"
-                    : $"not scaled by the session: {pdds.Length} PDDs on the axis of the same beam in the same folder, day and detector";
-                foreach (var sc in group) result[sc] = (scale, why);
+                    ? "not scaled by the session: no PDD on the axis of the same beam and detector in the same file"
+                    : $"not scaled by the session: {pdds.Length} PDDs on the axis of the same beam and detector in the same file";
+                foreach (var sc in group) result[sc] = (scale, why ?? AnotherDay(sc, pdds[0]));
             }
             return result;
         }
@@ -420,14 +421,24 @@ namespace DSC.Library.Profiles
             return n % 2 == 1 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2;
         }
 
-        /// <summary>A scan's measuring session: its folder, measurement day and detector. Without a date, its file.</summary>
+        /// <summary>
+        /// A note when a scan's session PDD was measured on another day. 12 h apart, not the calendar day, so a session that
+        /// runs past midnight says nothing.
+        /// </summary>
+        private static string? AnotherDay(ScanRef scan, ScanRef pdd) =>
+            scan.Profile.Conditions.MeasuredAt is { } at && pdd.Profile.Conditions.MeasuredAt is { } pddAt && (at - pddAt).Duration() > TimeSpan.FromHours(12)
+                ? FormattableString.Invariant(
+                    $"the session's PDD is from another day ({pddAt:yyyy-MM-dd}, this scan {at:yyyy-MM-dd}): if the level looks off, check that their readings share one scale")
+                : null;
+
+        /// <summary>
+        /// A scan's session: its file and detector. PTW files hold one day's scans, or a processed set someone put together
+        /// (crcrewso, 2026-12-24), so the file is the set. Scans of one day in separate files often don't share a scale.
+        /// </summary>
         public static string SessionOf(ScanRef scan)
         {
             var c = scan.Profile.Conditions;
-            string folder = Path.GetDirectoryName(scan.File) ?? "";
-            return c.MeasuredAt is { } at
-                ? $"{folder}|{at:yyyy-MM-dd}|{c.Detector.Name}|{c.Detector.SerialNumber}"
-                : $"{scan.File}|{c.Detector.Name}|{c.Detector.SerialNumber}";
+            return $"{scan.File}|{c.Detector.Name}|{c.Detector.SerialNumber}";
         }
 
         internal static bool IsAxisPdd(Profile p) =>

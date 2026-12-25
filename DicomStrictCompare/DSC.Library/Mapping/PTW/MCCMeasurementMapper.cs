@@ -250,7 +250,8 @@ namespace DSC.Library.Mapping.PTW
             RawHeaders: scan.Headers);
 
         /// <summary>
-        /// MEAS_DATE is written like 06-Apr-2018 and MEAS_TIME like 15:36:30. Both are parsed with
+        /// MEAS_DATE is written like 06-Apr-2018 15:36:30 (sometimes without the seconds), or as the day alone with
+        /// MEAS_TIME like 15:36:30. Both are parsed with
         /// invariant culture - the month abbreviation is English in the file whatever the machine's
         /// locale - and an unrecognised value gives null rather than an exception, because a date is
         /// not worth failing a parse over.
@@ -260,6 +261,10 @@ namespace DSC.Library.Mapping.PTW
             date = date.Trim();
             time = time.Trim();
             if (date.Length == 0) return null;
+
+            string[] together = { "d-MMM-yyyy H:mm:ss", "d-MMM-yyyy H:mm" };
+            if (DateTime.TryParseExact(date, together, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime at))
+                return at;
 
             string[] dateFormats = { "dd-MMM-yyyy", "d-MMM-yyyy", "yyyy-MM-dd", "dd.MM.yyyy" };
             if (!DateTime.TryParseExact(date, dateFormats, CultureInfo.InvariantCulture,

@@ -151,7 +151,7 @@ public static class HelpText
     public const string MetricsAboutSessionCentre =
         "Unticked, every metric is taken about the nominal central axis, so a tank set up off-centre reads as asymmetry "
         + "and CAX offset. Ticked, a measured profile's metrics are taken about its session's field centre: the median FWHM "
-        + "midpoint of the session's crossplane, or inplane, profiles (same folder, day and detector). One shift per "
+        + "midpoint of the session's crossplane, or inplane, profiles (same file and detector). One shift per "
         + "session and axis, the same for every profile in it, so a field off the others' centre still shows its own "
         + "CAX offset. A calculated dose stays on its nominal axis. Both are always taken; this chooses which is shown.";
     public const string IecBanding =
@@ -449,8 +449,9 @@ public static class HelpText
         "Scan files under a folder whose name matches this regular expression are left out, in both sets.";
     public const string ScanSessionScale =
         "Scale each measuring session's curves by its depth dose at dmax, not each curve on its own: the scans by the PDD's "
-        + "reading at dmax, the doses by their 3 × 3 central-axis dose there. A session is the same folder, day, detector "
-        + "and beam; one with no PDD on the axis, or several, keeps the usual normalization and says so. Then a profile "
+        + "reading at dmax, the doses by their 3 × 3 central-axis dose there. A session is the same file, detector "
+        + "and beam; one with no PDD on the axis, or several, keeps the usual normalization and says so. A PDD from another "
+        + "day is used, with a note. Then a profile "
         + "whose level is off at its depth fails, where normalizing it on its own would hide it.";
     public const string ScanDepthShift =
         "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean "

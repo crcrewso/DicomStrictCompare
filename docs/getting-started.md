@@ -216,7 +216,7 @@ in Doses vs doses.
 
 **Scale by session PDD** (Doses vs scans) compares a measuring session's curves on one scale, its PDD's reading at
 dmax against the dose's 3 × 3 central-axis dose there, instead of normalizing each curve on its own. A profile whose
-level is off at its depth then fails, where on its own it would be normalized right. A session is the same folder, day,
+level is off at its depth then fails, where on its own it would be normalized right. A session is the same file,
 detector and beam; one without a PDD on the axis keeps the usual normalization, and its rows say why. With *Depth
 shift* too, the PDD's shift applies to the session's profiles. The results' `session_factor` column gives the scale.
 
@@ -233,7 +233,7 @@ default set is field width (FWHM, interpolated, so a sub-millimetre edge shift s
 constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
 defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as its documentation states.
 *Measured metrics about the session's field centre* takes a scan's metrics about its session's field centre instead of
-the nominal axis: one shift per session (folder, day and detector) and axis, the median of its profiles' FWHM
+the nominal axis: one shift per session (file and detector) and axis, the median of its profiles' FWHM
 midpoints, the same for every profile in it. A tank set up off-centre then doesn't read as asymmetry, and a field off
 the others' centre still shows its own CAX offset. A calculated dose stays on its nominal axis.
 *Show the profile figures' legend* hides or shows the legend of file names and colours on the Graphs and scans figures,

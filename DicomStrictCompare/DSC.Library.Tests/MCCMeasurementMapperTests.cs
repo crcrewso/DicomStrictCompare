@@ -234,6 +234,9 @@ namespace DSC.Library.Tests
             var at = MCCMeasurementMapper.MapMeasuredAt("06-Apr-2018", "15:36:30");
             Assert.IsNotNull(at);
             Assert.AreEqual(new System.DateTime(2018, 4, 6, 15, 36, 30), at!.Value);
+            // As PTW's files have it: together, with or without seconds.
+            Assert.AreEqual(new System.DateTime(2016, 8, 18, 17, 5, 33), MCCMeasurementMapper.MapMeasuredAt("18-Aug-2016 17:05:33", ""));
+            Assert.AreEqual(new System.DateTime(2016, 4, 6, 9, 5, 0), MCCMeasurementMapper.MapMeasuredAt("06-Apr-2016 9:05", ""));
             Assert.IsNull(MCCMeasurementMapper.MapMeasuredAt("not a date", ""));
         }
     
