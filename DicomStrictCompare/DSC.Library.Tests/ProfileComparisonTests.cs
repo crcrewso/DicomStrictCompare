@@ -62,7 +62,7 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => y + 1000);
             var frame = Frame with { SurfaceYMm = 20 };
             var scan = Scan(CurveType.Pdd, null, Range(0, 100, 10).Select(d => (d, 1.0)));
-            var line = DoseLineSampler.Sample(grid, frame, scan, "synthetic", gridInGray: false);
+            var line = DoseLineSampler.Sample(grid, frame, scan, "synthetic");
             foreach (var p in line.Calculated.Points)
                 Assert.AreEqual(1000 + 20 + p.Position.Millimetres, p.Value, 1e-9);
             Assert.AreEqual(0, line.PointsOutsideGrid);
@@ -76,19 +76,19 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => 3 * x + 7 * y + 5 * z);
             var cross = Scan(CurveType.Crossplane, 50, Range(-40, 40, 10).Select(p => (p, 1.0)), offIn: 10);
             var inplane = Scan(CurveType.Inplane, 50, Range(-40, 40, 10).Select(p => (p, 1.0)), offCross: -6);
-            foreach (var p in DoseLineSampler.Sample(grid, Frame, cross, "s", false).Calculated.Points)
+            foreach (var p in DoseLineSampler.Sample(grid, Frame, cross, "s").Calculated.Points)
                 Assert.AreEqual(3 * p.Position.Millimetres + 7 * 50 - 5 * 10, p.Value, 1e-9);
-            foreach (var p in DoseLineSampler.Sample(grid, Frame, inplane, "s", false).Calculated.Points)
+            foreach (var p in DoseLineSampler.Sample(grid, Frame, inplane, "s").Calculated.Points)
                 Assert.AreEqual(3 * -6 + 7 * 50 - 5 * p.Position.Millimetres, p.Value, 1e-9);
         }
 
         [TestMethod]
-        public void GrayGridsAreSampledInCentigray()
+        public void GridsAreSampledInGray()
         {
             var grid = Grid((x, y, z) => 1.5);
             var line = DoseLineSampler.Sample(grid, Frame, Scan(CurveType.Pdd, null, new[] { (10.0, 1.0), (20.0, 1.0) }), "s");
-            Assert.IsTrue(line.Calculated.Points.All(p => Math.Abs(p.Value - 150) < 1e-9));
-            Assert.AreEqual(ValueScale.AbsoluteCentigray, line.Calculated.ValueScale);
+            Assert.IsTrue(line.Calculated.Points.All(p => Math.Abs(p.Value - 1.5) < 1e-9));
+            Assert.AreEqual(ValueScale.AbsoluteGray, line.Calculated.ValueScale);
         }
 
         [TestMethod]
@@ -97,7 +97,7 @@ namespace DSC.Library.Tests
             // The grid ends at x = 100; nothing is extrapolated.
             var grid = Grid((x, y, z) => 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-120, 120, 10).Select(p => (p, 1.0)));
-            var line = DoseLineSampler.Sample(grid, Frame, scan, "s", false);
+            var line = DoseLineSampler.Sample(grid, Frame, scan, "s");
             Assert.AreEqual(4, line.PointsOutsideGrid);   // -120, -110, 110, 120
             Assert.AreEqual(-100, line.Calculated.PositionRange.Min.Millimetres, 1e-9);
             Assert.AreEqual(100, line.Calculated.PositionRange.Max.Millimetres, 1e-9);
@@ -121,9 +121,9 @@ namespace DSC.Library.Tests
             double h = Math.Sqrt(0.5);
             var pos = Scan(CurveType.PositiveDiagonal, 50, Range(-60, 60, 15).Select(p => (p, 1.0)));
             var neg = Scan(CurveType.NegativeDiagonal, 50, Range(-60, 60, 15).Select(p => (p, 1.0)));
-            foreach (var pt in DoseLineSampler.Sample(grid, Frame, pos, "s", false).Calculated.Points)
+            foreach (var pt in DoseLineSampler.Sample(grid, Frame, pos, "s").Calculated.Points)
                 Assert.AreEqual(pt.Position.Millimetres * h - 3 * pt.Position.Millimetres * h, pt.Value, 1e-9);   // x = p h, z = -p h
-            foreach (var pt in DoseLineSampler.Sample(grid, Frame, neg, "s", false).Calculated.Points)
+            foreach (var pt in DoseLineSampler.Sample(grid, Frame, neg, "s").Calculated.Points)
                 Assert.AreEqual(-pt.Position.Millimetres * h - 3 * pt.Position.Millimetres * h, pt.Value, 1e-9);  // x = -p h, z = -p h
         }
 
@@ -148,7 +148,7 @@ namespace DSC.Library.Tests
         {
             var grid = Grid((x, y, z) => Field(x), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-70, 70, 1).Select(p => (p, 3.0 * Field(p))));
-            var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo, gridInGray: false);
+            var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo);
             Assert.AreEqual(NormalizationType.CentralAxis, result.Normalization);
             Assert.AreEqual(100.0, result.PassRate, 1e-12);
             Assert.AreEqual(0.0, result.MaxGammaFound!.Value, 1e-9);
@@ -164,10 +164,10 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => Field(x), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-60, 60, 1).Select(p => (p, Field(p - 1))));
             var options = new ProfileComparisonOptions(0.001, 2, CentralAxisFallbackFraction: 0);
-            var result = ProfileComparison.Compare(scan, grid, Frame, options, gridInGray: false);
+            var result = ProfileComparison.Compare(scan, grid, Frame, options);
             Assert.AreEqual(100.0, result.PassRate, 1e-12);
             Assert.IsTrue(result.MaxGammaFound <= 0.5 + 0.06, $"max gamma {result.MaxGammaFound}");   // the search steps 0.2 mm
-            var tight = ProfileComparison.Compare(scan, grid, Frame, options with { DistanceMm = 0.5 }, gridInGray: false);
+            var tight = ProfileComparison.Compare(scan, grid, Frame, options with { DistanceMm = 0.5 });
             Assert.IsTrue(tight.PassRate < 100, "a 1 mm shift must fail a 0.5 mm criterion in the penumbra");
         }
 
@@ -179,8 +179,8 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => Field(x), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-60, 60, 1).Select(p => (p, Field(p - 1))));
             var strict = new ProfileComparisonOptions(1, 2, ProfileTest.Strict, CentralAxisFallbackFraction: 0);
-            Assert.AreEqual(100.0, ProfileComparison.Compare(scan, grid, Frame, strict, gridInGray: false).PassRate, 1e-12);
-            var doseOnly = ProfileComparison.Compare(scan, grid, Frame, strict with { DistanceMm = 0 }, gridInGray: false);
+            Assert.AreEqual(100.0, ProfileComparison.Compare(scan, grid, Frame, strict).PassRate, 1e-12);
+            var doseOnly = ProfileComparison.Compare(scan, grid, Frame, strict with { DistanceMm = 0 });
             // Each penumbra point is off by 0.98/5 per mm = 19.6%: the 10 points of each 5 mm penumbra fail, less those below the cutoff.
             Assert.IsTrue(doseOnly.Passed < doseOnly.Analyzed);
             int expectedFailures = doseOnly.PointPositionsMm.Select((p, i) => (p, v: doseOnly.PointValues[i]))
@@ -194,7 +194,7 @@ namespace DSC.Library.Tests
             // Measured = calculated x (1 + 1e-4 x^2): both are 1 at the axis, and the relative difference at x is 1e-4 x^2.
             var grid = Grid((x, y, z) => Field(x), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-70, 70, 1).Select(p => (p, Field(p) * (1 + 1e-4 * p * p))));
-            var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo, gridInGray: false);
+            var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo);
             // The measured reference's 50% edges are the samples at +-50 (the last above half), so the central 80% is +-40.
             double expected = 100 * Range(-40, 40, 1).Average(p => 1e-4 * p * p / (1 + 1e-4 * p * p));
             Assert.AreEqual(expected, result.ConstancyPercent!.Value, 1e-9);
@@ -206,7 +206,7 @@ namespace DSC.Library.Tests
             // A half-beam field: the axis sits on the edge, at half the in-field dose.
             var grid = Grid((x, y, z) => Field(x - 50), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-30, 100, 1).Select(p => (p, Field(p - 50))));
-            var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo, gridInGray: false);
+            var result = ProfileComparison.Compare(scan, grid, Frame, TwoTwo);
             Assert.AreEqual(NormalizationType.Maximum, result.Normalization);
             StringAssert.Contains(result.NormalizationNote, "below 80%");
             Assert.AreEqual(100.0, result.PassRate, 1e-12);
@@ -221,10 +221,10 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => Pdd(y), step: 1);
             var scan = Scan(CurveType.Pdd, null, Range(0, 180, 1).Select(d => (d, Pdd(d - 1.5))));
             var options = TwoTwo with { DepthShift = new DepthShiftSearch(3, 0.1) };
-            var result = ProfileComparison.Compare(scan, grid, Frame, options, gridInGray: false);
+            var result = ProfileComparison.Compare(scan, grid, Frame, options);
             Assert.AreEqual(1.5, result.DepthShiftMm!.Value, 1e-9);
             Assert.AreEqual(100.0, result.PassRate, 1e-12);
-            var unshifted = ProfileComparison.Compare(scan, grid, Frame, TwoTwo, gridInGray: false);
+            var unshifted = ProfileComparison.Compare(scan, grid, Frame, TwoTwo);
             Assert.IsNull(unshifted.DepthShiftMm);
         }
 
@@ -236,9 +236,9 @@ namespace DSC.Library.Tests
             var grid = Grid((x, y, z) => Pdd(y), step: 1);
             var scan = Scan(CurveType.Pdd, null, Range(0, 180, 1).Select(d => (d, Pdd(d - 1.5) * (d > 50 ? 1 - 0.003 * (d - 50) : 1))));
             var options = TwoTwo with { DepthShift = new DepthShiftSearch() };
-            Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, options, gridInGray: false).DepthShiftMm!.Value, 1e-9);
+            Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, options).DepthShiftMm!.Value, 1e-9);
             var deep = options with { DepthShift = new DepthShiftSearch(FitFromMm: 60, FitToMm: 180, FitAbovePercent: 0) };
-            Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, deep, gridInGray: false).DepthShiftMm!.Value, 0.05,
+            Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, deep).DepthShiftMm!.Value, 0.05,
                 "fitted where the curves part, the shift is pulled off");
         }
 
@@ -260,9 +260,9 @@ namespace DSC.Library.Tests
             }
             var scan = Scan(CurveType.Pdd, null, Range(0, 80, 0.5).Select(d => (d, Measured(d))));
             var above = TwoTwo with { DepthShift = new DepthShiftSearch() };
-            Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, above, gridInGray: false).DepthShiftMm!.Value, 1e-9);
+            Assert.AreEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, above).DepthShiftMm!.Value, 1e-9);
             var everything = TwoTwo with { DepthShift = new DepthShiftSearch(FitAbovePercent: 0) };
-            Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, everything, gridInGray: false).DepthShiftMm!.Value, 0.05,
+            Assert.AreNotEqual(1.5, ProfileComparison.Compare(scan, grid, Frame, everything).DepthShiftMm!.Value, 0.05,
                 "with the fall-off counted, the shift is pulled off");
         }
 
@@ -286,7 +286,7 @@ namespace DSC.Library.Tests
         {
             var grid = Grid((x, y, z) => Field(x), step: 1);
             var scan = Scan(CurveType.Crossplane, 50, Range(-70, 70, 2).Select(p => (p, Field(p))));
-            var calcRef = ProfileComparison.Compare(scan, grid, Frame, TwoTwo with { Reference = ProfileReference.Calculated }, gridInGray: false);
+            var calcRef = ProfileComparison.Compare(scan, grid, Frame, TwoTwo with { Reference = ProfileReference.Calculated });
             Assert.AreEqual(100.0, calcRef.PassRate, 1e-12);
             Assert.AreEqual(0.0, calcRef.MaxGammaFound!.Value, 1e-9);
         }

@@ -24,6 +24,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   point.
 - **Diagonal scans are read along the diagonal.** A PTW file marks one with `SCAN_DIAGONAL` or a 45° `SCAN_ANGLE`;
   earlier 2.0 builds read it as an axis profile, so it failed. See {doc}`scan-comparison`.
+- **Absolute dose is in Gy everywhere.** `session_factor` was in cGy, and a scan file in Gy was taken as cGy. No pass rate
+  changes, as both curves are normalized before they're compared.
 - **The window starts with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
   only, and 3%/2 mm global gamma for both, each with a 10% threshold, and the *global reference dose* set to
   the central-axis maximum.

@@ -73,7 +73,7 @@ namespace DSC.Library.Tests
             Modality.Photon, 6, false,
             Distance.FromMillimetres(100), Distance.FromMillimetres(100), Distance.FromMillimetres(1000));
 
-        /// <summary>A 2x2x2 grid whose maximum value is 1.0. Handed to the centigray factory, so 1 cGy.</summary>
+        /// <summary>A 2x2x2 grid whose maximum value is 1.0. In gray.</summary>
         private static DoseMatrixOptimal Grid(double max = 1.0) => new(
             2, 2, 2, -5, -5, -5, 5, 5, 5,
             new[] { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, max });
@@ -86,18 +86,15 @@ namespace DSC.Library.Tests
         public void AVolumeMustStateItsScale()
         {
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(
-                () => DoseVolume.FromCentigrayGrid(Beam(), Grid(), (ValueScale)0));
+                () => DoseVolume.FromGrayGrid(Beam(), Grid(), (ValueScale)0));
         }
 
         [TestMethod]
-        public void AnAbsoluteVolumeReportsItsMaximumInCentigray()
+        public void AnAbsoluteVolumeReportsItsMaximumInGray()
         {
-            // EvilDICOM hands back gray, so the gray factory converts once into a centigray grid.
-            // The volume then stores centigray inherently (crcrewso, 2026-11-08) rather than converting
-            // on each read.
-            var volume = DoseVolume.FromGrayGrid(Beam(), RealReference(), ValueScale.AbsoluteCentigray);
+            var volume = DoseVolume.FromGrayGrid(Beam(), RealReference(), ValueScale.AbsoluteGray);
             Assert.AreEqual(101.7791, volume.MaximumDose!.Value.Centigray, 1e-4);
-            Assert.AreEqual(101.7791, volume.Grid.MaxPointDose.Dose, 1e-4, "the stored grid is centigray");
+            Assert.AreEqual(1.017791, volume.Grid.MaxPointDose.Dose, 1e-6, "the stored grid is gray");
             Assert.AreEqual(1.017791, volume.MaximumDose!.Value.Gray, 1e-6);
             Assert.IsNull(volume.MaximumRelativePercent);
         }
@@ -105,7 +102,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void ARelativeVolumeHasNoAbsoluteMaximum()
         {
-            var volume = DoseVolume.FromCentigrayGrid(Beam(), Grid(max: 100.0), ValueScale.RelativePercent);
+            var volume = DoseVolume.FromGrayGrid(Beam(), Grid(max: 100.0), ValueScale.RelativePercent);
             Assert.IsNull(volume.MaximumDose);
             Assert.AreEqual(100.0, volume.MaximumRelativePercent!.Value, 1e-9);
         }
@@ -113,7 +110,7 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void MonitorUnitsAreRecorded()
         {
-            var volume = DoseVolume.FromCentigrayGrid(Beam(), Grid(), ValueScale.AbsoluteCentigray, monitorUnits: 95);
+            var volume = DoseVolume.FromGrayGrid(Beam(), Grid(), ValueScale.AbsoluteGray, monitorUnits: 95);
             Assert.AreEqual(95.0, volume.MonitorUnits!.Value, 1e-9);
             StringAssert.Contains(volume.ToString(), "95 MU");
         }
@@ -126,13 +123,13 @@ namespace DSC.Library.Tests
             // grid at 95, 99 and 101 MU - the P5 Varied MU metersets - must report one dose.
             var grid = Grid();
             var doses = new[] { 95.0, 99.0, 101.0 }
-                .Select(mu => DoseVolume.FromCentigrayGrid(Beam(), grid, ValueScale.AbsoluteCentigray, mu))
+                .Select(mu => DoseVolume.FromGrayGrid(Beam(), grid, ValueScale.AbsoluteGray, mu))
                 .Select(v => v.MaximumDose!.Value)
                 .Distinct()
                 .ToArray();
 
             Assert.AreEqual(1, doses.Length, "MU must not scale the dose");
-            Assert.AreEqual(Dose.FromCentigray(1.0), doses[0], "the grid is centigray");
+            Assert.AreEqual(Dose.FromGray(1.0), doses[0], "the grid is gray");
         }
 
         [TestMethod]
@@ -140,7 +137,7 @@ namespace DSC.Library.Tests
         {
             // A dose read without its plan: the 1 MU to 1 cGy convention must not be used to invent
             // one, because it is a calibration a site adopts and not a property of the data.
-            var volume = DoseVolume.FromCentigrayGrid(Beam(), Grid(), ValueScale.AbsoluteCentigray);
+            var volume = DoseVolume.FromGrayGrid(Beam(), Grid(), ValueScale.AbsoluteGray);
             Assert.IsNull(volume.MonitorUnits);
             Assert.IsNotNull(volume.MaximumDose);
         }
@@ -150,20 +147,20 @@ namespace DSC.Library.Tests
         {
             const string frame = "1.2.3.4";
 
-            DoseVolume Volume(ValueScale scale, string? uid) => DoseVolume.FromCentigrayGrid(
+            DoseVolume Volume(ValueScale scale, string? uid) => DoseVolume.FromGrayGrid(
                 Beam(), Grid(), scale, frameOfReferenceUid: uid);
 
-            var absolute = Volume(ValueScale.AbsoluteCentigray, frame);
+            var absolute = Volume(ValueScale.AbsoluteGray, frame);
 
-            Assert.IsTrue(absolute.IsComparableWith(Volume(ValueScale.AbsoluteCentigray, frame)));
+            Assert.IsTrue(absolute.IsComparableWith(Volume(ValueScale.AbsoluteGray, frame)));
 
             Assert.IsFalse(absolute.IsComparableWith(Volume(ValueScale.RelativePercent, frame)));
             StringAssert.Contains(
                 absolute.DescribeIncomparability(Volume(ValueScale.RelativePercent, frame)), "RelativePercent");
 
-            Assert.IsFalse(absolute.IsComparableWith(Volume(ValueScale.AbsoluteCentigray, "9.9.9")));
+            Assert.IsFalse(absolute.IsComparableWith(Volume(ValueScale.AbsoluteGray, "9.9.9")));
             StringAssert.Contains(
-                absolute.DescribeIncomparability(Volume(ValueScale.AbsoluteCentigray, "9.9.9")),
+                absolute.DescribeIncomparability(Volume(ValueScale.AbsoluteGray, "9.9.9")),
                 "different frames of reference");
         }
 
@@ -172,9 +169,9 @@ namespace DSC.Library.Tests
         {
             // Comparing on the hope that two grids share a coordinate system is exactly how a
             // confident wrong answer happens, so absent is a refusal rather than a wildcard.
-            var noFrame = DoseVolume.FromCentigrayGrid(Beam(), Grid(), ValueScale.AbsoluteCentigray);
-            var withFrame = DoseVolume.FromCentigrayGrid(
-                Beam(), Grid(), ValueScale.AbsoluteCentigray, frameOfReferenceUid: "1.2.3.4");
+            var noFrame = DoseVolume.FromGrayGrid(Beam(), Grid(), ValueScale.AbsoluteGray);
+            var withFrame = DoseVolume.FromGrayGrid(
+                Beam(), Grid(), ValueScale.AbsoluteGray, frameOfReferenceUid: "1.2.3.4");
 
             Assert.IsFalse(noFrame.IsComparableWith(withFrame));
             Assert.IsFalse(withFrame.IsComparableWith(noFrame));
@@ -188,7 +185,7 @@ namespace DSC.Library.Tests
             var beam = Beam();
             var profile = new Profile(beam, new ScanKey(CurveType.Pdd),
                 new[] { new ProfilePoint(Distance.Zero, 1, null), new ProfilePoint(Distance.FromMillimetres(10), 2, null) });
-            var volume = DoseVolume.FromCentigrayGrid(beam, Grid(), ValueScale.AbsoluteCentigray, 100);
+            var volume = DoseVolume.FromGrayGrid(beam, Grid(), ValueScale.AbsoluteGray, 100);
 
             var set = MeasurementSet.Create(new[] { profile }, new[] { volume });
 

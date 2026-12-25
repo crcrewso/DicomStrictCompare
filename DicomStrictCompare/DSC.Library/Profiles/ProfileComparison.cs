@@ -142,7 +142,7 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// With a <see cref="SessionScale"/>: the session's dmax in mm, and the calculation's dose there per unit of the
-        /// scan's reading (cGy per reading unit). Null when the curve was normalized on its own.
+        /// scan's reading (Gy per reading unit). Null when the curve was normalized on its own.
         /// </summary>
         public double? SessionDmaxMm { get; init; }
         public double? SessionFactor { get; init; }
@@ -226,7 +226,7 @@ namespace DSC.Library.Profiles
     public static class ProfileComparison
     {
         public static ProfileComparisonResult Compare(Profile measured, IDoseGrid grid, PhantomFrame frame,
-            ProfileComparisonOptions options, string dosePath = "", bool gridInGray = true, SessionScale? session = null,
+            ProfileComparisonOptions options, string dosePath = "", SessionScale? session = null,
             DepthDoseFall? fall = null)
         {
             if (measured is null) throw new ArgumentNullException(nameof(measured));
@@ -239,7 +239,6 @@ namespace DSC.Library.Profiles
 
             var notes = new List<string>();
             bool pdd = measured.Scan.CurveType == CurveType.Pdd;
-            double unit = gridInGray ? 100.0 : 1.0;   // grid units to centigray
 
             // A session's depth shift (MP7 with DepthShift on): its PDD's shift against this dose holds for every curve of
             // the session, so a profile reads the dose that much deeper too. A depth dose finds its own below.
@@ -259,7 +258,7 @@ namespace DSC.Library.Profiles
             }
 
             // 1. The scan's points that have a dose; the rest are counted and left out.
-            var sampled = DoseLineSampler.Sample(grid, frame, measured, dosePath, gridInGray);
+            var sampled = DoseLineSampler.Sample(grid, frame, measured, dosePath);
             var inside = new HashSet<double>(sampled.Calculated.Points.Select(p => p.Position.Millimetres));
             var measuredInside = With(measured, measured.Points.Where(p => inside.Contains(p.Position.Millimetres)));
             if (measuredInside.Points.Count < 3)
@@ -269,7 +268,7 @@ namespace DSC.Library.Profiles
             double shift = 0;
             if (pdd && options.DepthShift is { } search)
                 shift = FindDepthShift(measuredInside, grid, frame, search, options.DepthDoseThresholdPercent, notes);
-            var calculatedRaw = shift == 0 ? sampled.Calculated : Shifted(sampled.Calculated, grid, frame, shift, unit, dosePath, notes);
+            var calculatedRaw = shift == 0 ? sampled.Calculated : Shifted(sampled.Calculated, grid, frame, shift, dosePath, notes);
             if (calculatedRaw.Points.Count != measuredInside.Points.Count)
             {
                 var keep = new HashSet<double>(calculatedRaw.Points.Select(p => p.Position.Millimetres));
@@ -286,9 +285,9 @@ namespace DSC.Library.Profiles
             if (session is not null && sessionDose is > 0 && session.ScanReading > 0)
             {
                 normalization = NormalizationType.SessionDepthDose;
-                calcDivisor = sessionDose.Value * unit;
+                calcDivisor = sessionDose.Value;
                 normNote = FormattableString.Invariant(
-                    $"scaled by the session's depth dose at dmax {session.DmaxDepthMm:0.0} mm ({session.Source}): scan reading {session.ScanReading:G5}, dose {calcDivisor:G5} cGy (3 × 3)");
+                    $"scaled by the session's depth dose at dmax {session.DmaxDepthMm:0.0} mm ({session.Source}): scan reading {session.ScanReading:G5} a.u., dose {calcDivisor:G5} Gy (3 × 3)");
                 m = measuredInside.Normalize(normalization, session.ScanReading);
                 c = calculatedRaw.Normalize(normalization, calcDivisor);
             }
@@ -312,11 +311,11 @@ namespace DSC.Library.Profiles
 
             // The evaluated curve as a function: the calculation read straight off the grid, or the measurement interpolated.
             Func<double, double?> evalAt = refIsMeasured
-                ? p => DoseLineSampler.ValueAt(grid, frame, measured.Scan, p + shift) is { } v ? v * unit / calcDivisor : null
+                ? p => DoseLineSampler.ValueAt(grid, frame, measured.Scan, p + shift) is { } v ? v / calcDivisor : null
                 : p => InRange(m, p) ? ValueIn(m, p) : null;
             Func<double, double?> refAt = refIsMeasured
                 ? p => InRange(m, p) ? ValueIn(m, p) : null
-                : p => DoseLineSampler.ValueAt(grid, frame, measured.Scan, p + shift) is { } v ? v * unit / calcDivisor : null;
+                : p => DoseLineSampler.ValueAt(grid, frame, measured.Scan, p + shift) is { } v ? v / calcDivisor : null;
 
             double[] pointValues;
             int analyzed, passed;
@@ -324,7 +323,7 @@ namespace DSC.Library.Profiles
             double? meanGamma = null, maxGamma = null;
             if (options.Test == ProfileTest.Gamma)
             {
-                var (evalPos, evalVal) = EvenEvaluation(refIsMeasured, grid, frame, measured.Scan, shift, unit, calcDivisor, m,
+                var (evalPos, evalVal) = EvenEvaluation(refIsMeasured, grid, frame, measured.Scan, shift, calcDivisor, m,
                     refPos[0] - 2 * options.DistanceMm, refPos[^1] + 2 * options.DistanceMm);
                 var gammaOptions = new GammaOptions(options.DosePercent, options.DistanceMm, cutoff, options.InterpFraction,
                     options.MaxGamma, options.Local, DegreeOfParallelism: 1);
@@ -679,13 +678,13 @@ namespace DSC.Library.Profiles
             return best;
         }
 
-        private static Profile Shifted(Profile calculated, IDoseGrid grid, PhantomFrame frame, double shift, double unit,
+        private static Profile Shifted(Profile calculated, IDoseGrid grid, PhantomFrame frame, double shift,
             string dosePath, List<string> notes)
         {
             var points = new List<ProfilePoint>();
             foreach (var p in calculated.Points)
                 if (DoseLineSampler.ValueAt(grid, frame, calculated.Scan, p.Position.Millimetres + shift) is { } v)
-                    points.Add(new ProfilePoint(p.Position, v * unit, null));
+                    points.Add(new ProfilePoint(p.Position, v, null));
             int lost = calculated.Points.Count - points.Count;
             if (lost > 0) notes.Add($"depth shift: {lost} point(s) moved outside the grid and were left out");
             return new Profile(calculated.Beam, calculated.Scan, points, calculated.Conditions,
@@ -696,13 +695,13 @@ namespace DSC.Library.Profiles
         /// <summary>The evaluated side on an even grid: the calculation at the grid's nodes, or the measurement interpolated
         /// at its own finest step.</summary>
         private static (double[] Positions, double[] Values) EvenEvaluation(bool calculationIsEvaluated, IDoseGrid grid,
-            PhantomFrame frame, ScanKey scan, double shift, double unit, double calcDivisor, Profile measuredNormalized,
+            PhantomFrame frame, ScanKey scan, double shift, double calcDivisor, Profile measuredNormalized,
             double fromMm, double toMm)
         {
             if (calculationIsEvaluated)
             {
                 var (pos, val) = DoseLineSampler.AtNodes(grid, frame, scan, fromMm + shift, toMm + shift);
-                return (pos.Select(p => p - shift).ToArray(), val.Select(v => v * unit / calcDivisor).ToArray());
+                return (pos.Select(p => p - shift).ToArray(), val.Select(v => v / calcDivisor).ToArray());
             }
             return Even(measuredNormalized);
         }

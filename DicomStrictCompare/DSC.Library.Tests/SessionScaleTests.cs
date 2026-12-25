@@ -89,13 +89,13 @@ namespace DSC.Library.Tests
         {
             var session = ProfileComparison.SessionFrom(Scan(CurveType.Pdd, null), "test");
             var scan = Scan(CurveType.Crossplane, 100);
-            var alone = ProfileComparison.Compare(scan, TheGrid.Value, Frame, OneOne, gridInGray: false);
-            var scaled = ProfileComparison.Compare(scan, TheGrid.Value, Frame, OneOne, gridInGray: false, session: session);
+            var alone = ProfileComparison.Compare(scan, TheGrid.Value, Frame, OneOne);
+            var scaled = ProfileComparison.Compare(scan, TheGrid.Value, Frame, OneOne, session: session);
             Assert.AreEqual(NormalizationType.CentralAxis, alone.Normalization);
             Assert.AreEqual(NormalizationType.SessionDepthDose, scaled.Normalization);
             Assert.IsTrue(alone.Passes && scaled.Passes, $"{alone} / {scaled}");
             Assert.AreEqual(0, scaled.ConstancyPercent!.Value, 0.05);
-            // The factor is the dose per unit of reading: 1 / 2.5, in this grid's units (gridInGray false: centigray).
+            // The factor is the dose per unit of reading: 1 / 2.5 Gy.
             Assert.AreEqual(1 / 2.5, scaled.SessionFactor!.Value, 1e-3);
             Assert.AreEqual(session!.DmaxDepthMm, scaled.SessionDmaxMm!.Value, 1e-12);
             StringAssert.Contains(scaled.NormalizationNote, "scaled by the session's depth dose at dmax");
@@ -107,8 +107,8 @@ namespace DSC.Library.Tests
             // The point of MP7: normalized on its own, a profile 2% low on the axis looks perfect.
             var session = ProfileComparison.SessionFrom(Scan(CurveType.Pdd, null), "test");
             var low = Scan(CurveType.Crossplane, 100, level: 0.98);
-            var alone = ProfileComparison.Compare(low, TheGrid.Value, Frame, OneOne, gridInGray: false);
-            var scaled = ProfileComparison.Compare(low, TheGrid.Value, Frame, OneOne, gridInGray: false, session: session);
+            var alone = ProfileComparison.Compare(low, TheGrid.Value, Frame, OneOne);
+            var scaled = ProfileComparison.Compare(low, TheGrid.Value, Frame, OneOne, session: session);
             Assert.IsTrue(alone.Passes, alone.ToString());
             Assert.AreEqual(0, alone.ConstancyPercent!.Value, 0.05, "normalized on its own, the 2% is gone");
             Assert.IsFalse(scaled.Passes, scaled.ToString());
@@ -122,8 +122,8 @@ namespace DSC.Library.Tests
             var session = ProfileComparison.SessionFrom(Scan(CurveType.Pdd, null, deeper: 1), "test");
             var profile = Scan(CurveType.Crossplane, 100, deeper: 1);
             var shifted = OneOne with { DepthShift = new DepthShiftSearch() };
-            var withShift = ProfileComparison.Compare(profile, TheGrid.Value, Frame, shifted, gridInGray: false, session: session);
-            var without = ProfileComparison.Compare(profile, TheGrid.Value, Frame, OneOne, gridInGray: false, session: session);
+            var withShift = ProfileComparison.Compare(profile, TheGrid.Value, Frame, shifted, session: session);
+            var without = ProfileComparison.Compare(profile, TheGrid.Value, Frame, OneOne, session: session);
             Assert.AreEqual(-1, withShift.DepthShiftMm!.Value, 0.15, "the session's shift, reported on the profile");
             Assert.AreEqual(0, withShift.ConstancyPercent!.Value, 0.05, "with the shift the profile agrees");
             Assert.IsTrue(without.ConstancyPercent!.Value > 0.3, $"without it, the 1 mm shows as a level difference: {without.ConstancyPercent}");

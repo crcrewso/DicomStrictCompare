@@ -41,29 +41,26 @@ namespace DSC.Library.Profiles
 
         /// <summary>
         /// The dose at each of <paramref name="measured"/>'s positions, as a <see cref="Profile"/> with the measured
-        /// curve's beam and scan keys, so the two sides of a comparison carry the same address. Grid values in gray are
-        /// converted to centigray, the library's absolute unit; pass <paramref name="gridInGray"/> false for a grid that
-        /// is already centigray (<see cref="DoseVolume.Grid"/>).
+        /// curve's beam and scan keys, so the two sides of a comparison carry the same address. The grid is in gray, the
+        /// library's absolute unit.
         /// </summary>
-        public static SampledLine Sample(IDoseGrid grid, PhantomFrame frame, Profile measured, string dosePath,
-            bool gridInGray = true)
+        public static SampledLine Sample(IDoseGrid grid, PhantomFrame frame, Profile measured, string dosePath)
         {
             if (grid is null) throw new ArgumentNullException(nameof(grid));
             if (measured is null) throw new ArgumentNullException(nameof(measured));
-            double toCentigray = gridInGray ? 100.0 : 1.0;
             var points = new List<ProfilePoint>(measured.Points.Count);
             int outside = 0;
             foreach (var p in measured.Points)
             {
                 if (ValueAt(grid, frame, measured.Scan, p.Position.Millimetres) is { } value)
-                    points.Add(new ProfilePoint(p.Position, value * toCentigray, null));
+                    points.Add(new ProfilePoint(p.Position, value, null));
                 else outside++;
             }
             if (points.Count == 0)
                 throw new InvalidOperationException($"No position of {measured} lies inside the dose grid of {dosePath}.");
             var calculated = new Profile(measured.Beam, measured.Scan, points, MeasurementConditions.Empty,
                 new Provenance(dosePath, "DICOM", nameof(DoseLineSampler), null),
-                NormalizationType.AsMeasured, DetectorGeometryCorrection.NotApplied, null, ValueScale.AbsoluteCentigray);
+                NormalizationType.AsMeasured, DetectorGeometryCorrection.NotApplied, null, ValueScale.AbsoluteGray);
             return new SampledLine(calculated, outside);
         }
 

@@ -14,7 +14,7 @@ namespace DSC.Library.Tests
     /// <para>
     /// crcrewso, 2026-11-08: "for the most part profiles are treated as relative, and only RD to RD
     /// comparisons will be looking for absolute dose comparisons", and separately that some vendors
-    /// may provide absolutely calibrated output although he has not yet seen one.
+    /// may provide absolutely calibrated output. Some PTW scans do (2026-12-24).
     /// </para>
     /// </summary>
     [TestClass]
@@ -80,13 +80,31 @@ namespace DSC.Library.Tests
         [TestMethod]
         public void ACalibratedDoseUnitReadsAsAbsolute()
         {
-            // Written so the possibility is representable. NO FILE EXERCISES THIS - crcrewso has not seen
-            // a device that produces it - so the first real file taking this branch wants checking by
-            // hand rather than trusting.
-            Assert.AreEqual(ValueScale.AbsoluteCentigray,
+            Assert.AreEqual(ValueScale.AbsoluteGray,
                 MCCMeasurementMapper.MapValueScale(Scan(("MEAS_UNIT", "Gy"), ("DETECTOR_IS_CALIBRATED", "1"))));
             Assert.AreEqual(ValueScale.RelativePercent,
                 MCCMeasurementMapper.MapValueScale(Scan(("MEAS_UNIT", "%"), ("DETECTOR_IS_CALIBRATED", "1"))));
+        }
+
+        [TestMethod]
+        [DataRow("GY", null, 0.8657, ValueScale.AbsoluteGray, DisplayName = "Gy, no calibration line (PTW LA48)")]
+        [DataRow("Gy", "1", 0.8657, ValueScale.AbsoluteGray, DisplayName = "Gy, calibrated")]
+        [DataRow("cGy", "1", 0.008657, ValueScale.AbsoluteGray, DisplayName = "cGy, converted")]
+        [DataRow("Gy", "0", 0.8657, ValueScale.ArbitraryUnits, DisplayName = "Gy, uncalibrated: not a dose")]
+        [DataRow("Gy/min", "1", 0.8657, ValueScale.ArbitraryUnits, DisplayName = "a dose rate isn't a dose")]
+        [DataRow("%", "1", 0.8657, ValueScale.RelativePercent, DisplayName = "percent")]
+        public void AnAbsoluteScanIsHeldInGray(string unit, string? calibrated, double expected, ValueScale scale)
+        {
+            var headers = new Dictionary<string, string> { ["MEAS_UNIT"] = unit, ["SCAN_CURVETYPE"] = "INPLANE_PROFILE" };
+            if (calibrated is not null) headers["DETECTOR_IS_CALIBRATED"] = calibrated;
+            var scan = new MCCScan(1, headers, new[] { new MCCDataPoint(-88, 0.8657, 3.5) });
+
+            var profile = new MCCMeasurementMapper().MapScan(scan,
+                new MCCResult("synthetic", new Dictionary<string, string>(), new[] { scan }));
+
+            Assert.AreEqual(scale, profile.ValueScale);
+            Assert.AreEqual(expected, profile.Points[0].Value, 1e-12);
+            Assert.AreEqual(3.5, profile.Points[0].ReferenceValue, "the reference chamber keeps its own units");
         }
 
         // ---- what that permits ----
@@ -95,20 +113,20 @@ namespace DSC.Library.Tests
         public void SameScaleIsComparable()
         {
             Assert.IsTrue(Make(ValueScale.ArbitraryUnits).IsComparableWith(Make(ValueScale.ArbitraryUnits)));
-            Assert.IsTrue(Make(ValueScale.AbsoluteCentigray).IsComparableWith(Make(ValueScale.AbsoluteCentigray)));
+            Assert.IsTrue(Make(ValueScale.AbsoluteGray).IsComparableWith(Make(ValueScale.AbsoluteGray)));
         }
 
         [TestMethod]
         public void DifferentScalesAreNotComparableWhileAsMeasured()
         {
-            // This is what stops an uncalibrated 1.7474 being compared against 101.78 cGy and
-            // reported as a 99.98% failure.
+            // This is what stops an uncalibrated 1.7474 being compared against 1.0178 Gy and
+            // reported as a failure.
             var measured = Make(ValueScale.ArbitraryUnits);
-            var calculated = Make(ValueScale.AbsoluteCentigray);
+            var calculated = Make(ValueScale.AbsoluteGray);
 
             Assert.IsFalse(measured.IsComparableWith(calculated));
             StringAssert.Contains(measured.DescribeIncomparability(calculated), "ArbitraryUnits");
-            StringAssert.Contains(measured.DescribeIncomparability(calculated), "AbsoluteCentigray");
+            StringAssert.Contains(measured.DescribeIncomparability(calculated), "AbsoluteGray");
         }
 
         [TestMethod]
@@ -117,7 +135,7 @@ namespace DSC.Library.Tests
             // Once each curve is a fraction of its own reference, the original scale no longer
             // matters - which is why profile comparison is relative in practice.
             var measured = Make(ValueScale.ArbitraryUnits).Normalize(NormalizationType.Maximum);
-            var calculated = Make(ValueScale.AbsoluteCentigray).Normalize(NormalizationType.Maximum);
+            var calculated = Make(ValueScale.AbsoluteGray).Normalize(NormalizationType.Maximum);
 
             Assert.IsTrue(measured.IsComparableWith(calculated));
             Assert.AreEqual("nothing", measured.DescribeIncomparability(calculated));
@@ -127,14 +145,14 @@ namespace DSC.Library.Tests
         public void NormalizingOnlyOneSideIsNotEnough()
         {
             var measured = Make(ValueScale.ArbitraryUnits).Normalize(NormalizationType.Maximum);
-            Assert.IsFalse(measured.IsComparableWith(Make(ValueScale.AbsoluteCentigray)));
+            Assert.IsFalse(measured.IsComparableWith(Make(ValueScale.AbsoluteGray)));
         }
 
         [TestMethod]
         public void TransformsCarryTheScaleForward()
         {
-            var normalized = Make(ValueScale.AbsoluteCentigray).Normalize(NormalizationType.Maximum);
-            Assert.AreEqual(ValueScale.AbsoluteCentigray, normalized.ValueScale);
+            var normalized = Make(ValueScale.AbsoluteGray).Normalize(NormalizationType.Maximum);
+            Assert.AreEqual(ValueScale.AbsoluteGray, normalized.ValueScale);
 
             var corrected = Make(ValueScale.ArbitraryUnits).WithDetectorCorrection(new IdentityDetectorCorrection());
             Assert.AreEqual(ValueScale.ArbitraryUnits, corrected.ValueScale);
@@ -147,7 +165,7 @@ namespace DSC.Library.Tests
                 2, 2, 2, -5, -5, -5, 5, 5, 5, new[] { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1.0 });
 
             Assert.ThrowsExactly<System.ArgumentOutOfRangeException>(
-                () => DoseVolume.FromCentigrayGrid(Beam(), grid, ValueScale.ArbitraryUnits));
+                () => DoseVolume.FromGrayGrid(Beam(), grid, ValueScale.ArbitraryUnits));
         }
     }
 }

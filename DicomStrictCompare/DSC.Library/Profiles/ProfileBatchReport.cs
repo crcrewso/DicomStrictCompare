@@ -210,7 +210,7 @@ namespace DSC.Library.Profiles
         private static void WriteCurves(string path, ProfileBatchResult result)
         {
             using var w = new StreamWriter(path, false, new UTF8Encoding(false));
-            w.WriteLine("row,position_mm,measured,calculated,point_value");
+            w.WriteLine("row,position_mm,measured_percent,calculated_percent,point_value");
             int row = 0;
             foreach (var r in result.Rows)
             {
@@ -222,8 +222,8 @@ namespace DSC.Library.Profiles
                 foreach (var p in x.Measured.Points)
                 {
                     double pos = p.Position.Millimetres;
-                    w.WriteLine(string.Join(",", row.ToString(Ci), N(pos, "0.###"), N(p.Value, "0.######"),
-                        N(calc.TryGetValue(pos, out double c) ? c : null, "0.######"),
+                    w.WriteLine(string.Join(",", row.ToString(Ci), N(pos, "0.###"), N(100 * p.Value, "0.####"),
+                        N(calc.TryGetValue(pos, out double c) ? 100 * c : null, "0.####"),
                         N(values.TryGetValue(pos, out double v) && double.IsFinite(v) ? v : null, "0.####")));
                 }
             }

@@ -204,7 +204,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   `SessionDepthDose` (the session's depth dose at dmax, below).
 
 `session_dmax_mm`, `session_factor`
-: With `SessionDepthDose`: the session PDD's dmax, and the calculated dose there per unit of the scan's reading (cGy per
+: With `SessionDepthDose`: the session PDD's dmax, and the calculated dose there per unit of the scan's reading (Gy per
   reading unit; the same for every curve of the session). Blank when the curve was normalized on its own; the notes
   then say why (no PDD in the session, or several).
 
@@ -286,8 +286,9 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 `row`
 : The results row.
 
-`position_mm`, `measured`, `calculated`
-: Each measured point, and the calculation at the same position, both normalized.
+`position_mm`, `measured_percent`, `calculated_percent`
+: Each measured point, and the calculation at the same position, both in percent of the normalization value (the row's
+  `normalization`). These are relative doses, whatever unit the scan's file states.
 
 `point_value`
 : The point's gamma, or for the strict test 0 for a pass and 1 for a failure. Empty where the point wasn't evaluated.

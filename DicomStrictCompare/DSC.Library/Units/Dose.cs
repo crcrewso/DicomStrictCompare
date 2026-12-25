@@ -14,17 +14,13 @@ namespace DSC.Library.Units
     /// or how it will be shown. The counterpart of <see cref="Distance"/>, and there for the same
     /// reason: the unit lives in the type instead of in a property name.
     /// <para>
-    /// <b>Canonically centigray</b>, because that is what this project's dose volumes are specified
-    /// in (crcrewso, 2026-11-08). DICOM states dose in gray - <c>DoseUnits</c> is <c>GY</c> in every
-    /// reference file measured - and EvilDICOM hands back gray, so the factor of a hundred is real and
-    /// has to be applied somewhere. Applying it in a named conversion at the boundary is the whole
-    /// point: a bare double that is sometimes Gy and sometimes cGy is the same class of mistake as the
-    /// centimetre SSD sitting beside a millimetre dose grid.
+    /// <b>Canonically gray</b>, as DICOM states it (crcrewso, 2026-12-24; centigray before that). The conversion is named,
+    /// at the boundary: a bare double that is sometimes Gy and sometimes cGy is a hundredfold error that nothing reports.
     /// </para>
     /// <para>
     /// <b>Absolute only.</b> A relative dose is a percentage of something and is not a dose in
-    /// centigray, so it is not this type - a volume says which it holds through
-    /// <see cref="DSC.Library.Profiles.DoseScale"/>. Calling 50% "50 cGy" would be false.
+    /// gray, so it is not this type - a volume says which it holds through
+    /// <see cref="DSC.Library.Profiles.ValueScale"/>. Calling 50% "0.5 Gy" would be false.
     /// </para>
     /// <para>
     /// <b>On precision.</b> RT Dose stores unsigned integers with a scale factor because the format
@@ -37,22 +33,22 @@ namespace DSC.Library.Units
     /// </summary>
     public readonly struct Dose : IEquatable<Dose>, IComparable<Dose>
     {
-        private readonly double _centigray;
+        private readonly double _gray;
 
-        private Dose(double centigray)
+        private Dose(double gray)
         {
-            if (double.IsNaN(centigray) || double.IsInfinity(centigray))
-                throw new ArgumentOutOfRangeException(nameof(centigray),
+            if (double.IsNaN(gray) || double.IsInfinity(gray))
+                throw new ArgumentOutOfRangeException(nameof(gray),
                     "A dose must be finite. An absent dose is null, not NaN.");
-            _centigray = centigray + 0.0;   // normalizes -0.0, which double.Equals treats as distinct
+            _gray = gray + 0.0;   // normalizes -0.0, which double.Equals treats as distinct
         }
 
         public static readonly Dose Zero = new(0.0);
 
-        public static Dose FromCentigray(double value) => new(value);
+        public static Dose FromCentigray(double value) => new(value / 100.0);
 
         /// <summary>From gray, which is what DICOM's <c>DoseUnits</c> of <c>GY</c> means.</summary>
-        public static Dose FromGray(double value) => new(value * 100.0);
+        public static Dose FromGray(double value) => new(value);
 
         public static Dose From(double value, DoseUnit unit) => unit switch
         {
@@ -65,9 +61,9 @@ namespace DSC.Library.Units
 
         public static Dose? FromGray(double? value) => value.HasValue ? FromGray(value.Value) : null;
 
-        public double Centigray => _centigray;
+        public double Centigray => _gray * 100.0;
 
-        public double Gray => _centigray / 100.0;
+        public double Gray => _gray;
 
         public double In(DoseUnit unit) => unit switch
         {
@@ -78,28 +74,28 @@ namespace DSC.Library.Units
 
         /// <summary>This dose as a fraction of a reference dose. Throws when the reference is zero.</summary>
         public double FractionOf(Dose reference) =>
-            reference._centigray != 0.0
-                ? _centigray / reference._centigray
+            reference._gray != 0.0
+                ? _gray / reference._gray
                 : throw new ArgumentOutOfRangeException(nameof(reference), "Cannot take a fraction of zero dose.");
 
-        public static Dose operator +(Dose a, Dose b) => new(a._centigray + b._centigray);
-        public static Dose operator -(Dose a, Dose b) => new(a._centigray - b._centigray);
-        public static Dose operator -(Dose a) => new(-a._centigray);
-        public static Dose operator *(Dose a, double f) => new(a._centigray * f);
-        public static Dose operator *(double f, Dose a) => new(a._centigray * f);
-        public static Dose operator /(Dose a, double d) => new(a._centigray / d);
-        public static double operator /(Dose a, Dose b) => a._centigray / b._centigray;
-        public static bool operator <(Dose a, Dose b) => a._centigray < b._centigray;
-        public static bool operator >(Dose a, Dose b) => a._centigray > b._centigray;
-        public static bool operator <=(Dose a, Dose b) => a._centigray <= b._centigray;
-        public static bool operator >=(Dose a, Dose b) => a._centigray >= b._centigray;
+        public static Dose operator +(Dose a, Dose b) => new(a._gray + b._gray);
+        public static Dose operator -(Dose a, Dose b) => new(a._gray - b._gray);
+        public static Dose operator -(Dose a) => new(-a._gray);
+        public static Dose operator *(Dose a, double f) => new(a._gray * f);
+        public static Dose operator *(double f, Dose a) => new(a._gray * f);
+        public static Dose operator /(Dose a, double d) => new(a._gray / d);
+        public static double operator /(Dose a, Dose b) => a._gray / b._gray;
+        public static bool operator <(Dose a, Dose b) => a._gray < b._gray;
+        public static bool operator >(Dose a, Dose b) => a._gray > b._gray;
+        public static bool operator <=(Dose a, Dose b) => a._gray <= b._gray;
+        public static bool operator >=(Dose a, Dose b) => a._gray >= b._gray;
         public static bool operator ==(Dose a, Dose b) => a.Equals(b);
         public static bool operator !=(Dose a, Dose b) => !a.Equals(b);
 
-        public bool Equals(Dose other) => _centigray.Equals(other._centigray);
+        public bool Equals(Dose other) => _gray.Equals(other._gray);
         public override bool Equals(object? obj) => obj is Dose other && Equals(other);
-        public override int GetHashCode() => _centigray.GetHashCode();
-        public int CompareTo(Dose other) => _centigray.CompareTo(other._centigray);
+        public override int GetHashCode() => _gray.GetHashCode();
+        public int CompareTo(Dose other) => _gray.CompareTo(other._gray);
 
         public override string ToString() => ToString(Doses.DisplayUnit);
 
@@ -114,8 +110,8 @@ namespace DSC.Library.Units
     /// </summary>
     public static class Doses
     {
-        private static DoseUnit _displayUnit = DoseUnit.Centigray;
-        private static int _displayDecimals = 2;
+        private static DoseUnit _displayUnit = DoseUnit.Gray;
+        private static int _displayDecimals = 4;
 
         public static DoseUnit DisplayUnit
         {

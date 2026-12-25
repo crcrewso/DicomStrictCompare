@@ -10,7 +10,7 @@ namespace DSC.Library.Profiles
     /// so neither the reader that produced it nor the code that consumes it can be wrong about the
     /// unit: PTW reports these in millimetres and other formats will not.
     /// </param>
-    /// <param name="Value">The field detector reading, in the file's own units.</param>
+    /// <param name="Value">The field detector reading: gray for an absolute profile, otherwise the file's own units.</param>
     /// <param name="ReferenceValue">
     /// The reference detector reading at the same point, where the format has one. Present for a
     /// sequential acquisition, which needs it to correct for output drift over the scan; null for a

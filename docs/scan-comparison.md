@@ -59,8 +59,10 @@ in `dsc-header-fixes.json` in the scans folder, and every row they touch says so
   you choose otherwise. The reference's points are the ones tested, and the threshold is a percentage of its maximum.
 - **Verdict:** a pair passes when at least *Pass rate limit %* of its points pass: 95% to start with. DSC.Profiles asks
   for every point.
-- **Scans are compared as dose.** DSC doesn't convert depth ionization to dose, so export electron depth scans already
-  converted. R50 is then the R50 of dose, not R50,ion ([TRS-398](references.md) §7.3.2).
+- **A scan's values are readings, never an absolute dose.** Scans are often saved in Gy without being absolute, so DSC
+  compares only relative curves, and gives a raw reading in arbitrary units (a.u.) whatever unit the file states.
+- **Scans are compared as relative dose.** DSC doesn't convert depth ionization to dose, so export electron depth scans
+  already converted. R50 is then the R50 of dose, not R50,ion ([TRS-398](references.md) §7.3.2).
 
 ### Depth shift
 

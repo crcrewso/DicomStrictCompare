@@ -8,10 +8,10 @@ namespace DSC.Library.Mapping.DICOM
 {
     /// <summary>
     /// Maps an RT Dose, with the plan beside it, onto a canonical <see cref="DoseVolume"/> in
-    /// centigray.
+    /// gray.
     /// <para>
     /// Everything that is a decision lives here: the stored integers are multiplied by
-    /// <c>DoseGridScaling</c> and by a hundred to reach centigray, in one traversal; the beam identity
+    /// <c>DoseGridScaling</c>, which gives gray, in one traversal; the beam identity
     /// comes from the plan because a dose file does not carry it; and monitor units are recorded
     /// without being applied.
     /// </para>
@@ -64,7 +64,7 @@ namespace DSC.Library.Mapping.DICOM
         public RTDoseVolumeMapper() : this(DefaultSsd) { }
 
         /// <summary>
-        /// Builds a volume in centigray. The dose is required; the plan may be absent, in which case
+        /// Builds a volume in gray. The dose is required; the plan may be absent, in which case
         /// the beam key will be incomplete and the volume belongs in
         /// <see cref="MeasurementSet.Unresolved"/>'s equivalent for volumes - the caller's decision.
         /// </summary>
@@ -78,14 +78,10 @@ namespace DSC.Library.Mapping.DICOM
             double scaling = dose.DoseGridScaling
                 ?? throw new DicomFormatException("DoseGridScaling is absent; the voxels cannot be interpreted.");
 
-            // Gray to centigray in the same multiply that applies the grid scaling, so the voxels are
-            // traversed once and the array is never held in the file's own units.
-            double factor = scaling * 100.0;
-
             var values = new double[dose.VoxelCount];
-            dose.CopyScaledTo(values, factor);
+            dose.CopyScaledTo(values, scaling);
 
-            return DoseVolume.FromCentigrayGrid(
+            return DoseVolume.FromGrayGrid(
                 MapBeamKey(pairing),
                 dose.ToGrid(values),
                 scale,
@@ -97,7 +93,7 @@ namespace DSC.Library.Mapping.DICOM
         }
 
         /// <summary>
-        /// <c>DoseUnits</c> of <c>GY</c> gives absolute centigray. <c>RELATIVE</c> is refused for now:
+        /// <c>DoseUnits</c> of <c>GY</c> gives absolute gray. <c>RELATIVE</c> is refused for now:
         /// no file in <c>resources/</c> uses it, so there is nothing to establish whether its stored
         /// values are a fraction or already a percentage, and the two differ by a factor of a hundred.
         /// crcrewso is producing a sample file; until then a clear refusal beats a guessed factor.
@@ -109,7 +105,7 @@ namespace DSC.Library.Mapping.DICOM
         {
             return (doseUnits ?? string.Empty).Trim().ToUpperInvariant() switch
             {
-                "GY" => ValueScale.AbsoluteCentigray,
+                "GY" => ValueScale.AbsoluteGray,
                 "RELATIVE" => throw new DicomFormatException(
                     "DoseUnits is RELATIVE, which this reader does not yet interpret: no sample file exists to "
                     + "establish whether the stored values are a fraction or a percentage, and those differ by a "

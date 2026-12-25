@@ -10,9 +10,8 @@ namespace DSC.Library.Results.DICOM
     /// voxels as stored integers with the scaling factor beside them rather than multiplied in.
     /// <para>
     /// Keeping them unmultiplied is the layer's job. crcrewso, 2026-11-08: a dose volume holds absolute
-    /// dose in centigray or relative dose in percent, "either would be the voxel value * dose grid
-    /// scaling" - so the multiplication is a mapper's decision, taken once, where the unit conversion
-    /// to centigray also happens. He also explained why the format is built this way: RT Dose predates
+    /// dose or relative dose in percent, "either would be the voxel value * dose grid scaling" - so the
+    /// multiplication is a mapper's decision, taken once. He also explained why the format is built this way: RT Dose predates
     /// cheap doubles, and the integer-plus-factor pair was how precision was preserved.
     /// </para>
     /// <para>

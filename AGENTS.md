@@ -151,7 +151,7 @@ Python idioms don't carry over automatically. Watch for:
   a typed property on the wrapper.
 - **Dose scaling, units and geometry are where bugs hide.** Watch:
   - `DoseGridScaling`;
-  - Gy against cGy;
+  - Gy against cGy (absolute dose is Gy throughout; convert where a file is read);
   - `ImagePositionPatient` and `ImageOrientationPatient`;
   - `GridFrameOffsetVector`, which can be relative or absolute.
 

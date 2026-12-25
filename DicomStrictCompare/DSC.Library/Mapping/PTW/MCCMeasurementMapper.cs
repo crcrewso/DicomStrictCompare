@@ -74,8 +74,11 @@ namespace DSC.Library.Mapping.PTW
                 offAxisCrossplane: Distance.FromMillimetres(scan.ScanOffaxisCrossplane),
                 scanAngleDegrees: scan.ScanAngle);
 
+            ValueScale valueScale = MapValueScale(scan);
+            // Absolute dose is gray throughout the library. The reference chamber keeps its own units.
+            double perLibraryUnit = valueScale == ValueScale.AbsoluteGray && IsCentigray(scan) ? 100.0 : 1.0;
             var points = scan.Data
-                .Select(d => new ProfilePoint(Distance.FromMillimetres(d.Position), d.Value, d.ReferenceValue))
+                .Select(d => new ProfilePoint(Distance.FromMillimetres(d.Position), d.Value / perLibraryUnit, d.ReferenceValue))
                 .ToArray();
 
             return new Profile(
@@ -87,7 +90,7 @@ namespace DSC.Library.Mapping.PTW
                 NormalizationType.AsMeasured,
                 DetectorGeometryCorrection.Unknown,
                 correctionDescription: null,
-                valueScale: MapValueScale(scan));
+                valueScale: valueScale);
         }
 
         /// <summary>
@@ -102,16 +105,14 @@ namespace DSC.Library.Mapping.PTW
         /// <b>Absolute requires positive evidence.</b> A recognized dose unit is not enough on its own:
         /// if <c>DETECTOR_IS_CALIBRATED</c> says 0 the reading is uncalibrated whatever unit it is
         /// nominally in, so the result is arbitrary units. Claiming absolute wrongly is the dangerous
-        /// direction - it would let an uncalibrated 1.7474 be compared against 101.78 cGy - so
+        /// direction - it would let an uncalibrated 1.7474 be compared against 1.0178 Gy - so
         /// anything unestablished falls back to <see cref="ValueScale.ArbitraryUnits"/>.
         /// </para>
         /// <para>
-        /// <b>The absolute branch is written but unexercised.</b> crcrewso, 2026-11-08, said some vendors
-        /// may provide absolutely calibrated output and that he has not yet seen one, and no file in
-        /// <c>resources/</c> exercises it. So it is here to be representable, not because it has been
-        /// verified; the first real file that takes this branch should be checked by hand.
-        /// <i>The rule that absolute needs both a dose unit and a non-zero calibration flag is the
-        /// lead's reading, not his instruction.</i>
+        /// <b>What takes the absolute branch:</b> PTW's LA48 array under imrtScan writes <c>MEAS_UNIT=GY</c> and no
+        /// calibration flag (crcrewso's wedge scans, seen 2026-12-24). No file in <c>resources/</c> does.
+        /// <see cref="MapScan"/> converts centigray to gray. It is the file's word only: users save relative scans as
+        /// absolute, so no report calls a reading a dose.
         /// </para>
         /// </summary>
         internal static ValueScale MapValueScale(MCCScan scan)
@@ -121,12 +122,15 @@ namespace DSC.Library.Mapping.PTW
 
             return scan.MeasUnit.Trim().ToUpperInvariant() switch
             {
-                "GY" => ValueScale.AbsoluteCentigray,
-                "CGY" => ValueScale.AbsoluteCentigray,
+                "GY" => ValueScale.AbsoluteGray,
+                "CGY" => ValueScale.AbsoluteGray,
                 "%" => ValueScale.RelativePercent,
                 _ => ValueScale.ArbitraryUnits      // "A.U." and anything unrecognised
             };
         }
+
+        private static bool IsCentigray(MCCScan scan) =>
+            string.Equals(scan.MeasUnit.Trim(), "cGy", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// PTW writes X for photons and E for electrons; the TrueBeamA commissioning scans (2026-07) write EL for

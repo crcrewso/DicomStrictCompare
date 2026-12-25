@@ -649,7 +649,12 @@ public static class ProfilePlot
         plot.Title(labels.Title);
         plot.XLabel("");   // the plot below carries the axis label
         // Short enough not to be clipped in a medium window (RL25); the metrics box says how it's normalized.
-        plot.YLabel(r.Normalization == NormalizationType.CentralAxis ? "Dose (% of CAX)" : "Dose (% of max)");
+        plot.YLabel(r.Normalization switch
+        {
+            NormalizationType.CentralAxis => "Dose (% of CAX)",
+            NormalizationType.SessionDepthDose => "Dose (% of PDD max)",   // the session's PDD, not this curve's maximum
+            _ => "Dose (% of max)"
+        });
         // The legend goes below the plot, outside the data: inside, its file names overlapped the metrics box on a narrow
         // plot (crcrewso, 2026-12-01: "the legend and the metrics overlapped").
         RemoveLegendPanels(plot);

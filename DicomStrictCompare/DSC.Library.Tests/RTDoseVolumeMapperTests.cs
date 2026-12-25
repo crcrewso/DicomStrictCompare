@@ -9,7 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace DSC.Library.Tests
 {
     /// <summary>
-    /// The DICOM dose mapper: stored integers to a canonical volume in centigray, with the beam
+    /// The DICOM dose mapper: stored integers to a canonical volume in gray, with the beam
     /// identity taken from the plan beside it.
     /// </summary>
     [TestClass]
@@ -21,19 +21,19 @@ namespace DSC.Library.Tests
             Contents().Doses.Single(d => Path.GetFileName(d.Dose.SourcePath) == fileName);
 
         [TestMethod]
-        public void MapsToCentigrayWithTheKnownMaximum()
+        public void MapsToGrayWithTheKnownMaximum()
         {
             // The figure measured three ways now: stored maximum 2,904,474 times DoseGridScaling
             // 3.5042182425e-07 is 1.017791 Gy, which is 101.7791 cGy, for a 100 MU beam.
             var volume = new RTDoseVolumeMapper().Map(Pairing("RD.UnitTest.P1Ref.X-100A-10.0-1.dcm"));
 
-            Assert.AreEqual(ValueScale.AbsoluteCentigray, volume.Scale);
+            Assert.AreEqual(ValueScale.AbsoluteGray, volume.Scale);
             Assert.AreEqual(101.7791, volume.MaximumDose!.Value.Centigray, 1e-4);
             Assert.AreEqual(1.017791, volume.MaximumDose!.Value.Gray, 1e-6);
         }
 
         [TestMethod]
-        public void EveryDoseMapsAndAgreesWithEvilDicomTimesAHundred()
+        public void EveryDoseMapsAndAgreesWithEvilDicom()
         {
             // The oracle again, through the whole mapping this time rather than the reader alone.
             var failures = new System.Collections.Generic.List<string>();
@@ -47,10 +47,10 @@ namespace DSC.Library.Tests
                     var volume = mapper.Map(pairing);
                     var theirs = new EvilDICOM.RT.RTDose(EvilDICOM.Core.DICOMObject.Read(pairing.Dose.SourcePath));
 
-                    double expected = theirs.MaxPointDose.Dose * 100.0;
-                    double actual = volume.MaximumDose!.Value.Centigray;
-                    if (Math.Abs(expected - actual) > 1e-6)
-                        failures.Add($"{name}: expected {expected} cGy, got {actual}");
+                    double expected = theirs.MaxPointDose.Dose;
+                    double actual = volume.MaximumDose!.Value.Gray;
+                    if (Math.Abs(expected - actual) > 1e-8)
+                        failures.Add($"{name}: expected {expected} Gy, got {actual}");
 
                     if (Math.Abs(volume.Grid.X0 - theirs.X0) > 1e-6)
                         failures.Add($"{name}: X0 {theirs.X0} vs {volume.Grid.X0}");
@@ -152,8 +152,8 @@ namespace DSC.Library.Tests
                 () => RTDoseVolumeMapper.MapValueScale("RELATIVE"));
             StringAssert.Contains(relative.Message, "no sample file");
 
-            Assert.AreEqual(ValueScale.AbsoluteCentigray, RTDoseVolumeMapper.MapValueScale("GY"));
-            Assert.AreEqual(ValueScale.AbsoluteCentigray, RTDoseVolumeMapper.MapValueScale(" gy "));
+            Assert.AreEqual(ValueScale.AbsoluteGray, RTDoseVolumeMapper.MapValueScale("GY"));
+            Assert.AreEqual(ValueScale.AbsoluteGray, RTDoseVolumeMapper.MapValueScale(" gy "));
 
             Assert.ThrowsExactly<DicomFormatException>(() => RTDoseVolumeMapper.MapValueScale(""));
             Assert.ThrowsExactly<DicomFormatException>(() => RTDoseVolumeMapper.MapValueScale((string?)null));

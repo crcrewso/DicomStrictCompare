@@ -34,6 +34,8 @@ to use now.
 | Doses vs scans `<stem>-results.csv` | `scan_slope_percent` | `scan_asymmetry_percent` (a left-right asymmetry of mean doses, not a slope) |
 | Doses vs scans `<stem>-results.csv` | `failure` | `error` |
 | Scans vs scans results CSV | `Failure` | `Error` |
+| Doses vs scans `<stem>-curves.csv` | `measured`, `calculated` (fractions, 1 = 100%) | `measured_percent`, `calculated_percent` (100 times the old value) |
+| Doses vs scans `<stem>-results.csv` | `session_factor` in cGy per reading unit | `session_factor` in Gy per reading unit (the old value divided by 100) |
 | Doses vs scans `<stem>-results.csv` | `normalisation` | `normalization` |
 | Scans vs scans results CSV | `Normalisation` | `Normalization` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
@@ -81,6 +83,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Dmax* in the Graphs depth list and `--depth "Dmax"` | *dmax* (a depth, lower case as the reports write it) |
 | The AAPM-style metric set | The default set (only its flatness is an AAPM formula, TG-45's) |
 | *Field size (FauxPID, to the sample)*, *Field width (interpolated)* | *Field width, to the sample (FauxPID)*, *Field width (FWHM)* |
+| A figure's "Dose (% of max)" axis with *Scale by session PDD* | "Dose (% of PDD max)": 100% is the session's PDD at dmax |
 | *Failure* column | *Error* (a pair that couldn't be compared; *Failed* counts points) |
 | *Applies to: Both*, *Photon*, *Electron* | *Photons and electrons*, *Photons*, *Electrons* |
 | Field sizes and Graphs depths in cm (*10 x 10 cm*, *5 cm*) | mm (*100 x 100 mm*, *50 mm*), as everywhere else |

@@ -83,7 +83,7 @@ namespace DSC.Library.Profiles
     /// What a set of values means. Shared by <see cref="Profile"/> and <see cref="DoseVolume"/> so
     /// there is one vocabulary rather than two overlapping ones.
     /// <para>
-    /// crcrewso, 2026-11-08: a dose volume holds either absolute dose in centigray or relative dose in
+    /// crcrewso, 2026-11-08: a dose volume holds either absolute dose (in gray since 2026-12-24) or relative dose in
     /// percent, both being the stored voxel value times DoseGridScaling. And: "for the most part
     /// profiles are treated as relative, and only RD to RD comparisons will be looking for absolute
     /// dose comparisons."
@@ -97,7 +97,7 @@ namespace DSC.Library.Profiles
     /// </para>
     /// <para>
     /// There is no default and no Unknown: values whose meaning is not known cannot be compared with
-    /// anything, and silently reading a percentage or an arbitrary unit as centigray would be wrong
+    /// anything, and silently reading a percentage or an arbitrary unit as gray would be wrong
     /// by whatever the normalization or the calibration was.
     /// </para>
     /// </summary>
@@ -109,8 +109,11 @@ namespace DSC.Library.Profiles
         /// </summary>
         ArbitraryUnits = 1,
 
-        /// <summary>Absolute dose in centigray. DICOM's DoseUnits of GY, converted.</summary>
-        AbsoluteCentigray = 2,
+        /// <summary>
+        /// Absolute dose in gray: DICOM's DoseUnits of GY, or a scan whose file says Gy or cGy. For a scan that is only the
+        /// file's word (users save relative scans as absolute), so no report calls its reading a dose.
+        /// </summary>
+        AbsoluteGray = 2,
 
         /// <summary>Relative dose as a percentage of some reference. DICOM's DoseUnits of RELATIVE.</summary>
         RelativePercent = 3

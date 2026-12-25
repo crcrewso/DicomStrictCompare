@@ -188,8 +188,8 @@ namespace DSC.Library.Profiles
         /// own reference.
         /// </para>
         /// <para>
-        /// This is what stops an uncalibrated detector reading of 1.7474 being compared against 101.78
-        /// cGy and reported as a 99.98% failure. It is a type-level fact rather than a thing to
+        /// This is what stops an uncalibrated detector reading of 1.7474 being compared against 1.0178
+        /// Gy and reported as a failure. It is a type-level fact rather than a thing to
         /// remember.
         /// </para>
         /// </summary>
