@@ -1,6 +1,6 @@
 # Contributing to DicomStrictCompare
 
-Thank you for looking! DicomStrictCompare is a free, open-source tool for comparing folders of radiotherapy dose
+Thank you for looking! DicomStrictCompare is a free, source-available tool for comparing folders of radiotherapy dose
 distributions, written for treatment planning system commissioning and upgrades. It started as one physicist's
 tool, and it's now open to anyone who does this work and wants it done well.
 
