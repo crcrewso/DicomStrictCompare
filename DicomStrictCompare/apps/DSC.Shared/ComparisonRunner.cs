@@ -259,11 +259,15 @@ public sealed class ComparisonSession
     /// <summary>Doses left out before pairing because every criterion applies to one modality (DC4); null when none was.</summary>
     public ModalityLeftOut? LeftOutByModality { get; init; }
 
+    /// <summary>Why some gamma ran on the processor though the graphics-card engine was chosen; null when none did.</summary>
+    public string? GammaNote { get; init; }
+
     public IEnumerable<UnmatchedDose> Unmatched => Match.UnmatchedReference.Concat(Match.UnmatchedEvaluated);
 
     public string Summary =>
         $"{Match.Pairs.Count} pair(s) by {ViewModels.MatchModes.Label(Match.Strategy)}, {Request.Dtas.Count} criteria, "
         + $"{Rows.Count(r => r.Succeeded)} of {Rows.Count} comparisons succeeded in {Elapsed.TotalSeconds:0.0} s; "
+        + (GammaNote is { } note ? note + "; " : "")
         + $"{Match.UnmatchedReference.Count} reference and {Match.UnmatchedEvaluated.Count} evaluated doses unpaired"
         + (IdenticalPairs > 0 ? $"; {IdenticalPairs} pair(s) identical, byte for byte" : "")
         + (FlaggedPairs > 0 ? $"; {FlaggedPairs} pair(s) flagged by header checks ({FlaggedBreakdown})" : "")
@@ -423,7 +427,9 @@ public static class ComparisonRunner
         var engine = DoseComparers.Create(request.Comparer ?? new ComparerSettings());
         using var release = engine as IDisposable;
         // An OpenCL engine's run does its gamma on the card too; without a usable card the CPU does it, with the same counts.
-        using var gammaCard = request.Comparer?.Kind == ComparerKind.OpenCl && request.Dtas.Any(d => d.Gamma) ? OpenClGamma.TryCreate(out _, keepArrays: true) : null;
+        string noCard = "";
+        bool cardWanted = request.Comparer?.Kind == ComparerKind.OpenCl && request.Dtas.Any(d => d.Gamma);
+        using var gammaCard = cardWanted ? OpenClGamma.TryCreate(out noCard, keepArrays: true) : null;
         progress?.Report($"Engine: {engine.Description}");
         // Each pair's header checks, from the headers and plans already read; once per pair, shared by its criteria.
         var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
@@ -468,6 +474,15 @@ public static class ComparisonRunner
         var outcomes = batch.Outcomes.OrderBy(o => o.CriterionIndex).ToList();
         var rows = outcomes.Select(Row).ToList();
         progress?.Report(batch.ToString());
+        string? gammaNote = null;
+        if (cardWanted)
+        {
+            // Per pair, since a pair's gamma criteria run together.
+            var byGamma = outcomes.Where(o => o.Gamma is not null).DistinctBy(o => (o.SourcePath, o.TargetPath)).ToList();
+            int onCard = byGamma.Count(o => gammaCard is not null && o.Comparer == gammaCard.DeviceName), onProcessor = byGamma.Count - onCard;
+            gammaNote = GammaOnProcessor(gammaCard is null ? noCard : null, comparer.GammaCardFailure, onProcessor);
+            progress?.Report($"Gamma: {onCard} pair(s) on {gammaCard?.DeviceName ?? "the graphics card"}, {onProcessor} on the processor");
+        }
         if (outcomes.Where(o => o.TargetFractionRead is not null).Select(o => o.TargetFractionRead!.Value).DefaultIfEmpty(-1).Average() is var f and >= 0)
             progress?.Report($"Targets read: {f:P1} of their voxels on average");
 
@@ -483,8 +498,18 @@ public static class ComparisonRunner
             Elapsed = clock.Elapsed,
             StartedAt = started,
             LeftOutByModality = leftOut,
+            GammaNote = gammaNote,
         };
     }
+
+    /// <summary>
+    /// What to say when the graphics-card engine's gamma ran on the processor (crane, 2026-12-29: a run could lose the card without
+    /// saying so); null when none did.
+    /// </summary>
+    public static string? GammaOnProcessor(string? noCard, string? failure, int pairs) => pairs == 0 ? null
+        : noCard is not null ? $"gamma ran on the processor, with the same counts: {noCard.TrimEnd('.')}"
+        : failure is not null ? $"the graphics card failed, so {pairs} pair(s)' gamma ran on the processor, with the same counts: {failure.TrimEnd('.')}"
+        : $"{pairs} pair(s)' gamma ran on the processor, with the same counts: the graphics card couldn't take them";
 
     /// <summary>The same run, off the calling thread, for a UI that must stay responsive.</summary>
     public static Task<ComparisonSession> RunAsync(

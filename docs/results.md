@@ -224,7 +224,7 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 : The RT Dose compared, its plan and beam, and the dose algorithm.
 
 `grid_mm`
-: The dose grid's spacing, x/y/z.
+: The dose grid's spacing in x, y and z, as `1 x 1 x 1`.
 
 `surface`
 : Where the water surface was taken to be in the dose, and how.

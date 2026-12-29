@@ -8,8 +8,9 @@ public static class CurvePlot
     public const int DefaultWidth = 1200, DefaultHeight = 800;
 
     /// <summary>
-    /// One curve, or one per depth: the reference solid and the evaluated dashed in the same colour, so "All depths"
-    /// reads as four pairs rather than eight lines. False when no curve has a point in both grids.
+    /// One curve, or one per depth: the reference solid and the evaluated dashed over it, in another colour, as on the scans tabs
+    /// (crane, 2026-12-29: in one colour, two that agree look like one). "All depths" keeps a colour per depth, the evaluated
+    /// darker, so it reads as four pairs rather than eight lines. False when no curve has a point in both grids.
     /// </summary>
     public static bool Fill(Plot plot, IReadOnlyList<ProfileCurve> curves, string? reference, string? evaluated)
     {
@@ -24,18 +25,18 @@ public static class CurvePlot
             var (xs, source, target) = curve.Overlap();
             if (xs.Length == 0) continue;
             string tag = curve.Tag.Length > 0 ? curve.Tag + ": " : "";
-            void Line(double[] values, string name, LinePattern pattern)
+            void Line(double[] values, string name, LinePattern pattern, Color colour)
             {
                 var line = plot.Add.Scatter(xs, values);
                 line.LegendText = tag + name;
                 line.LineWidth = 2;
                 line.MarkerSize = 0;
                 line.LinePattern = pattern;
-                line.Color = palette.GetColor(i);
+                line.Color = colour;
                 sides.Add((xs, values));
             }
-            Line(source, $"{reference ?? "Reference"} {curve.SourceName}", LinePattern.Solid);
-            Line(target, $"{evaluated ?? "Evaluated"} {curve.TargetName}", LinePattern.Dashed);
+            Line(source, $"{reference ?? "Reference"} {curve.SourceName}", LinePattern.Solid, palette.GetColor(i));
+            Line(target, $"{evaluated ?? "Evaluated"} {curve.TargetName}", LinePattern.Dashed, curves.Count == 1 ? palette.GetColor(1) : palette.GetColor(i).Darken(0.5));
         }
         var first = curves[0];
         plot.Title(curves.Count > 1 ? first.Title.Split(" at ")[0] + " at every depth" : first.Title);

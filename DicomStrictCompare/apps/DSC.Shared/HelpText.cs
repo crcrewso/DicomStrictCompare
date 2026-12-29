@@ -246,7 +246,7 @@ public static class HelpText
         + "doses within the distance bracket the other curve's dose. With distance 0, a dose difference only.";
     public const string ScanReference =
         "The reference curve: its points are the ones evaluated, and the dose difference and threshold are percentages of its maximum. "
-        + "Measured: the scan. Calculated: the dose. The result can change with the choice (TG-218 §2).";
+        + "The scan or the dose, by their aliases. The result can change with the choice (TG-218 §2).";
     public const string ScanPoints = "Points passed / points evaluated.";
     public const string ScanMaxGamma = "The largest gamma index found (gamma test only).";
     public const string ScanOutcome =

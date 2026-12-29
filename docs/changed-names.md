@@ -45,6 +45,7 @@ to use now.
 | Scans vs scans export | `scans-results.csv`, `scans-unpaired.csv` and `scans-plots/`, straight into the folder | `<reference alias>-vs-<evaluated alias>-<time>Z/`, its files named the same, plots in `plots/<energy>/` |
 | Scans vs scans results CSV | `A …`, `B …`, `B - A …` headings, with the aliases unchanged | `Reference …`, `Evaluated …`, `Evaluated - Reference …` |
 | Doses vs scans `<stem>-results.csv` | (none) | `doses_alias`, `scans_alias`, after `row` |
+| Doses vs scans `<stem>-results.csv` | `grid_mm` cells, `5/5/5`, which Excel read as a date | `5 x 5 x 5` |
 
 ## Command line
 

@@ -589,12 +589,14 @@ namespace DSC.Library.Comparing
         /// card can't take, and every pair after a failure of the card. Null (the default) uses the CPU alone; the caller disposes it.
         /// </summary>
         public OpenClGamma? GammaCard { get; init; }
-        private volatile bool _cardFailed;
+        /// <summary>Why <see cref="GammaCard"/> stopped being used partway, for the caller to say; null when it didn't.</summary>
+        public string? GammaCardFailure => _cardFailure;
+        private volatile string? _cardFailure;
 
         /// <summary>The card's results, or null for the CPU to do the pair.</summary>
         private GammaResult[]? OnTheCard(DoseMatrixOptimal source, DoseMatrixOptimal target, GammaOptions[] options, CancellationToken cancellation)
         {
-            if (GammaCard is null || _cardFailed) return null;
+            if (GammaCard is null || _cardFailure is not null) return null;
             string pair = Interlocked.Increment(ref _cardPairs).ToString();   // names the doses, so criteria at several distances send them once
             try
             {
@@ -602,7 +604,7 @@ namespace DSC.Library.Comparing
                 return GammaCard.ComputeMany(source, pair + "a", target, pair + "b", options, false, cancellation)?.Select((o, k) =>
                     new GammaResult(shape, options[k], o.Normalization, o.Cutoff, o.Outside, o.NotReached, o.Analyzed, o.Analyzed - o.Failed, o.Most)).ToArray();
             }
-            catch (Exception ex) when (ex is not OperationCanceledException) { _cardFailed = true; return null; }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _cardFailure = ex.Message; return null; }
             finally { GammaCard.Drop(pair + "a", pair + "b"); }   // no later pair asks for them
         }
         private long _cardPairs;

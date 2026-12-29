@@ -69,6 +69,34 @@ public class DoseExportTests
         }
     }
 
+    /// <summary>Two curves that agree still look like two (crane, 2026-12-29); each depth of several keeps a colour of its own.</summary>
+    [TestMethod]
+    public void TheTwoSidesOfAPlotDifferInColour()
+    {
+        var pair = BeamLines.Load(SelfRun().Match.Pairs[0], DoseGridReader.Read);
+        var curve = BeamLines.DepthDose(pair);
+        ScottPlot.Color[] Colours(params ProfileCurve[] curves)
+        {
+            using var plot = new ScottPlot.Plot();
+            Assert.IsTrue(CurvePlot.Fill(plot, curves, "Ref", "Tgt"));
+            return plot.GetPlottables<ScottPlot.Plottables.Scatter>().Select(l => l.Color).ToArray();
+        }
+        Assert.AreEqual(2, Colours(curve).Distinct().Count());
+        Assert.AreEqual(4, Colours(curve, curve).Distinct().Count());
+    }
+
+    /// <summary>A run that asked for the card and used the processor says so, and why (crane, 2026-12-29).</summary>
+    [TestMethod]
+    public void GammaThatLeavesTheCardIsReported()
+    {
+        Assert.IsNull(ComparisonRunner.GammaOnProcessor(null, null, 0));
+        StringAssert.Contains(ComparisonRunner.GammaOnProcessor("No OpenCL graphics card.", null, 3), "ran on the processor, with the same counts: No OpenCL graphics card");
+        StringAssert.Contains(ComparisonRunner.GammaOnProcessor(null, "out of resources", 2), "2 pair(s)' gamma ran on the processor");
+        StringAssert.Contains(ComparisonRunner.GammaOnProcessor(null, null, 1), "couldn't take");
+        var session = SelfRun();
+        Assert.IsNull(session.GammaNote, "only the graphics-card engine's runs");
+    }
+
     /// <summary>Paired without MU, the evaluated curve is scaled as the comparison scales the dose.</summary>
     [TestMethod]
     public void AScaledPairIsDrawnAsItWasCompared()

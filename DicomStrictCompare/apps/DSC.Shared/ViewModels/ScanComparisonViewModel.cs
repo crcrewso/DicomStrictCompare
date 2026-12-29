@@ -111,7 +111,17 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 
     public string ConventionNote => ScanRows.ConventionNote;
     public IReadOnlyList<ProfileTest> Tests => ScanRows.Tests;
-    public IReadOnlyList<ProfileReference> References => ScanRows.References;
+    /// <summary>The two sides, by their aliases (crane, 2026-12-29), so the choice reads as the figure does.</summary>
+    public IReadOnlyList<ReferenceChoice> References { get; } = ScanRows.References.Select(r => new ReferenceChoice(r)).ToArray();
+    public ReferenceChoice ReferenceChoice { get => References.First(r => r.Value == Reference); set { if (value is not null) Reference = value.Value; } }
+    partial void OnScansAliasChanged(string value) => NameReferences();
+    partial void OnDosesAliasChanged(string value) => NameReferences();
+    private void NameReferences()
+    {
+        foreach (var r in References)
+            r.Name = r.Value == ProfileReference.Measured ? ScanRows.NullIfBlank(ScansAlias) ?? ProfileBatchReport.DefaultScansAlias
+                : ScanRows.NullIfBlank(DosesAlias) ?? ProfileBatchReport.DefaultDosesAlias;
+    }
     public IReadOnlyList<string> PlotFormats => ScanRows.PlotFormats;
     public IReadOnlyList<PlotSelection> PlotSelections => ScanRows.PlotSelections;
     public IReadOnlyList<string> Shows => ScanRows.Shows;
@@ -130,7 +140,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private double _dosePercent = 1;
     [ObservableProperty] private double _distanceMm = 1;
     [ObservableProperty] private ProfileTest _test = ProfileTest.Gamma;
-    [ObservableProperty] private ProfileReference _reference = ProfileReference.Measured;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ReferenceChoice))] private ProfileReference _reference = ProfileReference.Measured;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Scope))] private bool _local;
     public string Scope { get => DisplayNames.Scope(!Local); set => Local = value == DisplayNames.Local; }
     public IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;

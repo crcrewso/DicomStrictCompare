@@ -106,7 +106,7 @@ right for the counts:
 
 The {doc}`results` page describes every column.
 
-**Graphs** draws a pair's depth dose, or its profiles at the depths offered, reference over evaluated, for photon and
+**Graphs** draws a pair's depth dose, or its profiles at the depths offered, the reference solid and the evaluated dashed over it, for photon and
 electron beams alike. Depth is from the water surface, placed as on the scans tabs; the line under the plot says where
 it came from. It opens at the same view as the scans figures: a depth dose from 1 cm above the surface to 2 cm past
 5%, a profile symmetric to 2 cm past its 5% points, every edge on 5 mm.

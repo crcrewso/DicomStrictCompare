@@ -123,8 +123,9 @@ namespace DSC.Library.Profiles
                 var s = r.Scan.Profile.Scan;
                 var x = r.Result;
                 var g = r.Dose.Dose;
+                // With " x ": Excel reads 5/5/5 as a date.
                 string grid = g.PixelSpacing.Count >= 2 && g.GridFrameOffsetVector.Count >= 2
-                    ? $"{N(g.PixelSpacing[1])}/{N(g.PixelSpacing[0])}/{N(Math.Abs(g.GridFrameOffsetVector[1] - g.GridFrameOffsetVector[0]))}"
+                    ? $"{N(g.PixelSpacing[1])} x {N(g.PixelSpacing[0])} x {N(Math.Abs(g.GridFrameOffsetVector[1] - g.GridFrameOffsetVector[0]))}"
                     : "";
                 var fields = new List<string?>
                 {

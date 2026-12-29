@@ -297,6 +297,15 @@ public class ScanComparisonTests
             Assert.AreEqual(1, vm.Unpaired.Count);
             Assert.IsTrue(vm.Status.Contains("3 pair(s) of 4 scan(s) in 1 file(s) with 1 dose(s); 1 pass every point, 1 fail somewhere, 1 not compared; 1 scan(s) unpaired"), vm.Status);
 
+            // The Reference list goes by the aliases, and keeps the choice while they change (crane, 2026-12-29).
+            CollectionAssert.AreEqual(new[] { "Measured", "Calculated" }, vm.References.Select(r => r.Name).ToArray());
+            vm.ReferenceChoice = vm.References[1];
+            (vm.ScansAlias, vm.DosesAlias) = ("TrueBeam A", "AAA 18");
+            CollectionAssert.AreEqual(new[] { "TrueBeam A", "AAA 18" }, vm.References.Select(r => r.Name).ToArray());
+            Assert.AreEqual((ProfileReference.Calculated, "AAA 18"), (vm.Reference, vm.ReferenceChoice.Name));
+            (vm.ScansAlias, vm.DosesAlias, vm.Reference) = ("", "Calculated", ProfileReference.Measured);
+            Assert.AreEqual("Measured", vm.ReferenceChoice.Name);
+
             // The first row is chosen and drawn.
             Assert.AreSame(vm.Rows[0], vm.SelectedRow);
             Assert.IsNotNull(vm.SelectedResult);
@@ -494,6 +503,7 @@ public class ScanComparisonTests
             StringAssert.StartsWith(stem, "Calculated-vs-Measured-");
             StringAssert.StartsWith(results[0], "row,doses_alias,scans_alias,scan_file,");
             StringAssert.StartsWith(results[1], "1,Calculated,Measured,");
+            StringAssert.Contains(results[1], ",1 x 1 x 1,", "the grid as text: Excel reads 1/1/1 as a date");
             Assert.AreEqual(("measured", "calculated"), (vm.SelectedLabels!.MeasuredSide, vm.SelectedLabels.CalculatedSide));
             string aliasDir = Path.Combine(outDir, "aliases");
             pick = aliasDir;

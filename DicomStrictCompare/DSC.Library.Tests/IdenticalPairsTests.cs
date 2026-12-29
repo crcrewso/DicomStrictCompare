@@ -84,6 +84,27 @@ namespace DSC.Library.Tests
             }
         }
 
+        /// <summary>A card that fails partway: the processor's counts, and a reason for the caller to show (crane, 2026-12-29).</summary>
+        [TestMethod]
+        public void ACardThatFailsLeavesTheCountsAndSaysWhy()
+        {
+            var card = OpenClGamma.TryCreate(out string reason);
+            if (card is null) Assert.Inconclusive(reason);
+            card.Dispose();   // every use of it now throws
+            var folder = RTFolderReader.Read(TestData.ResourcesDirectory!, headersOnly: true);
+            RTDoseWithPlan Dose(string stem) => folder.Doses.Single(d => Path.GetFileName(d.Dose.SourcePath) == $"RD.UnitTest.{stem}.dcm");
+            var pair = SelfPairs()[0] with { Source = Dose("P1 5 mm.X-100A-10.0-5"), Target = Dose("P1 5 mm.F-100A-10.0-5") };
+            var gamma = new[] { Criterion.ForGamma(new GammaOptions(3, 2, LowDoseThresholdPercent: 10, MaxGamma: 1.1, SkipOncePassed: true)) };
+            var without = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer());
+            var with = new BatchComparer(DoseGridReader.Read, new MultiThreadComparer()) { GammaCard = card };
+            var (a, b) = (without.CompareMany(new[] { pair }, gamma).Outcomes.Single(), with.CompareMany(new[] { pair }, gamma).Outcomes.Single());
+            Assert.IsTrue(b.Succeeded, b.Failure);
+            Assert.AreEqual((a.Comparison!.TotalCompared, a.Comparison.TotalFailed), (b.Comparison!.TotalCompared, b.Comparison.TotalFailed));
+            Assert.AreEqual(a.Comparer, b.Comparer);
+            Assert.IsNull(without.GammaCardFailure);
+            Assert.IsNotNull(with.GammaCardFailure);
+        }
+
         [TestMethod]
         public void WithPartialTargetReadsAnIdenticalTargetIsReadWholeAndADifferentOneIsNot()
         {
