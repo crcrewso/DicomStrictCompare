@@ -94,6 +94,35 @@ namespace DSC.Library.Tests.Gamma
             Assert.AreEqual(1728, card.Compute(Flat(2), null, Flat(2 * 1.03), null, options)!.Rechecked);
         }
 
+        /// <summary>A run's criteria: two distances, a low threshold, local and global, stopping once passed.</summary>
+        internal static GammaOptions[] Several(double cap = 1.1, bool brief = true) =>
+            new[] { (3, 2, 10, false), (2, 2, 10, false), (2, 2, 1, true), (1, 1, 10, false), (3, 2, 5, true), (0.5, 2, 1, false) }
+                .Select(c => new GammaOptions(c.Item1, c.Item2, c.Item3, MaxGamma: cap, LocalGamma: c.Item4, SkipOncePassed: brief)).ToArray();
+
+        /// <summary>Criteria that share a search, on the CPU or the card, each get what they get alone (2026-12-29).</summary>
+        [TestMethod]
+        public void SeveralCriteriaTogetherOnTheCardAreTheSameAsEachAlone()
+        {
+            using var card = Card();
+            var reference = Reference();
+            foreach (var (evaluation, what) in new[] { (Grid(25, 21, 25, 2, -24, -20, -24, 1.02, 0.7, 0.03), "shifted"), (Grid(31, 27, 33, 1.5, -22.3, -19.6, -24.1, 1.01), "another grid"), (Grid(8, 21, 25, 2, 0, -20, -24), "half the field") })
+                foreach (var options in what == "shifted" ? new[] { Several(), Several(2, false) } : new[] { Several() })
+                {
+                    var together = card.ComputeMany(reference, "a", evaluation, what, options, true)!;
+                    for (int c = 0; c < options.Length; c++)
+                    {
+                        var exact = GammaShell.Compare(reference, evaluation, options[c]);
+                        string name = $"{what}, {options[c]}";
+                        Assert.AreEqual(exact.Analyzed, together[c].Analyzed, name + ": analyzed");
+                        Assert.AreEqual(exact.Analyzed - exact.Passed, together[c].Failed, name + ": failed");
+                        Assert.AreEqual(exact.NotReached, together[c].NotReached, name + ": not reached");
+                        Assert.AreEqual(exact.OutsideEvaluationGrid, together[c].Outside, name + ": outside");
+                        Assert.AreEqual(exact.MaxGammaFound, together[c].Most, 1e-4, name + ": maximum");
+                        Assert.AreEqual(together[c].Failed, card.ComputeMany(reference, "a", evaluation, what, options, false)![c].Failed, name + ": without values");
+                    }
+                }
+        }
+
         [TestMethod]
         public void WhatOnlyTheCpuDoesIsLeftToIt()
         {

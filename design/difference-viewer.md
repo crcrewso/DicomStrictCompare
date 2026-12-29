@@ -46,6 +46,9 @@ fall back to cpu"*, and *"if the user asks to explore a different set, the old s
     `GammaShell` runs.
 - **`ViewerMemory`** (Shared/Viewer) keeps doses, on the card and in memory, and remembers finished maps. Each has a 1 GB limit;
   the one used longest ago goes first. A dose is known by path, size, date and scale, so a changed file is read again.
+- **The search stops early** (2026-12-29), here and in a comparison: interpolated doses lie between their cells' corners and
+  change no faster than those corners' steepest difference, so a point no farther shell can help is finished, and a group of
+  neighbouring samples too far from the dose is skipped after its first. Neither changes a result.
 - **Starting the card** took 0.3 to 0.9 s, and 14 s in Windows Sandbox. After 2 s, maps go to the CPU until it's ready. Closing DSC
   while the card is still starting leaves the process running, without a window, until the driver returns: 9 s in Sandbox.
 - **`MapFolders`**: one folder per session with a lock file beside it. The maps are deleted when DSC closes; a session that

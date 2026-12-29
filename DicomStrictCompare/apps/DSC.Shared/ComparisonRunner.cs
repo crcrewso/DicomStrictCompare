@@ -412,6 +412,8 @@ public static class ComparisonRunner
         // The engine from settings (HandWritten unless chosen); a GPU one is released when the run ends.
         var engine = DoseComparers.Create(request.Comparer ?? new ComparerSettings());
         using var release = engine as IDisposable;
+        // An OpenCL engine's run does its gamma on the card too; without a usable card the CPU does it, with the same counts.
+        using var gammaCard = request.Comparer?.Kind == ComparerKind.OpenCl && request.Dtas.Any(d => d.Gamma) ? OpenClGamma.TryCreate(out _) : null;
         progress?.Report($"Engine: {engine.Description}");
         // Each pair's header checks, from the headers and plans already read; once per pair, shared by its criteria.
         var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
@@ -439,7 +441,7 @@ public static class ComparisonRunner
         var comparer = new BatchComparer(DoseGridReader.ReadRented, engine)
         {
             PartialTargetReads = request.PartialTargetReads, Queue = request.Queue, Threads = request.Comparer?.Threads,
-            SkipIdenticalPairs = request.SkipIdenticalPairs,
+            SkipIdenticalPairs = request.SkipIdenticalPairs, GammaCard = gammaCard,
             PairDone = rowsSoFar is null ? null : done => rowsSoFar.Report(done.Select(Row).ToArray()),
         };
         if (request.PartialTargetReads || request.Queue is not null)

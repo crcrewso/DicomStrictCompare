@@ -92,6 +92,10 @@ reference file and on random edge cases. The faster ones skip points that can't 
 **Float on the graphics card is the exception,** and is off by default. Many consumer cards run double precision far
 slower than float; in float, a point within rounding of a limit may go the other way, a few in millions.
 
+**Gamma uses the graphics card** when the graphics-card engine is chosen, whatever the precision setting: it runs in
+float, and a point near 1 is computed again in double, so the counts are the CPU's. Gamma criteria that share a distance
+are searched together, on either, so a second or third one costs little.
+
 *Threads* defaults to one per full-speed physical core. *Pairs at once*, at 0, is as many as fit in half the free memory.
 
 ## In the 3D viewer

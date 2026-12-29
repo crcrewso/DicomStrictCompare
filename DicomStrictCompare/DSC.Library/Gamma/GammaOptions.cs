@@ -122,6 +122,14 @@ namespace DSC.Library.Gamma
             MaxGammaFound = max;
         }
 
+        /// <summary>Counts alone, from a search that kept no values.</summary>
+        internal GammaResult(int[] shape, GammaOptions options, double normalization, double lowerDoseCutoff, int outsideEvaluationGrid,
+            int notReached, int analyzed, int passed, double maxGammaFound)
+        {
+            (Gamma, Shape, Options, GlobalNormalization, LowDoseThreshold) = (Array.Empty<double>(), shape, options, normalization, lowerDoseCutoff);
+            (OutsideEvaluationGrid, NotReached, Analyzed, Passed, MaxGammaFound) = (outsideEvaluationGrid, notReached, analyzed, passed, maxGammaFound);
+        }
+
         private GammaResult(GammaResult r)
         {
             Gamma = Array.Empty<double>();

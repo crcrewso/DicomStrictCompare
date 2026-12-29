@@ -89,6 +89,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   graphics card where there is one, with the same counts; its map files are deleted when DSC closes.
 - **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the
   reference's counts, except the graphics card in float, which may differ on a few points in millions.
+- **Gamma** criteria that share a distance are searched together, and run on the graphics card with that engine.
 - **Settings** saved in the user's own folder: theme, engine, threads and reading, with *Reset all settings to
   default*.
 - **Hover text** on every control and column.

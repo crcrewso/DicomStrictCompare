@@ -32,7 +32,7 @@ namespace DSC.Library.Gamma
     /// generator, so a seeded subset is repeatable here but not the same subset pymedphys would pick.
     /// </para>
     /// </summary>
-    public static class GammaShell
+    public static partial class GammaShell
     {
         /// <summary>Gamma of one dose grid read by the library against another, over x, y and z.</summary>
         public static GammaResult Compare(DoseMatrixOptimal reference, DoseMatrixOptimal evaluation,

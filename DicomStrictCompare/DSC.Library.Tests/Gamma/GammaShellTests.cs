@@ -361,5 +361,52 @@ namespace DSC.Library.Tests.Gamma
         }
 
         private static double Sq(double v) => v * v;
+
+        [TestMethod]
+        public void LocalGammaOverZeroDoseIsRefusedTogetherAsItIsAlone()
+        {
+            var dose = new DoseMatrixOptimal(3, 3, 3, 0, 0, 0, 2, 2, 2, Enumerable.Range(0, 27).Select(i => (double)i).ToArray());
+            var options = new GammaOptions(3, 2, LowDoseThresholdPercent: 0, MaxGamma: 1.1, LocalGamma: true);
+            string alone = Assert.ThrowsExactly<ArgumentException>(() => GammaShell.Compare(dose, dose, options)).Message;
+            Assert.AreEqual(alone, Assert.ThrowsExactly<ArgumentException>(() => GammaShell.CompareMany(dose, dose, new[] { options, options with { LocalGamma = false } })).Message);
+        }
+
+        /// <summary>Criteria that share a search each get exactly what they get alone, with or without the values (2026-12-29).</summary>
+        [TestMethod]
+        public void SeveralCriteriaTogetherAreTheSameAsEachAlone()
+        {
+            DoseMatrixOptimal Field(int nx, int ny, int nz, double res, double x0, double y0, double z0, double scale, double shift, double noise)
+            {
+                var random = new Random(7);
+                var v = new double[nx * ny * nz];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    double x = x0 + i % nx * res + shift, y = y0 + i / nx % ny * res, z = z0 + i / (nx * ny) * res;
+                    v[i] = scale * 2 * Math.Exp(-(y + 20) / 60) / (1 + Math.Exp((Math.Abs(x) - 15) / 1.5)) / (1 + Math.Exp((Math.Abs(z) - 15) / 1.5)) * (1 + noise * (random.NextDouble() - 0.5));
+                }
+                return new DoseMatrixOptimal(nx, ny, nz, x0, y0, z0, res, res, res, v);
+            }
+            var reference = Field(25, 21, 25, 2, -24, -20, -24, 1, 0, 0);
+            foreach (var (evaluation, what) in new[]
+            {
+                (reference, "itself"), (Field(25, 21, 25, 2, -24, -20, -24, 1.02, 0.7, 0.03), "shifted"),
+                (Field(31, 27, 33, 1.5, -22.3, -19.6, -24.1, 1.01, 0, 0), "another grid"), (Field(8, 21, 25, 2, 0, -20, -24, 1, 0, 0), "half the field"),
+                (Field(25, 21, 1, 2, -24, -20, 0, 1, 0, 0), "one plane"),
+            })
+                foreach (var options in what == "shifted" ? new[] { OpenClGammaTests.Several(), OpenClGammaTests.Several(2, false) } : new[] { OpenClGammaTests.Several() })
+                {
+                    var together = GammaShell.CompareMany(reference, evaluation, options);
+                    var counted = GammaShell.CompareMany(reference, evaluation, options, values: false);
+                    for (int c = 0; c < options.Length; c++)
+                    {
+                        var alone = GammaShell.Compare(reference, evaluation, options[c]);
+                        string name = $"{what}, {options[c]}";
+                        CollectionAssert.AreEqual(alone.Gamma, together[c].Gamma, name);
+                        foreach (var r in new[] { together[c], counted[c] })
+                            Assert.AreEqual((alone.Analyzed, alone.Passed, alone.NotReached, alone.OutsideEvaluationGrid, alone.MaxGammaFound), (r.Analyzed, r.Passed, r.NotReached, r.OutsideEvaluationGrid, r.MaxGammaFound), name);
+                        Assert.IsFalse(counted[c].HasValues);
+                    }
+                }
+        }
     }
 }

@@ -585,6 +585,28 @@ namespace DSC.Library.Comparing
         public bool KeepGammaValues { get; init; }
 
         /// <summary>
+        /// A graphics card for the gamma criteria. The counts are <see cref="GammaShell"/>'s, which still does the pairs the
+        /// card can't take, and every pair after a failure of the card. Null (the default) uses the CPU alone; the caller disposes it.
+        /// </summary>
+        public OpenClGamma? GammaCard { get; init; }
+        private volatile bool _cardFailed;
+
+        /// <summary>The card's results, or null for the CPU to do the pair.</summary>
+        private GammaResult[]? OnTheCard(DoseMatrixOptimal source, DoseMatrixOptimal target, GammaOptions[] options, CancellationToken cancellation)
+        {
+            if (GammaCard is null || _cardFailed) return null;
+            string pair = Interlocked.Increment(ref _cardPairs).ToString();   // names the doses, so criteria at several distances send them once
+            try
+            {
+                var shape = new[] { source.DimensionZ, source.DimensionY, source.DimensionX };
+                return GammaCard.ComputeMany(source, pair + "a", target, pair + "b", options, false, cancellation)?.Select((o, k) =>
+                    new GammaResult(shape, options[k], o.Normalization, o.Cutoff, o.Outside, o.NotReached, o.Analyzed, o.Analyzed - o.Failed, o.Most)).ToArray();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _cardFailed = true; return null; }
+        }
+        private long _cardPairs;
+
+        /// <summary>
         /// The CPU thread budget: the most pairs at once for the single-thread engines, and the threads each gamma
         /// gets. Null for <see cref="CpuTopology.PhysicalCores"/>; front ends pass <see cref="ComparerSettings.Threads"/>.
         /// </summary>
@@ -655,7 +677,8 @@ namespace DSC.Library.Comparing
         {
             var (pair, applicable) = (loaded.Pair, loaded.Applicable);
             if (applicable.Length == 0) return Array.Empty<ComparisonOutcome>();
-            string EngineOf(Criterion c) => c.Gamma is null ? _mathematics.Description : "GammaShell";
+            string gammaBy = "GammaShell";
+            string EngineOf(Criterion c) => c.Gamma is null ? _mathematics.Description : gammaBy;
             IEnumerable<ComparisonOutcome> Failed(string failure, TimeSpan elapsed) => applicable.Select(n => new ComparisonOutcome(
                 pair.Key, pair.Source.Dose.SourcePath, pair.Target.Dose.SourcePath,
                 criteria[n].Dta, criteria[n].Global, null, failure, elapsed,
@@ -689,15 +712,23 @@ namespace DSC.Library.Comparing
                 // Global gamma divides by the global normalization and local by each reference voxel; the lower dose
                 // cutoff is a percentage of the normalization in both. The Max setting supplies it, as it does the
                 // DTA threshold, unless a caller set one. Global Max leaves pymedphys' default, the reference maximum.
-                foreach (int n in applicable.Where(n => criteria[n].Gamma is not null && !loaded.Identical))
+                int[] some = applicable.Where(n => criteria[n].Gamma is not null && !loaded.Identical).ToArray();
+                if (some.Length > 0)
                 {
-                    var options = criteria[n].Gamma!;
-                    var run = options with { DegreeOfParallelism = options.DegreeOfParallelism ?? perGamma };
-                    if (reference.Used == MaximumKind.CaxMax && options.GlobalNormalization is null)
-                        run = run with { GlobalNormalization = reference.Dose };
-                    var gamma = GammaShell.Compare(source, target, run, cancellation);
-                    gammas[n] = KeepGammaValues ? gamma : gamma.WithoutValues();
-                    counts[n] = new SingleComparison(criteria[n].Dta, source.DoseValues.Length, gamma.Analyzed, gamma.Analyzed - gamma.Passed);
+                    var runs = some.Select(n =>
+                    {
+                        var options = criteria[n].Gamma!;
+                        var run = options with { DegreeOfParallelism = options.DegreeOfParallelism ?? perGamma };
+                        return reference.Used == MaximumKind.CaxMax && options.GlobalNormalization is null ? run with { GlobalNormalization = reference.Dose } : run;
+                    }).ToArray();
+                    var found = KeepGammaValues ? null : OnTheCard(source, target, runs, cancellation);
+                    if (found is not null) gammaBy = GammaCard!.DeviceName;
+                    found ??= GammaShell.CompareMany(source, target, runs, cancellation, KeepGammaValues);
+                    for (int k = 0; k < some.Length; k++)
+                    {
+                        gammas[some[k]] = found[k];
+                        counts[some[k]] = new SingleComparison(criteria[some[k]].Dta, source.DoseValues.Length, found[k].Analyzed, found[k].Analyzed - found[k].Passed);
+                    }
                 }
 
                 // The pair's whole time: reading it and every criterion, shared by its rows.

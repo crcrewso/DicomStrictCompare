@@ -42,7 +42,7 @@ flowchart TD
     load --> evaluate
     subgraph evaluate["Evaluate"]
         edges["JawEdgeCheck, source and target"] --> dta["DTA criteria together:<br/>comparer.CompareAll (one GPU upload)"]
-        dta --> gamma["Each gamma criterion: GammaShell.Compare<br/>points that can't reach the evaluation grid: not analyzed, as pymedphys<br/>outcome keeps counts and maximum, values only with KeepGammaValues"]
+        dta --> gamma["Gamma criteria together: OpenClGamma.ComputeMany with the OpenCL engine,<br/>else, or when the card can't, GammaShell.CompareMany; one search per distance<br/>points that can't reach the evaluation grid: not analyzed, as pymedphys<br/>outcome keeps counts and maximum, values only with KeepGammaValues"]
     end
     evaluate --> pool["Both grids back to the GridPool (WC2)<br/>reused by a later pair of the same size;<br/>kept and lent together stay within pairs at once"]
     pool --> worst{"Pairing of an ambiguous key?"}
