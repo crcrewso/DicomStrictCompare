@@ -13,15 +13,16 @@ public static class ExportFolder
         $"{Side(sideA)}-vs-{Side(sideB)}-{atUtc.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}Z";
 
     /// <summary>
-    /// "STBjaw-06f10x10-E15V15-vs-E18V18-Gamma-3%-2mm-10%-global": a viewer page's pair and criterion, for the PDF printed
-    /// from it (crcrewso, 2026-12-29); the page adds what it shows and the time. No sides for doses chosen by hand.
+    /// "STBjaw-06f10x10-E15V15-vs-E18V18-Gamma-3pct-2mm-10pct-global": a viewer page's pair and criterion, for the PDF printed
+    /// from it (crcrewso, 2026-12-29); the page adds what it shows and the time. No sides for doses chosen by hand. No "%"
+    /// anywhere: on Windows the browser drops the text between two of them, distance included (crane, 2026-12-29).
     /// </summary>
     public static string PrintName(string title, string? sideA, string? sideB, DtaSpec c) => string.Join("-", new[]
     {
         string.Join("-", title.Split(" / ").Select(Side)),
         sideA is null || sideB is null ? null : $"{Side(sideA)}-vs-{Side(sideB)}",
         string.Create(CultureInfo.InvariantCulture, $"{(c.Gamma ? "Gamma" : "Strict")}-{c.DoseDifferencePercent:0.###}%-{c.DistanceMm:0.###}mm-{c.ThresholdPercent:0.###}%-{(c.Global ? "global" : "local")}"),
-    }.Where(p => p is not null));
+    }.Where(p => p is not null)).Replace("%", "pct");
 
     /// <summary>A new folder of that name; "-2" and so on when there is one, which stays as it was.</summary>
     public static string New(string parent, string name)

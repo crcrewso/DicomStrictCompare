@@ -11,9 +11,12 @@ public class ViewerServerTests
     [TestMethod]
     public void ThePrintedFileIsNamedForItsPairAndCriterion()
     {
-        Assert.AreEqual("STBjaw-06f10x10-E15_V15-vs-E18_V18-Gamma-3%-2mm-10%-global",
+        Assert.AreEqual("STBjaw-06f10x10-E15_V15-vs-E18_V18-Gamma-3pct-2mm-10pct-global",
             ExportFolder.PrintName("STBjaw / 06f10x10", "E15 V15", "E18/V18", new DtaSpec(3, 2, 10, true, true)));
-        Assert.AreEqual("RD.a-Strict-0.1%-0mm-5%-local", ExportFolder.PrintName("RD.a", null, null, new DtaSpec(0.1, 0, 5, false, false)));
+        Assert.AreEqual("RD.a-Strict-0.1pct-0mm-5pct-local", ExportFolder.PrintName("RD.a", null, null, new DtaSpec(0.1, 0, 5, false, false)));
+        // Aliases and plan names too: the browser on Windows drops what stands between two "%".
+        Assert.AreEqual("Wedge_30pct-06x-Old_-2pct-vs-New-Gamma-3pct-3mm-10pct-global",
+            ExportFolder.PrintName("Wedge 30% / 06x", "Old -2%", "New", new DtaSpec(3, 3, 10, true, true)));
     }
 
     /// <summary>A row opened from the results carries its run's aliases; doses chosen by hand carry none.</summary>
@@ -24,7 +27,7 @@ public class ViewerServerTests
         var row = ComparisonRunner.Run(new ComparisonRequest(folder, folder, "E15 V15", "E18", new[] { new DtaSpec(3, 2, 10, true, true) })).Rows.First();
         using var viewer = new ViewerViewModel();
         await viewer.ShowAsync(row, "E15 V15", "E18");
-        StringAssert.Contains(Uri.UnescapeDataString(viewer.Url!.Query), "-E15_V15-vs-E18-Gamma-3%-2mm-10%-global", viewer.Status);
+        StringAssert.Contains(Uri.UnescapeDataString(viewer.Url!.Query), "-E15_V15-vs-E18-Gamma-3pct-2mm-10pct-global", viewer.Status);
         await viewer.ShowAsync(row.SourcePath! + "x", row.TargetPath!);   // a missing file: the page says so, without a name
         Assert.IsFalse(viewer.Url!.Query.Contains("name="), viewer.Url.Query);
         await viewer.ShowAsync(row.SourcePath!, row.TargetPath!);

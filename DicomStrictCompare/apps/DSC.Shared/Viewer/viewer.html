@@ -171,10 +171,10 @@ async function main() {
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }
 
 // The page's title, which browsers offer as the PDF's name: the pair and criterion (?name=, made by the window), then what
-// is printed and when.
+// is printed and when. No "%": Windows browsers drop the text between two of them from the name.
 function printName(...more) {
   const name = new URLSearchParams(location.search).get("name") || info.Title;
-  return [name, ...more].join("-").replace(/[\\/:*?"<>|\s]+/g, "_");
+  return [name, ...more].join("-").replaceAll("%", "pct").replace(/[\\/:*?"<>|\s]+/g, "_");
 }
 
 // UX8 (crcrewso, 2026-12-02: "print a pdf from the 3d dose viewer … able to show the strict failures and/or % dose
