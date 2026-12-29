@@ -210,7 +210,10 @@ public static class HelpText
     public const string CompactView = "Slightly smaller text and about half the white space, so more rows fit on a smaller monitor. "
         + "On by default; saved with the other settings. A window under 1200 × 780 always uses it.";
     public const string CompactForSize = "In use now: the standard view needs a window of at least 1200 × 780.";
-    public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), saved at once.";
+    public const string StartWhereLeftOff = "Start with each tab's folders, names, criteria and filters, and the window's size, as they were at the last run or "
+        + "when the window was closed. Unticked, they start afresh and what was kept is forgotten: the choice for a login several people share. "
+        + "A window opened with command-line options always starts afresh.";
+    public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), and each tab's names, criteria and filters. The folders stay. Saved at once.";
     public const string PassRateSetting = "The pass rate limit: a pair passes when at least this percentage of its evaluated points pass; 100 asks for every "
         + "point. TG-218 calls such a limit a tolerance limit; its 95% is for gamma 3%/2 mm/10%, global, in IMRT QA, not for this test.";
     public const string MaxGammaDoses =

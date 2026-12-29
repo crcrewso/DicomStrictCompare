@@ -801,6 +801,7 @@
           <TextBlock Text="{x:Static shared:HelpText.CompactForSize}" IsVisible="{Binding CompactForSize}" VerticalAlignment="Center"/>
         </StackPanel>
       </Grid>
+      <CheckBox Content="Start where I left off" IsChecked="{Binding StartWhereLeftOff}" ToolTip.Tip="{x:Static shared:HelpText.StartWhereLeftOff}"/>
       <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
       <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Graphics-card precision"/>
       <TextBlock TextWrapping="Wrap" Text="{x:Static shared:HelpText.GpuFloatSection}"/>

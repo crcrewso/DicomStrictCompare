@@ -275,8 +275,12 @@ diagonal scan saved as crossplane for example, can be corrected with *Fix scan h
 ## Settings
 
 The Settings tab holds what applies to this machine and this user, saved as it changes. Each control has hover text with more.
-The scans tabs' *Table* place, each table's columns and the beam-parameter match are kept too. Folders, other names, criteria and
-filters aren't: each start has its own.
+The scans tabs' *Table* place, each table's columns and the beam-parameter match are kept too.
+
+**Start where I left off** opens DSC with each tab's folders, names, criteria and filters, its plot choices, and the window's size, as
+they were at the last run or when the window was closed. On by default. What a table lists (*Show*, *Find*) isn't kept. Untick it on a login that
+several people share: each start is then afresh, and what was kept is forgotten. A window opened with [options](#from-the-command-line)
+always starts afresh, so a script gives the same rows for everyone.
 
 **Speed and memory.** These change how fast a comparison runs, never its counts.
 
@@ -320,7 +324,7 @@ both folders. **Energy names** do the same for energies, written 6X, 6FFF or 9E:
 commit, and *Copy* copies all three for a report or a question. The same line is at the foot of every Help page, and
 `--version` prints it.
 
-**Reset all settings to default** puts every setting back at once. Where the settings file is kept is under
+**Reset all settings to default** puts every setting back at once, and each tab's names, criteria and filters. The folders stay. Where the settings file is kept is under
 [Where it keeps things](#where-it-keeps-things).
 
 ## From the command line

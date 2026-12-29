@@ -104,6 +104,13 @@ public sealed record MachineSettings
     public double DepthOffsetDiodePhotonMm { get; init; }
     public double DepthOffsetDiodeElectronMm { get; init; }
 
+    /// <summary>Start with the folders, criteria, filters and window size of the last time; off, none of them is kept (crcrewso, 2026-12-29).</summary>
+    public bool StartWhereLeftOff { get; init; } = true;
+    public LastDoses? LastDosesVsDoses { get; init; }
+    public LastDosesVsScans? LastDosesVsScans { get; init; }
+    public LastScansVsScans? LastScansVsScans { get; init; }
+    public LastWindow? LastWindow { get; init; }
+
     /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
         ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.DefaultSet
@@ -184,10 +191,22 @@ public sealed record MachineSettings
         if (JsonNode.Parse(json) is not JsonObject file) return json;
         foreach (var (name, value) in file.ToArray())
         {
-            try { JsonSerializer.Deserialize(new JsonObject { [name] = value?.DeepClone() }.ToJsonString(), MachineSettingsJson.Default.MachineSettings); }
-            catch (JsonException) { bad.Add($"{name} {value?.ToJsonString() ?? "null"}"); file.Remove(name); }
+            if (Reads(name, value)) continue;
+            // A tab's section loses only the values that can't be read.
+            if (value is JsonObject section)
+                foreach (var (part, partValue) in section.ToArray())
+                    if (!Reads(name, new JsonObject { [part] = partValue?.DeepClone() })) { bad.Add($"{name}.{part} {partValue?.ToJsonString() ?? "null"}"); section.Remove(part); }
+            if (Reads(name, value)) continue;
+            bad.Add($"{name} {value?.ToJsonString() ?? "null"}");
+            file.Remove(name);
         }
         return file.ToJsonString();
+
+        static bool Reads(string name, JsonNode? value)
+        {
+            try { JsonSerializer.Deserialize(new JsonObject { [name] = value?.DeepClone() }.ToJsonString(), MachineSettingsJson.Default.MachineSettings); return true; }
+            catch (JsonException) { return false; }
+        }
     }
 
     /// <summary>
@@ -232,15 +251,7 @@ public sealed record MachineSettings
             try { there = JsonNode.Parse(File.ReadAllText(path)) as JsonObject; }
             catch (JsonException) { }
             if (there is null) File.Copy(path, path + ".unreadable", overwrite: true);
-            else
-            {
-                var before = AsJson(since);
-                foreach (var (name, value) in there.ToArray())
-                {
-                    string? key = file.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
-                    if (key is null || JsonNode.DeepEquals(before[key], file[key])) file[key ?? name] = value?.DeepClone();
-                }
-            }
+            else KeepUnchanged(file, AsJson(since), there);
         }
         // Whole or not at all: a crash or a full disk part way through leaves the old file.
         string target = (File.Exists(path) ? File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName : null) ?? path, part = $"{target}.{Environment.ProcessId}.tmp";
@@ -251,6 +262,20 @@ public sealed record MachineSettings
         }
         finally { File.Delete(part); }
     }
+
+    /// <summary>Puts the file's own value back for everything this window hasn't changed, inside each tab's section too.</summary>
+    private static void KeepUnchanged(JsonObject now, JsonObject? before, JsonObject there)
+    {
+        foreach (var (name, value) in there.ToArray())
+        {
+            string? key = now.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
+            if (key is null || JsonNode.DeepEquals(before?[key], now[key])) now[key ?? name] = value?.DeepClone();
+            else if (value is JsonObject section && now[key] is JsonObject mine) KeepUnchanged(mine, before?[key] as JsonObject, section);
+        }
+    }
+
+    /// <summary>The same settings, lists compared by what they hold.</summary>
+    public bool SameAs(MachineSettings? other) => other is not null && JsonNode.DeepEquals(AsJson(this), AsJson(other));
 
     private static JsonObject AsJson(MachineSettings s) =>
         JsonNode.Parse(JsonSerializer.Serialize(s, MachineSettingsJson.Default.MachineSettings))!.AsObject();

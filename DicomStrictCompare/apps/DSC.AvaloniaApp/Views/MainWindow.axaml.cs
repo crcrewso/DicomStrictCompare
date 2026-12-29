@@ -526,10 +526,27 @@ public partial class MainWindow : Window
         if (change.Property == ClientSizeProperty) Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             if (WindowState == WindowState.Minimized || ClientSize.Width <= 0) return;
+            if (IsVisible && DataContext is MainViewModel shown)
+                shown.Window = WindowState == WindowState.Normal ? new(ClientSize.Width, ClientSize.Height) : shown.Window with { Maximized = true };
             (DataContext as MainViewModel)?.FitTo(ClientSize.Width, ClientSize.Height);
             // The text under the Graphs figure and the 3D viewer took their room in a short window; the rest of each line is in its hover text.
             GraphStatus.MaxLines = GraphNote.MaxLines = ViewerStatus.MaxLines = ClientSize.Height < ShortWindow ? 1 : 0;
         });
+    }
+
+    /// <summary>Opens at the size it was left at, or as much of it as this screen has room for.</summary>
+    public void StartAt(LastWindow last)
+    {
+        var (width, height) = Screens.Primary is { } screen
+            ? last.Within(screen.WorkingArea.Width / screen.Scaling, screen.WorkingArea.Height / screen.Scaling) : (last.Width, last.Height);
+        (Width, Height) = (Math.Max(MinWidth, width), Math.Max(MinHeight, height));
+        if (last.Maximized) WindowState = WindowState.Maximized;
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel) (DataContext as MainViewModel)?.Remember();
     }
 
     private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)

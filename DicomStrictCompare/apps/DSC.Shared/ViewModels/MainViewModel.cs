@@ -61,8 +61,12 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var item in ProfileMetricItems) item.PropertyChanged += (_, _) => MetricsChanged();
         if (settingsPath is not null)
         {
-            LoadSettings(MachineSettings.Load(settingsPath, out var problem, out var state));
-            _saved = MachineSettings;
+            var file = MachineSettings.Load(settingsPath, out var problem, out var state);
+            LoadSettings(file);
+            _saved = MachineSettings with
+            {
+                LastDosesVsDoses = file.LastDosesVsDoses, LastDosesVsScans = file.LastDosesVsScans, LastScansVsScans = file.LastScansVsScans, LastWindow = file.LastWindow,
+            };
             if (problem is not null) Status = problem;
             SettingsLight = FileLight.Settings(settingsPath, state, state switch
             {
@@ -83,6 +87,10 @@ public sealed partial class MainViewModel : ObservableObject
         Graph = new GraphViewModel(ComparisonRunner.LoadGrid);
         Scans = new ScanComparisonViewModel(pickFolder);
         ScanSets = new ScanSetViewModel(pickFolder);
+        // What a run was given is worth keeping even if the window never closes properly.
+        PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsRunning) && IsRunning) Remember(); };
+        Scans.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Scans.IsRunning) && Scans.IsRunning) Remember(); };
+        ScanSets.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ScanSets.IsRunning) && ScanSets.IsRunning) Remember(); };
     }
 
     /// <summary>The source folder is offered to the Doses vs scans tab until a doses folder is chosen there.</summary>
@@ -390,7 +398,75 @@ public sealed partial class MainViewModel : ObservableObject
         DepthOffsetDiodePhotonMm = DepthOffsets.DiodePhotonMm,
         DepthOffsetDiodeElectronMm = DepthOffsets.DiodeElectronMm,
         BeamMatch = BeamMatchSettings.Format() == BeamMatchSettings.Default.Format() ? null : BeamMatchSettings.Format(),
+        StartWhereLeftOff = StartWhereLeftOff,
+        LastDosesVsDoses = !StartWhereLeftOff ? null : _remembers ? Last.Unless(LastUsed) : _saved?.LastDosesVsDoses,
+        LastDosesVsScans = !StartWhereLeftOff ? null : _remembers ? Last.Unless(Scans.LastUsed) : _saved?.LastDosesVsScans,
+        LastScansVsScans = !StartWhereLeftOff ? null : _remembers ? Last.Unless(ScanSets.LastUsed) : _saved?.LastScansVsScans,
+        LastWindow = !StartWhereLeftOff ? null : !_remembers ? _saved?.LastWindow : Window == new LastWindow() ? null : Window,
     };
+
+    // ---- the last time's folders, criteria, filters and window (crcrewso, 2026-12-29) ----
+
+    [ObservableProperty] private bool _startWhereLeftOff = true;
+    partial void OnStartWhereLeftOffChanged(bool value) => SaveSettings();
+
+    /// <summary>False until <see cref="Apply"/> has put the last time's back, and for good in a window a script opened.</summary>
+    private bool _remembers;
+
+    /// <summary>The window's size, which the window keeps up to date and opens at.</summary>
+    public LastWindow Window { get; set; } = new();
+
+    /// <summary>This tab as it stands. Its criteria are null while they are the starting ones.</summary>
+    private LastDoses LastUsed
+    {
+        get
+        {
+            var criteria = Criteria.Select(c => c.ToSpec()).ToArray();
+            return new()
+            {
+                ReferenceFolder = Last.Unless(ReferenceFolder, ""), EvaluatedFolder = Last.Unless(EvaluatedFolder, ""),
+                ReferenceAlias = Last.Unless(ReferenceAlias, "Reference"), EvaluatedAlias = Last.Unless(EvaluatedAlias, "Evaluated"),
+                ReferenceAlgorithm = Last.Unless(ReferenceAlgorithm, ""), EvaluatedAlgorithm = Last.Unless(EvaluatedAlgorithm, ""),
+                Match = Last.Unless(MatchStrategy, DoseMatchStrategy.PlanLabelAndBeamName), GlobalReferenceDose = Last.Unless(Maximum, MaximumKind.CaxMax),
+                Criteria = criteria.SequenceEqual(DtaSpec.Defaults) ? null : criteria.Select(LastCriterion.Of).ToArray(),
+                ExportPlots = Last.Unless(ExportPlots, DSC.Plots.PlotSelection.All),
+            };
+        }
+        set
+        {
+            ReferenceFolder = value.ReferenceFolder ?? "";
+            EvaluatedFolder = value.EvaluatedFolder ?? "";
+            ReferenceAlias = value.ReferenceAlias ?? "Reference";
+            EvaluatedAlias = value.EvaluatedAlias ?? "Evaluated";
+            ReferenceAlgorithm = value.ReferenceAlgorithm ?? "";
+            EvaluatedAlgorithm = value.EvaluatedAlgorithm ?? "";
+            MatchStrategy = value.Match is { } m && MatchModes.Window.Any(w => w.Strategy == m) ? m : DoseMatchStrategy.PlanLabelAndBeamName;
+            Maximum = value.GlobalReferenceDose ?? MaximumKind.CaxMax;
+            ExportPlots = value.ExportPlots ?? DSC.Plots.PlotSelection.All;
+            Criteria.Clear();
+            foreach (var spec in value.Criteria?.Select(c => c.ToSpec()) ?? DtaSpec.Defaults) Criteria.Add(new CriterionViewModel(spec));
+        }
+    }
+
+    /// <summary>Puts the last time's folders, criteria, filters and window size back.</summary>
+    private void Restore()
+    {
+        _remembers = true;
+        if (_saved is not { StartWhereLeftOff: true } last) return;
+        // This tab first: its reference folder is offered to Doses vs scans, whose own then stands.
+        if (last.LastDosesVsDoses is { } doses) { LastUsed = doses; if (SettingsLight.State != LightState.Problem) Status = LeftOff; }
+        if (last.LastDosesVsScans is { } scans) { Scans.LastUsed = scans; Scans.Status = LeftOff; }
+        if (last.LastScansVsScans is { } sets) { ScanSets.LastUsed = sets; ScanSets.Status = LeftOff; }
+        if (last.LastWindow is { } window) Window = window;
+    }
+
+    internal const string LeftOff = "The folders, criteria and filters are as you left them.";
+
+    /// <summary>Keeps the tabs and the window as they stand for the next start: as a run begins, and as the window closes.</summary>
+    public void Remember()
+    {
+        if (_remembers && StartWhereLeftOff && !MachineSettings.SameAs(_saved)) SaveSettings();
+    }
 
     private void LoadSettings(MachineSettings s)
     {
@@ -428,16 +504,23 @@ public sealed partial class MainViewModel : ObservableObject
             DepthOffsetDiodePhotonMm = s.DepthOffsetDiodePhotonMm;
             DepthOffsetDiodeElectronMm = s.DepthOffsetDiodeElectronMm;
             DSC.Shared.Graphs.ScanRows.Offsets = DepthOffsets;
+            StartWhereLeftOff = s.StartWhereLeftOff;
         }
         finally { _loadingSettings = false; }
         ApplyMetrics();
     }
 
-    /// <summary>Every setting on the Settings tab back to its default, and saved (crcrewso, 2026-11-30).</summary>
+    /// <summary>
+    /// Every setting on the Settings tab back to its default, and saved (crcrewso, 2026-11-30); and, since a new start no longer
+    /// does it, each tab's names, criteria and filters. The folders stay.
+    /// </summary>
     [RelayCommand]
     private void ResetSettings()
     {
         LoadSettings(MachineSettings.Defaults);
+        LastUsed = new() { ReferenceFolder = ReferenceFolder, EvaluatedFolder = EvaluatedFolder };
+        Scans.LastUsed = new() { DosesFolder = Scans.DosesFolder, ScansFolder = Scans.ScansFolder };
+        ScanSets.LastUsed = new() { ReferenceFolder = ScanSets.FolderA, EvaluatedFolder = ScanSets.FolderB };
         _saved = null;   // everything is written, not only what changed
         if (SaveSettings()) Status = "Settings reset to the defaults.";
     }
@@ -586,9 +669,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     public DoseMatchStrategy Strategy => MatchStrategy;
 
-    /// <summary>Pre-fills the window from the command line. Nothing runs here.</summary>
+    /// <summary>
+    /// Pre-fills the window from the command line, or with none, from the last time. Nothing runs here. A window opened with
+    /// options starts from the defaults and leaves what is remembered alone, so a script gives the same rows for everyone.
+    /// </summary>
     public void Apply(LaunchOptions options)
     {
+        if (options == LaunchOptions.None) { Restore(); return; }
         if (options.ReferenceFolder is not null) ReferenceFolder = options.ReferenceFolder;
         if (options.EvaluatedFolder is not null) EvaluatedFolder = options.EvaluatedFolder;
         if (options.ReferenceAlias is not null) ReferenceAlias = options.ReferenceAlias;

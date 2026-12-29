@@ -40,7 +40,119 @@ public class SettingsRoundTripTests
         ProfileMetrics = new[] { ProfileMetricChoice.Metrics[^1].Metric.ToString() }, BeamMatch = BeamMatchSettings.Parse("many; mu=2")!.Format(), IecBanding = IecBanding.HalfField,
         MetricsAboutSessionCentre = true, ProfileLegend = false, DepthOffsetChamberPhotonMm = -1.65, DepthOffsetChamberElectronMm = -1.4,
         DepthOffsetDiodePhotonMm = 0.2, DepthOffsetDiodeElectronMm = 0.3,
+        StartWhereLeftOff = false, LastDosesVsDoses = Doses, LastDosesVsScans = DosesVsScans, LastScansVsScans = ScansVsScans, LastWindow = new(1500, 900, true),
     };
+
+    // Every value of each tab, none of them its starting one.
+    private static readonly LastDoses Doses = new()
+    {
+        ReferenceFolder = "/r", EvaluatedFolder = "/e", ReferenceAlias = "Old", EvaluatedAlias = "New", ReferenceAlgorithm = "AAA", EvaluatedAlgorithm = "AXB",
+        Match = DoseMatchStrategy.Identifier, GlobalReferenceDose = MaximumKind.GlobalMax, ExportPlots = DSC.Plots.PlotSelection.None,
+        Criteria = new LastCriterion[] { new(3, 2, 5, false, true, BeamsCompared.Photon), new(0.5, 0) },
+    };
+    private static readonly LastDosesVsScans DosesVsScans = new()
+    {
+        DosesFolder = "/d", ScansFolder = "/s", DosesAlias = "TPS", ScansAlias = "Tank", PlanFilter = "Open", Reference = ProfileReference.Calculated, ScaleBySession = true,
+        ExcludeFolders = "old", DosePercent = 2, DistanceMm = 3, Test = ProfileTest.Strict, Local = true, ThresholdPercent = 5, DepthShift = true, PassRatePercent = 90,
+        PlotFormat = "svg", ExportPlots = DSC.Plots.PlotSelection.All,
+    };
+    private static readonly LastScansVsScans ScansVsScans = new()
+    {
+        ReferenceFolder = "/a", EvaluatedFolder = "/b", ReferenceAlias = "Then", EvaluatedAlias = "Now",
+        ExcludeFolders = "old", DosePercent = 2, DistanceMm = 3, Test = ProfileTest.Strict, Local = true, ThresholdPercent = 5, DepthShift = true, PassRatePercent = 90,
+        PlotFormat = "svg", ExportPlots = DSC.Plots.PlotSelection.All,
+    };
+
+    private static MainViewModel Start(string path, params string[] args)
+    {
+        var vm = Launch(path);
+        vm.Apply(LaunchOptions.Parse(args));
+        return vm;
+    }
+
+    private MachineSettings Kept => MachineSettings.Load(_path, out _);
+
+    [TestMethod]
+    public void AStartIsWhereTheLastOneWasLeft()
+    {
+        foreach (var section in new object[] { Doses, DosesVsScans, ScansVsScans })
+            foreach (var p in section.GetType().GetProperties()) Assert.IsNotNull(p.GetValue(section), $"{p.Name}: a new value needs one here");
+        (new MachineSettings { LastDosesVsDoses = Doses, LastDosesVsScans = DosesVsScans, LastScansVsScans = ScansVsScans, LastWindow = new(1500, 900, true) }).Save(_path);
+        string before = File.ReadAllText(_path);
+        var vm = Start(_path);
+        Assert.AreEqual(("/r", "/d", "/b", 2), (vm.ReferenceFolder, vm.Scans.DosesFolder, vm.ScanSets.FolderB, vm.Criteria.Count));
+        Assert.AreEqual(new LastWindow(1500, 900, true), vm.Window);
+        vm.Readers = 6;   // a save writes each tab as it stands: nothing may have been lost on the way in
+        Assert.AreEqual(before.Replace("\"Readers\": 4", "\"Readers\": 6"), File.ReadAllText(_path));
+
+        vm.Criteria.RemoveAt(0);
+        vm.Scans.PlanFilter = "";
+        vm.Window = new(1000, 700);
+        vm.Remember();   // as the window closes
+        vm = Start(_path);
+        Assert.AreEqual((1, "", "old", new LastWindow(1000, 700)), (vm.Criteria.Count, vm.Scans.PlanFilter, vm.Scans.ExcludeFolders, vm.Window));
+    }
+
+    [TestMethod]
+    public void AnUnchangedTabKeepsNothingAndTheTickForgets()
+    {
+        var vm = Start(_path);
+        vm.Remember();
+        Assert.IsFalse(File.Exists(_path), "nothing to keep, nothing written");
+        vm.ReferenceFolder = "/r";
+        vm.Remember();
+        Assert.AreEqual(("/r", null, "/r"), (Kept.LastDosesVsDoses!.ReferenceFolder, Kept.LastDosesVsDoses.Criteria, Kept.LastDosesVsScans!.DosesFolder));
+        vm.StartWhereLeftOff = false;
+        Assert.IsFalse(File.ReadAllText(_path).Contains("/r", StringComparison.Ordinal), "forgotten at once");
+        vm.Remember();
+        Assert.AreEqual("", Start(_path).ReferenceFolder);
+    }
+
+    [TestMethod]
+    public void AScriptStartsAfreshAndLeavesWhatIsKeptAlone()
+    {
+        (new MachineSettings { LastDosesVsDoses = Doses, LastDosesVsScans = DosesVsScans, LastWindow = new(1500, 900) }).Save(_path);
+        var vm = Start(_path, "--reference", "/script");
+        Assert.AreEqual(("/script", "", 1.0, new LastWindow()), (vm.ReferenceFolder, vm.EvaluatedFolder, vm.Scans.DosePercent, vm.Window));
+        CollectionAssert.AreEqual(DtaSpec.Defaults.ToArray(), vm.Criteria.Select(c => c.ToSpec()).ToArray());
+        vm.Remember();
+        vm.Readers = 6;
+        Assert.AreEqual(("/r", "/d", 6, 1500.0), (Kept.LastDosesVsDoses!.ReferenceFolder, Kept.LastDosesVsScans!.DosesFolder, Kept.Readers, Kept.LastWindow!.Width));
+    }
+
+    [TestMethod]
+    public void TwoWindowsAndALaterBuildKeepTheirPartsOfATab()
+    {
+        Start(_path).Readers = 6;
+        var (a, b) = (Start(_path), Start(_path));
+        a.ReferenceFolder = "/r";
+        a.Remember();
+        b.Scans.DosePercent = 3;
+        b.Remember();
+        Assert.AreEqual(("/r", 3.0), (Kept.LastDosesVsDoses!.ReferenceFolder, Kept.LastDosesVsScans!.DosePercent));
+        var file = JsonNode.Parse(File.ReadAllText(_path))!.AsObject();
+        file["LastDosesVsScans"]!["Test"] = "Chi";
+        file["LastDosesVsScans"]!["New"] = 1;
+        File.WriteAllText(_path, file.ToJsonString());
+        var vm = Start(_path);
+        Assert.AreEqual((3.0, ProfileTest.Gamma), (vm.Scans.DosePercent, vm.Scans.Test), "only the unknown test is its default");
+        StringAssert.Contains(vm.SettingsLight.Hover, "LastDosesVsScans.Test \"Chi\"");
+        vm.Scans.DosePercent = 2;
+        vm.Remember();
+        var section = JsonNode.Parse(File.ReadAllText(_path))!["LastDosesVsScans"]!;
+        Assert.AreEqual(("Chi", 1, 2.0), ((string?)section["Test"], (int)section["New"]!, (double)section["DosePercent"]!));
+    }
+
+    [TestMethod]
+    public void AResetPutsTheCriteriaBackAndLeavesTheFolders()
+    {
+        (new MachineSettings { LastDosesVsDoses = Doses, LastDosesVsScans = DosesVsScans, LastScansVsScans = ScansVsScans }).Save(_path);
+        var vm = Start(_path);
+        vm.ResetSettingsCommand.Execute(null);
+        CollectionAssert.AreEqual(DtaSpec.Defaults.ToArray(), vm.Criteria.Select(c => c.ToSpec()).ToArray());
+        Assert.AreEqual(("/r", "/d", "/s", "/a"), (vm.ReferenceFolder, vm.Scans.DosesFolder, vm.Scans.ScansFolder, vm.ScanSets.FolderA));
+        Assert.AreEqual(("", "", 1.0, "Reference"), (vm.Scans.PlanFilter, vm.ScanSets.ExcludeFolders, vm.ScanSets.DosePercent, vm.ReferenceAlias));
+    }
 
     private static Dictionary<string, string> Values(string path) =>
         JsonNode.Parse(File.ReadAllText(path))!.AsObject().ToDictionary(p => p.Key, p => p.Value?.ToJsonString() ?? "null");
@@ -59,6 +171,7 @@ public class SettingsRoundTripTests
         CollectionAssert.AreEquivalent(before.ToArray(), Values(_path).ToArray(), "opening the window writes nothing different");
         vm.Readers = 6;
         before["Readers"] = "6";
+        foreach (string last in before.Keys.Where(k => k.StartsWith("Last", StringComparison.Ordinal)).ToArray()) before[last] = "null";   // the tick is off: nothing is kept
         string lost = string.Join(", ", Values(_path).Where(p => before[p.Key] != p.Value).Select(p => $"{p.Key} {before[p.Key]} -> {p.Value}"));
         Assert.AreEqual("", lost);
         Assert.AreEqual("", string.Join(", ", before.Keys.Except(Values(_path).Keys)));

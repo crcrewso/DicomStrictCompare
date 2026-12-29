@@ -86,6 +86,7 @@ public partial class App : Application
                 if (e.PropertyName == nameof(MainViewModel.ShowsCompact)) ApplyDensity(viewModel.ShowsCompact);
             };
             window.DataContext = viewModel;
+            window.StartAt(viewModel.Window);
             window.Opened += async (_, _) =>
             {
                 await viewModel.AutoRunIfRequestedAsync(options);

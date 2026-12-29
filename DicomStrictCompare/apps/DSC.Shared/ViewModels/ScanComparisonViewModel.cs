@@ -154,6 +154,41 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     /// <summary>A pair passes when at least this % of its tested points pass (crcrewso, 2026-11-30: 95%).</summary>
     [ObservableProperty] private double _passRatePercent = 95;
 
+    /// <summary>The tab's folders, names, filters and criterion, kept for the next start; null for a starting value.</summary>
+    internal LastDosesVsScans LastUsed
+    {
+        get => new()
+        {
+            DosesFolder = Last.Unless(DosesFolder, ""), ScansFolder = Last.Unless(ScansFolder, ""),
+            DosesAlias = Last.Unless(DosesAlias, ProfileBatchReport.DefaultDosesAlias), ScansAlias = Last.Unless(ScansAlias, ProfileBatchReport.DefaultScansAlias),
+            PlanFilter = Last.Unless(PlanFilter, ""), Reference = Last.Unless(Reference, ProfileReference.Measured), ScaleBySession = Last.Unless(ScaleBySession, false),
+            ExcludeFolders = Last.Unless(ExcludeFolders, ""), DosePercent = Last.Unless(DosePercent, 1), DistanceMm = Last.Unless(DistanceMm, 1),
+            Test = Last.Unless(Test, ProfileTest.Gamma), Local = Last.Unless(Local, false), ThresholdPercent = Last.Unless(ThresholdPercent, 10),
+            DepthShift = Last.Unless(DepthShift, false), PassRatePercent = Last.Unless(PassRatePercent, 95),
+            PlotFormat = Last.Unless(PlotFormat, "png"), ExportPlots = Last.Unless(ExportPlots, PlotSelection.Failing),
+        };
+        set
+        {
+            DosesFolder = value.DosesFolder ?? "";
+            ScansFolder = value.ScansFolder ?? "";
+            DosesAlias = value.DosesAlias ?? ProfileBatchReport.DefaultDosesAlias;
+            ScansAlias = value.ScansAlias ?? ProfileBatchReport.DefaultScansAlias;
+            PlanFilter = value.PlanFilter ?? "";
+            Reference = value.Reference ?? ProfileReference.Measured;
+            ScaleBySession = value.ScaleBySession ?? false;
+            ExcludeFolders = value.ExcludeFolders ?? "";
+            DosePercent = value.DosePercent ?? 1;
+            DistanceMm = value.DistanceMm ?? 1;
+            Test = value.Test ?? ProfileTest.Gamma;
+            Local = value.Local ?? false;
+            ThresholdPercent = value.ThresholdPercent ?? 10;
+            DepthShift = value.DepthShift ?? false;
+            PassRatePercent = value.PassRatePercent ?? 95;
+            PlotFormat = value.PlotFormat is { } format && PlotFormats.Contains(format) ? format : "png";
+            ExportPlots = value.ExportPlots ?? PlotSelection.Failing;
+        }
+    }
+
     public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test, Reference, Local, ThresholdPercent, DepthShift, PassRatePercent, ScaleBySession);
 
     partial void OnDosePercentChanged(double value) => NoteCriterionChanged();
