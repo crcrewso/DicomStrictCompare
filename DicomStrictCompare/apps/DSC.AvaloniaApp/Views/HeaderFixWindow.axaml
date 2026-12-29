@@ -32,35 +32,48 @@
     <TextBlock Text="{Binding FileSays}" TextWrapping="Wrap" Opacity="0.8"/>
     <TextBlock Text="{Binding CheckSays}" TextWrapping="Wrap" Foreground="#C0392B" IsVisible="{Binding HasCheck}"/>
 
-    <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap8}">
+    <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap8}">
       <TextBlock Text="Energy (MV or MeV)" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap12}">
         <TextBox Text="{Binding Energy}" Classes.changed="{Binding EnergyChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixEnergy}" Width="80"/>
         <CheckBox Content="FFF" Classes.changed="{Binding FffChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixFff}" IsChecked="{Binding Fff}" IsVisible="{Binding !IsElectron}"/>
       </StackPanel>
-      <TextBlock Grid.Row="1" Text="Field crossplane (mm, as in the scan file)" VerticalAlignment="Center"/>
-      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FieldCrossplaneMm}" Classes.changed="{Binding FieldCrossplaneChanged}" Width="80" HorizontalAlignment="Left"
-               ToolTip.Tip="{x:Static shared:HelpText.FixFieldCrossplane}"/>
-      <TextBlock Grid.Row="2" Text="Field inplane (mm, as in the scan file)" VerticalAlignment="Center"/>
-      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding FieldInplaneMm}" Classes.changed="{Binding FieldInplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixFieldInplane}" Width="80" HorizontalAlignment="Left"/>
-      <TextBlock Grid.Row="3" Text="Wedge" VerticalAlignment="Center"/>
+      <TextBlock Grid.Row="1" Text="Field crossplane (mm)" VerticalAlignment="Center"/>
+      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
+        <TextBox Text="{Binding FieldCrossplaneMm}" Classes.changed="{Binding FieldCrossplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixFieldCrossplane}" Width="80"/>
+        <TextBlock Text="centre" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FixFieldCentre}"/>
+        <TextBox Text="{Binding FieldCentreCrossplaneMm}" Classes.changed="{Binding FieldCentreCrossplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixFieldCentre}" Width="80"/>
+      </StackPanel>
+      <TextBlock Grid.Row="2" Text="Field inplane (mm)" VerticalAlignment="Center"/>
+      <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
+        <TextBox Text="{Binding FieldInplaneMm}" Classes.changed="{Binding FieldInplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixFieldInplane}" Width="80"/>
+        <TextBlock Text="centre" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FixFieldCentre}"/>
+        <TextBox Text="{Binding FieldCentreInplaneMm}" Classes.changed="{Binding FieldCentreInplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixFieldCentre}" Width="80"/>
+      </StackPanel>
+      <TextBlock Grid.Row="3" Text="SSD (mm)" VerticalAlignment="Center"/>
       <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
+        <TextBox Text="{Binding SsdMm}" Classes.changed="{Binding SsdChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixSsd}" Width="80"/>
+        <TextBlock Text="depth" VerticalAlignment="Center" IsVisible="{Binding CanSetCurve}" ToolTip.Tip="{x:Static shared:HelpText.FixDepth}"/>
+        <TextBox Text="{Binding DepthMm}" Classes.changed="{Binding DepthChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixDepth}" Width="80" IsVisible="{Binding CanSetCurve}"/>
+      </StackPanel>
+      <TextBlock Grid.Row="4" Text="Wedge" VerticalAlignment="Center"/>
+      <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
         <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.WedgeAngles}" SelectedItem="{Binding WedgeAngle}" Classes.changed="{Binding WedgeChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixWedge}" MinWidth="90"/>
         <ComboBox ItemsSource="{x:Static vm:HeaderFixViewModel.Directions}" SelectedItem="{Binding WedgeDirection}" Classes.changed="{Binding WedgeChanged}" IsEnabled="{Binding IsWedged}" MinWidth="80"
                   ToolTip.Tip="{x:Static shared:HelpText.FixWedgeDirection}"/>
       </StackPanel>
-      <TextBlock Grid.Row="4" Text="Profile direction" VerticalAlignment="Center" IsVisible="{Binding CanSetCurve}"/>
-      <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:HeaderFixViewModel.Curves}" SelectedItem="{Binding Curve}" Classes.changed="{Binding CurveChanged}" MinWidth="170"
+      <TextBlock Grid.Row="5" Text="Profile direction" VerticalAlignment="Center" IsVisible="{Binding CanSetCurve}"/>
+      <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{x:Static vm:HeaderFixViewModel.Curves}" SelectedItem="{Binding Curve}" Classes.changed="{Binding CurveChanged}" MinWidth="170"
                 IsVisible="{Binding CanSetCurve}" ToolTip.Tip="{x:Static shared:HelpText.FixCurve}"/>
-      <TextBlock Grid.Row="5" Text="Mirrored" VerticalAlignment="Center"/>
-      <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap12}">
+      <TextBlock Grid.Row="6" Text="Mirrored" VerticalAlignment="Center"/>
+      <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap12}">
         <CheckBox Content="Inplane" IsChecked="{Binding MirrorInplane}" Classes.changed="{Binding MirrorInplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixMirror}"/>
         <CheckBox Content="Crossplane" IsChecked="{Binding MirrorCrossplane}" Classes.changed="{Binding MirrorCrossplaneChanged}" ToolTip.Tip="{x:Static shared:HelpText.FixMirror}"/>
       </StackPanel>
-      <TextBlock Grid.Row="6" Text="Why (kept with the fix)" VerticalAlignment="Top" Margin="{DynamicResource Top6}"/>
-      <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Note}" ToolTip.Tip="{x:Static shared:HelpText.FixWhy}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54"
+      <TextBlock Grid.Row="7" Text="Why (kept with the fix)" VerticalAlignment="Top" Margin="{DynamicResource Top6}"/>
+      <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Note}" ToolTip.Tip="{x:Static shared:HelpText.FixWhy}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54"
                PlaceholderText="e.g. wedged; order matches the 17 June EDW scans"/>
-      <CheckBox Grid.Row="7" Grid.Column="1" IsChecked="{Binding WholeFile}" ToolTip.Tip="{x:Static shared:HelpText.FixWholeFile}" IsVisible="{Binding CanFixWholeFile}">
+      <CheckBox Grid.Row="8" Grid.Column="1" IsChecked="{Binding WholeFile}" ToolTip.Tip="{x:Static shared:HelpText.FixWholeFile}" IsVisible="{Binding CanFixWholeFile}">
         <TextBlock>Every scan in this file (<Run Text="{Binding ScansInFile}"/>)</TextBlock>
       </CheckBox>
     </Grid>

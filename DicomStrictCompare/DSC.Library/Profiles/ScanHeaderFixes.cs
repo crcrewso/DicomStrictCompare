@@ -23,6 +23,11 @@ namespace DSC.Library.Profiles
     /// <param name="MirrorInplane">The scan was taken with the tank's inplane axis the other way round (a tank turned, or
     /// its software set up as if it were): inplane positions and offsets change sign (crcrewso, 2026-12-01).</param>
     /// <param name="MirrorCrossplane">The same for the crossplane axis.</param>
+    /// <param name="SsdMm">The source to water-surface distance (crcrewso, 2026-12-29, as are the depth and field centre).</param>
+    /// <param name="DepthMm">A profile's depth; a depth dose has none.</param>
+    /// <param name="FieldCentreInplaneMm">The field's centre from the axis, at the isocentre, on the tank's axis as the
+    /// file has it: a mirror turns it. -75 for a 30 cm field with one half blocked.</param>
+    /// <param name="FieldCentreCrossplaneMm">The same for the crossplane axis.</param>
     public sealed record ScanHeaderFix(
         string File,
         int? Scan = null,
@@ -36,7 +41,11 @@ namespace DSC.Library.Profiles
         DateTime? Changed = null,
         CurveType? Curve = null,
         bool? MirrorInplane = null,
-        bool? MirrorCrossplane = null)
+        bool? MirrorCrossplane = null,
+        double? SsdMm = null,
+        double? DepthMm = null,
+        double? FieldCentreInplaneMm = null,
+        double? FieldCentreCrossplaneMm = null)
     {
         /// <summary>What it sets, in a line: "energy 10, field 200 x 200 mm, wedge 15 OUT".</summary>
         public string Describe()
@@ -51,6 +60,10 @@ namespace DSC.Library.Profiles
                 if (FieldCrossplaneMm is { } c2) parts.Add($"field crossplane {c2.ToString("0.#", ci)} mm");
                 if (FieldInplaneMm is { } i2) parts.Add($"field inplane {i2.ToString("0.#", ci)} mm");
             }
+            if (FieldCentreCrossplaneMm is { } cc) parts.Add($"field centre crossplane {cc.ToString("0.##", ci)} mm");
+            if (FieldCentreInplaneMm is { } ic) parts.Add($"field centre inplane {ic.ToString("0.##", ci)} mm");
+            if (SsdMm is { } ssd) parts.Add($"SSD {ssd.ToString("0.##", ci)} mm");
+            if (DepthMm is { } depth) parts.Add($"depth {depth.ToString("0.##", ci)} mm");
             if (WedgeAngle is { } w) parts.Add(w > 0 ? $"wedge {w.ToString("0.#", ci)} {WedgeDirection}".TrimEnd() : "open (no wedge)");
             if (Curve is { } curve) parts.Add(CurveWords(curve));
             if (MirrorInplane == true) parts.Add("mirrored inplane");
@@ -76,6 +89,10 @@ namespace DSC.Library.Profiles
             if (Energy is { } e && !(e > 0)) return "the energy must be above 0";
             if (FieldInplaneMm is { } i && !(i > 0)) return "the inplane field must be above 0 mm";
             if (FieldCrossplaneMm is { } c && !(c > 0)) return "the crossplane field must be above 0 mm";
+            if (SsdMm is { } ssd && !(ssd > 0 && double.IsFinite(ssd))) return "the SSD must be above 0 mm";
+            if (DepthMm is { } depth && !(depth >= 0 && double.IsFinite(depth))) return "the depth must be 0 mm or more";
+            if (FieldCentreInplaneMm is { } ic && !double.IsFinite(ic)) return "the inplane field centre must be a number";
+            if (FieldCentreCrossplaneMm is { } cc && !double.IsFinite(cc)) return "the crossplane field centre must be a number";
             if (WedgeAngle is { } w && !(w >= 0 && w <= 90)) return "the wedge angle must be 0 (open) to 90 degrees";
             if (WedgeAngle is > 0 && WedgeDirection is not ("IN" or "OUT" or null)) return "the wedge direction must be IN or OUT";
             if (Curve is not (null or CurveType.Inplane or CurveType.Crossplane or CurveType.PositiveDiagonal or CurveType.NegativeDiagonal))
@@ -165,11 +182,11 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// The scan as if its header had said the fix's values: the beam's energy, filter, field and wedge, a profile's
-        /// direction, and the raw header keys they come from (ENERGY, FILTER, FIELD_INPLANE, FIELD_CROSSPLANE, WEDGE_ANGLE,
-        /// WEDGE, SCAN_CURVETYPE), so every reader sees the same. A mirror turns a profile's positions along a mirrored
-        /// axis and negates that axis's offsets (COLL_OFFSET_, SCAN_OFFAXIS_). Everything else is the file's; a depth dose
-        /// keeps its curve type.
+        /// The scan as if its header had said the fix's values: the beam's energy, filter, field, SSD and wedge, a profile's
+        /// direction and depth, and the raw header keys they come from (ENERGY, FILTER, FIELD_INPLANE, FIELD_CROSSPLANE, SSD,
+        /// COLL_OFFSET_, WEDGE_ANGLE, WEDGE, SCAN_CURVETYPE, SCAN_DEPTH), so every reader sees the same. A mirror turns a
+        /// profile's positions along a mirrored axis and negates that axis's offsets (COLL_OFFSET_, SCAN_OFFAXIS_), a fixed
+        /// field centre's too. Everything else is the file's; a depth dose keeps its curve type and has no depth.
         /// </summary>
         public static Profile Apply(Profile scan, ScanHeaderFix fix)
         {
@@ -182,6 +199,9 @@ namespace DSC.Library.Profiles
             if (fix.Fff is { } fff) headers["FILTER"] = fff ? "FFF" : "FF";   // PTW's two values
             if (fix.FieldInplaneMm is { } i) headers["FIELD_INPLANE"] = i.ToString("0.00", ci);
             if (fix.FieldCrossplaneMm is { } c) headers["FIELD_CROSSPLANE"] = c.ToString("0.00", ci);
+            if (fix.SsdMm is { } ssd) headers["SSD"] = ssd.ToString("0.00", ci);
+            if (fix.FieldCentreInplaneMm is { } ic) headers["COLL_OFFSET_INPLANE"] = ic.ToString("0.00", ci);
+            if (fix.FieldCentreCrossplaneMm is { } cc) headers["COLL_OFFSET_CROSSPLANE"] = cc.ToString("0.00", ci);
             double? wedge = b.WedgeAngleDegrees;
             if (fix.WedgeAngle is { } w)
             {
@@ -193,8 +213,13 @@ namespace DSC.Library.Profiles
             var beam = new BeamKey(b.Modality, fix.Energy ?? b.Energy, fix.Fff ?? b.IsFff,
                 fix.FieldInplaneMm is { } fi ? Distance.FromMillimetres(fi) : b.FieldInplane,
                 fix.FieldCrossplaneMm is { } fc ? Distance.FromMillimetres(fc) : b.FieldCrossplane,
-                b.Ssd, b.GantryAngleDegrees, b.CollimatorAngleDegrees, wedge);
+                fix.SsdMm is { } s ? Distance.FromMillimetres(s) : b.Ssd, b.GantryAngleDegrees, b.CollimatorAngleDegrees, wedge);
             var key = scan.Scan;
+            if (fix.DepthMm is { } depth && key.CurveType != CurveType.Pdd)
+            {
+                key = new ScanKey(key.CurveType, Distance.FromMillimetres(depth), key.OffAxisInplane, key.OffAxisCrossplane, key.ScanAngleDegrees);
+                headers["SCAN_DEPTH"] = depth.ToString("0.00", ci);
+            }
             var points = scan.Points;
             bool mirrorIn = fix.MirrorInplane == true, mirrorCross = fix.MirrorCrossplane == true;
             if (mirrorIn || mirrorCross)
@@ -234,7 +259,8 @@ namespace DSC.Library.Profiles
                 scan.Normalization, scan.Correction, scan.CorrectionDescription, scan.ValueScale);
         }
 
-        /// <summary>A scan with its fix applied, remembering the file's own beam, and its curve when the fix changed it.</summary>
+        /// <summary>A scan with its fix applied, remembering the file's own beam and headers, and its curve when the fix
+        /// changed its direction or depth.</summary>
         public static ScanRef Fixed(string file, string relative, int scanNumber, Profile profile, ScanHeaderFix fix)
         {
             var applied = Apply(profile, fix);
@@ -242,7 +268,8 @@ namespace DSC.Library.Profiles
             {
                 HeaderFix = fix,
                 OriginalBeam = profile.Beam,
-                OriginalScan = applied.Scan.CurveType != profile.Scan.CurveType ? profile.Scan : null,
+                OriginalScan = applied.Scan.CurveType != profile.Scan.CurveType || applied.Scan.Depth != profile.Scan.Depth ? profile.Scan : null,
+                OriginalHeaders = profile.Conditions.RawHeaders,
             };
         }
 

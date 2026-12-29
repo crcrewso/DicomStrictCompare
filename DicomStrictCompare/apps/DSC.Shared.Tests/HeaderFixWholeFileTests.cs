@@ -81,6 +81,49 @@ public class HeaderFixWholeFileTests
     }
 
     [TestMethod]
+    public void DepthSsdAndFieldCentreAreSavedOnlyWhenChanged()
+    {
+        // crcrewso, 2026-12-29. They're new to the fixes file, so a fix of something else leaves them out.
+        var form = Form(new ScanHeaderFixes());
+        Assert.AreEqual(("1000", "100", "0", "0"), (form.SsdMm, form.DepthMm, form.FieldCentreInplaneMm, form.FieldCentreCrossplaneMm));
+        StringAssert.EndsWith(form.FileSays, "crossplane profile at 100 mm, SSD 1000 mm");
+        form.WedgeAngle = "15";
+        var other = form.ToFix()!;
+        Assert.AreEqual((null, null, null, null), (other.SsdMm, other.DepthMm, other.FieldCentreInplaneMm, other.FieldCentreCrossplaneMm));
+
+        form.DepthMm = "200";
+        form.FieldCentreInplaneMm = "-75";
+        Assert.IsTrue(form.DepthChanged && form.FieldCentreInplaneChanged && !form.SsdChanged);
+        var fix = form.ToFix()!;
+        Assert.AreEqual((200.0, -75.0), (fix.DepthMm!.Value, fix.FieldCentreInplaneMm!.Value));
+        Assert.IsNull(fix.SsdMm);
+
+        form.WholeFile = true;
+        var all = form.ToFix()!;
+        Assert.AreEqual((200.0, -75.0), (all.DepthMm!.Value, all.FieldCentreInplaneMm!.Value));
+        Assert.IsNull(all.Energy, "only what changed goes to every scan");
+
+        form.SsdMm = "0";
+        Assert.IsNull(form.ToFix());
+        StringAssert.Contains(form.Problem, "SSD");
+    }
+
+    [TestMethod]
+    public void ReopeningAFixKeepsItsDepthAndSaysWhatTheFileSaid()
+    {
+        var fixes = new ScanHeaderFixes();
+        fixes.Set(new ScanHeaderFix("f.mcc", 2, DepthMm: 200, FieldCentreInplaneMm: -75, MirrorInplane: true));
+        var file = Scan(100);
+        var read = ScanHeaderFixes.Fixed(file.File, "", 2, file.Profile, fixes.For("f.mcc", 2)!);
+        var form = HeaderFixViewModel.For(read, ScanHeaderCheckResult.NotChecked, "/scans", fixes, scansInFile: 5);
+        Assert.AreEqual(("200", "-75"), (form.DepthMm, form.FieldCentreInplaneMm), "as typed, before the mirror turns it");
+        StringAssert.Contains(form.FileSays, "at 100 mm");
+        form.Energy = "10";
+        var fix = form.ToFix()!;
+        Assert.AreEqual((200.0, -75.0), (fix.DepthMm!.Value, fix.FieldCentreInplaneMm!.Value), "kept though not touched");
+    }
+
+    [TestMethod]
     public void OneScansFixStillCarriesTheWholeHeader()
     {
         var form = Form(new ScanHeaderFixes());

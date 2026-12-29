@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -13,6 +14,7 @@ using DSC.Library.Matching;
 using DSC.Library.Results;
 using DSC.Library.Results.DICOM;
 using DSC.Library.Results.PTW;
+using DSC.Library.Units;
 
 namespace DSC.Library.Profiles
 {
@@ -49,15 +51,35 @@ namespace DSC.Library.Profiles
             ({ } f, { } d) => f + "; " + d,
         };
         public BeamKey? OriginalBeam { get; init; }
-        /// <summary>The file's own curve, when a fix changed it; null otherwise.</summary>
+        /// <summary>The file's own curve, when a fix changed its direction or depth; null otherwise.</summary>
         public ScanKey? OriginalScan { get; init; }
+        /// <summary>The file's own headers, when a fix is applied; null otherwise.</summary>
+        public IReadOnlyDictionary<string, string>? OriginalHeaders { get; init; }
 
         /// <summary>"header fixed by hand: wedge 15 OUT (the file says open 10 x 10 cm); why", or null.</summary>
         public string? HeaderFixNote => HeaderFix is { } f
             ? $"header fixed by hand: {f.Describe()} (the file says {OriginalBeam}"
-              + (OriginalScan is { } o ? $", {ScanHeaderFix.CurveWords(o.CurveType)}" : "") + ")"
+              + (OriginalScan is { } o && o.CurveType != Profile.Scan.CurveType ? $", {ScanHeaderFix.CurveWords(o.CurveType)}" : "")
+              + FileSaid(f) + ")"
               + (string.IsNullOrWhiteSpace(f.Note) ? "" : $"; {f.Note}")
             : null;
+
+        /// <summary>The file's own field centre, SSD and depth, those the fix sets: ", SSD 950 mm, depth 200 mm".</summary>
+        private string FileSaid(ScanHeaderFix f)
+        {
+            string Centre(string axis) => $", field centre {axis} {FieldCentre(OriginalHeaders, axis)?.ToString("0.##", CultureInfo.InvariantCulture) ?? "?"} mm";
+            static string Mm(Distance? d) => d is { } v ? v.Millimetres.ToString("0.##", CultureInfo.InvariantCulture) + " mm" : "not given";
+            return (f.FieldCentreCrossplaneMm is null ? "" : Centre("crossplane"))
+                + (f.FieldCentreInplaneMm is null ? "" : Centre("inplane"))
+                + (f.SsdMm is null ? "" : $", SSD {Mm(OriginalBeam?.Ssd)}")
+                + (f.DepthMm is null || Profile.Scan.CurveType == CurveType.Pdd ? "" : $", depth {Mm((OriginalScan ?? Profile.Scan).Depth)}");
+        }
+
+        /// <summary>The field's centre along "inplane" or "crossplane" in a file's headers, in mm: 0 when they don't say, as
+        /// pairing reads it (<see cref="ScanDoseMatching.FromScan"/>); null for no headers.</summary>
+        public static double? FieldCentre(IReadOnlyDictionary<string, string>? headers, string axis) => headers is null ? null
+            : headers.TryGetValue("COLL_OFFSET_" + axis.ToUpperInvariant(), out string? text)
+              && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : 0;
     }
 
     /// <summary>One scan compared with one dose. <see cref="Failure"/> says why there's no <see cref="Result"/>.</summary>

@@ -433,7 +433,7 @@ public class ScanComparisonTests
             Assert.IsTrue(shown.HasCheck, "the form says what the header check found");
             Assert.IsTrue(shown.CanSetCurve, "a profile's direction can be set");
             Assert.AreEqual(HeaderFixViewModel.CurveAsFile, prefilledCurve);
-            StringAssert.EndsWith(shown.FileSays, ", crossplane profile");
+            StringAssert.EndsWith(shown.FileSays, ", crossplane profile at 100 mm");
             StringAssert.StartsWith(vm.Status, "Header fix saved for sub/pretend.mcc scan 1: ");
             var saved = ScanHeaderFixes.Load(ScanHeaderFixes.DefaultPath(scansDir)).For("sub/pretend.mcc", 1)!;
             Assert.AreEqual((200.0, 15.0, "OUT", "test"), (saved.FieldInplaneMm!.Value, saved.WedgeAngle!.Value, saved.WedgeDirection, saved.Note));

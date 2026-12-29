@@ -165,6 +165,48 @@ namespace DSC.Library.Tests
         }
     
         [TestMethod]
+        public void DepthSsdAndFieldCentreCanBeSet()
+        {
+            // crcrewso, 2026-12-29: 200 mm scans marked 100, an SSD of 1000 marked 950, half fields with no offset.
+            var scan = OpenTenByTen(WedgedTwenty);
+            var fix = new ScanHeaderFix("a.mcc", FieldInplaneMm: 150, SsdMm: 950, DepthMm: 200, FieldCentreInplaneMm: -75);
+            Assert.AreEqual("field inplane 150 mm, field centre inplane -75 mm, SSD 950 mm, depth 200 mm", fix.Describe());
+            var now = ScanHeaderFixes.Apply(scan, fix);
+            Assert.AreEqual(200, now.Scan.Depth!.Value.Millimetres, 1e-9);
+            Assert.AreEqual(950, now.Beam.Ssd!.Value.Millimetres, 1e-9);
+            Assert.AreEqual(("200.00", "950.00", "-75.00"), (now.Conditions.RawHeaders["SCAN_DEPTH"], now.Conditions.RawHeaders["SSD"],
+                now.Conditions.RawHeaders["COLL_OFFSET_INPLANE"]));
+            var setup = ScanDoseMatching.FromScan(now).Setup!;
+            Assert.AreEqual((-75.0, 0.0, 950.0), (setup.CentreInplaneMm, setup.CentreCrossplaneMm, setup.SsdMm!.Value), "pairing reads them");
+            CollectionAssert.AreEqual(scan.Points.ToArray(), now.Points.ToArray(), "the curve is the file's");
+
+            var turned = ScanHeaderFixes.Apply(scan, fix with { MirrorInplane = true });
+            Assert.AreEqual(75, ScanDoseMatching.FromScan(turned).Setup!.CentreInplaneMm, 1e-9, "a mirror turns the centre given");
+
+            var pdd = ScanHeaderFixes.Apply(new Profile(scan.Beam, new ScanKey(CurveType.Pdd), scan.Points), fix);
+            Assert.IsNull(pdd.Scan.Depth, "a depth dose has no depth to set");
+            Assert.AreEqual(950, pdd.Beam.Ssd!.Value.Millimetres, 1e-9);
+
+            var said = ScanHeaderFixes.Fixed("/s/a.mcc", "", 1, scan, fix).HeaderFixNote!;
+            StringAssert.Contains(said, "field centre inplane 0 mm, SSD 1000 mm, depth 100 mm)", "what the file said of each");
+        }
+
+        [TestMethod]
+        public void DepthSsdAndFieldCentreAreSavedAndBadOnesRefused()
+        {
+            var fixes = new ScanHeaderFixes();
+            var fix = new ScanHeaderFix("a.mcc", SsdMm: 950, DepthMm: 0, FieldCentreInplaneMm: -75, FieldCentreCrossplaneMm: 0);
+            fixes.Set(fix);
+            string path = ScanHeaderFixes.DefaultPath(_dir);
+            fixes.Save(path);
+            StringAssert.Contains(File.ReadAllText(path), "\"fieldCentreInplaneMm\": -75");
+            Assert.AreEqual(fix, ScanHeaderFixes.Load(path).For("a.mcc", 1), "read back as set, zeros too");
+            Assert.IsNotNull(new ScanHeaderFix("a.mcc", SsdMm: 0).Refusal());
+            Assert.IsNotNull(new ScanHeaderFix("a.mcc", DepthMm: -1).Refusal());
+            Assert.IsNotNull(new ScanHeaderFix("a.mcc", FieldCentreCrossplaneMm: double.NaN).Refusal());
+        }
+
+        [TestMethod]
         public void MirroringADiagonalOnOneAxisGivesTheOtherDiagonal()
         {
             // P runs toward (+cross, +in), N toward (-cross, +in). Mirror crossplane: P becomes N, positions kept.

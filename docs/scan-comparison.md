@@ -37,8 +37,9 @@ Pairing trusts the header, so each axis profile is checked against it. *Header* 
 
 A flag changes nothing else: the scan is still paired and compared as its header says.
 
-***Fix scan header…*** corrects energy, FFF, field size, wedge, a profile's direction, or a mirrored axis, for one scan or
-every scan in its file. The rows are recalculated at once. *Apply* does the same and leaves the form open. Fixes are kept
+***Fix scan header…*** corrects energy, FFF, field size and centre, SSD, depth, wedge, a profile's direction, or a mirrored
+axis, for one scan or every scan in its file. For a half field whose header gives the full size, correct both: 30 cm with
+one half blocked is 150 mm, centre 75 or -75 mm. The rows are recalculated at once. *Apply* does the same and leaves the form open. Fixes are kept
 in `dsc-header-fixes.json` in the scans folder, and every row they touch says so. The scan files are never changed.
 
 ## Where a scan lies in the dose

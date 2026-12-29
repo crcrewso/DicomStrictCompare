@@ -104,7 +104,7 @@ Float on the GPU engines is a user's choice and may differ from the reference on
 ```mermaid
 flowchart TD
     scans["Scans folder: every *.mcc, recursive<br/>MCCParser, MCCMeasurementMapper: a Profile per scan"] --> fixes
-    fixes["ScanHeaderFixes (dsc-header-fixes.json in the scans folder, or --header-fixes):<br/>a person's corrections to energy, FFF, field, wedge,<br/>applied as if the header had said them; the scan keeps what the file said"] --> check
+    fixes["ScanHeaderFixes (dsc-header-fixes.json in the scans folder, or --header-fixes):<br/>a person's corrections to energy, FFF, field, SSD, depth, wedge,<br/>applied as if the header had said them; the scan keeps what the file said"] --> check
     check["ScanHeaderCheck: the curve against its own header<br/>(field between the penumbrae within 15%; a photon field called open<br/>level within 3%); a flag carried on the scan's rows, nothing else changes"] --> pair
     doses["Doses folder: RTFolderReader, headers only<br/>optional plan-label filter"] --> pair
     pair["ScanDoseMatching.Match<br/>field on the tank axes (jaws turned by the collimator, or the applicator),<br/>energy, FFF, EDW angle and IN/OUT, SSD if the plan has one"] --> unpaired["Unpaired scans, with the closest miss"]

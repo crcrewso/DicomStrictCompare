@@ -44,6 +44,12 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     [ObservableProperty] private bool _fff;
     [ObservableProperty] private string _fieldCrossplaneMm = "";
     [ObservableProperty] private string _fieldInplaneMm = "";
+    /// <summary>The field's centre from the axis, as the file has it: a mirror turns it (crcrewso, 2026-12-29).</summary>
+    [ObservableProperty] private string _fieldCentreCrossplaneMm = "";
+    [ObservableProperty] private string _fieldCentreInplaneMm = "";
+    [ObservableProperty] private string _ssdMm = "";
+    /// <summary>A profile's depth; blank, and not shown, for a depth dose.</summary>
+    [ObservableProperty] private string _depthMm = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsWedged))] private string _wedgeAngle = "open";
     /// <summary>IN or OUT; null while the wedge is open, so the form shows it empty (crcrewso, 2026-12-01).</summary>
     [ObservableProperty] private string? _wedgeDirection;
@@ -125,16 +131,25 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         var (angle, direction) = ScanDoseMatching.ScanWedge(now.WedgeAngleDegrees, wedgeText);
         string? originalWedgeText = null;
         if (scan.OriginalBeam is null) originalWedgeText = wedgeText;
-        var originalCurve = (scan.OriginalScan ?? scan.Profile.Scan).CurveType;
+        else scan.OriginalHeaders?.TryGetValue("WEDGE", out originalWedgeText);
+        var originalScan = scan.OriginalScan ?? scan.Profile.Scan;
+        var originalCurve = originalScan.CurveType;
+        var originalHeaders = scan.OriginalHeaders ?? scan.Profile.Conditions.RawHeaders;
+        double centreCross = ScanRef.FieldCentre(originalHeaders, "crossplane") ?? 0, centreIn = ScanRef.FieldCentre(originalHeaders, "inplane") ?? 0;
+        string Mm(double? v) => v?.ToString("0.##", ci) ?? "";
         var form = new HeaderFixViewModel
         {
+            ExistingFix = fix,
             ExistingFileFix = fixes.Fixes.FirstOrDefault(f => f.Scan is null && string.Equals(f.File, key, StringComparison.OrdinalIgnoreCase)),
             File = key,
             ScanNumber = scan.ScanNumber,
             ScansInFile = scansInFile,
             FileSays = $"The file says: {original}"
                 + (original.WedgeAngleDegrees is > 0 || originalWedgeText is { Length: > 0 } ? $", wedge {originalWedgeText ?? original.WedgeAngleDegrees?.ToString("0.#", ci)}" : ", no wedge")
-                + $", {ScanHeaderFix.CurveWords(originalCurve)}",
+                + $", {ScanHeaderFix.CurveWords(originalCurve)}"
+                + (originalScan.Depth is { } fileDepth ? $" at {Mm(fileDepth.Millimetres)} mm" : "")
+                + (original.Ssd is { } fileSsd ? $", SSD {Mm(fileSsd.Millimetres)} mm" : "")
+                + (centreCross != 0 || centreIn != 0 ? $", field centre {Mm(centreCross)} mm crossplane, {Mm(centreIn)} mm inplane" : ""),
             CheckSays = check.Summary is { } s ? "The header check says: " + s : "",
             HasFix = fix is not null,
             FixesPath = fixes.SourcePath ?? ScanHeaderFixes.DefaultPath(scansFolder),
@@ -144,6 +159,10 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             Fff = now.IsFff == true,
             FieldCrossplaneMm = now.FieldCrossplane?.Millimetres.ToString("0.#", ci) ?? "",
             FieldInplaneMm = now.FieldInplane?.Millimetres.ToString("0.#", ci) ?? "",
+            FieldCentreCrossplaneMm = Mm(fix?.FieldCentreCrossplaneMm ?? centreCross),
+            FieldCentreInplaneMm = Mm(fix?.FieldCentreInplaneMm ?? centreIn),
+            SsdMm = Mm(now.Ssd?.Millimetres),
+            DepthMm = Mm(scan.Profile.Scan.Depth?.Millimetres),
             WedgeAngle = angle is > 0 ? angle.Value.ToString("0.#", ci) : "open",
             WedgeDirection = angle is > 0 ? direction ?? "IN" : null,
             CanSetCurve = originalCurve != CurveType.Pdd,
@@ -163,16 +182,23 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         return form;
     }
 
+    /// <summary>The fix the form was filled from: the scan's own, else its file's.</summary>
+    public ScanHeaderFix? ExistingFix { get; init; }
+
     /// <summary>The file's fix for every scan, if it has one: a whole-file fix keeps what it set unless changed here.</summary>
     public ScanHeaderFix? ExistingFileFix { get; init; }
 
     /// <summary>The form's values as it opened, so a whole-file fix carries only what was changed.</summary>
-    private (string Energy, bool Fff, string Cross, string In, string Wedge, string? Direction, string Curve, bool MirrorIn, bool MirrorCross)? _start;
+    private Values? _start;
+
+    private sealed record Values(string Energy, bool Fff, string Cross, string In, string Wedge, string? Direction, string Curve,
+        bool MirrorIn, bool MirrorCross, string CentreCross, string CentreIn, string Ssd, string Depth);
 
     /// <summary>Notes the values as filled, so <see cref="ToFix"/> can tell what the person changed.</summary>
     public void RememberStart()
     {
-        _start = (Energy, Fff, FieldCrossplaneMm, FieldInplaneMm, WedgeAngle, WedgeDirection, Curve, MirrorInplane, MirrorCrossplane);
+        _start = new Values(Energy, Fff, FieldCrossplaneMm, FieldInplaneMm, WedgeAngle, WedgeDirection, Curve, MirrorInplane, MirrorCrossplane,
+            FieldCentreCrossplaneMm, FieldCentreInplaneMm, SsdMm, DepthMm);
         RaiseChanged();
     }
 
@@ -182,6 +208,10 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     public bool FffChanged => _start is { } s && Fff != s.Fff;
     public bool FieldCrossplaneChanged => _start is { } s && FieldCrossplaneMm != s.Cross;
     public bool FieldInplaneChanged => _start is { } s && FieldInplaneMm != s.In;
+    public bool FieldCentreCrossplaneChanged => _start is { } s && FieldCentreCrossplaneMm != s.CentreCross;
+    public bool FieldCentreInplaneChanged => _start is { } s && FieldCentreInplaneMm != s.CentreIn;
+    public bool SsdChanged => _start is { } s && SsdMm != s.Ssd;
+    public bool DepthChanged => _start is { } s && DepthMm != s.Depth;
     public bool WedgeChanged => _start is { } s && (WedgeAngle != s.Wedge || WedgeDirection != s.Direction);
     public bool CurveChanged => _start is { } s && Curve != s.Curve;
     public bool MirrorInplaneChanged => _start is { } s && MirrorInplane != s.MirrorIn;
@@ -190,7 +220,8 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     private static readonly string[] Watched =
     {
         nameof(Energy), nameof(Fff), nameof(FieldCrossplaneMm), nameof(FieldInplaneMm), nameof(WedgeAngle), nameof(WedgeDirection),
-        nameof(Curve), nameof(MirrorInplane), nameof(MirrorCrossplane),
+        nameof(Curve), nameof(MirrorInplane), nameof(MirrorCrossplane), nameof(FieldCentreCrossplaneMm), nameof(FieldCentreInplaneMm),
+        nameof(SsdMm), nameof(DepthMm),
     };
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
@@ -202,7 +233,8 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     private void RaiseChanged()
     {
         foreach (var name in new[] { nameof(EnergyChanged), nameof(FffChanged), nameof(FieldCrossplaneChanged), nameof(FieldInplaneChanged),
-            nameof(WedgeChanged), nameof(CurveChanged), nameof(MirrorInplaneChanged), nameof(MirrorCrossplaneChanged) })
+            nameof(WedgeChanged), nameof(CurveChanged), nameof(MirrorInplaneChanged), nameof(MirrorCrossplaneChanged),
+            nameof(FieldCentreCrossplaneChanged), nameof(FieldCentreInplaneChanged), nameof(SsdChanged), nameof(DepthChanged) })
             OnPropertyChanged(name);
     }
 
@@ -221,6 +253,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         if (Number(Energy, "The energy") is not { } energy) return null;
         if (Number(FieldCrossplaneMm, "The crossplane field") is not { } cross) return null;
         if (Number(FieldInplaneMm, "The inplane field") is not { } inplane) return null;
+        if (!TryPlace(ExistingFix, out var place)) return null;
         double wedge = WedgeAngle == "open" ? 0 : double.Parse(WedgeAngle, ci);
         // A diagonal keeps the file's label: crossplane is the positive diagonal, inplane the negative (MP6).
         CurveType? curve = !CanSetCurve ? null : Curve switch
@@ -232,9 +265,31 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         };
         var fix = new ScanHeaderFix(File, WholeFile ? null : ScanNumber, energy, IsElectron ? null : Fff, inplane, cross, wedge,
             wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow, curve,
-            MirrorInplane ? true : null, MirrorCrossplane ? true : null);
+            MirrorInplane ? true : null, MirrorCrossplane ? true : null, place.Ssd, place.Depth, place.CentreIn, place.CentreCross);
         if (fix.Refusal() is { } why) { Problem = why; return null; }
         return fix;
+    }
+
+    /// <summary>
+    /// The SSD, depth and field centre to save: what was typed, else what <paramref name="was"/> set, else nothing, so
+    /// a fix names them only when they're wrong. False, with <see cref="Problem"/> set, when one can't be used.
+    /// </summary>
+    private bool TryPlace(ScanHeaderFix? was, out (double? Ssd, double? Depth, double? CentreIn, double? CentreCross) place)
+    {
+        string? wrong = null;
+        double? Read(string text, bool changed, double? before, Func<double, bool> usable, string problem)
+        {
+            if (!changed) return before;
+            if (double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v) && usable(v)) return v;
+            wrong ??= problem;
+            return null;
+        }
+        place = (Read(SsdMm, SsdChanged, was?.SsdMm, v => v > 0, "The SSD must be a number above 0."),
+            Read(DepthMm, DepthChanged, was?.DepthMm, v => v >= 0, "The depth must be 0 or more."),
+            Read(FieldCentreInplaneMm, FieldCentreInplaneChanged, was?.FieldCentreInplaneMm, _ => true, "The inplane field centre must be a number."),
+            Read(FieldCentreCrossplaneMm, FieldCentreCrossplaneChanged, was?.FieldCentreCrossplaneMm, _ => true, "The crossplane field centre must be a number."));
+        if (wrong is not null) Problem = wrong;
+        return wrong is null;
     }
 
     /// <summary>The curve the form names, or null for as the file says (and for a depth dose, whose curve isn't set).</summary>
@@ -252,7 +307,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     /// for the rest, since the form was filled from this one scan.
     /// </summary>
     private ScanHeaderFix? ChangedForEveryScan(
-        (string Energy, bool Fff, string Cross, string In, string Wedge, string? Direction, string Curve, bool MirrorIn, bool MirrorCross) start,
+        Values start,
         Func<string, string, double?> number)
     {
         var ci = CultureInfo.InvariantCulture;
@@ -273,14 +328,16 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         if (Curve != start.Curve) curve = CurveChosen();
         if (MirrorInplane != start.MirrorIn) mirrorIn = MirrorInplane ? true : null;
         if (MirrorCrossplane != start.MirrorCross) mirrorCross = MirrorCrossplane ? true : null;
+        if (!TryPlace(was, out var place)) return null;
         string? note = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
         if (energy is null && cross is null && inplane is null && fff is null && wedge is null && curve is null
-            && mirrorIn is null && mirrorCross is null)
+            && mirrorIn is null && mirrorCross is null && place is (null, null, null, null))
         {
             Problem = "Nothing is changed for every scan in this file: change a value first, or untick it to fix this scan only.";
             return null;
         }
-        var fix = new ScanHeaderFix(File, null, energy, fff, inplane, cross, wedge, direction, note, DateTime.UtcNow, curve, mirrorIn, mirrorCross);
+        var fix = new ScanHeaderFix(File, null, energy, fff, inplane, cross, wedge, direction, note, DateTime.UtcNow, curve, mirrorIn, mirrorCross,
+            place.Ssd, place.Depth, place.CentreIn, place.CentreCross);
         if (fix.Refusal() is { } why) { Problem = why; return null; }
         return fix;
     }

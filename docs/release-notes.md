@@ -60,6 +60,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.
+- **A header fix can also set** a scan's SSD, a profile's depth, and how far the field's centre is from the axis.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
 - **The build number** (the commit's first 7 characters) shows in the Settings tab's *About*, at the foot of every Help
   page, and from `--version` on the window and both tools.
