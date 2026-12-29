@@ -23,10 +23,20 @@ public class ScanSetExportTests
         string outDir = Path.Combine(Path.GetTempPath(), "dsc-scanset-" + Guid.NewGuid().ToString("N"));
         try
         {
-            ScanSetRows.Export(outDir, rows, result, scans, scans, "A", "B", options, PlotSelection.None, "png");
-            var lines = File.ReadAllLines(Path.Combine(outDir, "scans-results.csv"));
+            ScanSetRows.Export(outDir, "A-vs-B", rows, result, scans, scans, "A", "B", options, PlotSelection.All, "png");
+            string made = Directory.GetFileSystemEntries(outDir).Single();   // UX35: a folder of its own, nothing loose
+            Assert.AreEqual("A-vs-B", Path.GetFileName(made));
+            var lines = File.ReadAllLines(Path.Combine(made, "A-vs-B-results.csv"));
+            var images = Directory.GetFiles(Path.Combine(made, "plots"), "*.png", SearchOption.AllDirectories);
+            Assert.AreEqual(rows.Count(r => r.Pair.Result is not null), images.Length);
+            foreach (string image in images)
+            {
+                string relative = Path.GetRelativePath(made, image);
+                Assert.AreEqual(rows[0].Energy, relative.Split(Path.DirectorySeparatorChar)[1], "filed by energy");
+                Assert.IsTrue(lines.Any(l => l.Contains(relative)), relative);
+            }
             StringAssert.EndsWith(lines[0], ",DSC version");
-            CsvEncodingTests.AssertMarked(outDir, 2);
+            CsvEncodingTests.AssertMarked(made, 2);
             Assert.IsTrue(lines.Skip(1).All(l => l.EndsWith("," + DSC.Library.BuildInfo.Full)), lines[1]);
         }
         finally { if (Directory.Exists(outDir)) Directory.Delete(outDir, true); }

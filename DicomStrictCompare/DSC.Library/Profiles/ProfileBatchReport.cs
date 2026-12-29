@@ -56,7 +56,7 @@ namespace DSC.Library.Profiles
                     + (result.SkippedDoses.Count > 0 ? $"; {result.SkippedDoses.Count} electron doses with a custom cutout skipped" : "")
                     + (result.PassedOver.Count > 0 ? $"; {result.PassedOver.Count} matching doses not used (a finer grid of the same algorithm was)" : ""),
                 $"{result.Threads} thread(s), {result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s",
-                $"plots: {(plots.Count == 0 ? "none" : $"{plots.Count} in {stem}-plots")}",
+                $"plots: {(plots.Count == 0 ? "none" : $"{plots.Count} in {plots.Values.First().Split(Path.DirectorySeparatorChar)[0]}")}",
             });
             written.Add(settings);
             return written;

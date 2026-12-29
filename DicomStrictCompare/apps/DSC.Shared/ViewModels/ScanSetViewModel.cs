@@ -23,7 +23,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private string? _plotFolder;
 
     /// <summary>What a run was given, kept for the export, the labels and the note when the criterion changes.</summary>
-    private sealed record RunInputs(string FolderA, string FolderB, string AliasA, string AliasB, ProfileComparisonOptions Options);
+    private sealed record RunInputs(string FolderA, string FolderB, string AliasA, string AliasB, ProfileComparisonOptions Options)
+    {
+        /// <summary>The export's name: the two sets and when they were compared.</summary>
+        public string Stem { get; } = ExportFolder.Stem(AliasA, AliasB, DateTime.UtcNow);
+    }
 
     public ScanSetViewModel(Func<string, string?, Task<string?>> pickFolder)
     {
@@ -344,7 +348,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     /// <summary>The figure's text with no pair drawn.</summary>
     public string EmptyFigure => ScanRows.EmptyFigure(HasResult, HasRows);
 
-    /// <summary>A plot of every listed row that has a comparison, into a folder the user picks.</summary>
+    /// <summary>A plot of every listed row that has a comparison, into a new folder inside the one the user picks, filed as the export's.</summary>
     [RelayCommand(CanExecute = nameof(CanUseRows))]
     private async Task SaveListedPlotsAsync()
     {
@@ -353,21 +357,27 @@ public sealed partial class ScanSetViewModel : ObservableObject
         if (folder is null) return;
         _plotFolder = folder;
         var rows = Rows.Where(r => r.Pair.Result is not null).ToArray();
-        var (format, aliasA, aliasB) = (PlotFormat, _ran.AliasA, _ran.AliasB);
+        var (format, aliasA, aliasB, name) = (PlotFormat, _ran.AliasA, _ran.AliasB, _ran.Stem + "-plots");
         IsRunning = true;
         try
         {
-            await Task.Run(() =>
+            string made = await Task.Run(() =>
             {
-                foreach (var r in rows) ProfilePlot.Save(r.Pair.Result!, ScanSetRows.Labels(r, aliasA, aliasB), Path.Combine(folder, ScanSetRows.PlotFileName(r, format)));
+                string to = ExportFolder.New(folder, name);
+                foreach (var r in rows)
+                {
+                    string sub = Directory.CreateDirectory(Path.Combine(to, ScanSetRows.PlotSubfolder(r))).FullName;
+                    ProfilePlot.Save(r.Pair.Result!, ScanSetRows.Labels(r, aliasA, aliasB), Path.Combine(sub, ScanSetRows.PlotFileName(r, format)));
+                }
+                return to;
             });
-            Status = $"Saved {rows.Length} plot(s) into {folder}" + (Rows.Count > rows.Length ? $"; {Rows.Count - rows.Length} listed row(s) have no comparison to draw" : "");
+            Status = $"Saved {rows.Length} plot(s) in {made}" + (Rows.Count > rows.Length ? $"; {Rows.Count - rows.Length} listed row(s) have no comparison to draw" : "");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plots couldn't be saved: {ex.Message}"; }
         finally { IsRunning = false; }
     }
 
-    /// <summary>The results and unpaired CSVs, and the plots <see cref="ExportPlots"/> asks for, into a folder the user picks.</summary>
+    /// <summary>The results and unpaired CSVs, and the plots <see cref="ExportPlots"/> asks for, into a new folder inside the one the user picks.</summary>
     [RelayCommand(CanExecute = nameof(CanUseResult))]
     private async Task ExportAsync()
     {
@@ -380,7 +390,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         try
         {
             var progress = new Progress<string>(m => Status = m);
-            Status = await Task.Run(() => ScanSetRows.Export(folder, rows, result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options,
+            Status = await Task.Run(() => ScanSetRows.Export(folder, ran.Stem, rows, result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options,
                 plots, format, m => ((IProgress<string>)progress).Report(m)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The results couldn't be written: {ex.Message}"; }

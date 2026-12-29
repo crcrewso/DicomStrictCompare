@@ -465,17 +465,17 @@ public static class HelpText
     public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
     public const string ScanSetReference =
         "The set whose points are evaluated, and whose maximum the threshold and a global dose difference are percentages of.";
-    public const string SaveListedPlots = "One image per pair the filters list, named by its row.";
+    public const string SaveListedPlots = "One image per pair the filters list, named by its row and filed by energy, in a new folder inside the one you choose.";
     /// <summary>A table's count, the same in every tab (UX15 C12): "12 of 78 rows listed", "1 of 1 pair listed".</summary>
     public static string Listed(int shown, int total, string noun) => $"{shown} of {total} {noun}{(total == 1 ? "" : "s")} listed";
     public const string ClearResults = "Empty the results, the unpaired list, the plans, the log and the graphs. The folders and criteria stay, ready to run again.";
     public const string ClearScanResults = "Empty the pairs, the unpaired scans and the plot. The folders and the criterion stay, ready to run again.";
     public const string ExportProfiles =
-        "The files DSC.Profiles writes: profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt, and the plots "
-        + "in profiles-plots.";
+        "The files DSC.Profiles writes (results, unpaired and settings) and the plots, by energy, in a new folder named by the "
+        + "scans and doses folders and the time, inside a folder you choose.";
     public const string ExportScanSets =
-        "scans-results.csv (each pair's counts, constancy and both sets' metrics with B - A), scans-unpaired.csv, and the "
-        + "plots in scans-plots.";
+        "The results (each pair's counts, constancy and both sets' metrics with B - A), the unpaired scans, and the plots, by "
+        + "energy, in a new folder named by the two sets and the time, inside a folder you choose.";
     public const string FixWedgeDirection =
         "As PTW writes it on the scan (WEDGE=15 out); pairing reads Eclipse's orientation 0 as IN and 180 as OUT.";
     public const string ScanChooseSeveral =

@@ -82,8 +82,8 @@ public static class ScanRows
     public const string FailingPairs = "Failing";
     public const string NotComparedPairs = "Not compared";
     public const string HeaderDisagrees = "Header disagrees";
-    /// <summary>The export's file stem, the same default as <c>DSC.Profiles</c>.</summary>
-    public const string Stem = "profiles";
+    /// <summary>The energy a pair's plot is filed under: "6 MV FFF".</summary>
+    public static string PlotSubfolder(ProfilePairRow pair) => ExportFolder.Safe(ScanCatalog.EnergyLabel(pair.Scan.Profile.Beam));
 
     public static IReadOnlyList<ProfileTest> Tests { get; } = new[] { ProfileTest.Gamma, ProfileTest.Strict };
     public static IReadOnlyList<ProfileReference> References { get; } = new[] { ProfileReference.Measured, ProfileReference.Calculated };
@@ -534,16 +534,19 @@ public static class ScanRows
     }
 
     /// <summary>
-    /// Writes what <c>DSC.Profiles</c> writes for this run into one folder: the results, unpaired and settings files, and the
-    /// chosen plots in <c>profiles-plots/</c>, named in the results' plot column. Returns a line saying what was written.
+    /// Writes what <c>DSC.Profiles</c> writes for this run into a new folder named <paramref name="stem"/>: the results, unpaired
+    /// and settings files, and the chosen plots in <c>plots/&lt;energy&gt;/</c>, named in the results' plot column. Returns a line
+    /// saying what was written.
     /// </summary>
-    public static string Export(string folder, string scansFolder, string dosesFolder, ProfileComparisonOptions options, string? planFilter,
+    public static string Export(string parent, string stem, string scansFolder, string dosesFolder, ProfileComparisonOptions options, string? planFilter,
         string? excludeFolders, ProfileBatchResult result, PlotSelection plots, string format, Action<string>? say = null, CancellationToken cancellationToken = default)
     {
-        var plotFiles = ProfilePlotExport.Write(folder, Stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken);
-        var written = ProfileBatchReport.Write(folder, Stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter), NullIfBlank(excludeFolders),
+        string folder = ExportFolder.New(parent, stem);
+        var plotFiles = ProfilePlotExport.Write(folder, stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken,
+            plotFolder: "plots", subfolder: PlotSubfolder);
+        var written = ProfileBatchReport.Write(folder, stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter), NullIfBlank(excludeFolders),
             result, curves: false, plotFiles, tool: "DicomStrictCompare");
-        return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s) in {Stem}-plots" : "") + $" into {folder}";
+        return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "") + $" in {folder}";
     }
 
     public static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

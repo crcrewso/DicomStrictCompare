@@ -470,31 +470,32 @@ public class ScanComparisonTests
             // Export: DSC.Profiles' files, with the failing pair's plot named in its row.
             vm.ExportPlots = PlotSelection.Failing;
             await vm.ExportCommand.ExecuteAsync(null);
-            Assert.IsTrue(vm.Status.StartsWith("Wrote profiles-results.csv, profiles-unpaired.csv, profiles-settings.txt and 1 plot(s) in profiles-plots"), vm.Status);
-            var results = File.ReadAllLines(Path.Combine(outDir, "profiles-results.csv"));
+            string made = Directory.GetDirectories(outDir, "*-vs-*").Single(), stem = Path.GetFileName(made);   // UX35: a folder of its own
+            Assert.AreEqual($"Wrote {stem}-results.csv, {stem}-unpaired.csv, {stem}-settings.txt and 1 plot(s) in {made}", vm.Status);
+            var results = File.ReadAllLines(Path.Combine(made, stem + "-results.csv"));
             Assert.AreEqual(4, results.Length, "a header and three rows");
             // The default set of metrics, beside the depth-dose ones (crcrewso, 2026-12-03).
             StringAssert.Contains(results[0], "field_width_measured_mm,field_width_calculated_mm,cax_offset_measured_mm,cax_offset_calculated_mm,"
                 + "flatness_variance_measured,flatness_variance_calculated,symmetry_point_measured,symmetry_point_calculated,"
                 + "wedge_angle_measured_deg,wedge_angle_calculated_deg,dmax_measured_mm");
-            string plotFile = Directory.GetFiles(Path.Combine(outDir, "profiles-plots")).Single();
+            string plotFile = Directory.GetFiles(Path.Combine(made, "plots"), "*", SearchOption.AllDirectories).Single();
             Assert.IsTrue(Path.GetFileName(plotFile).StartsWith("0002 pretend s2 "), plotFile);
-            Assert.IsTrue(results[2].EndsWith("," + Path.Combine("profiles-plots", Path.GetFileName(plotFile))), results[2]);
+            Assert.IsTrue(results[2].EndsWith("," + Path.GetRelativePath(made, plotFile)), results[2]);
             Assert.IsTrue(results[1].EndsWith(","), "a passing row has no plot: " + results[1]);
-            Assert.AreEqual(2, File.ReadAllLines(Path.Combine(outDir, "profiles-unpaired.csv")).Length);
+            Assert.AreEqual(2, File.ReadAllLines(Path.Combine(made, stem + "-unpaired.csv")).Length);
             // With curves, as DSC.Profiles --curves writes them: three CSV files.
             string curvesDir = Path.Combine(outDir, "curves");
             ProfileBatchReport.Write(curvesDir, "x", scansDir, folder, gamma, null, null, batch, curves: true, new Dictionary<int, string>());
             CsvEncodingTests.AssertMarked(curvesDir, 3);
             // The settings file names the build that wrote it (release to-do PK7).
-            StringAssert.StartsWith(File.ReadAllText(Path.Combine(outDir, "profiles-settings.txt")), $"DicomStrictCompare {DSC.Library.BuildInfo.Full}, run ");
+            StringAssert.StartsWith(File.ReadAllText(Path.Combine(made, stem + "-settings.txt")), $"DicomStrictCompare {DSC.Library.BuildInfo.Full}, run ");
 
             // Every listed pair's plot, as SVG; the row that wasn't compared has none.
             string listDir = Path.Combine(outDir, "listed");
             pick = listDir;
             vm.PlotFormat = "svg";
             await vm.SaveListedPlotsCommand.ExecuteAsync(null);
-            Assert.AreEqual(2, Directory.GetFiles(listDir, "*.svg").Length, vm.Status);
+            Assert.AreEqual(2, Directory.GetFiles(Directory.GetDirectories(listDir, "*-plots").Single(), "*.svg", SearchOption.AllDirectories).Length, vm.Status);
             Assert.IsTrue(vm.Status.EndsWith("; 1 listed row(s) have no comparison to draw"), vm.Status);
             Assert.ThrowsExactly<ArgumentException>(() => ProfilePlot.Save(crossResult, ScanRows.Labels(vm.Rows[0], scansDir), Path.Combine(listDir, "x.jpg")));
         }

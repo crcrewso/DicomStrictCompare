@@ -22,30 +22,35 @@ public enum PlotSelection
 public static class ProfilePlotExport
 {
     /// <summary>
-    /// Writes the images the selection asks for into <c>&lt;outputFolder&gt;/&lt;stem&gt;-plots/</c> and returns each row's file,
-    /// relative to <paramref name="outputFolder"/>, for the results' <c>plot</c> column.
+    /// Writes the images the selection asks for into <paramref name="plotFolder"/> in the output folder,
+    /// <c>&lt;stem&gt;-plots/</c> by default, and returns each row's file, relative to <paramref name="outputFolder"/>, for the
+    /// results' <c>plot</c> column.
     /// </summary>
     public static IReadOnlyDictionary<int, string> Write(string outputFolder, string stem, string scansFolder, ProfileBatchResult result,
         PlotSelection which, string format, int width = ProfilePlot.DefaultWidth, int height = ProfilePlot.DefaultHeight,
-        int? threads = null, Action<string>? say = null, CancellationToken cancellationToken = default)
+        int? threads = null, Action<string>? say = null, CancellationToken cancellationToken = default,
+        string? plotFolder = null, Func<ProfilePairRow, string>? subfolder = null)
     {
         ArgumentNullException.ThrowIfNull(result);
+        plotFolder ??= stem + "-plots";
         if (which == PlotSelection.None) return new Dictionary<int, string>();
         var jobs = Numbered(result)
             .Where(j => j.Pair.Result is { } r && (which == PlotSelection.All || ProfileBatchReport.IsFailing(r)))
             .ToArray();
-        string folder = Path.Combine(outputFolder, stem + "-plots");
-        var names = WriteInto(folder, scansFolder, jobs, format, width, height, threads, say, cancellationToken);
-        return names.ToDictionary(kv => kv.Key, kv => Path.Combine(stem + "-plots", kv.Value));
+        string folder = Path.Combine(outputFolder, plotFolder);
+        var names = WriteInto(folder, scansFolder, jobs, format, width, height, threads, say, cancellationToken, subfolder);
+        return names.ToDictionary(kv => kv.Key, kv => Path.Combine(plotFolder, kv.Value));
     }
 
     /// <summary>
-    /// Writes one image per given row into <paramref name="folder"/> and returns each row's file name. Rows without a
+    /// Writes one image per given row into <paramref name="folder"/>, filed in <paramref name="subfolder"/> when one is given,
+    /// and returns each row's file, relative to it. Rows without a
     /// result are skipped. In parallel, physical cores by default.
     /// </summary>
     public static IReadOnlyDictionary<int, string> WriteInto(string folder, string scansFolder, IReadOnlyList<(int Row, ProfilePairRow Pair)> rows,
         string format, int width = ProfilePlot.DefaultWidth, int height = ProfilePlot.DefaultHeight,
-        int? threads = null, Action<string>? say = null, CancellationToken cancellationToken = default)
+        int? threads = null, Action<string>? say = null, CancellationToken cancellationToken = default,
+        Func<ProfilePairRow, string>? subfolder = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         Directory.CreateDirectory(folder);
@@ -64,6 +69,12 @@ public static class ProfilePlotExport
             string name = FileName(job.Row, job.Pair, format);
             try
             {
+                if (subfolder is not null)
+                {
+                    string sub = subfolder(job.Pair);
+                    Directory.CreateDirectory(Path.Combine(folder, sub));
+                    name = Path.Combine(sub, name);
+                }
                 ProfilePlot.Save(job.Pair.Result!, LabelsFor(job.Pair, scansFolder), Path.Combine(folder, name), width, height);
                 written[job.Row] = name;
             }

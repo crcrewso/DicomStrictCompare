@@ -25,7 +25,11 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private string? _plotFolder;
 
     /// <summary>What a run was given, kept for the export and the plot labels.</summary>
-    private sealed record RunInputs(string Doses, string Scans, string? PlanFilter, string? ExcludeFolders, ProfileComparisonOptions Options);
+    private sealed record RunInputs(string Doses, string Scans, string? PlanFilter, string? ExcludeFolders, ProfileComparisonOptions Options)
+    {
+        /// <summary>The export's name: the scans' folder, the doses' folder, and when they were compared.</summary>
+        public string Stem { get; } = ExportFolder.Stem(ExportFolder.NameOf(Scans), ExportFolder.NameOf(Doses), DateTime.UtcNow);
+    }
 
     /// <summary>
     /// Shows the header-fix form and says what the person chose; set by the window. Unset, Fix header does nothing.
@@ -515,7 +519,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     /// <summary>The figure's text with no pair drawn.</summary>
     public string EmptyFigure => ScanRows.EmptyFigure(HasResult, HasRows);
 
-    /// <summary>A plot of every row the filters list, into a folder the user picks, named by row as the export names them.</summary>
+    /// <summary>A plot of every row the filters list, into a new folder inside the one the user picks, filed and named as the export's.</summary>
     [RelayCommand(CanExecute = nameof(CanUseRows))]
     private async Task SaveListedPlotsAsync()
     {
@@ -524,14 +528,16 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         if (folder is null) return;
         _plotFolder = folder;
         var jobs = Rows.Select(r => (r.Row, r.Pair)).ToArray();
-        string format = PlotFormat, scans = _ran.Scans;
+        string format = PlotFormat, scans = _ran.Scans, name = _ran.Stem + "-plots";
         IsRunning = true;
         try
         {
             var progress = new Progress<string>(m => Status = m);
-            var written = await Task.Run(() => ProfilePlotExport.WriteInto(folder, scans, jobs, format, say: m => ((IProgress<string>)progress).Report(m)));
+            string made = "";
+            var written = await Task.Run(() => ProfilePlotExport.WriteInto(made = ExportFolder.New(folder, name), scans, jobs, format,
+                say: m => ((IProgress<string>)progress).Report(m), subfolder: ScanRows.PlotSubfolder));
             int skipped = jobs.Length - written.Count;
-            Status = $"Saved {written.Count} plot(s) into {folder}" + (skipped > 0 ? $"; {skipped} listed row(s) have no comparison to draw" : "");
+            Status = $"Saved {written.Count} plot(s) in {made}" + (skipped > 0 ? $"; {skipped} listed row(s) have no comparison to draw" : "");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -543,7 +549,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         }
     }
 
-    /// <summary>Writes what <c>DSC.Profiles</c> writes for this run, with the plots <see cref="ExportPlots"/> asks for, into a folder the user picks.</summary>
+    /// <summary>Writes what <c>DSC.Profiles</c> writes for this run, with the plots <see cref="ExportPlots"/> asks for, into a new folder inside the one the user picks.</summary>
     [RelayCommand(CanExecute = nameof(CanUseResult))]
     private async Task ExportAsync()
     {
@@ -556,7 +562,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         try
         {
             var progress = new Progress<string>(m => Status = m);
-            Status = await Task.Run(() => ScanRows.Export(folder, ran.Scans, ran.Doses, ran.Options, ran.PlanFilter, ran.ExcludeFolders, result, plots, format,
+            Status = await Task.Run(() => ScanRows.Export(folder, ran.Stem, ran.Scans, ran.Doses, ran.Options, ran.PlanFilter, ran.ExcludeFolders, result, plots, format,
                 m => ((IProgress<string>)progress).Report(m)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)

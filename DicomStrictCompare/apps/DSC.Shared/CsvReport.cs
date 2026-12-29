@@ -104,16 +104,9 @@ public static class CsvReport
 
     /// <summary>"E15V15-vs-E18V18-20261229-154700Z": the two aliases and when the run started.</summary>
     public static string Stem(ComparisonSession session) =>
-        $"{Safe(session.Request.ReferenceAlias)}-vs-{Safe(session.Request.EvaluatedAlias)}-{session.StartedAt:yyyyMMdd-HHmmss}Z";
+        ExportFolder.Stem(session.Request.ReferenceAlias, session.Request.EvaluatedAlias, session.StartedAt.UtcDateTime);
 
     private static string F(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
-
-    private static string Safe(string s)
-    {
-        var bad = Path.GetInvalidFileNameChars();
-        var chars = s.Trim().Select(c => bad.Contains(c) || c == ' ' ? '_' : c).ToArray();
-        return chars.Length == 0 ? "unnamed" : new string(chars);
-    }
 
     private static string Join(params string[] fields) => string.Join(",", fields.Select(Quote));
 

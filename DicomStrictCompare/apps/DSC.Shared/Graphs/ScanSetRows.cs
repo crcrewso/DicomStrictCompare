@@ -74,7 +74,8 @@ public sealed class ScanSetRow
 /// </summary>
 public static class ScanSetRows
 {
-    public const string Stem = "scans";
+    /// <summary>The energy a pair's plot is filed under: "6 MV FFF".</summary>
+    public static string PlotSubfolder(ScanSetRow row) => ExportFolder.Safe(row.Energy);
     private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
     public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees };
@@ -254,31 +255,30 @@ public static class ScanSetRows
     }
 
     /// <summary>
-    /// Writes the run into one folder: <c>scans-results.csv</c> (a row per pair: the criterion's counts, constancy, depth
-    /// shift, and each side's metrics with B minus A), <c>scans-unpaired.csv</c>, and the chosen plots in
-    /// <c>scans-plots/</c>. Returns a line saying what was written.
+    /// Writes the run into a new folder named <paramref name="stem"/>: <c>&lt;stem&gt;-results.csv</c> (a row per pair: the
+    /// criterion's counts, constancy, depth shift, and each side's metrics with B minus A), <c>&lt;stem&gt;-unpaired.csv</c>, and
+    /// the chosen plots in <c>plots/&lt;energy&gt;/</c>. Returns a line saying what was written.
     /// </summary>
-    public static string Export(string folder, IReadOnlyList<ScanSetRow> rows, ScanSetResult result, string folderA, string folderB,
+    public static string Export(string parent, string stem, IReadOnlyList<ScanSetRow> rows, ScanSetResult result, string folderA, string folderB,
         string aliasA, string aliasB, ProfileComparisonOptions options, PlotSelection plots, string format, Action<string>? say = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(result);
-        Directory.CreateDirectory(folder);
+        string folder = ExportFolder.New(parent, stem);
         var plotFiles = new Dictionary<int, string>();
         if (plots != PlotSelection.None)
         {
-            string plotFolder = Path.Combine(folder, Stem + "-plots");
-            Directory.CreateDirectory(plotFolder);
             foreach (var row in rows.Where(r => r.Pair.Result is not null && (plots == PlotSelection.All || r.Outcome == ScanOutcome.Failed)))
             {
-                string name = PlotFileName(row, format);
-                ProfilePlot.Save(row.Pair.Result!, Labels(row, aliasA, aliasB), Path.Combine(plotFolder, name));
-                plotFiles[row.Row] = Path.Combine(Stem + "-plots", name);
+                string sub = Path.Combine("plots", PlotSubfolder(row)), name = Path.Combine(sub, PlotFileName(row, format));
+                Directory.CreateDirectory(Path.Combine(folder, sub));
+                ProfilePlot.Save(row.Pair.Result!, Labels(row, aliasA, aliasB), Path.Combine(folder, name));
+                plotFiles[row.Row] = name;
                 if (plotFiles.Count % 25 == 0) say?.Invoke($"{plotFiles.Count} plot(s) written");
             }
         }
 
-        string results = Path.Combine(folder, Stem + "-results.csv");
+        string results = Path.Combine(folder, stem + "-results.csv");
         var csv = new StringBuilder();
         var choice = ProfileMetricChoice.Current;
         string[] metricNames = choice.ShownInfo.Select(m => m.SetName).Concat(new[] { "dmax mm", "PDD(10 cm) %", "PDD(20 cm) %", "R50 mm", "R80 mm" }).ToArray();
@@ -312,10 +312,10 @@ public static class ScanSetRows
         }
         File.WriteAllText(results, csv.ToString(), DSC.Library.CsvFile.Encoding);
 
-        string unpaired = Path.Combine(folder, Stem + "-unpaired.csv");
+        string unpaired = Path.Combine(folder, stem + "-unpaired.csv");
         File.WriteAllLines(unpaired, new[] { "Line" }.Concat(Unpaired(result, folderA, folderB, aliasA, aliasB).Select(Quote)), DSC.Library.CsvFile.Encoding);
-        return $"Wrote {Path.GetFileName(results)} and {Path.GetFileName(unpaired)}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s) in {Stem}-plots" : "")
-            + $" into {folder}";
+        return $"Wrote {Path.GetFileName(results)} and {Path.GetFileName(unpaired)}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "")
+            + $" in {folder}";
 
         static string N(double? v, string format) => v is { } d && double.IsFinite(d) ? d.ToString(format, Ci) : "";
     }

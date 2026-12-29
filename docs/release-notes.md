@@ -86,7 +86,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Graphs** draws electron pairs as well as photon ones, opening at the scans figures' view, so a long electron depth
   dose isn't squeezed into its first few centimetres.
 - **Depth-dose plots with the Doses vs doses export,** as 0.3 saved, now with each side's metrics and every criterion's pass
-  rate. Each export has a folder of its own, with the plots filed by plan (*Plots*, `--export-plots`).
+  rate (*Plots*, `--export-plots`).
+- **Each export makes a folder of its own,** on every tab, named by the two sides and the time, with the plots filed by plan
+  or, for scans, by energy.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame. Its gamma runs on the
   graphics card where there is one, with the same counts; its map files are deleted when DSC closes.
 - **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the

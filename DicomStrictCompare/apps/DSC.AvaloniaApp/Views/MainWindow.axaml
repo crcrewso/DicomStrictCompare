@@ -452,7 +452,7 @@
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
           <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
           <Button Content="Profile metrics…" Click="OnProfileMetrics" ToolTip.Tip="{x:Static shared:HelpText.ProfileMetricsButton}"/>
-          <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
+          <Button Content="Export results" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
         </StackPanel>
         <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="{DynamicResource Right12}" VerticalAlignment="Center"/>
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -624,7 +624,7 @@
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
           <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearScanResults}"/>
           <Button Content="Profile metrics…" Click="OnProfileMetrics" ToolTip.Tip="{x:Static shared:HelpText.ProfileMetricsButton}"/>
-          <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
+          <Button Content="Export results" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
         </StackPanel>
         <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="{DynamicResource Right12}" VerticalAlignment="Center"/>
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>

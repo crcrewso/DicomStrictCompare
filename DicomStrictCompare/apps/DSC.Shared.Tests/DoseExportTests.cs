@@ -82,9 +82,9 @@ public class DoseExportTests
     [TestMethod]
     public void NamesSuitWindowsToo()
     {
-        Assert.AreEqual("A_B_ 10x10", DoseExport.Safe(" A/B: 10x10. "));
-        Assert.AreEqual("unnamed", DoseExport.Safe(" . "));
-        Assert.AreEqual(80, DoseExport.Safe(new string('x', 200)).Length);
+        Assert.AreEqual("A_B_ 10x10", ExportFolder.Safe(" A/B: 10x10. "));
+        Assert.AreEqual("unnamed", ExportFolder.Safe(" . "));
+        Assert.AreEqual(80, ExportFolder.Safe(new string('x', 200)).Length);
     }
 
     [TestMethod]

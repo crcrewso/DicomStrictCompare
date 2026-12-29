@@ -37,10 +37,7 @@ public static class DoseExport
         Action<string>? say = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(session);
-        string stem = CsvReport.Stem(session), folder = Path.Combine(parent, stem);
-        // The same run exported again keeps the first export as it was.
-        for (int n = 2; Directory.Exists(folder); n++) folder = Path.Combine(parent, $"{stem}-{n}");
-        Directory.CreateDirectory(folder);
+        string stem = CsvReport.Stem(session), folder = ExportFolder.New(parent, stem);
         var (names, reasons) = plots == PlotSelection.None
             ? (new Dictionary<(string, string), string>(), Array.Empty<(string, int)>())
             : Draw(session, folder, plots, say, cancellation);
@@ -59,7 +56,7 @@ public static class DoseExport
             if (!pairs.TryGetValue(rows.Key, out var pair)) continue;
             // Failing: a point failed, or nothing could be evaluated, under any criterion.
             if (which == PlotSelection.Failing && rows.All(r => r is { Succeeded: true, Failed: 0, Compared: > 0 })) continue;
-            string plan = PlanFolder(rows.First()), beam = Safe(pair.Source.Beam?.BeamName ?? Path.GetFileNameWithoutExtension(pair.Source.Dose.SourcePath));
+            string plan = PlanFolder(rows.First()), beam = ExportFolder.Safe(pair.Source.Beam?.BeamName ?? Path.GetFileNameWithoutExtension(pair.Source.Dose.SourcePath));
             string name = Path.Combine("plots", plan, beam + ".png");
             for (int n = 2; !taken.Add(name); n++) name = Path.Combine("plots", plan, $"{beam} ({n}).png");
             jobs.Add((pair, rows.ToArray(), name));
@@ -135,15 +132,7 @@ public static class DoseExport
     private static string PlanFolder(ResultRow row) => (row.ReferencePlan, row.EvaluatedPlan) switch
     {
         (null or "", null or "") => "no plan",
-        var (a, b) when a == b || string.IsNullOrEmpty(b) => Safe(a!),
-        var (a, b) => Safe($"{(string.IsNullOrEmpty(a) ? "no plan" : a)} vs {b}"),
+        var (a, b) when a == b || string.IsNullOrEmpty(b) => ExportFolder.Safe(a!),
+        var (a, b) => ExportFolder.Safe($"{(string.IsNullOrEmpty(a) ? "no plan" : a)} vs {b}"),
     };
-
-    /// <summary>A name every system accepts: Windows' forbidden characters replaced, also when written on Linux for it.</summary>
-    public static string Safe(string name)
-    {
-        string s = new(name.Trim().Select(c => c < ' ' || "\\/:*?\"<>|".Contains(c) ? '_' : c).ToArray());
-        s = (s.Length > 80 ? s[..80] : s).TrimEnd('.', ' ');
-        return s.Length == 0 ? "unnamed" : s;
-    }
 }

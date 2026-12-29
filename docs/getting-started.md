@@ -182,7 +182,8 @@ The maps are computed when the pair opens. Without a graphics card, a 1 mm grid 
    profiles at every depth, to draw them together.
 5. **Look at *Unpaired*,** which says why each scan there has no dose, and at any row whose *Header* says "check": the
    scan disagrees with its own header, so it may have the wrong dose. *Fix scan header…* corrects it.
-6. **Export results (CSV)** writes the rows, the unpaired scans, and the plots you choose.
+6. **Export results** writes the rows, the unpaired scans, and the plots you choose, filed by energy, into a new folder
+   inside the one you choose.
 
 **Scans vs scans** works the same way with two folders of scans: a baseline against a later measurement, or one detector
 against another. Set A is the reference unless *Reference set* says B. It draws one pair at a time.
@@ -210,7 +211,7 @@ it. The whole scan the wheel zooms out to is rounded the same way.
 
 Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) and *Skip folders* on the right; the
 criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
-*Export results (CSV)* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
+*Export results* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
 header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' detectors
 are ticked. **Table** puts the table above, left of, right of or below the figure; above or below, the curves and the
 points sit side by side, to see more of each row; both tabs follow the choice, and it is kept with the settings. *Columns…* chooses the columns, as
@@ -229,7 +230,7 @@ pair keeps the few voxels it reads, so no dose file is opened again. That holds 
 PDD* and *Depth shift* included, and the rows are the ones a new run would give. *Run* is needed again only for new
 folders, a new plan filter, or new files.
 
-**Profile metrics…**, beside *Export results (CSV)* on both scans tabs, chooses which of FauxPID's profile metrics the
+**Profile metrics…**, beside *Export results* on both scans tabs, chooses which of FauxPID's profile metrics the
 figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods, and the wedge angle (hover over each for its formula). The
 default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
 (AAPM [TG-45](references.md)'s equation), symmetry by CAX point difference and, for a wedged profile, its wedge angle at 10 cm deep

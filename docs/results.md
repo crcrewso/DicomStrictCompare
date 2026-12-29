@@ -168,13 +168,28 @@ have *Pass rate limit %*.
 
 ## Doses vs scans
 
-The tab's *Export*, and DSC.Profiles, write the same files, named from a stem (`profiles` by default):
+*Export* makes one folder per export, as on Doses vs doses, named by the scans folder, the doses folder and when they
+were compared (UTC):
+
+```text
+Scans-vs-AAA18-20261229-154700Z/
+  Scans-vs-AAA18-20261229-154700Z-results.csv
+  Scans-vs-AAA18-20261229-154700Z-unpaired.csv
+  Scans-vs-AAA18-20261229-154700Z-settings.txt
+  plots/
+    <energy>/
+      <row> <scan> - <dose>.png
+```
+
+*Save plots of listed pairs* makes a folder too, ending in `-plots`, with the images filed by energy.
+
+DSC.Profiles writes the same files, straight into the output folder it is given, named from a stem (`profiles` by default):
 
 - `<stem>-results.csv`: one row per scan and dose;
 - `<stem>-unpaired.csv`: scans no dose paired with, and files and folders that couldn't be read;
 - `<stem>-settings.txt`: what was run, by which build, and the counts;
 - `<stem>-curves.csv`, with DSC.Profiles' `--curves`: every compared curve, point by point;
-- `<stem>-plots/`: the plots chosen.
+- `<stem>-plots/`: the plots chosen (the tab's are in `plots/<energy>/`).
 
 A pair passes when at least *Pass rate limit %* of its evaluated points pass: 95% by default in the window, and every
 point in DSC.Profiles. A pair with no evaluated points fails. TG-218 calls such a limit a tolerance limit; its 95% is
@@ -343,7 +358,8 @@ direction is read as a dynamic one.
 
 ## Scans vs scans
 
-*Export* writes `scans-results.csv`, `scans-unpaired.csv`, and the chosen plots in `scans-plots/`. Headings use the
+*Export* makes one folder per export, `<A>-vs-<B>-<time>Z`, named by the sets and when they were compared (UTC). It holds
+`<folder's name>-results.csv`, `<folder's name>-unpaired.csv`, and the chosen plots in `plots/<energy>/`. Headings use the
 sets' names; below, A and B.
 
 `Row`
@@ -399,5 +415,5 @@ For each metric, three columns: A's, B's, and B − A:
 `Error`, `Notes`, `Plot`, `DSC version`
 : As above.
 
-`scans-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from
+`…-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from
 the nearest beam the other set measured.
