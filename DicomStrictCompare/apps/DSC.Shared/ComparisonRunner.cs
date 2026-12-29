@@ -145,6 +145,14 @@ public sealed record ResultRow(
     public string ChecksText => !Identical ? Checks?.Summary ?? ""
         : Checks is { Findings.Count: > 0 } c ? IdenticalText + "; " + c.Summary : IdenticalText;
 
+    /// <summary>What the two folders are called, for hover text.</summary>
+    public string ReferenceName { get; init; } = "";
+    public string EvaluatedName { get; init; } = "";
+
+    /// <summary>The Checks and Edge check cells' hover text; null when there is nothing to explain.</summary>
+    public string? ChecksHover => CheckHover.ForRow(Checks, ReferenceName, EvaluatedName, Identical);
+    public string? EdgeCheckHover => CheckHover.ForEdges(EdgeCheck);
+
     /// <summary>A header check flagged this pair: the row is highlighted.</summary>
     public bool Flagged => Checks?.Flagged == true;
 
@@ -267,10 +275,10 @@ public sealed class ComparisonSession
     /// with how many of the plan pair's field pairs show it and how many of those were byte identical. Flags first.
     /// "OpenField06xAAA vs OpenField06xAAA: ⚠ grid 1 x 1 x 1 mm vs 2.5 x 2.5 x 3 mm (18 of 18 pairs)".
     /// </summary>
-    public IReadOnlyList<string> PlanFindings => PlanFindingsOf(OnePerPair);
+    public IReadOnlyList<PlanFindingLine> PlanFindings => PlanFindingsOf(OnePerPair);
 
     /// <summary><see cref="PlanFindings"/> for any rows, one per field pair.</summary>
-    public static IReadOnlyList<string> PlanFindingsOf(IEnumerable<ResultRow> onePerPair) => onePerPair.Where(r => r.Checks is not null)
+    public static IReadOnlyList<PlanFindingLine> PlanFindingsOf(IEnumerable<ResultRow> onePerPair) => onePerPair.Where(r => r.Checks is not null)
         .GroupBy(r => (Source: r.ReferencePlan ?? "plan unknown", Target: r.EvaluatedPlan ?? "plan unknown"))
         .Select(g =>
         {
@@ -278,15 +286,17 @@ public sealed class ComparisonSession
             var found = g.SelectMany(r => r.Checks!.Findings.Where(f => f.IsPlanLevel).Select(f => (Row: r, Finding: f)))
                 .GroupBy(x => x.Finding.Text)
                 .Select(fg => (Flag: fg.Any(x => x.Finding.Level == CheckLevel.Flag),
+                    Hover: fg.OrderByDescending(x => x.Finding.Level).First() is var x0 ? CheckHover.For(x0.Finding, x0.Row.ReferenceName, x0.Row.EvaluatedName, fg.All(x => x.Row.Identical)) : "",
                     Text: (fg.Any(x => x.Finding.Level == CheckLevel.Flag) ? "\u26A0 " : "") + fg.Key
                         + $" ({fg.Count()} of {pairs} pairs" + (fg.Count(x => x.Row.Identical) is var same and > 0 ? $", {same} identical" : "") + ")"))
                 .OrderByDescending(x => x.Flag).ThenBy(x => x.Text, StringComparer.Ordinal).ToList();
             string name = g.Key.Source == g.Key.Target ? g.Key.Source : $"{g.Key.Source} vs {g.Key.Target}";
-            return (Flag: found.Any(x => x.Flag), Line: found.Count == 0 ? null : $"{name}: {string.Join("; ", found.Select(x => x.Text))}");
+            return (Flag: found.Any(x => x.Flag), Line: found.Count == 0 ? null : $"{name}: {string.Join("; ", found.Select(x => x.Text))}",
+                Hover: $"{name} (reference vs evaluated)" + string.Concat(found.Select(x => Environment.NewLine + Environment.NewLine + x.Hover)));
         })
         .Where(x => x.Line is not null)
         .OrderByDescending(x => x.Flag).ThenBy(x => x.Line, StringComparer.Ordinal)
-        .Select(x => x.Line!).ToList();
+        .Select(x => new PlanFindingLine(x.Line!, x.Hover)).ToList();
 
     /// <summary>Pairs whose grids were byte identical, so no engine ran.</summary>
     public int IdenticalPairs => OnePerPair.Count(r => r.Identical);
@@ -436,7 +446,8 @@ public static class ComparisonRunner
             string s = Named(o.SourcePath) ?? "?", t = Named(o.TargetPath) ?? "?";
             return (s == t ? s : $"{s} = {t}") + (o.Key.Algorithm is { } a ? $" [{a}]" : "") + (o.Key.MatchNote is { } n ? $" ({n})" : "");
         }
-        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o), PlanOf(o.SourcePath), PlanOf(o.TargetPath), KeyText(o));
+        ResultRow Row(ComparisonOutcome o) => ResultRow.From(o, request.Dtas[o.CriterionIndex], ChecksFor(o), PlanOf(o.SourcePath), PlanOf(o.TargetPath), KeyText(o))
+            with { ReferenceName = request.ReferenceAlias, EvaluatedName = request.EvaluatedAlias };
 
         var comparer = new BatchComparer(DoseGridReader.ReadRented, engine)
         {

@@ -37,6 +37,7 @@ public sealed class ScanPairRow
     public required string OutcomeText { get; init; }
     /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), else blank.</summary>
     public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
+    public string? HeaderHover => CheckHover.ForScan(Pair.HeaderCheck);
     /// <summary>A depth dose's scan direction: "depth up", "surface down", or blank (UX7).</summary>
     public string Scanned => ScanRows.Scanned(Pair.Scan.Profile);
     /// <summary>The scan's detector, as its header names it (crcrewso, 2026-12-03: "'chamber' columns and filters").</summary>

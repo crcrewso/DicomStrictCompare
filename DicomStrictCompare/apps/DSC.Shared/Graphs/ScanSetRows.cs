@@ -42,6 +42,7 @@ public sealed class ScanSetRow
     public required ScanOutcome Outcome { get; init; }
     public required string OutcomeText { get; init; }
     /// <summary>Which scans disagree with their own header (<see cref="ScanHeaderCheck"/>): "check A", "check B", "check A and B", or blank.</summary>
+    public string? HeaderHover => CheckHover.ForScans(Pair.HeaderCheckA, Pair.HeaderCheckB);
     public string HeaderFlag => (Pair.HeaderCheckA.Agrees, Pair.HeaderCheckB.Agrees) switch
     {
         (true, true) => "",

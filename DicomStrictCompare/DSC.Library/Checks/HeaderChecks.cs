@@ -21,6 +21,14 @@ namespace DSC.Library.Checks
         /// </summary>
         public static readonly IReadOnlySet<string> PlanLevelChecks = new HashSet<string> { "grid", "heterogeneity correction" };
 
+        /// <summary>Each side's value, for the finding's hover text; null where the finding is one statement, <see cref="Detail"/>.</summary>
+        public string? Reference { get; init; }
+        public string? Evaluated { get; init; }
+        public string? Detail { get; init; }
+
+        /// <summary>For the grid check, how the grids differ.</summary>
+        public GridMismatchLevel Grid { get; init; }
+
         public bool IsPlanLevel => PlanLevelChecks.Contains(Check);
 
         public override string ToString() => Text;
@@ -70,13 +78,14 @@ namespace DSC.Library.Checks
 
             var grid = GridMismatch.Of(source.Dose, target.Dose);
             if (grid.Level != GridMismatchLevel.None)
-                findings.Add(new HeaderFinding("grid", grid.Significant ? CheckLevel.Flag : CheckLevel.Note, "grid " + grid.Description));
+                findings.Add(new HeaderFinding("grid", grid.Significant ? CheckLevel.Flag : CheckLevel.Note, "grid " + grid.Description)
+                    { Grid = grid.Level, Reference = grid.Reference, Evaluated = grid.Evaluated, Detail = grid.Detail });
 
             string sh = Correction(source.Dose), th = Correction(target.Dose);
             // A note, not a flag (crcrewso, 2026-11-30): the tag records an HU override but not a material one, so it
             // neither shows nor rules out a difference in the calculation.
             if (!string.Equals(sh, th, StringComparison.Ordinal))
-                findings.Add(new HeaderFinding("heterogeneity correction", CheckLevel.Note, $"heterogeneity correction {sh} vs {th}"));
+                findings.Add(new HeaderFinding("heterogeneity correction", CheckLevel.Note, $"heterogeneity correction {sh} vs {th}") { Reference = sh, Evaluated = th });
 
             var s = DoseDescription.Of(source.Dose);
             var t = DoseDescription.Of(target.Dose);
@@ -86,9 +95,10 @@ namespace DSC.Library.Checks
 
             var plan = PlanCheck.Compare(source, target);
             if (!plan.Checked)
-                findings.Add(new HeaderFinding("plan", CheckLevel.Note, plan.Summary));
+                findings.Add(new HeaderFinding("plan", CheckLevel.Note, plan.Summary) { Detail = $"Because {plan.NotCheckedReason}." });
             foreach (var d in plan.Differences)
-                findings.Add(new HeaderFinding(d.Setting, NotedPlanSettings.Contains(d.Setting) ? CheckLevel.Note : CheckLevel.Flag, d.ToString()));
+                findings.Add(new HeaderFinding(d.Setting, NotedPlanSettings.Contains(d.Setting) ? CheckLevel.Note : CheckLevel.Flag, d.ToString())
+                    { Reference = d.Statement is null ? d.Source : null, Evaluated = d.Statement is null ? d.Target : null, Detail = d.Statement });
 
             return new HeaderCheckResult(findings.OrderByDescending(f => f.Level).ToList(), grid);
         }
@@ -104,7 +114,8 @@ namespace DSC.Library.Checks
         private static void Differ(List<HeaderFinding> findings, string what, string? a, string? b)
         {
             if (!string.Equals(a ?? "", b ?? "", StringComparison.OrdinalIgnoreCase))
-                findings.Add(new HeaderFinding(what, CheckLevel.Flag, $"{what} {a ?? "not stated"} vs {b ?? "not stated"}"));
+                findings.Add(new HeaderFinding(what, CheckLevel.Flag, $"{what} {a ?? "not stated"} vs {b ?? "not stated"}")
+                    { Reference = a ?? "not stated", Evaluated = b ?? "not stated" });
         }
     }
 }

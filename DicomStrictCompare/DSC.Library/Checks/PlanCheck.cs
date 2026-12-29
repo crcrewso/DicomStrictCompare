@@ -10,6 +10,9 @@ namespace DSC.Library.Checks
     /// <summary>One setting the two plans disagree on, for a pair's row.</summary>
     public sealed record PlanDifference(string Setting, string Source, string Target)
     {
+        /// <summary>What differs in one sentence, where the two sides have no short value of their own (MLC leaves).</summary>
+        public string? Statement { get; init; }
+
         public override string ToString() => $"{Setting} {Source} vs {Target}";
     }
 
@@ -133,7 +136,7 @@ namespace DSC.Library.Checks
                 {
                     double worst = pa.Zip(pb).Select(p => Math.Abs(p.First - p.Second)).DefaultIfEmpty(0).Max();
                     if (worst > PositionToleranceMm)
-                        d.Add(new PlanDifference(type, "leaves", $"differ by up to {Show(worst)} mm"));
+                        d.Add(new PlanDifference(type, "leaves", $"differ by up to {Show(worst)} mm") { Statement = $"One leaf or more differs, by up to {Show(worst)} mm." });
                 }
                 else if (pa.Zip(pb).Any(p => Math.Abs(p.First - p.Second) > PositionToleranceMm))
                 {

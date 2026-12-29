@@ -91,7 +91,7 @@ Check these before relying on a result:
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
-Every heading has hover text. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
+Every heading has hover text, and so does each flag: it says which value is whose. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
 3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
 none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
 counts the rows listed, as every table does: "12 of 78 rows listed". *Columns…* lists the columns: tick

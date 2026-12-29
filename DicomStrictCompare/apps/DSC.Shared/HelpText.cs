@@ -440,7 +440,7 @@ public static class HelpText
         "Pair the doses and count the result rows a run would give, without comparing: seconds. What doesn't pair goes in "
         + "the Unpaired tab.";
     public const string PlanFindings =
-        "Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them.";
+        "Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them. Hold the pointer on a line for which value is whose.";
     public const string GraphDepths = "For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted).";
     public const string ScanDosesFolder = "Filled in from the Doses vs doses reference folder until you choose a folder here.";
     public const string ScanPlanFilter = "Only doses whose plan label matches this regular expression, ignoring case.";

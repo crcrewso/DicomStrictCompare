@@ -26,6 +26,11 @@ namespace DSC.Library.Checks
     /// </summary>
     public sealed record GridMismatch(GridMismatchLevel Level, double SpacingRatio, string Description)
     {
+        /// <summary>Each grid's own part of the difference, for hover text; <see cref="Detail"/> where it is one statement.</summary>
+        public string? Reference { get; init; }
+        public string? Evaluated { get; init; }
+        public string? Detail { get; init; }
+
         /// <summary>The worst-axis spacing ratio, coarser over finer, at which a pair is flagged.</summary>
         public const double SignificantRatio = 1.5;
 
@@ -58,14 +63,15 @@ namespace DSC.Library.Checks
             if (Enumerable.Range(0, 3).Any(a => Math.Abs(s.Spacing[a]!.Value - t.Spacing[a]!.Value) > ToleranceMm))
             {
                 string text = $"{s.SpacingText} vs {t.SpacingText} ({Num(ratio, "0.##")}x), compared on the coarser grid";
-                return new GridMismatch(GridMismatchLevel.Resolution, ratio, text);
+                return new GridMismatch(GridMismatchLevel.Resolution, ratio, text) { Reference = s.SpacingText, Evaluated = t.SpacingText };
             }
 
             if (!s.SameOrientation(t))
-                return new GridMismatch(GridMismatchLevel.Misaligned, 1, $"both {s.SpacingText}, orientation differs");
+                return new GridMismatch(GridMismatchLevel.Misaligned, 1, $"both {s.SpacingText}, orientation differs") { Detail = $"Both are {s.SpacingText}, but the axes point in different directions." };
 
             var offsets = new List<string>();
             var extents = new List<string>();
+            List<string> here = new(), there = new();
             for (int a = 0; a < 3; a++)
             {
                 double spacing = s.Spacing[a]!.Value;
@@ -73,12 +79,19 @@ namespace DSC.Library.Checks
                 double off = spacing > 0 ? d - Math.Round(d / spacing) * spacing : d;
                 if (Math.Abs(off) > ToleranceMm) offsets.Add($"{Axis[a]} {Num(off, "0.###")} mm");
                 if (Math.Abs(d) > ToleranceMm || s.Count[a] != t.Count[a])
-                    extents.Add($"{Axis[a]} {Num(s.Origin[a], "0.##")} to {Num(s.End(a), "0.##")} vs {Num(t.Origin[a], "0.##")} to {Num(t.End(a), "0.##")} mm");
+                {
+                    string from = $"{Num(s.Origin[a], "0.##")} to {Num(s.End(a), "0.##")}", to = $"{Num(t.Origin[a], "0.##")} to {Num(t.End(a), "0.##")}";
+                    extents.Add($"{Axis[a]} {from} vs {to} mm");
+                    here.Add($"{Axis[a]} {from}");
+                    there.Add($"{Axis[a]} {to}");
+                }
             }
             if (offsets.Count > 0)
-                return new GridMismatch(GridMismatchLevel.Misaligned, 1, $"both {s.SpacingText}, voxel centres offset by {string.Join(", ", offsets)}");
+                return new GridMismatch(GridMismatchLevel.Misaligned, 1, $"both {s.SpacingText}, voxel centres offset by {string.Join(", ", offsets)}")
+                    { Detail = $"Both are {s.SpacingText}. The evaluated dose's points sit {string.Join(", ", offsets)} from the reference's." };
             if (extents.Count > 0)
-                return new GridMismatch(GridMismatchLevel.Extent, 1, $"both {s.SpacingText}, extent {string.Join(", ", extents)}");
+                return new GridMismatch(GridMismatchLevel.Extent, 1, $"both {s.SpacingText}, extent {string.Join(", ", extents)}")
+                    { Reference = string.Join(", ", here) + " mm", Evaluated = string.Join(", ", there) + " mm" };
             return Same;
         }
 

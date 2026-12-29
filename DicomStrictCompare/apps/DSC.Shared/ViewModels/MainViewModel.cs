@@ -534,7 +534,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>One line per plan pair with plan-level differences (grid, heterogeneity correction), from the last run (D46).</summary>
-    public ObservableCollection<string> PlanFindings { get; } = new();
+    public ObservableCollection<PlanFindingLine> PlanFindings { get; } = new();
 
     public DoseMatchStrategy Strategy => MatchStrategy;
 

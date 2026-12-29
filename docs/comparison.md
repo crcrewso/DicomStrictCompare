@@ -33,9 +33,9 @@ Every row names the one it used, under *Global ref. dose*.
 
 ## Which points are tested
 
-The two doses are compared point by point where their grids overlap, on the coarser grid. The points tested are the
-**reference's**: a point counts when the reference dose there is at least *Threshold %* of the global reference dose. The
-evaluated dose has no say in this, so one that falls far below the reference fails instead of being left out.
+The two doses are compared point by point where their grids overlap: the strict test at the coarser grid's points, gamma
+at the reference grid's. A point counts when the **reference** dose there is at least *Threshold %* of the global
+reference dose. The evaluated dose has no say in this, so one that falls far below the reference fails instead of being left out.
 
 The threshold follows the gamma convention ([TG-218](references.md) recommends 10%). [TRS-430](references.md), [TG-53](references.md) and [MPPG 5.a](references.md) give the low-dose
 region its own looser criterion instead, so a DSC pass rate can't be read against their tables.

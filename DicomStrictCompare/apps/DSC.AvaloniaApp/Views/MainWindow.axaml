@@ -36,6 +36,13 @@
         </ControlTemplate>
       </Setter>
     </Style>
+    <!-- Each flag explained under the pointer (UX33), from CheckHover. -->
+    <Style Selector="DataGridCell.checks" x:DataType="shared:ResultRow">
+      <Setter Property="ToolTip.Tip" Value="{Binding ChecksHover}"/>
+    </Style>
+    <Style Selector="DataGridCell.edgecheck" x:DataType="shared:ResultRow">
+      <Setter Property="ToolTip.Tip" Value="{Binding EdgeCheckHover}"/>
+    </Style>
   </Window.Styles>
 
   <!-- One tab per kind of comparison (crcrewso, 2026-11-17), each with its own inputs, run and results: dose against
@@ -126,10 +133,10 @@
               <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="180">
                 <DataGridTextColumn.Header><TextBlock Text="Global ref. dose" ToolTip.Tip="{x:Static shared:HelpText.MaximumUsed}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="160">
+              <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="160" CellStyleClasses="edgecheck">
                 <DataGridTextColumn.Header><TextBlock Text="Edge check" ToolTip.Tip="{x:Static shared:HelpText.EdgeCheck}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding ChecksDisplay}" Width="300">
+              <DataGridTextColumn Binding="{Binding ChecksDisplay}" Width="300" CellStyleClasses="checks">
                 <DataGridTextColumn.Header><TextBlock Text="Checks" ToolTip.Tip="{x:Static shared:HelpText.Checks}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding Compared, StringFormat=N0}" Width="Auto">
@@ -172,7 +179,13 @@
         </TabItem>
         <!-- Plan-level differences, once per plan pair; the rows only name them (D46). -->
         <TabItem Header="Plans" ToolTip.Tip="{x:Static shared:HelpText.PlanFindings}">
-          <ListBox ItemsSource="{Binding PlanFindings}"/>
+          <ListBox ItemsSource="{Binding PlanFindings}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="shared:PlanFindingLine">
+                <TextBlock Text="{Binding Text}" ToolTip.Tip="{Binding Hover}" Background="Transparent"/>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
         </TabItem>
         <TabItem Header="Log">
           <TextBox Text="{Binding Log}" ToolTip.Tip="{x:Static shared:HelpText.Log}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono,Consolas,monospace"/>
@@ -358,6 +371,11 @@
             <DataGrid x:Name="ScanPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Extended"
                       ToolTip.Tip="{x:Static shared:HelpText.ScanChooseSeveral}">
+              <DataGrid.Styles>
+                <Style Selector="DataGridCell.header" x:DataType="graphs:ScanPairRow">
+                  <Setter Property="ToolTip.Tip" Value="{Binding HeaderHover}"/>
+                </Style>
+              </DataGrid.Styles>
               <DataGrid.Columns>
                 <DataGridTextColumn Binding="{Binding Row}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Row" ToolTip.Tip="{x:Static shared:HelpText.ScanRow}"/></DataGridTextColumn.Header>
@@ -392,7 +410,7 @@
                 <DataGridTextColumn Binding="{Binding OutcomeText}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Outcome" ToolTip.Tip="{x:Static shared:HelpText.ScanOutcome}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto">
+                <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto" CellStyleClasses="header">
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Scan}" Width="300">
@@ -518,6 +536,11 @@
           <TabItem Header="Pairs">
             <DataGrid x:Name="ScanSetPairsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
                       AutoGenerateColumns="False" GridLinesVisibility="Horizontal" SelectionMode="Single">
+              <DataGrid.Styles>
+                <Style Selector="DataGridCell.header" x:DataType="graphs:ScanSetRow">
+                  <Setter Property="ToolTip.Tip" Value="{Binding HeaderHover}"/>
+                </Style>
+              </DataGrid.Styles>
               <DataGrid.Columns>
                 <DataGridTextColumn Binding="{Binding Row}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Row" ToolTip.Tip="{x:Static shared:HelpText.ScanRow}"/></DataGridTextColumn.Header>
@@ -558,7 +581,7 @@
                 <DataGridTextColumn Binding="{Binding Ambiguous}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Ambiguous" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAmbiguous}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto">
+                <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto" CellStyleClasses="header">
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding ScanA}" Width="300">

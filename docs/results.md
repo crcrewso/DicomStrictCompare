@@ -96,7 +96,7 @@ writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a
 
 `Grid`, `GridSpacingRatio`, `GridFlagged`
 : How the two grids differ, in words; the largest ratio of their spacings on any axis; and `yes` at 1.5 or more. The
-  pair is compared on the coarser grid.
+  strict test compares on the coarser grid, gamma on the reference's.
 
 ### The counts
 
