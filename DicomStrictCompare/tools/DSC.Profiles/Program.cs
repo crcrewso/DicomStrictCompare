@@ -159,6 +159,7 @@ if (!noHeaderFixes)
     if (fixes.Fixes.Count > 0) Say($"{fixes.Fixes.Count} header fix(es) from {fixesPath}");
 }
 var result = ProfileBatch.Run(scans, doses, new ProfileBatchOptions(comparison, plans, exclude, threads, fixes), Say);
+foreach (var (fix, reason) in result.UnusedFixes) Say($"header fix not used: {fix}: {reason}");
 var plotFiles = ProfilePlotExport.Write(output, stem!, scans, result, plots, plotFormat, plotWidth, plotHeight, threads, Say,
     sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias));
 ProfileBatchReport.Write(output, stem!, scans, doses, comparison, plans, exclude, result, curves, plotFiles,

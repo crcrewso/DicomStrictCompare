@@ -137,6 +137,6 @@ screen, its plot file and its CSV line share a number. What the tab shows and wh
 Pairing trusts the scan's header, so `ScanHeaderCheck` checks the header against the curve first (2026-11-17, after the
 TrueBeamA "low res wedges" scans, whose headers all say open 10 x 10). A scan that disagrees is still paired and compared
 as its header says; the disagreement goes into the results' `header_check` column, the unpaired file, the tab's Header
-column and its "Header disagrees" filter. A person corrects a wrong header with a header fix (`ScanHeaderFixes`, the
+column ("check"; "fixed" for a scan with a header fix) and its "Header disagrees" and "Header fixed" filters. A person corrects a wrong header with a header fix (`ScanHeaderFixes`, the
 tab's *Fix scan header...*), kept beside the scans and applied before the check, so a right fix clears the flag.
 Core selection: [core-selection.md](core-selection.md).

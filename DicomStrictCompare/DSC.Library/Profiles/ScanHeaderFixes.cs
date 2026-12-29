@@ -182,6 +182,28 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
+        /// The fixes that name no scan of <paramref name="scans"/>, and why: the file isn't under the folder, or it has no such
+        /// scan. A file that is there and gave no scans (excluded, unreadable) isn't one; it is reported as that.
+        /// </summary>
+        public IReadOnlyList<(string Fix, string Reason)> Unused(string scansFolder, IEnumerable<ScanRef> scans)
+        {
+            if (scans is null) throw new ArgumentNullException(nameof(scans));
+            var read = scans.ToLookup(s => KeyOf(scansFolder, s.File), s => s.ScanNumber, StringComparer.OrdinalIgnoreCase);
+            var unused = new List<(string, string)>();
+            foreach (var f in _fixes)
+            {
+                string name = f.File + (f.Scan is { } n ? $" scan {n}" : "");
+                if (!read.Contains(f.File))
+                {
+                    if (!File.Exists(Path.Combine(scansFolder, f.File))) unused.Add((name, "the file isn't in the scans folder"));
+                }
+                else if (f.Scan is { } number && !read[f.File].Contains(number))
+                    unused.Add((name, $"no scan {number} could be read from the file"));
+            }
+            return unused;
+        }
+
+        /// <summary>
         /// The scan as if its header had said the fix's values: the beam's energy, filter, field, SSD and wedge, a profile's
         /// direction and depth, and the raw header keys they come from (ENERGY, FILTER, FIELD_INPLANE, FIELD_CROSSPLANE, SSD,
         /// COLL_OFFSET_, WEDGE_ANGLE, WEDGE, SCAN_CURVETYPE, SCAN_DEPTH), so every reader sees the same. A mirror turns a

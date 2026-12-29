@@ -40,7 +40,13 @@ A flag changes nothing else: the scan is still paired and compared as its header
 ***Fix scan header…*** corrects energy, FFF, field size and centre, SSD, depth, wedge, a profile's direction, or a mirrored
 axis, for one scan or every scan in its file. For a half field whose header gives the full size, correct both: 30 cm with
 one half blocked is 150 mm, centre 75 or -75 mm. The rows are recalculated at once. *Apply* does the same and leaves the form open. Fixes are kept
-in `dsc-header-fixes.json` in the scans folder, and every row they touch says so. The scan files are never changed.
+in `dsc-header-fixes.json` in the scans folder. The scan files are never changed.
+
+A run reads that file by itself, from the folder you chose and not from its sub-folders, and says so:
+
+- *Header* says "fixed" for each scan it corrected. The hover text gives the new values and what the file says.
+- *Show*, *Header fixed* lists those rows.
+- The status line counts the scans corrected, and any fix that named no scan. *Unpaired* lists those fixes, with why.
 
 ## Where a scan lies in the dose
 

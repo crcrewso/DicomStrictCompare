@@ -363,6 +363,16 @@ public class ScanComparisonTests
             Assert.IsTrue(vm.Details.Contains("CHECK THE SCAN'S HEADER: the header says a 100 mm field"), vm.Details);
             vm.Show = ScanRows.AllPairs;
 
+            var fixedRow = new ScanPairRow
+            {
+                Row = 1, Pair = vm.Rows[0].Pair with { Scan = vm.Rows[0].Pair.Scan with { HeaderFix = new ScanHeaderFix("sub/pretend.mcc", 1, Energy: 6) } },
+                Scan = "", Energy = "", Field = "", Curve = "", Depth = "", DoseFile = "", Plan = "", Beam = "", PassRate = "", Points = "", MaxGamma = "",
+                Outcome = ScanOutcome.Passed, OutcomeText = "",
+            };
+            Assert.AreEqual("fixed, check", fixedRow.HeaderFlag);
+            StringAssert.Contains(fixedRow.HeaderHover, "Header fixed by hand: ");
+            Assert.AreEqual(1, ScanRows.Filter(new[] { fixedRow, vm.Rows[1] }, (string?)null, null, null, ScanRows.HeaderFixed).Count);
+
             // Find: every word, anywhere in the row, case and spaces ignored, numbers whole.
             vm.Find = "PRETEND crossplane";
             Assert.AreEqual(1, vm.Rows.Single().Row);

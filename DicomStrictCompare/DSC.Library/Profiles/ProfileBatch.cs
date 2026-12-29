@@ -143,6 +143,10 @@ namespace DSC.Library.Profiles
         public required TimeSpan Elapsed { get; init; }
         /// <summary>The header fixes file the run used, or null.</summary>
         public string? HeaderFixesPath { get; init; }
+        /// <summary>The header fixes that named no scan, and why (<see cref="ScanHeaderFixes.Unused"/>).</summary>
+        public IReadOnlyList<(string Fix, string Reason)> UnusedFixes { get; init; } = Array.Empty<(string, string)>();
+        /// <summary>How many scans, paired or not, had a header fix applied.</summary>
+        public int FixedScans => ProfileBatch.CountFixed(Rows.Select(r => r.Scan).Concat(Unmatched.Select(u => u.Scan)));
     }
 
     /// <summary>
@@ -172,6 +176,7 @@ namespace DSC.Library.Profiles
             var centres = SessionCentres(scans);
             // PM4: each wedged profile's session depth dose, for wedges outside the EDW table.
             var falls = WedgeAngle.SessionFalls(scans);
+            var unusedFixes = options.HeaderFixes?.Unused(scansFolder, scans) ?? Array.Empty<(string, string)>();
             // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
             if (options.OnlyScans is { } only) scans = scans.Where(only).ToArray();
             progress?.Invoke($"{scans.Count} scans in {scanFiles} files; reading dose headers");
@@ -289,6 +294,7 @@ namespace DSC.Library.Profiles
                 Threads = threads,
                 Elapsed = clock.Elapsed,
                 HeaderFixesPath = options.HeaderFixes is { Fixes.Count: > 0 } f ? f.SourcePath : null,
+                UnusedFixes = unusedFixes,
             };
         }
 
@@ -374,6 +380,7 @@ namespace DSC.Library.Profiles
                 Threads = result.Threads,
                 Elapsed = clock.Elapsed,
                 HeaderFixesPath = result.HeaderFixesPath,
+                UnusedFixes = result.UnusedFixes,
             };
         }
 
@@ -499,8 +506,13 @@ namespace DSC.Library.Profiles
                 Threads = part.Threads,
                 Elapsed = part.Elapsed,
                 HeaderFixesPath = part.HeaderFixesPath ?? whole.HeaderFixesPath,
+                UnusedFixes = part.UnusedFixes,   // found from every scan, before the part's own are chosen
             };
         }
+
+        /// <summary>The different scans among these with a header fix.</summary>
+        internal static int CountFixed(IEnumerable<ScanRef> scans) =>
+            scans.Where(s => s.HeaderFix is not null).Select(s => (s.File, s.ScanNumber)).Distinct().Count();
 
         /// <summary>
         /// Every scan of every PTW mcc file under a folder, mapped, with any header fix applied, then any depth offset

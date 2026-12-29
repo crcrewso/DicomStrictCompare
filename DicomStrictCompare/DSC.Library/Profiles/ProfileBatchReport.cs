@@ -76,12 +76,13 @@ namespace DSC.Library.Profiles
             return !result.Passes;
         }
 
-        /// <summary>"3 scans fixed, from ...\dsc-header-fixes.json", or "none".</summary>
+        /// <summary>"3 scan(s) fixed, from ...\dsc-header-fixes.json; 1 fix(es) named no scan", or "none".</summary>
         private static string HeaderFixesLine(ProfileBatchResult result)
         {
-            var fixedScans = result.Rows.Select(r => r.Scan).Concat(result.Unmatched.Select(u => u.Scan))
-                .Where(s => s.HeaderFix is not null).Select(s => (s.File, s.ScanNumber)).Distinct().Count();
-            return fixedScans == 0 ? "none" : $"{fixedScans} scan(s) fixed" + (result.HeaderFixesPath is { } p ? $", from {p}" : "");
+            if (result.FixedScans == 0 && result.UnusedFixes.Count == 0) return "none";
+            return $"{result.FixedScans} scan(s) fixed" + (result.HeaderFixesPath is { } p ? $", from {p}" : "")
+                + (result.UnusedFixes.Count > 0 ? $"; {result.UnusedFixes.Count} fix(es) named no scan: "
+                    + string.Join("; ", result.UnusedFixes.Select(u => $"{u.Fix} ({u.Reason})")) : "");
         }
 
         private static readonly string[] ResultColumns =
@@ -197,6 +198,8 @@ namespace DSC.Library.Profiles
                     N(u.Scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(u.Scan.Profile).Setup?.ToString(), u.Reason,
                     u.HeaderCheck.Summary
                 }.Select(Csv)));
+            foreach (var (fix, reason) in result.UnusedFixes)
+                sb.AppendLine(string.Join(",", new[] { fix, "", "", "", "", "header fix not used: " + reason, "" }.Select(Csv)));
             foreach (var (p, reason) in result.UnreadableScans)
                 sb.AppendLine(string.Join(",", new[] { p, "", "", "", "", "unreadable: " + reason, "" }.Select(Csv)));
             foreach (var (p, reason) in result.UnreadableDoses)

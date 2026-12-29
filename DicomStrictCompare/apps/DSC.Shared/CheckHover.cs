@@ -49,15 +49,24 @@ public static class CheckHover
     }
 
     /// <summary>A scan's Header cell: what its curve and its header disagree on; null when they agree.</summary>
-    public static string? ForScan(ScanHeaderCheckResult check) => check.Summary is { } s ? Sentence(s) + Environment.NewLine + Pairing : null;
-
-    /// <summary>The same for a pair of scans, each named.</summary>
-    public static string? ForScans(ScanHeaderCheckResult a, ScanHeaderCheckResult b)
+    public static string? ForScan(ScanHeaderCheckResult check, string? fixNote = null)
     {
         var lines = new List<string>();
-        if (a.Summary is { } x) lines.Add("A: " + x + ".");
-        if (b.Summary is { } y) lines.Add("B: " + y + ".");
-        return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines.Append(Pairing));
+        if (check.Summary is { } s) { lines.Add(Sentence(s)); lines.Add(Pairing); }
+        if (fixNote is not null) lines.Add(Sentence(fixNote));
+        return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
+    }
+
+    /// <summary>The same for a pair of scans, each named.</summary>
+    public static string? ForScans(ScanHeaderCheckResult a, ScanHeaderCheckResult b, string? fixNoteA = null, string? fixNoteB = null)
+    {
+        var lines = new List<string>();
+        if (a.Summary is { } x) lines.Add("Reference: " + x + ".");
+        if (b.Summary is { } y) lines.Add("Evaluated: " + y + ".");
+        if (lines.Count > 0) lines.Add(Pairing);
+        if (fixNoteA is not null) lines.Add("Reference: " + fixNoteA + ".");
+        if (fixNoteB is not null) lines.Add("Evaluated: " + fixNoteB + ".");
+        return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
     }
 
     private const string Pairing =

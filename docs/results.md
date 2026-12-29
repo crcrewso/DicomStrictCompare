@@ -334,7 +334,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 : The scan, as in the results.
 
 `reason`
-: Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file, or a folder you may not open, that couldn't be read.
+: Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file, or a folder you may not open, that couldn't be read;
+  or `header fix not used:` and why, for a header fix that named no scan.
 
 `header_check`
 : As in the results.
@@ -423,6 +424,9 @@ For each metric, three columns: the reference's, the evaluated's, and evaluated 
 | PDD(10 cm) %, PDD(20 cm) % | The percentage depth dose at 10 and 20 cm, of the maximum |
 | R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50% and 80% |
 
+`Reference header fix`, `Evaluated header fix`
+: The correction made to each scan's header, as `header_fix` above, with what the file says; empty when there was none.
+
 `Reference header check`, `Evaluated header check`
 : `agrees`, or what disagrees, as in `header_check` above.
 
@@ -430,4 +434,4 @@ For each metric, three columns: the reference's, the evaluated's, and evaluated 
 : As above.
 
 `…-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from
-the nearest beam the other set measured.
+the nearest beam the other set measured; then header fixes that named no scan.

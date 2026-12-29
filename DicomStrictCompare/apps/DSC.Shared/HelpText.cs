@@ -265,7 +265,9 @@ public static class HelpText
         "\"check\" when the scan's own curve disagrees with its file's header: the field measured between the penumbrae is "
         + "more than 15% off the header's, or a photon field the header calls open slopes more than 3% from side to side. "
         + "Pairing trusts the header, so such a scan may be paired with the wrong dose; it is still compared. "
-        + "The row's details say what disagrees; Show, Header disagrees lists them.";
+        + "The row's details say what disagrees; Show, Header disagrees lists them.\n"
+        + "\"fixed\" when a header fix saved in the scans folder was applied: hover over it for what it changed. "
+        + "Show, Header fixed lists them.";
     // ---- hover text added for 2.0 (release to-do HT1-HT7); one place ----
 
     // Doses vs doses
@@ -394,7 +396,7 @@ public static class HelpText
         "How many of the evaluated set's scans share this scan's beam and curve. Above 1, each is its own row: check which is meant.";
     public const string ScanA = "The reference scan: the file, relative to its folder, and the scan's number within it.";
     public const string ScanB = "The evaluated scan: the file, relative to its folder, and the scan's number within it.";
-    public const string Unpaired = "Scans nothing pairs with, each with the first thing that differs from the nearest candidate.";
+    public const string Unpaired = "Scans nothing pairs with, each with the first thing that differs from the nearest candidate; then header fixes that named no scan.";
     public const string PlotFormat = "PNG or SVG, for Save plot and for the plots the export writes.";
     public const string ExportPlots = "Which plots the export also writes: none, the failing pairs', or every listed pair's.";
 

@@ -62,6 +62,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.
 - **The formulas for the strict test and gamma** are in the guide, under {doc}`comparison`.
 - **A header fix can also set** a scan's SSD, a profile's depth, and how far the field's centre is from the axis.
+- **Header fixes read from the scans folder are marked:** "fixed" in the *Header* column, with what changed in its hover
+  text, a *Header fixed* choice under *Show*, and a count in the status line. A fix that names no scan is listed under *Unpaired*.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
 - **The build number** (the commit's first 7 characters) shows in the Settings tab's *About*, at the foot of every Help
   page, and from `--version` on the window and both tools.

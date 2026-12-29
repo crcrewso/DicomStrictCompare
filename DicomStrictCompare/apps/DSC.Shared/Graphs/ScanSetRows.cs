@@ -41,14 +41,23 @@ public sealed class ScanSetRow
     public required string Constancy { get; init; }
     public required ScanOutcome Outcome { get; init; }
     public required string OutcomeText { get; init; }
-    /// <summary>Which scans disagree with their own header (<see cref="ScanHeaderCheck"/>): "check reference", "check evaluated", "check both", or blank.</summary>
-    public string? HeaderHover => CheckHover.ForScans(Pair.HeaderCheckA, Pair.HeaderCheckB);
-    public string HeaderFlag => (Pair.HeaderCheckA.Agrees, Pair.HeaderCheckB.Agrees) switch
+    public string? HeaderHover => CheckHover.ForScans(Pair.HeaderCheckA, Pair.HeaderCheckB, Pair.A.HeaderFixNote, Pair.B.HeaderFixNote);
+    /// <summary>Which scans had a header fix applied, then which disagree with their own header (<see cref="ScanHeaderCheck"/>):
+    /// "fixed reference", "check both", "fixed both, check evaluated", or blank.</summary>
+    public string HeaderFlag => string.Join(", ", new[]
     {
-        (true, true) => "",
-        (false, true) => "check reference",
-        (true, false) => "check evaluated",
-        _ => "check both",
+        Which("fixed", Pair.A.HeaderFix is not null, Pair.B.HeaderFix is not null),
+        Which("check", !Pair.HeaderCheckA.Agrees, !Pair.HeaderCheckB.Agrees),
+    }.Where(s => s.Length > 0));
+    public bool IsHeaderFixed => Pair.A.HeaderFix is not null || Pair.B.HeaderFix is not null;
+    public bool HeaderDisagrees => !Pair.HeaderCheckA.Agrees || !Pair.HeaderCheckB.Agrees;
+
+    private static string Which(string word, bool a, bool b) => (a, b) switch
+    {
+        (true, true) => word + " both",
+        (true, false) => word + " reference",
+        (false, true) => word + " evaluated",
+        _ => "",
     };
 
     // Numbers to sort by, where the columns show text: as text, "100.00" sorts below "85.71" (crcrewso, 2026-11-30).
@@ -81,7 +90,7 @@ public static class ScanSetRows
     public static string PlotSubfolder(ScanSetRow row) => ExportFolder.Safe(row.Energy);
     private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
-    public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees };
+    public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees, ScanRows.HeaderFixed };
 
     public const string ConventionNote =
         "How pairs are made: a reference scan pairs with every evaluated scan of the same beam (modality, energy, filter, field, SSD, wedge) "
@@ -160,7 +169,8 @@ public static class ScanSetRows
                      {
                          ScanRows.FailingPairs => r.Outcome == ScanOutcome.Failed,
                          ScanRows.NotComparedPairs => r.Outcome == ScanOutcome.NotCompared,
-                         ScanRows.HeaderDisagrees => r.HeaderFlag.Length > 0,
+                         ScanRows.HeaderDisagrees => r.HeaderDisagrees,
+                         ScanRows.HeaderFixed => r.IsHeaderFixed,
                          _ => true
                      }).ToArray();
     }
@@ -182,6 +192,8 @@ public static class ScanSetRows
             $"{alias}: {Name(folder, u.Scan)}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
             + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : ""));
         return Lines(result.UnmatchedA, folderA, aliasA).Concat(Lines(result.UnmatchedB, folderB, aliasB))
+            .Concat(result.UnusedFixesA.Select(u => $"{aliasA}: {ScanRows.UnusedFix(u)}"))
+            .Concat(result.UnusedFixesB.Select(u => $"{aliasB}: {ScanRows.UnusedFix(u)}"))
             .Concat(result.UnreadableA.Select(u => $"{aliasA}: {u.Path}: unreadable: {u.Reason}"))
             .Concat(result.UnreadableB.Select(u => $"{aliasB}: {u.Path}: unreadable: {u.Reason}")).ToArray();
     }
@@ -201,11 +213,12 @@ public static class ScanSetRows
     {
         ArgumentNullException.ThrowIfNull(result);
         int passed = rows.Count(r => r.Outcome == ScanOutcome.Passed), failed = rows.Count(r => r.Outcome == ScanOutcome.Failed);
-        int none = rows.Count - passed - failed, flagged = rows.Count(r => r.HeaderFlag.Length > 0);
+        int none = rows.Count - passed - failed, flagged = rows.Count(r => r.HeaderDisagrees);
         return $"{ProfilePlot.Criterion(options, sides)}: {rows.Count} pair(s) of {result.ScansA} {sides.MeasuredSide} and {result.ScansB} "
              + $"{sides.CalculatedSide} scan(s); {ScanRows.Outcomes(passed, failed, options)}, {none} not compared; "
              + $"{result.UnmatchedA.Count} {sides.MeasuredSide} and {result.UnmatchedB.Count} {sides.CalculatedSide} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) with a scan that disagrees with its header; " : "")
+             + ScanRows.FixesSaid(result.FixedScansA + result.FixedScansB, result.UnusedFixesA.Count + result.UnusedFixesB.Count)
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s";
     }
 
@@ -292,7 +305,7 @@ public static class ScanSetRows
         // PM2: each side's session centre, when the metrics are about it.
         if (choice.AboutSessionCentre) header.AddRange(new[] { $"{aliasA} metrics centre mm", $"{aliasB} metrics centre mm" });
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
-        header.AddRange(new[] { $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
+        header.AddRange(new[] { $"{aliasA} header fix", $"{aliasB} header fix", $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
         var sides = Sides(aliasA, aliasB);
         foreach (var row in rows)
@@ -310,7 +323,7 @@ public static class ScanSetRows
             if (choice.AboutSessionCentre) cells.AddRange(new[] { N(x?.MeasuredCentreMm, "0.00"), N(x?.CalculatedCentreMm, "0.00") });
             foreach (var (a, b) in Metrics(x, choice))
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
-            cells.AddRange(new[] { p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
+            cells.AddRange(new[] { p.A.HeaderFixNote ?? "", p.B.HeaderFixNote ?? "", p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
                 x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
             csv.AppendLine(string.Join(",", cells.Select(Quote)));
         }

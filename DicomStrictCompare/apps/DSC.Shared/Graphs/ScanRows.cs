@@ -35,9 +35,17 @@ public sealed class ScanPairRow
     public required ScanOutcome Outcome { get; init; }
     /// <summary>"pass", "fail", or "not compared: " and why.</summary>
     public required string OutcomeText { get; init; }
-    /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), else blank.</summary>
-    public string HeaderFlag => Pair.HeaderCheck.Agrees ? "" : "check";
-    public string? HeaderHover => CheckHover.ForScan(Pair.HeaderCheck);
+    /// <summary>"check" when the scan's data disagrees with its header (<see cref="ScanHeaderCheck"/>), "fixed" when a header
+    /// fix was applied, "fixed, check" for both, else blank.</summary>
+    public string HeaderFlag => (IsHeaderFixed, Pair.HeaderCheck.Agrees) switch
+    {
+        (true, true) => "fixed",
+        (true, false) => "fixed, check",
+        (false, false) => "check",
+        _ => "",
+    };
+    public string? HeaderHover => CheckHover.ForScan(Pair.HeaderCheck, Pair.Scan.HeaderFixNote);
+    public bool IsHeaderFixed => Pair.Scan.HeaderFix is not null;
     /// <summary>A depth dose's scan direction: "depth up", "surface down", or blank (UX7).</summary>
     public string Scanned => ScanRows.Scanned(Pair.Scan.Profile);
     /// <summary>The scan's detector, as its header names it (crcrewso, 2026-12-03: "'chamber' columns and filters").</summary>
@@ -82,6 +90,7 @@ public static class ScanRows
     public const string FailingPairs = "Failing";
     public const string NotComparedPairs = "Not compared";
     public const string HeaderDisagrees = "Header disagrees";
+    public const string HeaderFixed = "Header fixed";
     /// <summary>The energy a pair's plot is filed under: "6 MV FFF".</summary>
     public static string PlotSubfolder(ProfilePairRow pair) => ExportFolder.Safe(ScanCatalog.EnergyLabel(pair.Scan.Profile.Beam));
 
@@ -89,7 +98,7 @@ public static class ScanRows
     public static IReadOnlyList<ProfileReference> References { get; } = new[] { ProfileReference.Measured, ProfileReference.Calculated };
     public static IReadOnlyList<string> PlotFormats { get; } = new[] { "png", "svg" };
     public static IReadOnlyList<PlotSelection> PlotSelections { get; } = new[] { PlotSelection.Failing, PlotSelection.All, PlotSelection.None };
-    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees };
+    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees, HeaderFixed };
 
     public const string ConventionNote =
         "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW with its "
@@ -314,6 +323,7 @@ public static class ScanRows
             .Select(u => $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
                 + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : ""))
             .ToList();
+        lines.AddRange(result.UnusedFixes.Select(u => UnusedFix(u)));
         lines.AddRange(result.UnreadableScans.Select(u => $"{u.Path}: unreadable scan: {u.Reason}"));
         lines.AddRange(result.UnreadableDoses.Select(u => $"{u.Path}: unreadable dose: {u.Reason}"));
         lines.AddRange(result.PassedOver.Select(u =>
@@ -321,6 +331,14 @@ public static class ScanRows
         lines.AddRange(result.SkippedDoses.Select(u => $"{u.Path}: skipped dose: {u.Reason}"));
         return lines;
     }
+
+    /// <summary>A header fix that named no scan, as Unpaired lists it.</summary>
+    internal static string UnusedFix((string Fix, string Reason) u) => $"{u.Fix}: header fix not used: {u.Reason}";
+
+    /// <summary>The summary's words for header fixes: "153 scan(s) with a fixed header; 2 header fix(es) not used, see Unpaired; ".</summary>
+    internal static string FixesSaid(int scans, int unused) =>
+        (scans > 0 ? $"{scans} scan(s) with a fixed header; " : "")
+        + (unused > 0 ? $"{unused} header fix(es) not used, see Unpaired; " : "");
 
     /// <summary>A depth dose's scan direction in words (UX7: crcrewso, 2026-12-01, "flag if a pdd was scanned surface down vs
     /// depth up"); blank for a profile or a file that doesn't say.</summary>
@@ -412,6 +430,7 @@ public static class ScanRows
                          FailingPairs => r.Outcome == ScanOutcome.Failed,
                          NotComparedPairs => r.Outcome == ScanOutcome.NotCompared,
                          HeaderDisagrees => !r.Pair.HeaderCheck.Agrees,
+                         HeaderFixed => r.IsHeaderFixed,
                          _ => true
                      }).ToArray();
     }
@@ -487,6 +506,7 @@ public static class ScanRows
         return $"{ProfilePlot.Criterion(options, sides)}: {rows.Count} pair(s) of {result.Scans} scan(s) in {result.ScanFiles} file(s) with {result.Doses} dose(s); "
              + $"{Outcomes(passed, failed, options)}, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) whose scan disagrees with its header; " : "")
+             + FixesSaid(result.FixedScans, result.UnusedFixes.Count)
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s";
     }
 

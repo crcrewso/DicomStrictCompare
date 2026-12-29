@@ -46,6 +46,12 @@ namespace DSC.Library.Profiles
         public required int FilesA { get; init; }
         public required int FilesB { get; init; }
         public required TimeSpan Elapsed { get; init; }
+        /// <summary>Each set's header fixes that named no scan, and why (<see cref="ScanHeaderFixes.Unused"/>).</summary>
+        public IReadOnlyList<(string Fix, string Reason)> UnusedFixesA { get; init; } = Array.Empty<(string, string)>();
+        public IReadOnlyList<(string Fix, string Reason)> UnusedFixesB { get; init; } = Array.Empty<(string, string)>();
+        /// <summary>How many of each set's scans, paired or not, had a header fix applied.</summary>
+        public int FixedScansA => ProfileBatch.CountFixed(Rows.Select(r => r.A).Concat(UnmatchedA.Select(u => u.Scan)));
+        public int FixedScansB => ProfileBatch.CountFixed(Rows.Select(r => r.B).Concat(UnmatchedB.Select(u => u.Scan)));
     }
 
     /// <summary>
@@ -113,6 +119,8 @@ namespace DSC.Library.Profiles
                 FilesA = filesA,
                 FilesB = filesB,
                 Elapsed = clock.Elapsed,
+                UnusedFixesA = options.FixesA?.Unused(folderA, a) ?? Array.Empty<(string, string)>(),
+                UnusedFixesB = options.FixesB?.Unused(folderB, b) ?? Array.Empty<(string, string)>(),
             };
         }
 
