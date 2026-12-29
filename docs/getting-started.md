@@ -87,7 +87,10 @@ Check these before relying on a result:
    original, one thread, and the slowest. *Settings, Engine* has faster ones, with the same counts.
 7. **Read the result.** *Pass %* is the share of tested points that passed: 100 means the doses agree everywhere under
    that criterion. This tab gives no verdict; the limit is yours to set.
-8. **Export results (CSV)** writes the rows, and any unpaired doses, into a folder you choose.
+8. **Export results** makes a new folder inside the one you choose, named by the two aliases and the time of the run, so
+   exports never mix. In it are the rows, any unpaired doses, and a depth-dose plot of each pair as
+   `plots/<plan>/<beam>.png`. *Plots* chooses which pairs are drawn: *All*, *Failing* (a point failed under any
+   criterion), or *None*. See [Results](results.md#doses-vs-doses).
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 

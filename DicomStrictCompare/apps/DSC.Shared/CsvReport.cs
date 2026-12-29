@@ -19,12 +19,13 @@ public static class CsvReport
         "TotalVoxels", "Evaluated", "Failed", "PassRatePercent", "MaxGamma",
         "ReferenceMU", "EvaluatedMU", "DoseScale", "ElapsedSeconds", "Error", "Candidates", "ReferencePlan", "EvaluatedPlan",
         // Which build wrote the row, version and commit, so a row copied elsewhere keeps it (release to-do PK7).
-        "DscVersion",
+        "Plot", "DscVersion",
     };
 
     public static readonly string[] UnmatchedColumns = { "Side", "File", "Reason" };
 
-    public static string ResultsText(ComparisonSession session)
+    /// <param name="plots">Each pair's plot, by its two paths, relative to the CSV; null when none were drawn.</param>
+    public static string ResultsText(ComparisonSession session, IReadOnlyDictionary<(string, string), string>? plots = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine(Join(ResultColumns));
@@ -58,6 +59,7 @@ public static class CsvReport
                 r.Candidates.ToString(CultureInfo.InvariantCulture),
                 r.ReferencePlan ?? "",
                 r.EvaluatedPlan ?? "",
+                plots?.GetValueOrDefault((r.SourcePath ?? "", r.TargetPath ?? "")) ?? "",
                 DSC.Library.BuildInfo.Full));
         }
         return sb.ToString();
@@ -80,14 +82,15 @@ public static class CsvReport
     /// Writes <c>&lt;stem&gt;.csv</c> and, when anything went unpaired, <c>&lt;stem&gt;-unpaired.csv</c>
     /// beside it. Returns the paths written.
     /// </summary>
-    public static IReadOnlyList<string> Write(ComparisonSession session, string directory, string? stem = null)
+    public static IReadOnlyList<string> Write(ComparisonSession session, string directory, string? stem = null,
+        IReadOnlyDictionary<(string, string), string>? plots = null)
     {
         Directory.CreateDirectory(directory);
-        stem ??= $"{Safe(session.Request.ReferenceAlias)}-vs-{Safe(session.Request.EvaluatedAlias)}-{session.StartedAt:yyyyMMdd-HHmmss}Z";
+        stem ??= Stem(session);
 
         var written = new List<string>();
         string results = Path.Combine(directory, stem + ".csv");
-        File.WriteAllText(results, ResultsText(session), DSC.Library.CsvFile.Encoding);
+        File.WriteAllText(results, ResultsText(session, plots), DSC.Library.CsvFile.Encoding);
         written.Add(results);
 
         if (session.Unmatched.Any() || session.Match.AmbiguousKeys.Count > 0)
@@ -98,6 +101,10 @@ public static class CsvReport
         }
         return written;
     }
+
+    /// <summary>"E15V15-vs-E18V18-20261229-154700Z": the two aliases and when the run started.</summary>
+    public static string Stem(ComparisonSession session) =>
+        $"{Safe(session.Request.ReferenceAlias)}-vs-{Safe(session.Request.EvaluatedAlias)}-{session.StartedAt:yyyyMMdd-HHmmss}Z";
 
     private static string F(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 

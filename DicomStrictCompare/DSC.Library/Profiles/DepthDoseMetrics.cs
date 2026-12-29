@@ -26,7 +26,15 @@ namespace DSC.Library.Profiles
             if (pdd is null) throw new ArgumentNullException(nameof(pdd));
             if (pdd.Scan.CurveType != CurveType.Pdd) throw new ArgumentException("Depth-dose metrics need a depth dose.", nameof(pdd));
             double[] depth = pdd.Points.Select(p => p.Position.Millimetres).ToArray();
-            double[] value = pdd.Points.Select(p => p.Value).ToArray();
+            return Of(depth, pdd.Points.Select(p => p.Value).ToArray());
+        }
+
+        /// <summary>The same from depths in mm, ascending, and the dose at each.</summary>
+        public static DepthDoseMetrics Of(double[] depth, double[] value)
+        {
+            if (depth is null) throw new ArgumentNullException(nameof(depth));
+            if (value is null) throw new ArgumentNullException(nameof(value));
+            if (depth.Length == 0 || depth.Length != value.Length) throw new ArgumentException("As many depths as values, and at least one.", nameof(value));
             int iMax = 0;
             for (int i = 1; i < value.Length; i++) if (value[i] > value[iMax]) iMax = i;
             double max = value[iMax];

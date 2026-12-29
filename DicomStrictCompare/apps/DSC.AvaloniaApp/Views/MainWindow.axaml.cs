@@ -671,42 +671,7 @@ public partial class MainWindow : Window
             plot.YLabel("");
             plot.Legend.IsVisible = false;
         }
-        else
-        {
-            var palette = new ScottPlot.Palettes.Category10();
-            for (int i = 0; i < curves.Count; i++)
-            {
-                var curve = curves[i];
-                var (xs, source, target) = curve.Overlap();
-                if (xs.Length == 0) continue;
-                string tag = curve.Tag.Length > 0 ? curve.Tag + ": " : "";
-                var colour = palette.GetColor(i);
-
-                var s = plot.Add.Scatter(xs, source);
-                s.LegendText = $"{tag}{main?.ReferenceAlias ?? "Source"} {curve.SourceName}";
-                s.LineWidth = 2;
-                s.MarkerSize = 0;
-                s.Color = colour;
-
-                var t = plot.Add.Scatter(xs, target);
-                t.LegendText = $"{tag}{main?.EvaluatedAlias ?? "Target"} {curve.TargetName}";
-                t.LineWidth = 2;
-                t.MarkerSize = 0;
-                t.LinePattern = LinePattern.Dashed;
-                t.Color = colour;
-            }
-            var first = curves[0];
-            plot.Title(curves.Count > 1 ? first.Title.Split(" at ")[0] + " at every depth" : first.Title);
-            plot.XLabel(first.AxisLabel);
-            plot.YLabel(first.ValueLabel);
-            plot.Legend.IsVisible = DSC.Plots.ProfilePlot.LegendShown;   // UX25
-            plot.Legend.Alignment = Alignment.UpperRight;
-            plot.Axes.AutoScale();
-            // The scans figures' opening view: a long electron depth dose doesn't squeeze the curve.
-            var sides = curves.SelectMany(c => { var (x, s, t) = c.Overlap(); return new[] { (x, s), (x, t) }; }).ToArray();
-            var (left, right) = DSC.Plots.ProfilePlot.OpeningView(first.IsDepthDose, sides);
-            plot.Axes.SetLimitsX(left, right);
-        }
+        else CurvePlot.Fill(plot, curves, main?.ReferenceAlias, main?.EvaluatedAlias);
         GraphPlot.Refresh();
     }
 }

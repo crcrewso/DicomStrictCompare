@@ -10,8 +10,30 @@ pandas skips the mark by itself.
 
 ## Doses vs doses
 
-*Export* writes `<reference>-vs-<evaluated>-<date>Z.csv`, one row per pair and criterion. When doses go unpaired, it also
-writes `…-unpaired.csv` beside it. The table shows the same rows; hover over a heading for its meaning.
+*Export* makes one folder per export, inside the folder you choose:
+
+```text
+AAA15-vs-AAA18-20261229-154700Z/
+  AAA15-vs-AAA18-20261229-154700Z.csv            one row per pair and criterion
+  AAA15-vs-AAA18-20261229-154700Z-unpaired.csv   only when doses go unpaired
+  plots/
+    <plan>/
+      <beam>.png                                 one per pair
+```
+
+The date and time are the run's start, in UTC. Exporting the same run again makes a second folder, ending in `-2`. When
+the two plans' labels differ, the plan's folder names both. The table shows the CSV's rows; hover over a heading for its
+meaning.
+
+### The plots
+
+Each plot is the pair's depth dose along the beam axis, reference solid and evaluated dashed, as the Graphs tab draws it.
+The box gives each side's depth of maximum, its R80 and R50 (the depths beyond the maximum where the dose falls to 80%
+and 50% of it), and the pass rate of every criterion. The curves are sampled at the coarser grid's points, so dmax is only as fine as
+that grid. Paired without MU, the evaluated dose is drawn scaled to the reference's MU, as it was compared.
+
+A pair whose beam axis can't be placed (no plan, an arc, or a gantry or couch angle other than 0) has no plot; the status
+line says how many and why.
 
 ### The pair
 
@@ -124,6 +146,9 @@ have *Pass rate limit %*.
 
 `Error`
 : Why the pair couldn't be compared, when it couldn't (*Error* in the table).
+
+`Plot`
+: The pair's plot, relative to the CSV. Empty when none was drawn.
 
 `DscVersion`
 : The build that wrote the row.

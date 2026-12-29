@@ -69,7 +69,11 @@ names its criterion, global reference dose and build, so a script can check that
 : With `--reference` and `--evaluated`, runs the comparison as the window opens.
 
 `--export DIR`
-: With `--run`, writes the Doses vs doses results as CSV into `DIR` when the run finishes (see {doc}`results`).
+: With `--run`, writes the Doses vs doses results into a new folder inside `DIR` when the run finishes: the CSV files and
+  the plots (see {doc}`results`).
+
+`--export-plots all|failing|none`
+: Which pairs' depth doses `--export` draws. All, unless given.
 
 `--show-graphs`
 : With `--run`, opens the Graphs tab once the run finishes.

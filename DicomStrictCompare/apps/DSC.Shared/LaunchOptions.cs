@@ -5,7 +5,7 @@ namespace DSC.Shared;
 /// <summary>
 /// What a window can be told on its command line, so a run is repeatable from a script and
 /// can be checked by its exported CSV rather than by watching the window:
-/// <code>--reference DIR --evaluated DIR [--reference-alias A] [--evaluated-alias B] [--export DIR] [--run] [--show-graphs]
+/// <code>--reference DIR --evaluated DIR [--reference-alias A] [--evaluated-alias B] [--export DIR] [--export-plots all|failing|none] [--run] [--show-graphs]
 /// [--scans DIR] [--doses DIR] [--exclude REGEX] [--curve DepthDose|Crossplane|Inplane] [--depth "dmax"|"50 mm"|"100 mm"|"200 mm"|"All depths"]</code>
 /// Unknown arguments are ignored rather than fatal; a GUI should still open. <c>--show-graphs</c>
 /// switches to the Graphs tab once a scripted run has finished, so a capture shows a curve;
@@ -37,7 +37,8 @@ public sealed record LaunchOptions(
     string? ViewerEvaluated = null,
     bool GpuFloat = false,
     DoseMatchStrategy? Match = null,
-    string? BeamMatch = null)
+    string? BeamMatch = null,
+    DSC.Plots.PlotSelection? ExportPlots = null)
 {
     public static LaunchOptions None { get; } = new(null, null, null, null, null, false);
 
@@ -52,6 +53,7 @@ public sealed record LaunchOptions(
         bool run = false, showGraphs = false, gamma = false, gpuFloat = false;
         DoseMatchStrategy? match = null;
         string? beamMatch = null;
+        DSC.Plots.PlotSelection? exportPlots = null;
         var list = args.ToList();
         for (int i = 0; i < list.Count; i++)
         {
@@ -64,6 +66,7 @@ public sealed record LaunchOptions(
                 case "--reference-alias": referenceAlias = Next(); break;
                 case "--evaluated-alias": evaluatedAlias = Next(); break;
                 case "--export": export = Next(); break;
+                case "--export-plots": exportPlots = Enum.TryParse<DSC.Plots.PlotSelection>(Next(), ignoreCase: true, out var chosen) ? chosen : null; break;
                 case "--run": run = true; break;
                 case "--show-graphs": showGraphs = true; break;
                 case "--scans": scans = Next(); break;
@@ -88,6 +91,6 @@ public sealed record LaunchOptions(
             }
         }
         return new LaunchOptions(source, target, referenceAlias, evaluatedAlias, export, run, showGraphs, scans, curve, depth, gamma, doses, exclude,
-            viewerSource, viewerTarget, gpuFloat, match, beamMatch);
+            viewerSource, viewerTarget, gpuFloat, match, beamMatch, exportPlots);
     }
 }

@@ -47,6 +47,7 @@ to use now.
 | Program | Was | Now |
 |---|---|---|
 | The window | `--depth "5 cm"`, `"10 cm"`, `"20 cm"` | `--depth "50 mm"`, `"100 mm"`, `"200 mm"` |
+| The window | `--export DIR` writes `DIR/<name>.csv` | It writes `DIR/<name>/<name>.csv`, with plots beside it |
 | The window | `--source`, `--target` | `--reference`, `--evaluated` |
 | The window | `--source-alias`, `--target-alias` | `--reference-alias`, `--evaluated-alias` |
 | DSC.Profiles | `--metrics aapm` | `--metrics default` |
@@ -91,4 +92,5 @@ These break nothing, but a guide or a habit may use the old words.
 | British -ise spelling (*normalised*, *analysed*) | IAEA's -ize (*normalized*, *analyzed*), with *isocentre* and *colour* kept |
 | Graphs axes "Crossplane x from the axis", "Inplane z from the axis" | "Crossplane position", "Inplane position" (the 3D viewer's x, y, z are the beam's frame) |
 | 3D viewer page: "Reference … Gy, source max" | "Global reference dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |
+| Doses vs doses *Export results (CSV)*, and `--export DIR`: files straight into the folder | *Export results*: a new folder for each export inside it, with plots (`--export-plots none` for the CSV files alone) |
 | Doses vs doses *Unmatched* tab, and "unmatched" in the status line | *Unpaired* and "unpaired", as on the scans tabs |

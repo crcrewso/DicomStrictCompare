@@ -332,7 +332,8 @@ public static class HelpText
     public const string Log = "What the run did, step by step, including anything it skipped and why.";
     public const string RunComparison =
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
-    public const string ExportResults = "Write the results, and the unpaired doses if any, as CSV files in a folder you choose.";
+    public const string ExportResults = "Write the results, the unpaired doses if any, and the plots into a new folder, named by the two aliases and the time, inside a folder you choose.";
+    public const string DosePlots = "Which pairs' depth doses the export also draws, as PNG files in plots/<plan>: every pair's, those with a failed point, or none.";
     public const string CriteriaList = "One line per criterion. Choose a line to see and change its settings below.";
     public const string MoveCriterionUp = "Moves the chosen criterion up the list. The next run uses the criteria in this order.";
     public const string MoveCriterionDown = "Moves the chosen criterion down the list. The next run uses the criteria in this order.";

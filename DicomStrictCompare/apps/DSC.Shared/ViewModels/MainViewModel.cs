@@ -562,8 +562,10 @@ public sealed partial class MainViewModel : ObservableObject
         await RunCommand.ExecuteAsync(null);
         if (options.ExportFolder is not null && Session is not null)
         {
-            var written = CsvReport.Write(Session, options.ExportFolder);
-            Status = Session.Summary + " - wrote " + string.Join(" and ", written.Select(Path.GetFileName));
+            ExportPlots = options.ExportPlots ?? ExportPlots;
+            string summary = Session.Summary;
+            await ExportToAsync(options.ExportFolder);
+            Status = summary + " - " + Status;
         }
     }
 
@@ -742,11 +744,34 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (Session is null) return;
-        var folder = await PickAsync("Folder for the spreadsheet", StartFor(_lastExportFolder, ReferenceFolder));
+        var folder = await PickAsync("Folder for the export's own folder", StartFor(_lastExportFolder, ReferenceFolder));
         if (folder is null) return;
         _lastExportFolder = folder;
-        var written = CsvReport.Write(Session, folder);
-        Status = "Wrote " + string.Join(" and ", written.Select(Path.GetFileName));
+        await ExportToAsync(folder);
+    }
+
+    public IReadOnlyList<DSC.Plots.PlotSelection> PlotSelections { get; } = new[] { DSC.Plots.PlotSelection.All, DSC.Plots.PlotSelection.Failing, DSC.Plots.PlotSelection.None };
+
+    /// <summary>Which pairs' depth doses the export draws (UX34); every one's unless chosen, as 0.x did.</summary>
+    [ObservableProperty] private DSC.Plots.PlotSelection _exportPlots = DSC.Plots.PlotSelection.All;
+
+    private async Task ExportToAsync(string folder)
+    {
+        if (Session is not { } session) return;
+        var (plots, progress) = (ExportPlots, new Progress<string>(line => { if (IsRunning) Status = line; }));
+        IsRunning = true;
+        var cancel = _cancel = new CancellationTokenSource();
+        string done;
+        try { done = (await Task.Run(() => DoseExport.Write(session, folder, plots, ((IProgress<string>)progress).Report, cancel.Token))).ToString(); }
+        catch (OperationCanceledException) { done = "Export cancelled: the plots drawn before it stopped are kept, without the CSV files."; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { done = $"The results couldn't be written: {ex.Message}"; }
+        finally
+        {
+            IsRunning = false;
+            _cancel = null;
+            cancel.Dispose();
+        }
+        Status = done;
     }
 }
 

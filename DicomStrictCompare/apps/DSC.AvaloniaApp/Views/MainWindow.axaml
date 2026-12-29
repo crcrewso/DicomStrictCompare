@@ -282,7 +282,9 @@
         <Button Content="Run" Command="{Binding RunCommand}" ToolTip.Tip="{x:Static shared:HelpText.RunComparison}" Classes="accent"/>
         <Button Content="Cancel" Command="{Binding CancelCommand}"/>
         <Button Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static shared:HelpText.ClearResults}"/>
-        <Button Content="Export results (CSV)" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportResults}"/>
+        <TextBlock Text="Plots" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.DosePlots}"/>
+        <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.DosePlots}" VerticalAlignment="Center" MinWidth="90"/>
+        <Button Content="Export results" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportResults}"/>
       </StackPanel>
       <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="160" Margin="{DynamicResource Right12}"/>
       <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

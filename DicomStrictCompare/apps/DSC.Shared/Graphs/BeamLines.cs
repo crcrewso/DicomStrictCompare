@@ -54,6 +54,8 @@ public sealed class LoadedDose
     public PhantomFrame? Frame { get; init; }
     /// <summary>Where the axis and depth 0 came from, for the status line.</summary>
     public required string FrameNote { get; init; }
+    /// <summary>Why <see cref="Frame"/> is null.</summary>
+    public string? Refusal { get; init; }
 }
 
 /// <summary>A matched pair with both grids in memory, taken through the source's axis and surface.</summary>
@@ -67,6 +69,19 @@ public sealed class LoadedPair
     public required double AxisZ { get; init; }
     public PhantomFrame? Frame { get; init; }
     public required string FrameNote { get; init; }
+    /// <summary>Why <see cref="Frame"/> is null.</summary>
+    public string? Refusal { get; init; }
+
+    /// <summary>The evaluated dose along a line, scaled for MU when the pair was matched so, as the comparison scales it.</summary>
+    internal double[] TargetAlong(GridAxis axis, double a, double b, double[] positions)
+    {
+        var values = GridLines.Along(Target, axis, a, b, positions);
+        if (Pair.DoseScale != 1) for (int i = 0; i < values.Length; i++) values[i] *= Pair.DoseScale;
+        return values;
+    }
+
+    internal string TargetName => Path.GetFileName(Pair.Target.Dose.SourcePath)
+        + (Pair.DoseScale != 1 ? string.Create(CultureInfo.InvariantCulture, $" (\u00D7 {Pair.DoseScale:0.0000} for MU)") : "");
 }
 
 /// <summary>
@@ -88,7 +103,7 @@ public static class BeamLines
         + "x is crossplane and z inplane at collimator 0, through the plan's isocentre; depth is from the water surface "
         + "(the plan's surface entry point or SSD, else the dose). Where that can't be placed, depth is from the "
         + "isocentre plane, and the line above says so. Both sides are sampled at the coarser grid's nodes where the "
-        + "grids overlap. Values are Gy as stored.";
+        + "grids overlap. Values are Gy as stored, the evaluated scaled to the reference's MU when paired without it.";
 
     /// <summary>The depths crcrewso asked the dose-to-dose plots to show (2026-11-09): dmax, then 50, 100 and 200 mm.</summary>
     public static readonly IReadOnlyList<(string Label, double? Mm)> FixedDepths = new (string, double?)[]
@@ -105,7 +120,7 @@ public static class BeamLines
         return new LoadedPair
         {
             Pair = pair, Source = source.Grid, Target = target,
-            AxisX = source.AxisX, SurfaceY = source.SurfaceY, AxisZ = source.AxisZ, Frame = source.Frame, FrameNote = source.FrameNote
+            AxisX = source.AxisX, SurfaceY = source.SurfaceY, AxisZ = source.AxisZ, Frame = source.Frame, FrameNote = source.FrameNote, Refusal = source.Refusal
         };
     }
 
@@ -141,7 +156,7 @@ public static class BeamLines
         bool fromPlan = iso is { Count: >= 3 };
         return new LoadedDose
         {
-            Dose = dose, Grid = grid,
+            Dose = dose, Grid = grid, Refusal = refusal,
             AxisX = fromPlan ? iso![0] : (grid.X0 + grid.XMax) / 2,
             SurfaceY = fromPlan ? iso![1] : grid.Y0,
             AxisZ = fromPlan ? iso![2] : (grid.Z0 + grid.ZMax) / 2,
@@ -211,9 +226,9 @@ public static class BeamLines
             "Dose (Gy)",
             ys.Select(y => y - lp.SurfaceY).ToArray(),
             GridLines.Along(lp.Source, GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
-            GridLines.Along(lp.Target, GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
+            lp.TargetAlong(GridAxis.Y, lp.AxisX, lp.AxisZ, ys),
             Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
-            Path.GetFileName(lp.Pair.Target.Dose.SourcePath),
+            lp.TargetName,
             IsDepthDose: true);
     }
 
@@ -232,9 +247,9 @@ public static class BeamLines
                 "Dose (Gy)",
                 xs.Select(x => x - lp.AxisX).ToArray(),
                 GridLines.Along(lp.Source, GridAxis.X, y, lp.AxisZ, xs),
-                GridLines.Along(lp.Target, GridAxis.X, y, lp.AxisZ, xs),
+                lp.TargetAlong(GridAxis.X, y, lp.AxisZ, xs),
                 Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
-                Path.GetFileName(lp.Pair.Target.Dose.SourcePath));
+                lp.TargetName);
         }
 
         var zs = Lattice(lp, GridAxis.Z);
@@ -244,9 +259,9 @@ public static class BeamLines
             "Dose (Gy)",
             zs.Select(z => z - lp.AxisZ).ToArray(),
             GridLines.Along(lp.Source, GridAxis.Z, lp.AxisX, y, zs),
-            GridLines.Along(lp.Target, GridAxis.Z, lp.AxisX, y, zs),
+            lp.TargetAlong(GridAxis.Z, lp.AxisX, y, zs),
             Path.GetFileName(lp.Pair.Source.Dose.SourcePath),
-            Path.GetFileName(lp.Pair.Target.Dose.SourcePath));
+            lp.TargetName);
     }
 
     private static string Name(LoadedPair lp) =>
