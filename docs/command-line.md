@@ -28,7 +28,7 @@ An option the window doesn't know is ignored, so the window still opens. It stay
 - **The scans tabs' criterion,** or anything on Scans vs scans. `--export` is for Doses vs doses only. To script scans, use
   [DSC.Profiles](#dsc-profiles), which sets and exports everything.
 
-The engine, threads, algorithm names and the rest of the Settings tab come from this user's saved settings. Each exported row
+The engine, threads, algorithm names and the rest of the Settings tab come from this user's saved settings, which these options don't change. Each exported row
 names its criterion, global reference dose and build, so a script can check that nothing changed.
 
 ### Doses vs doses

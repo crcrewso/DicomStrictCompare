@@ -357,7 +357,7 @@ public partial class MainWindow : Window
     /// <summary>The viewer's browser data under %LOCALAPPDATA%\DicomStrictCompare (~/.local/share on Linux), never beside the program.</summary>
     private void UseUserDataFolder(Avalonia.Controls.WebViewEnvironmentRequestedEventArgs e)
     {
-        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DicomStrictCompare", "viewer");
+        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "DicomStrictCompare", "viewer");
         // The browser needs to write its data, and fails without a word when it can't (RL10), so try first. A folder
         // that can't be written falls back to the temp folder, never to WebView2's default beside the program (RL12:
         // with no folder set, a writable install folder got <exe>.WebView2 again).

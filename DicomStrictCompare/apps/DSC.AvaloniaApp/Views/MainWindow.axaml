@@ -518,6 +518,7 @@
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
         <Button Content="Fix scan header…" Command="{Binding FixHeaderCommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeader}"/>
+        <ContentControl Content="{Binding FixesLight.Light}" VerticalAlignment="Center"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>
         <StackPanel Classes="field">
@@ -719,8 +720,10 @@
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
         <Button Content="Fix reference scan header…" Command="{Binding FixHeaderACommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderA}"/>
+        <ContentControl Content="{Binding FixesLightA.Light}" VerticalAlignment="Center"/>
         <Button Content="Fix evaluated scan header…" Command="{Binding FixHeaderBCommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderB}"/>
+        <ContentControl Content="{Binding FixesLightB.Light}" VerticalAlignment="Center"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>
         <StackPanel Classes="field">
@@ -759,7 +762,7 @@
     <!-- Scrolls: the profile metrics' account runs past a short window (2026-12-04). -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="{DynamicResource TabMargin}" Spacing="{DynamicResource Gap10}" MaxWidth="720" HorizontalAlignment="Left">
-      <TextBlock TextWrapping="Wrap" Text="Settings for this machine. They change how fast a comparison runs, never its counts, and are kept for this user on this machine."/>
+      <TextBlock TextWrapping="Wrap" Text="Settings for this user on this machine, saved as you change them and shared by every version of DSC."/>
       <!-- A label shows its setting's hover text too (crcrewso, 2026-12-02). -->
       <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap8}">
         <TextBlock Grid.Row="0" Text="Engine" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Engine}"/>
@@ -845,6 +848,7 @@
         <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DepthOffsetDiodePhotonMm}"/>
         <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding DepthOffsetDiodeElectronMm}"/>
       </Grid>
+      <ContentControl Content="{Binding SettingsLight}"/>
       <TextBlock Text="{Binding SettingsPath, StringFormat='Kept in {0}'}" TextWrapping="Wrap" Opacity="0.7"/>
       <!-- PK16 (crcrewso, 2026-12-21): the build, also at the foot of every Help page and from the version switch. -->
       <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="About"/>
@@ -862,7 +866,9 @@
   </TabItem>
   </TabControl>
   <!-- On every tab, beside the tab headers: F1 needn't work everywhere (crcrewso, 2026-12-02). -->
-  <Button Content="Help (F1)" Click="OnHelp" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource HelpButtonMargin}"
-          ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
+  <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Gap10}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource HelpButtonMargin}">
+    <ContentControl Content="{Binding SettingsLight}" VerticalAlignment="Center"/>
+    <Button Content="Help (F1)" Click="OnHelp" ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>
+  </StackPanel>
   </Grid>
 </Window>

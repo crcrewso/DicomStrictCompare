@@ -64,6 +64,11 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **A header fix can also set** a scan's SSD, a profile's depth, and how far the field's centre is from the axis.
 - **Header fixes read from the scans folder are marked:** "fixed" in the *Header* column, with what changed in its hover
   text, a *Header fixed* choice under *Show*, and a count in the status line. A fix that names no scan is listed under *Unpaired*.
+- **A light and a name for each file read by itself:** the settings file, on every tab, and each scans folder's header fixes, as soon
+  as the folder is chosen. Green, amber, red or grey: loaded, partly used, unreadable, or none.
+- **Settings are kept between versions.** One value a version didn't know reset them all, and saving dropped the settings of a
+  later version. `--gpu-float` and `--beam-match` no longer change the saved settings, and two open windows no longer
+  undo each other's changes.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
 - **The build number** (the commit's first 7 characters) shows in the Settings tab's *About*, at the foot of every Help
   page, and from `--version` on the window and both tools.

@@ -1,7 +1,17 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shared="using:DSC.Shared"
              x:Class="DSC.AvaloniaApp.App"
              RequestedThemeVariant="Default">
+  <!-- A file the window reads by itself: its light and its name (FX41). -->
+  <Application.DataTemplates>
+    <DataTemplate DataType="shared:FileLight">
+      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Shown}" Background="Transparent" ToolTip.Tip="{Binding Hover}">
+        <Ellipse Width="10" Height="10" Fill="{Binding Colour}" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+      </StackPanel>
+    </DataTemplate>
+  </Application.DataTemplates>
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="/Density/Standard.axaml" />

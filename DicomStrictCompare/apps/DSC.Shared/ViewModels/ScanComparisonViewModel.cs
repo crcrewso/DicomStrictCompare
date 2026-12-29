@@ -132,6 +132,9 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [ObservableProperty] private string _dosesAlias = ProfileBatchReport.DefaultDosesAlias;
     [ObservableProperty] private string _scansAlias = ProfileBatchReport.DefaultScansAlias;
     [ObservableProperty] private string _scansFolder = "";
+    partial void OnScansFolderChanged(string value) => FixesLight.Look(value);
+    /// <summary>The scans folder's header fixes file: there or not, and what the run made of it.</summary>
+    public HeaderFixesLight FixesLight { get; } = new();
     [ObservableProperty] private string _planFilter = "";
     [ObservableProperty] private string _excludeFolders = "";
 
@@ -375,6 +378,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         HasRows = _all.Count > 0;
         Refilter();
         Status = ScanRows.Summary(result, _all, options, _ran.Sides);
+        FixesLight.Ran(scansFolder, result.FixedScans, result.UnusedFixes.Count);
     }
 
     private static void Refill(ObservableCollection<string> list, IReadOnlyList<string> items)

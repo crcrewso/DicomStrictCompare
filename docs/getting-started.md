@@ -47,6 +47,22 @@ you're on. It's carried inside the program and served from your own computer, so
 
 Nothing is written beside the program, so it runs from a read-only folder or a network share.
 
+Every version of DSC uses the same settings file, wherever the program is. A version leaves alone any setting it doesn't know, and
+uses the default for a value it can't read. A settings file that can't be read at all is kept as `settings.json.unreadable`
+when the settings are next saved.
+
+### Which files are loaded
+
+A light and a name show each file DSC reads by itself: `settings.json` at the top right of every tab, and the scans folders'
+`dsc-header-fixes.json` beside the *Fix scan header…* buttons, as soon as the folder is chosen. Hover over it for the whole path.
+
+| Light | Meaning |
+|---|---|
+| Green | Loaded, or just saved |
+| Amber | Loaded, but something in it wasn't used |
+| Red | Couldn't be read, or saved |
+| Grey | There is no such file |
+
 ## Limits
 
 Check these before relying on a result:
@@ -258,7 +274,9 @@ diagonal scan saved as crossplane for example, can be corrected with *Fix scan h
 
 ## Settings
 
-The Settings tab holds what applies to this machine and this user. Each control has hover text with more.
+The Settings tab holds what applies to this machine and this user, saved as it changes. Each control has hover text with more.
+The scans tabs' *Table* place, each table's columns and the beam-parameter match are kept too. Folders, other names, criteria and
+filters aren't: each start has its own.
 
 **Speed and memory.** These change how fast a comparison runs, never its counts.
 

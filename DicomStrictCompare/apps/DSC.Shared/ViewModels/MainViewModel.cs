@@ -61,8 +61,16 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var item in ProfileMetricItems) item.PropertyChanged += (_, _) => MetricsChanged();
         if (settingsPath is not null)
         {
-            LoadSettings(MachineSettings.Load(settingsPath, out var problem));
+            LoadSettings(MachineSettings.Load(settingsPath, out var problem, out var state));
+            _saved = MachineSettings;
             if (problem is not null) Status = problem;
+            SettingsLight = FileLight.Settings(settingsPath, state, state switch
+            {
+                LightState.None => "not made yet, defaults in use",
+                LightState.Check => "loaded, with a note",
+                LightState.Problem => "can't be read, defaults in use",
+                _ => "loaded",
+            }) with { Hover = problem ?? settingsPath };
         }
         foreach (var d in DtaSpec.Defaults) Criteria.Add(new CriterionViewModel(d));
         Criteria.CollectionChanged += (_, _) =>
@@ -342,6 +350,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Where the machine settings are kept, or null for not kept (tests).</summary>
     public string? SettingsPath { get; }
     private bool _loadingSettings;
+    /// <summary>The settings as last read or saved, so a save writes only what changed since (<see cref="DSC.Shared.MachineSettings.Save"/>).</summary>
+    private MachineSettings? _saved;
+    /// <summary>Which graphics card, by part of its name: set in the file only, and kept.</summary>
+    private string? _device;
+
+    /// <summary>The settings file, whether it was read, and when it was last saved.</summary>
+    [ObservableProperty] private FileLight _settingsLight = FileLight.Off;
 
     /// <summary>The Settings tab's values as a <see cref="MachineSettings"/>.</summary>
     public MachineSettings MachineSettings => new()
@@ -352,6 +367,7 @@ public sealed partial class MainViewModel : ObservableObject
         PartialTargetReads = PartialTargetReads,
         Readers = Math.Max(0, Readers),
         PairsHeld = Math.Max(1, PairsHeld),
+        Device = _device,
         AlgorithmTokens = AlgorithmNames == DSC.Library.Matching.AlgorithmTokens.Default.ToString() ? null : AlgorithmNames,
         MachineNames = string.IsNullOrWhiteSpace(MachineNames) ? null : MachineNames,
         EnergyNames = string.IsNullOrWhiteSpace(EnergyNames) ? null : EnergyNames,
@@ -387,6 +403,7 @@ public sealed partial class MainViewModel : ObservableObject
             PartialTargetReads = s.PartialTargetReads;
             Readers = s.Readers;
             PairsHeld = s.PairsHeld;
+            _device = s.Device;
             AlgorithmNames = s.AlgorithmTokens ?? DSC.Library.Matching.AlgorithmTokens.Default.ToString();
             MachineNames = s.MachineNames ?? "";
             EnergyNames = s.EnergyNames ?? "";
@@ -421,15 +438,24 @@ public sealed partial class MainViewModel : ObservableObject
     private void ResetSettings()
     {
         LoadSettings(MachineSettings.Defaults);
-        SaveSettings();
-        Status = "Settings reset to the defaults.";
+        _saved = null;   // everything is written, not only what changed
+        if (SaveSettings()) Status = "Settings reset to the defaults.";
     }
 
-    private void SaveSettings()
+    private bool SaveSettings()
     {
-        if (_loadingSettings || SettingsPath is null) return;
-        try { MachineSettings.Save(SettingsPath); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status = $"Settings not saved: {ex.Message}"; }
+        if (_loadingSettings || SettingsPath is null) return true;
+        var now = MachineSettings;
+        try { now.Save(SettingsPath, _saved); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Settings not saved: {ex.Message}";
+            SettingsLight = FileLight.Settings(SettingsPath, LightState.Problem, "not saved") with { Hover = $"{SettingsPath}: {ex.Message}" };
+            return false;
+        }
+        _saved = now;
+        SettingsLight = FileLight.Settings(SettingsPath, LightState.Loaded, $"saved {DateTime.Now:HH:mm}");
+        return true;
     }
 
     partial void OnEngineChanged(ComparerKind value)
@@ -568,9 +594,16 @@ public sealed partial class MainViewModel : ObservableObject
         if (options.ReferenceAlias is not null) ReferenceAlias = options.ReferenceAlias;
         if (options.EvaluatedAlias is not null) EvaluatedAlias = options.EvaluatedAlias;
         if (options.AddGamma) Criteria.Add(new CriterionViewModel(DtaSpec.DefaultGamma));
-        if (options.GpuFloat) GpuFloat = true;
         if (options.Match is { } match) MatchStrategy = match;
-        if (options.BeamMatch is { } beamMatch && BeamMatchSettings.Parse(beamMatch) is { } parsed) BeamMatch = parsed.Format();
+        // For this run only: a script's options don't become the user's saved settings, now or with the next change saved.
+        _loadingSettings = true;
+        try
+        {
+            if (options.GpuFloat) GpuFloat = true;
+            if (options.BeamMatch is { } beamMatch && BeamMatchSettings.Parse(beamMatch) is { } parsed) BeamMatch = parsed.Format();
+        }
+        finally { _loadingSettings = false; }
+        if (_saved is not null) _saved = _saved with { GpuFloat = GpuFloat, BeamMatch = MachineSettings.BeamMatch };
     }
 
     /// <summary>

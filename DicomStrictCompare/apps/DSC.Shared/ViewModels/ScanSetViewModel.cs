@@ -46,6 +46,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
     // ---- inputs ----
     [ObservableProperty] private string _folderA = "";
     [ObservableProperty] private string _folderB = "";
+    partial void OnFolderAChanged(string value) => FixesLightA.Look(value);
+    partial void OnFolderBChanged(string value) => FixesLightB.Look(value);
+    /// <summary>Each folder's header fixes file: there or not, and what the run made of it.</summary>
+    public HeaderFixesLight FixesLightA { get; } = new();
+    public HeaderFixesLight FixesLightB { get; } = new();
     [ObservableProperty] private string _aliasA = ScanSetRows.DefaultAliasA;
     [ObservableProperty] private string _aliasB = ScanSetRows.DefaultAliasB;
     [ObservableProperty] private string _excludeFolders = "";
@@ -251,6 +256,8 @@ public sealed partial class ScanSetViewModel : ObservableObject
         HasRows = _all.Count > 0;
         Refilter();
         Status = ScanSetRows.Summary(result, _all, options, ScanSetRows.Sides(aliasA, aliasB));
+        FixesLightA.Ran(folderA, result.FixedScansA, result.UnusedFixesA.Count);
+        FixesLightB.Ran(folderB, result.FixedScansB, result.UnusedFixesB.Count);
     }
 
     private bool _refilling;

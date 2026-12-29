@@ -120,9 +120,10 @@ public sealed record MachineSettings
 
     public static MachineSettings Defaults { get; } = new();
 
-    /// <summary>%APPDATA%\DicomStrictCompare\settings.json on Windows, ~/.config/DicomStrictCompare/settings.json on Linux.</summary>
+    /// <summary>%APPDATA%\DicomStrictCompare\settings.json on Windows, ~/.config/DicomStrictCompare/settings.json on Linux: the same
+    /// for every build. Not verified, because a ~/.config not made yet gave no path, so a file beside wherever the window was started.</summary>
     public static string DefaultPath { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DicomStrictCompare", "settings.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "DicomStrictCompare", "settings.json");
 
     /// <summary>The run settings for a comparison: these, plus its Max and GPU precision.</summary>
     public RunSettings ToRun(MaximumKind maximum, GpuPrecision precision) => new(
@@ -133,20 +134,29 @@ public sealed record MachineSettings
         Readers > 0 ? Readers : null,
         Readers > 0 ? PairsHeld : null);
 
-    /// <summary>The file's settings, or the defaults when there is no file. An unreadable file also gives the defaults, and says why.</summary>
-    public static MachineSettings Load(string path, out string? problem)
+    /// <summary>The file's settings, or the defaults when there is no file. An unreadable file also gives the defaults, and says
+    /// why; one value this build can't use (a later build's choice, say) gives that setting's default and leaves the rest.</summary>
+    public static MachineSettings Load(string path, out string? problem) => Load(path, out problem, out _);
+
+    public static MachineSettings Load(string path, out string? problem, out LightState state)
     {
         problem = null;
+        state = LightState.None;
         if (!File.Exists(path)) return Defaults;
+        state = LightState.Loaded;
         try
         {
             string json = WithoutRemovedEngine(File.ReadAllText(path), out problem);
-            json = WithDefaults(WithRenamedLayout(json));
+            json = WithDefaults(WithoutUnusable(WithRenamedLayout(json), out var unusable));
+            if (unusable.Count > 0)
+                problem = (problem is null ? "" : problem + " ") + $"{path}: {string.Join(", ", unusable)} can't be used by this version, so the default is.";
+            if (problem is not null) state = LightState.Check;
             return JsonSerializer.Deserialize(json, MachineSettingsJson.Default.MachineSettings) ?? Defaults;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             problem = $"{path} could not be read ({ex.Message}); using the defaults.";
+            state = LightState.Problem;
             return Defaults;
         }
     }
@@ -164,6 +174,20 @@ public sealed record MachineSettings
         settings["Engine"] = nameof(ComparerKind.OpenCl);
         note = "The ILGPU engine was removed in 2.0; the graphics card now runs through OpenCL, with the same counts.";
         return settings.ToJsonString();
+    }
+
+    /// <summary>The file without the values this build can't read, each named: one unknown choice used to cost every setting.</summary>
+    internal static string WithoutUnusable(string json, out IReadOnlyList<string> unusable)
+    {
+        var bad = new List<string>();
+        unusable = bad;
+        if (JsonNode.Parse(json) is not JsonObject file) return json;
+        foreach (var (name, value) in file.ToArray())
+        {
+            try { JsonSerializer.Deserialize(new JsonObject { [name] = value?.DeepClone() }.ToJsonString(), MachineSettingsJson.Default.MachineSettings); }
+            catch (JsonException) { bad.Add($"{name} {value?.ToJsonString() ?? "null"}"); file.Remove(name); }
+        }
+        return file.ToJsonString();
     }
 
     /// <summary>
@@ -193,11 +217,43 @@ public sealed record MachineSettings
         return settings.ToJsonString();
     }
 
-    public void Save(string path)
+    /// <summary>
+    /// Writes the file. With <paramref name="since"/>, the settings as last read or saved, only what has changed since then is
+    /// written over the file's own values: a setting of a later build, a choice this one can't read, or a change another open
+    /// window made meanwhile stays. A file that can't be read is kept beside it as settings.json.unreadable.
+    /// </summary>
+    public void Save(string path, MachineSettings? since = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(this, MachineSettingsJson.Default.MachineSettings));
+        var file = AsJson(this);
+        if (since is not null && File.Exists(path))
+        {
+            JsonObject? there = null;
+            try { there = JsonNode.Parse(File.ReadAllText(path)) as JsonObject; }
+            catch (JsonException) { }
+            if (there is null) File.Copy(path, path + ".unreadable", overwrite: true);
+            else
+            {
+                var before = AsJson(since);
+                foreach (var (name, value) in there.ToArray())
+                {
+                    string? key = file.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
+                    if (key is null || JsonNode.DeepEquals(before[key], file[key])) file[key ?? name] = value?.DeepClone();
+                }
+            }
+        }
+        // Whole or not at all: a crash or a full disk part way through leaves the old file.
+        string target = (File.Exists(path) ? File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName : null) ?? path, part = $"{target}.{Environment.ProcessId}.tmp";
+        try
+        {
+            File.WriteAllText(part, file.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(part, target, overwrite: true);
+        }
+        finally { File.Delete(part); }
     }
+
+    private static JsonObject AsJson(MachineSettings s) =>
+        JsonNode.Parse(JsonSerializer.Serialize(s, MachineSettingsJson.Default.MachineSettings))!.AsObject();
 
     /// <summary>
     /// The thread counts a front end lists: 1 to 4, then every 2 to 12, then every 4, up to <paramref name="max"/>; the
