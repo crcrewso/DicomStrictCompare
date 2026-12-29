@@ -16,8 +16,9 @@ namespace DSC.Library.Gamma
 
     /// <summary>
     /// Gamma on a graphics card, for the 3D viewer (crcrewso, 2026-12-24) and comparison runs: the search of <see cref="GammaShell"/>, the same
-    /// shells and steps, in single precision. A point that lands within rounding of gamma 1 is computed again by
-    /// <see cref="GammaShell"/> in double, so passes and failures are the comparison's.
+    /// shells and steps, in single precision. A point that lands within rounding of gamma 1, or that a sample
+    /// on the evaluated grid's very edge would lower, is computed again by <see cref="GammaShell"/> in double, so passes and
+    /// failures are the comparison's.
     /// <para>
     /// The doses stay on the card between calls, by the key the caller gives them, up to <see cref="Limit"/> bytes; the
     /// one used longest ago goes first. Work is sent in short pieces, so the card keeps drawing the screen and Windows'
@@ -76,12 +77,13 @@ namespace DSC.Library.Gamma
             // One point's shells s0 to s1, for every criterion still open there (a bit each in open). They share the distance, so
             // they look at the same places: the least difference on a shell serves them all. criteria: 1 / the dose criterion
             // (per dose, or per the point's own when y is set), local, and the gamma below which the point is done (0: none).
+            // A sample within rounding of the grid's edge may be in or out: it is left out, and a point it would lower is marked in edge.
             __kernel void search(__global const float* r, __global const float* e, __global const int* voxel, __global const int* active,
                                  __global const int* cell, __global const float* rest, __global const float4* offsets,
                                  __global const int* start, __global const float* radius, __global const int* groups, __global const float2* group,
                                  __global const float4* criteria, __global float* best, __global uchar* open, __global uchar* alive,
                                  int first, int count, int s0, int s1, int n, int nx, int ny, int ex, int ey, int ez,
-                                 float4 perCell, float reach, float cap)
+                                 float4 perCell, float reach, float cap, __global uchar* edge)
             {
                 int gid = (int)get_global_id(0);
                 if (gid >= count) return;
@@ -89,10 +91,10 @@ namespace DSC.Library.Gamma
                 int slot = active[gid], a = voxel[slot], ix = a % nx, iy = (a / nx) % ny, iz = a / (nx * ny);
                 int cx = cell[ix], cy = cell[nx + iy], cz = cell[nx + ny + iz];
                 float4 centre = (float4)(rest[ix], rest[nx + iy], rest[nx + ny + iz], 0);
-                float4 low = (float4)(-cx, -cy, -cz, 0) - EDGE, high = (float4)(ex - 1 - cx, ey - 1 - cy, ez - 1 - cz, 0) + EDGE;
+                float4 low = (float4)(-cx, -cy, -cz, 0), high = (float4)(ex - 1 - cx, ey - 1 - cy, ez - 1 - cz, 0);
                 int sy = ex, sz = ex * ey;
                 float dose = r[a], b[8], scale[8], most = 0;
-                uint left = open[slot];
+                uint left = open[slot], unsure = 0;
                 for (int c = 0; c < n; c++)
                 {
                     scale[c] = criteria[c].y > 0 ? criteria[c].x / dose : criteria[c].x;
@@ -112,7 +114,7 @@ namespace DSC.Library.Gamma
                 }
                 for (int s = s0; s < s1 && left; s++)
                 {
-                    float least = INFINITY, d = radius[s], wanted = bounded ? 0 : INFINITY;   // only a difference below this lowers a gamma
+                    float least = INFINITY, leastAtEdge = INFINITY, d = radius[s], wanted = bounded ? 0 : INFINITY;   // only a difference below this lowers a gamma
                     if (bounded) for (int c = 0; c < n; c++) if (left >> c & 1) wanted = fmax(wanted, sqrt(fmax(0.0f, b[c] * b[c] - d * d)) / scale[c] * 1.00001f);
                     int p = start[s];
                     for (int g = groups[s]; g < groups[s + 1]; g++)
@@ -121,14 +123,15 @@ namespace DSC.Library.Gamma
                         for (int lead = 1; p < end; p++, lead = 0)
                         {
                             float4 at = centre + offsets[p];
-                            if (any(isless(at, low)) || any(isgreater(at, high))) continue;
+                            if (any(isless(at.xyz, low.xyz - EDGE)) || any(isgreater(at.xyz, high.xyz + EDGE))) continue;
                             int x = clamp(cx + (int)floor(at.x), 0, ex - 2), y = clamp(cy + (int)floor(at.y), 0, ey - 2), z = clamp(cz + (int)floor(at.z), 0, ez - 2);
                             float tx = clamp(at.x - (float)(x - cx), 0.0f, 1.0f), ty = clamp(at.y - (float)(y - cy), 0.0f, 1.0f), tz = clamp(at.z - (float)(z - cz), 0.0f, 1.0f);
                             __global const float* corner = e + x + y * sy + z * sz;
                             float2 near = mix(vload2(0, corner), vload2(0, corner + sy), ty), far = mix(vload2(0, corner + sz), vload2(0, corner + sz + sy), ty);
                             float2 v = mix(near, far, tz);
                             float dv = mix(v.x, v.y, tx), difference = fabs(dv - dose);
-                            least = fmin(least, difference);
+                            if (any(isless(at.xyz, low.xyz + EDGE)) || any(isgreater(at.xyz, high.xyz - EDGE))) leastAtEdge = fmin(leastAtEdge, difference);
+                            else least = fmin(least, difference);
                             if (lead && bounded && difference - steep * group[g].y - 1e-6f * (dose + dv) > fmin(wanted, least)) { p = end; break; }
                         }
                     }
@@ -137,11 +140,14 @@ namespace DSC.Library.Gamma
                         if (!(left >> c & 1)) continue;
                         float q = least * scale[c];
                         b[c] = fmin(b[c], sqrt(q * q + d * d));
+                        float at = leastAtEdge * scale[c];
+                        if (sqrt(at * at + d * d) < (isinf(b[c]) ? b[c] : fmin(b[c], cap))) unsure |= 1u << c;
                         if (b[c] <= d || b[c] < criteria[c].z) left &= ~(1u << c);
                     }
                 }
                 for (int c = 0; c < n; c++) best[slot * n + c] = b[c];
                 open[slot] = (uchar)left;
+                edge[slot] |= (uchar)unsure;
                 alive[gid] = (uchar)(left != 0);
             }
             """;
@@ -359,8 +365,10 @@ namespace DSC.Library.Gamma
                 criteria[4 * c + 2] = options[c].SkipOncePassed ? 1 + band[c] : 0;   // near 1 it stops too, and is decided in double
             }
             nint best = Empty(loose, (long)count * many * sizeof(float), MemFlags.ReadWrite), alive = Empty(loose, count, MemFlags.WriteOnly);
-            nint list = Empty(loose, (long)count * sizeof(int), MemFlags.ReadOnly), state = Empty(loose, count, MemFlags.ReadWrite);
+            nint list = Empty(loose, (long)count * sizeof(int), MemFlags.ReadOnly), state = Empty(loose, count, MemFlags.ReadWrite), edge = Empty(loose, count, MemFlags.ReadWrite);
+            var unsure = new byte[count];   // a bit per criterion: a sample on the grid's edge matters there
             Write(state, open, count);
+            Write(edge, unsure, count);
             nint[] buffers = { r.Buffer, e, Buffer(loose, voxel), list, Buffer(loose, cell), Buffer(loose, rest), Buffer(loose, offsets.ToArray()), Buffer(loose, start),
                 Buffer(loose, radius), Buffer(loose, groups), Buffer(loose, group.ToArray()), Buffer(loose, criteria), best, state, alive };
             for (uint a = 0; a < buffers.Length; a++) { nint b = buffers[a]; Check(_cl.SetKernelArg(_kernel, a, (nuint)sizeof(nint), &b), "SetKernelArg"); }
@@ -370,6 +378,7 @@ namespace DSC.Library.Gamma
             Check(_cl.SetKernelArg(_kernel, 25, 4 * sizeof(float), perCell), "SetKernelArg");
             Check(_cl.SetKernelArg(_kernel, 26, sizeof(float), &reach), "SetKernelArg");
             Check(_cl.SetKernelArg(_kernel, 27, sizeof(float), &limit), "SetKernelArg");
+            Check(_cl.SetKernelArg(_kernel, 28, (nuint)sizeof(nint), &edge), "SetKernelArg");
 
             // Several shells at a time over the points still searching: points that are done leave the list between stages.
             var active = new int[count];
@@ -404,6 +413,7 @@ namespace DSC.Library.Gamma
             }
             var values = new float[(long)analyzed * many];
             fixed (float* v = values) Check(_cl.EnqueueReadBuffer(_queue, best, true, 0, (nuint)(values.LongLength * sizeof(float)), v, 0, null, null), "EnqueueReadBuffer");
+            fixed (byte* u = unsure) Check(_cl.EnqueueReadBuffer(_queue, edge, true, 0, (nuint)analyzed, u, 0, null, null), "EnqueueReadBuffer");
 
             var outcomes = new Outcome[many];
             for (int c = 0; c < many; c++)
@@ -421,8 +431,8 @@ namespace DSC.Library.Gamma
                     {
                         if ((open[k] >> col & 1) == 0) continue;
                         float g = values[(long)k * many + col];
+                        if (Math.Abs(g - 1) <= band[col] || (unsure[k] >> col & 1) != 0) { near.Add(voxel[k]); continue; }
                         if (float.IsPositiveInfinity(g)) { none++; continue; }   // no evaluation point in reach
-                        if (Math.Abs(g - 1) <= band[col]) { near.Add(voxel[k]); continue; }
                         if (gamma is not null) gamma[voxel[k]] = Math.Min(g, cap);
                         f++;
                         if (!(g <= top)) top = g;

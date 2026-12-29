@@ -81,6 +81,19 @@ namespace DSC.Library.Tests.Gamma
             Same(card, reference, Grid(2, 2, 2, 40, -20, -20, -20), options, "two planes each way");
         }
 
+        /// <summary>Acuros grids start half a voxel from AAA's, so samples land on the evaluated grid's edge, in or out by rounding alone (2026-12-29).</summary>
+        [TestMethod]
+        public void SamplesOnTheGridsEdgeAreCountedAsTheCpuCountsThem()
+        {
+            using var card = Card();
+            foreach (double off in new[] { 0.5, 1.0 })
+                foreach (var options in Several(2, false).Take(3))
+                {
+                    Same(card, Grid(31, 15, 31, 1, -20, -20, -20), Grid(31, 15, 31, 1, -20 + off, -20 + off, -20, 1.03, 0.4, 0.06), options, $"{off} mm in, {options.DoseDifferencePercent}%/{options.DistanceToAgreementMm} mm");
+                    Same(card, Grid(31, 15, 31, 1, -20, -20, -20, 1, 0, 0.06), Grid(31, 15, 31, 1, -20, -20 + off, -20, 1.03, 0, 0.05), options with { MaxGamma = 1.1 }, $"{off} mm down, {options.DoseDifferencePercent}%");
+                }
+        }
+
         /// <summary>A uniform 3% error puts most points within rounding of gamma 1: the case that single precision alone gets wrong.</summary>
         [TestMethod]
         public void PointsOnTheLimitAreCountedAsTheCpuCountsThem()
