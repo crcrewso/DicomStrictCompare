@@ -36,6 +36,11 @@
         </ControlTemplate>
       </Setter>
     </Style>
+    <Style Selector="TextBlock.below">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
     <!-- A label and its box, which stay on one line where the row wraps (crane, 2026-12-29). -->
     <Style Selector="StackPanel.field">
       <Setter Property="Orientation" Value="Horizontal"/>
@@ -319,8 +324,11 @@
        library's batch over every scan and every dose it pairs with, as DSC.Profiles runs it. The table lists the pairs;
        the chosen pair's figure is drawn beside it by DSC.Plots.ProfilePlot (code-behind), the same figure saved. -->
   <TabItem Header="Doses vs scans" x:Name="ScansTab">
-    <Grid DataContext="{Binding Scans}" x:DataType="vm:ScanComparisonViewModel"
-          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
+    <!-- The settings, table and figure scroll when the window is too short for a table worth reading (TableRoom; KeepRoom in
+         code-behind). Run and what it says stay in sight below them. -->
+    <Grid DataContext="{Binding Scans}" x:DataType="vm:ScanComparisonViewModel" RowDefinitions="*,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
+    <ScrollViewer x:Name="ScansScroll" AllowAutoHide="False">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}">
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
@@ -505,9 +513,11 @@
           <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}" MinWidth="100"/>
         </StackPanel>
       </WrapPanel>
+    </Grid>
+    </ScrollViewer>
 
       <!-- Actions and status, as Doses vs doses has them (UX15 C6). -->
-      <DockPanel Grid.Row="5">
+      <DockPanel Grid.Row="1">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" VerticalAlignment="Top">
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
@@ -516,20 +526,24 @@
           <Button Content="Export results" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportProfiles}"/>
         </StackPanel>
         <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="{DynamicResource Right12}" VerticalAlignment="Center"/>
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <!-- Two lines, and the rest under the pointer, so that long results leave the table its room. -->
+        <TextBlock Text="{Binding Status}" ToolTip.Tip="{Binding Status}" Classes="below" MaxLines="2" VerticalAlignment="Center"/>
       </DockPanel>
-      <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
-        <Run Text="{Binding Details}"/>
-        <LineBreak/>
-        <Run Text="{Binding ConventionNote}"/>
-      </TextBlock>
+      <StackPanel Grid.Row="2">
+        <TextBlock Text="{Binding Details}" ToolTip.Tip="{Binding Details}" Classes="below" MaxLines="2" FontSize="11" Opacity="0.7"
+                   IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Text="{Binding ConventionNote}" ToolTip.Tip="{Binding ConventionNote}" Classes="below" MaxLines="1" FontSize="11" Opacity="0.7"/>
+      </StackPanel>
     </Grid>
   </TabItem>
 
   <!-- Scans vs scans (crcrewso, 2026-11-30): two folders of scans, each reference scan against the evaluated ones of the same beam and curve. -->
   <TabItem Header="Scans vs scans" x:Name="ScanSetsTab">
-    <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel"
-          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
+    <!-- The settings, table and figure scroll when the window is too short for a table worth reading (TableRoom; KeepRoom in
+         code-behind). Run and what it says stay in sight below them. -->
+    <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel" RowDefinitions="*,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
+    <ScrollViewer x:Name="ScanSetsScroll" AllowAutoHide="False">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}">
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
@@ -702,9 +716,11 @@
           <ComboBox ItemsSource="{Binding PlotSelections}" SelectedItem="{Binding ExportPlots}" ToolTip.Tip="{x:Static shared:HelpText.ExportPlots}" MinWidth="100"/>
         </StackPanel>
       </WrapPanel>
+    </Grid>
+    </ScrollViewer>
 
       <!-- Actions and status, as Doses vs doses has them (UX15 C6). -->
-      <DockPanel Grid.Row="5">
+      <DockPanel Grid.Row="1">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{DynamicResource Gap8}" VerticalAlignment="Top">
           <Button Content="Run" Command="{Binding RunCommand}" Classes="accent"/>
           <Button Content="Cancel" Command="{Binding CancelCommand}"/>
@@ -713,13 +729,14 @@
           <Button Content="Export results" Command="{Binding ExportCommand}" ToolTip.Tip="{x:Static shared:HelpText.ExportScanSets}"/>
         </StackPanel>
         <ProgressBar DockPanel.Dock="Right" IsIndeterminate="{Binding IsRunning}" IsVisible="{Binding IsRunning}" Width="120" Margin="{DynamicResource Right12}" VerticalAlignment="Center"/>
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <!-- Two lines, and the rest under the pointer, so that long results leave the table its room. -->
+        <TextBlock Text="{Binding Status}" ToolTip.Tip="{Binding Status}" Classes="below" MaxLines="2" VerticalAlignment="Center"/>
       </DockPanel>
-      <TextBlock Grid.Row="6" TextWrapping="Wrap" FontSize="11" Opacity="0.7">
-        <Run Text="{Binding Details}"/>
-        <LineBreak/>
-        <Run Text="{Binding ConventionNote}"/>
-      </TextBlock>
+      <StackPanel Grid.Row="2">
+        <TextBlock Text="{Binding Details}" ToolTip.Tip="{Binding Details}" Classes="below" MaxLines="2" FontSize="11" Opacity="0.7"
+                   IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <TextBlock Text="{Binding ConventionNote}" ToolTip.Tip="{Binding ConventionNote}" Classes="below" MaxLines="1" FontSize="11" Opacity="0.7"/>
+      </StackPanel>
     </Grid>
   </TabItem>
 

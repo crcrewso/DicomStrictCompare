@@ -17,5 +17,10 @@
       <Setter Property="OverlayDismissEventPassThrough" Value="True"/>
       <Setter Property="OverlayInputPassThroughElement" Value="{Binding $parent[ComboBox]}"/>
     </Style>
+    <!-- Hover text shows all of itself: it would inherit the line limit of the shortened text it belongs to. -->
+    <Style Selector="ToolTip">
+      <Setter Property="TextBlock.MaxLines" Value="0"/>
+      <Setter Property="TextBlock.TextTrimming" Value="None"/>
+    </Style>
   </Application.Styles>
 </Application>

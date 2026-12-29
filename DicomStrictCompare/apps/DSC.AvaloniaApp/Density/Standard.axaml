@@ -3,6 +3,7 @@
   <!-- The windows' gaps and margins, each named by its standard size. Compact.axaml gives the same names smaller values. -->
   <Styles.Resources>
     <ResourceDictionary>
+      <x:Double x:Key="TableRoom">240</x:Double>
       <x:Double x:Key="Gap4">4</x:Double>
       <x:Double x:Key="Gap6">6</x:Double>
       <x:Double x:Key="Gap8">8</x:Double>

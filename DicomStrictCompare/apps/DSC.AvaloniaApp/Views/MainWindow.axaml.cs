@@ -113,6 +113,8 @@ public partial class MainWindow : Window
             WorkArea.ColumnDefinitions[0].Width = viewer ? new GridLength(0) : criteriaWidth;
         };
         // The filters act on Pairs only, so they rest while Unpaired shows (UX15 S2).
+        KeepRoom(ScansScroll, ScanSplit);
+        KeepRoom(ScanSetsScroll, ScanSetSplit);
         ScanTables.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, ScanTables)) ScanFilters.IsEnabled = ScanTables.SelectedIndex == 0; };
         ScanSetTables.SelectionChanged += (_, e) => { if (ReferenceEquals(e.Source, ScanSetTables)) ScanSetFilters.IsEnabled = ScanSetTables.SelectedIndex == 0; };
         // The profile metrics (Profile metrics… beside the scans exports): the figures' boxes follow at once.
@@ -567,6 +569,25 @@ public partial class MainWindow : Window
             sash.Height = above ? 8 : double.NaN;
             sash.Margin = above ? new Avalonia.Thickness(4, 0) : new Avalonia.Thickness(0, 4);
         }
+    }
+
+    /// <summary>
+    /// A scans tab fills the window, but never leaves its table less than TableRoom, about five rows: a shorter window
+    /// scrolls the tab instead (crane, 2026-12-29: at 900 x 600 the table had no height). Stacked with the figure, half as much again, which the opening size still holds.
+    /// </summary>
+    private static void KeepRoom(ScrollViewer scroll, Grid split)
+    {
+        var tab = (Grid)scroll.Content!;
+        tab.LayoutUpdated += (_, _) =>
+        {
+            if (scroll.Viewport.Height <= 0) return;
+            double room = tab.TryFindResource("TableRoom", out object? found) && found is double d ? d : 240;
+            if (split.RowDefinitions.Count > 1) room *= 1.5;
+            // The other rows' heights depend on the width alone, so setting the height can't change them.
+            double others = tab.RowDefinitions.Where(r => r.Height.IsAuto).Sum(r => r.ActualHeight) + tab.RowSpacing * (tab.RowDefinitions.Count - 1);
+            double height = Math.Max(scroll.Viewport.Height - tab.Margin.Top - tab.Margin.Bottom, others + room);
+            if (!(Math.Abs(tab.Height - height) < 0.5)) tab.Height = height;
+        };
     }
 
     private ScanPairRow? _heldScanRow;

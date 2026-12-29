@@ -6,6 +6,7 @@
        view. A name here that Standard.axaml or the theme also has replaces it. -->
   <Styles.Resources>
     <ResourceDictionary>
+      <x:Double x:Key="TableRoom">160</x:Double>
       <x:Double x:Key="Gap4">2</x:Double>
       <x:Double x:Key="Gap6">3</x:Double>
       <x:Double x:Key="Gap8">5</x:Double>
