@@ -1,0 +1,3 @@
+/* Formulas (MathML): a displayed one wider than the window scrolls. */
+math { font-size: 1.1em; }
+div.formula { margin: 0 0 24px; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }

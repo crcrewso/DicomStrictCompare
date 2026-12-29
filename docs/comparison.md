@@ -50,6 +50,34 @@ TG-218's composite test, with a quick stand-in for the distance search. A point 
 2. **Distance:** with *DTA mm* above 0, the evaluated dose lies between the lowest and highest of the reference doses
    that distance away along ±x, ±y and ±z.
 
+In symbols, $D_r$ and $D_e$ are the reference and evaluated doses at a point $\mathbf{r}$, $D_g$ is the global reference
+dose, $p$ is *Dose difference %* and $\Delta d$ is *DTA mm*. The dose difference allowed at that point is
+
+$$
+\Delta D(\mathbf{r}) = \frac{p}{100} \times \begin{cases} D_g & \text{global} \\ D_r(\mathbf{r}) & \text{local} \end{cases}
+$$
+
+and the point passes on dose difference when
+
+$$
+\left| D_e(\mathbf{r}) - D_r(\mathbf{r}) \right| \le \Delta D(\mathbf{r})
+$$
+
+or on distance when
+
+$$
+\min_{\mathbf{u}} D_r(\mathbf{r} + \Delta d\,\mathbf{u}) \;\le\; D_e(\mathbf{r}) \;\le\; \max_{\mathbf{u}} D_r(\mathbf{r} + \Delta d\,\mathbf{u})
+$$
+
+where $\mathbf{u}$ is each of the six directions, ±x, ±y and ±z, that stays inside the reference grid.
+
+That stands in for the distance to agreement itself, the distance to the nearest place where the reference has the
+evaluated dose, which a full search would find:
+
+$$
+\mathrm{DTA}(\mathbf{r}) = \min \left\{ \left| \mathbf{s} - \mathbf{r} \right| \;:\; D_r(\mathbf{s}) = D_e(\mathbf{r}) \right\} \le \Delta d
+$$
+
 **The stand-in is never more lenient than a full search.** If the evaluated dose lies between two of those reference
 doses, the reference takes that dose somewhere on the way between them, within the distance. It can fail a point that a
 full search would pass, for example where the matching dose lies only off the axes.
@@ -57,6 +85,15 @@ full search would pass, for example where the matching dose lies only off the ax
 ## Gamma
 
 A criterion with *Gamma* ticked uses the gamma index instead, with the same dose difference, distance and threshold.
+It combines the two into one number for each point:
+
+$$
+\gamma(\mathbf{r}) = \min_{\mathbf{s}} \sqrt{ \frac{\left| \mathbf{s} - \mathbf{r} \right|^2}{\Delta d^2} + \frac{\left( D_e(\mathbf{s}) - D_r(\mathbf{r}) \right)^2}{\Delta D(\mathbf{r})^2} }
+$$
+
+The symbols are the strict test's, and $\mathbf{s}$ is any place in the evaluated dose, read between its voxels in steps of
+at most a tenth of *DTA mm*. **A point passes when $\gamma \le 1$.** On the scans tabs both tests search along the scan only.
+
 It's a port of pymedphys' gamma. On 7 pairs of the test doses at 10 criteria (0.1%/0.1 mm to 10%/10 mm, global and local), it
 gave pymedphys 0.41.0's counts exactly in all 70 cases. The scripts to repeat this are in
 [`benchmarks/gamma-pymedphys`](https://github.com/crcrewso/DicomStrictCompare/tree/main/DicomStrictCompare/benchmarks/gamma-pymedphys).
