@@ -28,6 +28,17 @@
   body.message header label, body.message #axes, body.message #print { display: none; }
   button { background: #2b2e36; color: var(--text); border: 1px solid #3a3e48; border-radius: 4px; padding: 2px 8px; font: inherit; cursor: pointer; }
   #printout { display: none; }
+  /* A short page (UX46): the slices need the height. What goes is in the title's hover text, and the footer is one line,
+     the position's values once there are any. */
+  @media screen and (max-height: 400px) {
+    header { padding: 3px 10px; gap: 3px 12px; }
+    #params, #axes { display: none; }
+    #title { max-width: 60%; }
+    #title, #criterion { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #criterion { flex: 1; }
+    footer { padding: 2px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    footer:has(#where:not(:empty)) #status, footer:has(#where:not(:empty)) #frame { display: none; }
+  }
   /* The PDF (UX8): one page per chosen view, the views as captured images, the pair's details in dark text on white. */
   @media print {
     @page { size: landscape; margin: 12mm; }
@@ -104,6 +115,7 @@ async function main() {
     ? ` · ${(100 * (info.Evaluated - info.Failed) / info.Evaluated).toFixed(1)}% pass (${info.Failed.toLocaleString("en")} of ${info.Evaluated.toLocaleString("en")} fail)` : "");
   if (info.Test === "dta") $("overlay").options[0].textContent = "Strict test failures";
   $("frame").textContent = "· origin: " + info.FrameNote;
+  $("title").title = [$("title").textContent, $("criterion").textContent, $("params").textContent, $("axes").textContent].join("\n");
 
   nv = new niivue.Niivue({
     backColor: [0.08, 0.08, 0.1, 1], clipPlaneColor: [0, 0, 0, 0], isClipAllVolumes: true, crosshairColor: [0.3, 1, 0.3, 1], show3Dcrosshair: true,
@@ -166,6 +178,7 @@ async function main() {
   }
   $("status").textContent = `Global reference dose ${fmt(info.ReferenceGy, 3)} Gy (${info.ReferenceNote}), volume maximum ${fmt(max, 3)} Gy, `
     + `difference as a % of ${info.Local ? "each reference point" : "the global reference dose"}, grid ${shape.join("×")} at ${info.GridSpacingMm.map(s => fmt(s, 1)).join("×")} mm.`;
+  $("status").title = `${$("status").textContent} ${$("frame").textContent}`;
 }
 
 function volume(name) { return nv.volumes.find(v => v.name === name + ".nii"); }
@@ -250,9 +263,14 @@ function apply() {
 
 // Each tile takes a quarter of the space above the colour bar, so the slices fill it (crcrewso, 2026-11-30). NiiVue's
 // own grid keeps one mm scale for every tile, which left a thin grid's tiles small. Without 3D, axial takes the bottom row.
+// On a short page they stand side by side, where two rows left each a sliver (UX46).
 function tiles(withRender) {
   const T = niivue.SLICE_TYPE, W = $("gl").clientWidth, H = $("gl").clientHeight;
   const margin = 14, bar = 3 * nv.opts.fontMinPx + 6;   // NiiVue's colour bar is three lines of text tall
+  if (matchMedia("(max-height: 400px)").matches && W > 1.5 * H) {
+    const kinds = [T.CORONAL, T.SAGITTAL, T.AXIAL, ...(withRender ? [T.RENDER] : [])], n = kinds.length, m = 6;
+    return kinds.map((sliceType, i) => ({ sliceType, position: [i / n + m / W, m / H, 1 / n - 2 * m / W, (H - bar - 2 * m) / H] }));
+  }
   const row = (H - bar) / 2;
   const at = (col, top, halves) =>
     [(col * W / 2 + margin) / W, (top * row + margin) / H, (halves * W / 2 - 2 * margin) / W, (row - 2 * margin) / H];

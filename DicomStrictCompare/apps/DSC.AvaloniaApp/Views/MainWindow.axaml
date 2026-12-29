@@ -308,7 +308,7 @@
             <StackPanel Grid.Row="4" Spacing="2">
               <TextBlock Text="{Binding BrowserProblem}" TextWrapping="Wrap" Foreground="#C0392B" FontWeight="SemiBold"
                          IsVisible="{Binding BrowserProblem, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-              <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+              <TextBlock x:Name="ViewerStatus" Text="{Binding Status}" ToolTip.Tip="{Binding Status}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Grid>
         </TabItem>

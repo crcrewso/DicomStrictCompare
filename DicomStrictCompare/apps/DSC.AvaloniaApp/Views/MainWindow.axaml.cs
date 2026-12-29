@@ -527,8 +527,8 @@ public partial class MainWindow : Window
         {
             if (WindowState == WindowState.Minimized || ClientSize.Width <= 0) return;
             (DataContext as MainViewModel)?.FitTo(ClientSize.Width, ClientSize.Height);
-            // The text under the Graphs figure took its room in a short window; the rest of each line is in its hover text.
-            GraphStatus.MaxLines = GraphNote.MaxLines = ClientSize.Height < ShortWindow ? 1 : 0;
+            // The text under the Graphs figure and the 3D viewer took their room in a short window; the rest of each line is in its hover text.
+            GraphStatus.MaxLines = GraphNote.MaxLines = ViewerStatus.MaxLines = ClientSize.Height < ShortWindow ? 1 : 0;
         });
     }
 
@@ -596,7 +596,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// A scans tab fills the window, but never leaves its table less than TableRoom, about five rows, nor its figure
     /// less than FigureRoom beside it, whose lower plot was a flat line (UX43): a shorter window
-    /// scrolls the tab instead (crane, 2026-12-29: at 900 x 600 the table had no height). Stacked with the figure, half as much again, which the opening size still holds.
+    /// scrolls the tab instead (crane, 2026-12-29: at 900 x 600 the table had no height). Stacked, the two need StackedRoom, which the opening size holds (UX45).
     /// </summary>
     private static void KeepRoom(ScrollViewer scroll, Grid split)
     {
@@ -604,7 +604,7 @@ public partial class MainWindow : Window
         tab.LayoutUpdated += (_, _) =>
         {
             if (scroll.Viewport.Height <= 0) return;
-            double room = split.RowDefinitions.Count > 1 ? 1.5 * Room(tab, "TableRoom") : Math.Max(Room(tab, "TableRoom"), Room(tab, "FigureRoom"));
+            double room = split.RowDefinitions.Count > 1 ? Room(tab, "StackedRoom") : Math.Max(Room(tab, "TableRoom"), Room(tab, "FigureRoom"));
             // The other rows' heights depend on the width alone, so setting the height can't change them.
             double others = tab.RowDefinitions.Where(r => r.Height.IsAuto).Sum(r => r.ActualHeight) + tab.RowSpacing * (tab.RowDefinitions.Count - 1);
             double height = Math.Max(scroll.Viewport.Height - tab.Margin.Top - tab.Margin.Bottom, others + room);
