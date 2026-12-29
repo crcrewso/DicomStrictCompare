@@ -39,8 +39,10 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
 
     /// <summary>A row's DM3 MU scale for the evaluated dose; 1 once either dose is chosen by hand.</summary>
     private double _targetScale = 1;
-    partial void OnSourcePathChanged(string value) => _targetScale = 1;
-    partial void OnTargetPathChanged(string value) => _targetScale = 1;
+    /// <summary>A row's two aliases, for the printed file's name; none once either dose is chosen by hand.</summary>
+    private (string Reference, string Evaluated)? _sides;
+    partial void OnSourcePathChanged(string value) => (_targetScale, _sides) = (1, null);
+    partial void OnTargetPathChanged(string value) => (_targetScale, _sides) = (1, null);
 
     /// <summary>Fills in a pair and computes it with the current criterion: for a command line.</summary>
     public Task ShowAsync(string source, string target)
@@ -51,7 +53,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>A result row's pair with every parameter the comparison used, so the maps count what the row counted.</summary>
-    public Task ShowAsync(ResultRow row)
+    public Task ShowAsync(ResultRow row, string reference, string evaluated)
     {
         SourcePath = row.SourcePath ?? "";
         TargetPath = row.TargetPath ?? "";
@@ -65,6 +67,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         // the same way here, with the same reason.
         if (row.Maximum is { } m) Maximum = m.Note.StartsWith("CAX not used", StringComparison.Ordinal) ? MaximumKind.CaxMax : m.Used;
         _targetScale = row.DoseScale;
+        _sides = (reference, evaluated);
         return ComputeAsync();
     }
 
@@ -84,12 +87,14 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         try
         {
             string source = SourcePath, target = TargetPath;
-            var criterion = new DtaSpec(dose, distance, cutoff, Global, Gamma).ToCriterion();
-            var (maximum, scale) = (Maximum, _targetScale);
+            var spec = new DtaSpec(dose, distance, cutoff, Global, Gamma);
+            var criterion = spec.ToCriterion();
+            var (maximum, scale, sides) = (Maximum, _targetScale, _sides);
             var maps = await Task.Run(() => DifferenceViewer.Prepare(source, target, criterion, maximum, _memory.NewFolder(), progress, run.Token, scale, _memory));
             if (_server is null) _server = new ViewerServer(maps.Folder); else _server.Show(maps.Folder);
             // A new address each time, so the page reloads with the new maps.
-            Url = new Uri(_server.Url + "?t=" + Ticks());
+            Url = new Uri(_server.Url + "?t=" + Ticks() + "&name="
+                + Uri.EscapeDataString(ExportFolder.PrintName(maps.Title, sides?.Reference, sides?.Evaluated, spec)));
             double pass = maps.Evaluated > 0 ? 100.0 * (maps.Evaluated - maps.Failed) / maps.Evaluated : double.NaN;
             Status = string.Create(CultureInfo.InvariantCulture,
                 $"{maps.Title}: {pass:0.0}% pass ({maps.Failed:N0} of {maps.Evaluated:N0} fail), {maps.Criterion}. Frame: {maps.FrameNote}.{(maps.GammaBy.Length > 0 ? $" Gamma by {maps.GammaBy}." : "")}");

@@ -164,7 +164,8 @@ or changing the criterion, is quicker than the first look, as DSC keeps recent d
 - **Open in browser** shows the same page in the system's browser. Each pair opens in its own tab, so several views
   can sit side by side. The address keeps the view's settings and 3D angle, so a view can be linked.
 - **Print / PDF** prints this view, the failures, the % difference, or both (*PDF of*), each on its own page with the
-  pair's details. Choose *Save as PDF* in the print dialog. It's most reliable in the browser (*Open in browser*).
+  pair's details. Choose *Save as PDF* in the print dialog. The suggested file name has the plan, beam,
+  aliases, criterion, what is shown and the UTC time. Printing is most reliable in the browser (*Open in browser*).
 
 The maps are computed when the pair opens. Without a graphics card, a 1 mm grid with a gamma criterion can take several minutes.
 

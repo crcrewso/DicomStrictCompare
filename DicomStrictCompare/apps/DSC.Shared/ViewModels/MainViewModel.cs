@@ -97,7 +97,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         // The row carries its pair's paths and maximum, so this works while the run goes on (crcrewso, 2026-11-30).
         if (row.SourcePath is null || row.TargetPath is null) return false;
-        _ = Viewer.ShowAsync(row);
+        _ = Viewer.ShowAsync(row, _sides.Reference, _sides.Evaluated);
         return true;
     }
 
@@ -467,6 +467,9 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isRunning;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     private ComparisonSession? _session;
+
+    /// <summary>The last run's aliases, for its rows in the viewer while the run still goes on; the boxes may have changed since.</summary>
+    private (string Reference, string Evaluated) _sides = ("Reference", "Evaluated");
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(MoveCriterionUpCommand), nameof(MoveCriterionDownCommand))]
     private CriterionViewModel? _selectedCriterion;
 
@@ -682,6 +685,7 @@ public sealed partial class MainViewModel : ObservableObject
         _cancel = new CancellationTokenSource();
 
         var request = BuildRequest();
+        _sides = (request.ReferenceAlias, request.EvaluatedAlias);
 
         // IProgress<T> marshals back to the thread that created it, so the runner can report from its worker.
         var progress = new Progress<string>(line => { Log += line + Environment.NewLine; Status = line; });
