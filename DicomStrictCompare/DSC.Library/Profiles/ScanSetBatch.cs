@@ -79,7 +79,7 @@ namespace DSC.Library.Profiles
             // PM2: each set's session centres, so each side is measured about its own tank setup.
             var (centresA, centresB) = (ProfileBatch.SessionCentres(a), ProfileBatch.SessionCentres(b));
             var (fallsA, fallsB) = (WedgeAngle.SessionFalls(a), WedgeAngle.SessionFalls(b));   // PM4
-            progress?.Invoke($"{pairs.Count} pairs; {unmatchedA.Count} A and {unmatchedB.Count} B scans unpaired");
+            progress?.Invoke($"{pairs.Count} pairs; {unmatchedA.Count} reference and {unmatchedB.Count} evaluated scans unpaired");
 
             var checks = new ConcurrentDictionary<ScanRef, ScanHeaderCheckResult>(ReferenceEqualityComparer.Instance);
             ScanHeaderCheckResult Check(ScanRef s) => checks.GetOrAdd(s, x => ScanHeaderCheck.Check(x.Profile));
@@ -136,21 +136,21 @@ namespace DSC.Library.Profiles
             {
                 var candidates = byKey[keys[s]].ToArray();
                 if (candidates.Length == 0)
-                    unmatchedA.Add(new UnmatchedScan(s, Why(s, keysB, "B")));
+                    unmatchedA.Add(new UnmatchedScan(s, Why(s, keysB, "evaluated")));
                 foreach (var c in candidates) pairs.Add((s, c, candidates.Length));
             }
             var unmatchedB = b.Where(s => !keysA.Contains(keys[s]))
-                .Select(s => new UnmatchedScan(s, Why(s, keysA, "A"))).ToArray();
+                .Select(s => new UnmatchedScan(s, Why(s, keysA, "reference"))).ToArray();
             return (pairs, unmatchedA, unmatchedB);
 
             string Why(ScanRef s, HashSet<PairKey> others, string other)
             {
                 var key = keys[s];
                 string why = others.Any(o => o.Beam == key.Beam && o.Scan == key.Scan)
-                    ? $"set {other} measured this curve only with the wedge {(key.WedgeDirection == "IN" ? "OUT" : key.WedgeDirection == "OUT" ? "IN" : "IN or OUT, which this scan doesn't say")}"
+                    ? $"the {other} set measured this curve only with the wedge {(key.WedgeDirection == "IN" ? "OUT" : key.WedgeDirection == "OUT" ? "IN" : "IN or OUT, which this scan doesn't say")}"
                     : others.Any(o => o.Beam == key.Beam)
-                    ? $"set {other} measured this beam but not this curve ({s.Profile.Scan})"
-                    : $"set {other} has no scan of this beam ({s.Profile.Beam})" + Nearest(key.Beam, others.Select(o => o.Beam).Distinct(), other);
+                    ? $"the {other} set measured this beam but not this curve ({s.Profile.Scan})"
+                    : $"the {other} set has no scan of this beam ({s.Profile.Beam})" + Nearest(key.Beam, others.Select(o => o.Beam).Distinct(), other);
                 return why + (s.ReadNotes is { } note ? "; " + note : "");
             }
         }
@@ -177,15 +177,15 @@ namespace DSC.Library.Profiles
         }
 
         /// <summary>
-        /// What sets this beam apart from the other set's nearest one, for a reason that says why nothing paired: "; set A
-        /// has it at SSD 1000 mm, not 950 mm". Nearest is the fewest differences, of the beams with the same modality,
+        /// What sets this beam apart from the other set's nearest one, for a reason that says why nothing paired: "; the reference
+        /// set has it at SSD 1000 mm, not 950 mm". Nearest is the fewest differences, of the beams with the same modality,
         /// energy and filter; blank when there's none.
         /// </summary>
         private static string Nearest(BeamKey beam, IEnumerable<BeamKey> others, string other)
         {
             var best = others.Where(o => o.Modality == beam.Modality && o.Energy == beam.Energy && o.IsFff == beam.IsFff)
                 .Select(o => Differences(beam, o)).Where(d => d.Count > 0).OrderBy(d => d.Count).FirstOrDefault();
-            return best is null ? "" : $"; set {other} has it {string.Join(" and ", best)}";
+            return best is null ? "" : $"; the {other} set has it {string.Join(" and ", best)}";
         }
 
         private static List<string> Differences(BeamKey mine, BeamKey theirs)

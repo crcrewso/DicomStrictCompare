@@ -17,12 +17,16 @@ namespace DSC.Library.Profiles
     {
         private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
+        public const string DefaultScansAlias = "Measured", DefaultDosesAlias = "Calculated";
+
         /// <summary>Writes the files and returns their paths.</summary>
         /// <param name="tool">What ran the batch, for the settings file ("DSC.Profiles", or a window's name).</param>
+        /// <param name="scansAlias">What the scans are called in the results; "Measured" unless given.</param>
+        /// <param name="dosesAlias">What the doses are called; "Calculated" unless given.</param>
         /// <param name="plots">Each results row's image, relative to <paramref name="folder"/>, by row number from 1.</param>
         public static IReadOnlyList<string> Write(string folder, string stem, string scans, string doses, ProfileComparisonOptions options,
             string? plans, string? exclude, ProfileBatchResult result, bool curves, IReadOnlyDictionary<int, string> plots, string tool = "DSC.Profiles",
-            ProfileMetricChoice? metrics = null)
+            ProfileMetricChoice? metrics = null, string scansAlias = DefaultScansAlias, string dosesAlias = DefaultDosesAlias)
         {
             metrics ??= ProfileMetricChoice.Current;
             ArgumentNullException.ThrowIfNull(options);
@@ -31,7 +35,7 @@ namespace DSC.Library.Profiles
             Directory.CreateDirectory(folder);
             var written = new List<string>();
             string results = Path.Combine(folder, stem + "-results.csv");
-            WriteResults(results, scans, result, plots, metrics);
+            WriteResults(results, scans, result, plots, metrics, scansAlias, dosesAlias);
             written.Add(results);
             string unpaired = Path.Combine(folder, stem + "-unpaired.csv");
             WriteUnpaired(unpaired, scans, result);
@@ -46,8 +50,8 @@ namespace DSC.Library.Profiles
             File.WriteAllLines(settings, new[]
             {
                 $"{tool} {BuildInfo.Full}, run {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z",
-                $"scans: {scans}",
-                $"doses: {doses}",
+                $"scans ({scansAlias}): {scans}",
+                $"doses ({dosesAlias}): {doses}",
                 $"criterion: {options}",
                 $"profile metrics: {metrics}",
                 $"plan label filter: {plans ?? "(none)"}; scan folders excluded: {exclude ?? "(none)"}",
@@ -82,7 +86,7 @@ namespace DSC.Library.Profiles
 
         private static readonly string[] ResultColumns =
         {
-            "row", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
+            "row", "doses_alias", "scans_alias", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
             "beam", "detector", "dose_file", "plan_label", "beam_name", "algorithm", "grid_mm", "surface", "pairing_notes",
             "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_asymmetry_percent",
             "normalization", "session_dmax_mm", "session_factor", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
@@ -107,7 +111,7 @@ namespace DSC.Library.Profiles
         };
 
         private static void WriteResults(string path, string scans, ProfileBatchResult result, IReadOnlyDictionary<int, string> plots,
-            ProfileMetricChoice metrics)
+            ProfileMetricChoice metrics, string scansAlias, string dosesAlias)
         {
             var sb = new StringBuilder();
             int dmaxAt = Array.IndexOf(ResultColumns, "dmax_measured_mm");
@@ -125,6 +129,7 @@ namespace DSC.Library.Profiles
                 var fields = new List<string?>
                 {
                     row.ToString(Ci),
+                    dosesAlias, scansAlias,
                     Path.GetRelativePath(scans, r.Scan.File),
                     r.Scan.RelativeFolder,
                     r.Scan.ScanNumber.ToString(Ci),

@@ -41,14 +41,14 @@ public sealed class ScanSetRow
     public required string Constancy { get; init; }
     public required ScanOutcome Outcome { get; init; }
     public required string OutcomeText { get; init; }
-    /// <summary>Which scans disagree with their own header (<see cref="ScanHeaderCheck"/>): "check A", "check B", "check A and B", or blank.</summary>
+    /// <summary>Which scans disagree with their own header (<see cref="ScanHeaderCheck"/>): "check reference", "check evaluated", "check both", or blank.</summary>
     public string? HeaderHover => CheckHover.ForScans(Pair.HeaderCheckA, Pair.HeaderCheckB);
     public string HeaderFlag => (Pair.HeaderCheckA.Agrees, Pair.HeaderCheckB.Agrees) switch
     {
         (true, true) => "",
-        (false, true) => "check A",
-        (true, false) => "check B",
-        _ => "check A and B",
+        (false, true) => "check reference",
+        (true, false) => "check evaluated",
+        _ => "check both",
     };
 
     // Numbers to sort by, where the columns show text: as text, "100.00" sorts below "85.71" (crcrewso, 2026-11-30).
@@ -74,6 +74,9 @@ public sealed class ScanSetRow
 /// </summary>
 public static class ScanSetRows
 {
+    /// <summary>The sets' names unless changed: set A is the reference, B the evaluated.</summary>
+    public const string DefaultAliasA = "Reference", DefaultAliasB = "Evaluated";
+
     /// <summary>The energy a pair's plot is filed under: "6 MV FFF".</summary>
     public static string PlotSubfolder(ScanSetRow row) => ExportFolder.Safe(row.Energy);
     private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
@@ -81,9 +84,9 @@ public static class ScanSetRows
     public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees };
 
     public const string ConventionNote =
-        "How pairs are made: a scan of set A pairs with every scan of set B of the same beam (modality, energy, filter, field, SSD, wedge) "
+        "How pairs are made: a reference scan pairs with every evaluated scan of the same beam (modality, energy, filter, field, SSD, wedge) "
         + "and the same curve (depth dose or profile, depth, off-axis position); only where the two scans overlap is compared. Depth doses are "
-        + "normalized to their maximum, profiles at the central axis. A is the reference unless chosen otherwise.";
+        + "normalized to their maximum, profiles at the central axis. For the other way round, swap the two folders.";
 
     /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them.</summary>
     public static IReadOnlyList<ScanSetRow> Build(ScanSetResult result, string folderA, string folderB)
@@ -217,7 +220,8 @@ public static class ScanSetRows
     }
 
     /// <summary>The sides' names alone, for the summary and criterion text.</summary>
-    public static ProfilePlotLabels Sides(string aliasA, string aliasB) => new("", "", "", aliasA, aliasB);
+    public static ProfilePlotLabels Sides(string aliasA, string aliasB) => new("", "", "",
+        aliasA == DefaultAliasA ? "reference" : aliasA, aliasB == DefaultAliasB ? "evaluated" : aliasB);
 
     /// <summary>What a selected row says beyond its columns: the verdict, the header checks, the comparison's notes.</summary>
     public static string Details(ScanSetRow row, string aliasA, string aliasB)
@@ -225,8 +229,8 @@ public static class ScanSetRows
         ArgumentNullException.ThrowIfNull(row);
         var pair = row.Pair;
         var parts = new List<string> { $"Row {row.Row}: {aliasA} {row.ScanA} against {aliasB} {row.ScanB}" };
-        if (pair.HeaderCheckA.Summary is { } a) parts.Add($"CHECK {aliasA}'S HEADER: " + a);
-        if (pair.HeaderCheckB.Summary is { } b) parts.Add($"CHECK {aliasB}'S HEADER: " + b);
+        if (pair.HeaderCheckA.Summary is { } a) parts.Add($"CHECK THE HEADER ({aliasA}): " + a);
+        if (pair.HeaderCheckB.Summary is { } b) parts.Add($"CHECK THE HEADER ({aliasB}): " + b);
         if (pair.A.ReadNotes is { } fa) parts.Add($"{aliasA}: {fa}");
         if (pair.B.ReadNotes is { } fb) parts.Add($"{aliasB}: {fb}");
         if (pair.Candidates > 1) parts.Add($"{aliasB} measured this curve {pair.Candidates} times; each is its own row");

@@ -42,6 +42,20 @@ public class ScanSetExportTests
         finally { if (Directory.Exists(outDir)) Directory.Delete(outDir, true); }
     }
 
+    /// <summary>crcrewso, 2026-12-29: "A and B should be replaced with reference vs evaluated".</summary>
+    [TestMethod]
+    public void TheSetsAreReferenceAndEvaluatedUnlessNamed()
+    {
+        var options = new ProfileComparisonOptions(1, 1);
+        string plain = ProfilePlot.Criterion(options, ScanSetRows.Sides(ScanSetRows.DefaultAliasA, ScanSetRows.DefaultAliasB));
+        Assert.IsFalse(plain.Contains("reference"), "the reference set needn't be named by its own word: " + plain);
+        Assert.AreEqual(plain, ProfilePlot.Criterion(options, new ProfilePlotLabels("", "", "", "Reference", "Evaluated")), "nor on the figure");
+        StringAssert.Contains(ProfilePlot.Criterion(options, ScanSetRows.Sides("Commissioning", "Annual")), ", Commissioning reference");
+        var vm = new DSC.Shared.ViewModels.ScanSetViewModel((_, _) => Task.FromResult<string?>(null));
+        Assert.AreEqual(("Reference", "Evaluated"), (vm.AliasA, vm.AliasB));
+        Assert.AreEqual(ProfileReference.Measured, vm.Options.Reference, "the reference folder is the reference");
+    }
+
     /// <summary>FX10 (RL21): a depth dose's row details give its scan direction even when both agree.</summary>
     [TestMethod]
     public void ADepthDosesDetailsSayHowItWasScanned()

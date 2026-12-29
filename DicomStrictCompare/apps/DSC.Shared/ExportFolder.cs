@@ -29,8 +29,5 @@ public static class ExportFolder
         return s.Length == 0 ? "unnamed" : s;
     }
 
-    /// <summary>A folder's own name, for a side that has no alias.</summary>
-    public static string NameOf(string folder) => Path.GetFileName(Path.TrimEndingDirectorySeparator(folder.Trim()));
-
     private static string Side(string name) => Safe(name, 40).Replace(' ', '_');
 }

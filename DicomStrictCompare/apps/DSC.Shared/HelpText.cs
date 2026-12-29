@@ -349,8 +349,8 @@ public static class HelpText
     public const string ScansFolder =
         "A folder of PTW .mcc scans, sub-folders included. Each scan pairs with every dose of the same beam.";
     public const string ScanSetFolderA =
-        "Set A: a folder of PTW .mcc scans, sub-folders included; the reference unless Reference set says B.";
-    public const string ScanSetFolderB = "Set B: a folder of PTW .mcc scans to compare with set A, sub-folders included.";
+        "A folder of PTW .mcc scans, sub-folders included: the baseline. Its points are evaluated, and percentages are of its maximum.";
+    public const string ScanSetFolderB = "A folder of PTW .mcc scans to compare with the reference, sub-folders included.";
     public const string ScanDose = "The dose-difference criterion, in % of the reference maximum, or of each reference point (local).";
     public const string ScanDistance = "The distance-to-agreement (DTA) criterion, in mm. 0 with the strict test: dose difference only.";
     public const string ScanLocal = "What the dose difference is a percentage of: the reference maximum (global), or the reference dose at each point (local).";
@@ -360,7 +360,7 @@ public static class HelpText
         "List only the pairs whose dose is from the ticked algorithms, read from the plan label and beam name. Each scan "
         + "pairs with the finest-grid dose of each algorithm; the others are listed under Unpaired.";
     public const string ScanChamber = "The detector the scan was measured with, as its header names it; else its kind (thimble chamber, diode).";
-    public const string ScanSetChamber = "Each scan's detector; one name when both sets used the same, A's / B's when not.";
+    public const string ScanSetChamber = "Each scan's detector; one name when both sets used the same, reference / evaluated when not.";
     public const string ScanChamberFilter = "List only the pairs measured with the ticked detectors (chamber, diode or array).";
     public const string ScanSetChamberFilter = "List only the pairs whose two scans were both measured with ticked detectors.";
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
@@ -385,19 +385,19 @@ public static class HelpText
     public const string ScanDoseFile = "The calculated RT Dose file the scan is compared with.";
     public const string ScanConstancy =
         "Beam profile constancy (TG-142): the mean |other - reference| / reference, in %, over the central 80% of the "
-        + "reference field, every point rather than a few chosen ones. The reference is set A "
-        + "unless Reference set says B.";
+        + "reference field, every point rather than a few chosen ones. The reference is the "
+        + "Reference folder's scan.";
     public const string ScanSetAmbiguous =
-        "How many of set B's scans share this scan's beam and curve. Above 1, each is its own row: check which is meant.";
-    public const string ScanA = "Set A's scan: the file, relative to its folder, and the scan's number within it.";
-    public const string ScanB = "Set B's scan: the file, relative to its folder, and the scan's number within it.";
+        "How many of the evaluated set's scans share this scan's beam and curve. Above 1, each is its own row: check which is meant.";
+    public const string ScanA = "The reference scan: the file, relative to its folder, and the scan's number within it.";
+    public const string ScanB = "The evaluated scan: the file, relative to its folder, and the scan's number within it.";
     public const string Unpaired = "Scans nothing pairs with, each with the first thing that differs from the nearest candidate.";
     public const string PlotFormat = "PNG or SVG, for Save plot and for the plots the export writes.";
     public const string ExportPlots = "Which plots the export also writes: none, the failing pairs', or every listed pair's.";
 
     // Fix scan header
-    public const string FixHeaderA = "Correct the header of the chosen row's set A scan; saved in set A's folder, the scan file unchanged. Saving runs the comparison again.";
-    public const string FixHeaderB = "Correct the header of the chosen row's set B scan; saved in set B's folder, the scan file unchanged. Saving runs the comparison again.";
+    public const string FixHeaderA = "Correct the header of the chosen row's reference scan; saved in the reference folder, the scan file unchanged. Saving runs the comparison again.";
+    public const string FixHeaderB = "Correct the header of the chosen row's evaluated scan; saved in the evaluated folder, the scan file unchanged. Saving runs the comparison again.";
     public const string FixEnergy = "The beam's nominal energy: MV for photons, MeV for electrons.";
     public const string FixFff = "A flattening-filter-free photon beam.";
     public const string FixFieldCrossplane = "The field's size along the tank's crossplane axis, at the isocentre: 200 for a 20 cm field.";
@@ -458,13 +458,13 @@ public static class HelpText
         "Depth doses only: read the dose at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean "
         + "square) from 5 to 50 mm deep, where the measurement is at least 85% of its maximum.";
     public const string ScanSetDepthShift =
-        "Depth doses only: read B at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean square) "
-        + "from 5 to 50 mm deep, where A is at least 85% of its maximum (detectors with different effective points of "
+        "Depth doses only: read the evaluated scan at depth + s for s within 3 mm in 0.1 mm steps, the best fit (smallest mean square) "
+        + "from 5 to 50 mm deep, where the reference is at least 85% of its maximum (detectors with different effective points of "
         + "measurement).";
-    public const string ScanSetAliasA = "What set A is called in the table, figure and export: Commissioning, say.";
-    public const string ScanSetAliasB = "What set B is called: Annual 2025, say.";
-    public const string ScanSetReference =
-        "The set whose points are evaluated, and whose maximum the threshold and a global dose difference are percentages of.";
+    public const string DosesAlias = "A short name for the doses, used in the figure and the export: Calculated unless changed. AAA 18, say.";
+    public const string ScansAlias = "A short name for the scans: Measured unless changed. TrueBeam A, say.";
+    public const string ScanSetAliasA = "A short name for the reference scans, used in the figure and the export: Reference unless changed. Commissioning, say.";
+    public const string ScanSetAliasB = "A short name for the evaluated scans: Evaluated unless changed. Annual 2025, say.";
     public const string SaveListedPlots = "One image per pair the filters list, named by its row and filed by energy, in a new folder inside the one you choose.";
     /// <summary>A table's count, the same in every tab (UX15 C12): "12 of 78 rows listed", "1 of 1 pair listed".</summary>
     public static string Listed(int shown, int total, string noun) => $"{shown} of {total} {noun}{(total == 1 ? "" : "s")} listed";
@@ -472,9 +472,9 @@ public static class HelpText
     public const string ClearScanResults = "Empty the pairs, the unpaired scans and the plot. The folders and the criterion stay, ready to run again.";
     public const string ExportProfiles =
         "The files DSC.Profiles writes (results, unpaired and settings) and the plots, by energy, in a new folder named by the "
-        + "scans and doses folders and the time, inside a folder you choose.";
+        + "two aliases and the time, inside a folder you choose.";
     public const string ExportScanSets =
-        "The results (each pair's counts, constancy and both sets' metrics with B - A), the unpaired scans, and the plots, by "
+        "The results (each pair's counts, constancy and both sets' metrics with evaluated - reference), the unpaired scans, and the plots, by "
         + "energy, in a new folder named by the two sets and the time, inside a folder you choose.";
     public const string FixWedgeDirection =
         "As PTW writes it on the scan (WEDGE=15 out); pairing reads Eclipse's orientation 0 as IN and 180 as OUT.";

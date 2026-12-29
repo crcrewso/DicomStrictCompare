@@ -211,22 +211,22 @@ public partial class MainWindow : Window
         }
         if (item is ScanSetRow setRow && _scanSets is not null)
         {
-            var fixA = new MenuItem { Header = new TextBlock { Text = "Fix set A's scan header…" } };
+            var fixA = new MenuItem { Header = new TextBlock { Text = "Fix the reference scan's header…" } };
             fixA.Click += (_, _) => { if (_scanSets.FixHeaderACommand.CanExecute(setRow)) _scanSets.FixHeaderACommand.Execute(setRow); };
-            var fixB = new MenuItem { Header = new TextBlock { Text = "Fix set B's scan header…" } };
+            var fixB = new MenuItem { Header = new TextBlock { Text = "Fix the evaluated scan's header…" } };
             fixB.Click += (_, _) => { if (_scanSets.FixHeaderBCommand.CanExecute(setRow)) _scanSets.FixHeaderBCommand.Execute(setRow); };
             yield return fixA;
             yield return fixB;
             // Remove fix from the menu too (crcrewso, 2026-12-21), for a scan that has one.
             if (setRow.Pair.A.HeaderFix is { } a)
             {
-                var removeA = new MenuItem { Header = new TextBlock { Text = RemoveFixText(a, "set A's scan") } };
+                var removeA = new MenuItem { Header = new TextBlock { Text = RemoveFixText(a, "the reference scan") } };
                 removeA.Click += (_, _) => { if (_scanSets.RemoveHeaderFixACommand.CanExecute(setRow)) _scanSets.RemoveHeaderFixACommand.Execute(setRow); };
                 yield return removeA;
             }
             if (setRow.Pair.B.HeaderFix is { } b)
             {
-                var removeB = new MenuItem { Header = new TextBlock { Text = RemoveFixText(b, "set B's scan") } };
+                var removeB = new MenuItem { Header = new TextBlock { Text = RemoveFixText(b, "the evaluated scan") } };
                 removeB.Click += (_, _) => { if (_scanSets.RemoveHeaderFixBCommand.CanExecute(setRow)) _scanSets.RemoveHeaderFixBCommand.Execute(setRow); };
                 yield return removeB;
             }

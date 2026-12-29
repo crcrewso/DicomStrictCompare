@@ -89,6 +89,9 @@ names its criterion, global reference dose and build, so a script can check that
 `--doses DIR`
 : The doses folder for that tab. Without it, `--reference` is used.
 
+`--doses-alias NAME`, `--scans-alias NAME`
+: The two sides' names on that tab: Calculated and Measured unless given.
+
 `--exclude REGEX`
 : Scan folders to skip, as DSC.Profiles' `--exclude`.
 
@@ -143,6 +146,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--plans REGEX` | all | Only doses whose plan label matches |
 | `--exclude REGEX` | none | Skip folders that match (the window's *Skip folders*) |
 | `--threads N` | physical cores | Doses loaded at once; fewer if the largest grids wouldn't fit in half the free memory |
+| `--doses-alias NAME`, `--scans-alias NAME` | Calculated, Measured | What the two sides are called in the results and plots |
 | `--curves` | off | Also write every compared curve, point by point |
 | `--stem NAME` | profiles | The output files' names begin with it |
 | `--plots` | off | An image of every compared pair, in `<stem>-plots/` |

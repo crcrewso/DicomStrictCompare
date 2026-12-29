@@ -426,13 +426,14 @@ namespace DSC.Library.Profiles
                 throw new InvalidOperationException($"The scans overlap at only {Math.Min(aIn.Points.Count, bIn.Points.Count)} point(s).");
 
             // 3. Normalization, the same rule on both sides.
-            var (normalization, normNote) = ChooseNormalization(aIn, bIn, pdd, options.CentralAxisFallbackFraction, "A", "B");
+            bool refIsA = options.Reference == ProfileReference.Measured;
+            var (nameA, nameB) = refIsA ? ("reference", "evaluated") : ("evaluated", "reference");
+            var (normalization, normNote) = ChooseNormalization(aIn, bIn, pdd, options.CentralAxisFallbackFraction, nameA, nameB);
             if (normNote is not null) notes.Add(normNote);
             var m = aIn.Normalize(normalization);
             var c = bIn.Normalize(normalization);
 
             // 4. The point test.
-            bool refIsA = options.Reference == ProfileReference.Measured;
             var reference = refIsA ? m : c;
             var evaluated = refIsA ? c : m;
             int outside = refIsA ? a.Points.Count - aIn.Points.Count : b.Points.Count - bIn.Points.Count;
@@ -471,14 +472,14 @@ namespace DSC.Library.Profiles
             DepthDoseMetrics? da = null, db = null;
             if (pdd)
             {
-                da = Try(() => DepthDoseMetrics.Of(m), "A depth-dose metrics", notes);
-                db = Try(() => DepthDoseMetrics.Of(c), "B depth-dose metrics", notes);
+                da = Try(() => DepthDoseMetrics.Of(m), nameA + " depth-dose metrics", notes);
+                db = Try(() => DepthDoseMetrics.Of(c), nameB + " depth-dose metrics", notes);
             }
             else
             {
                 constancy = Constancy(reference, evaluated, options.ConstancyRegionFraction, notes);
-                ma = Metrics(m, "A", notes);
-                mb = Metrics(c, "B", notes);
+                ma = Metrics(m, nameA, notes);
+                mb = Metrics(c, nameB, notes);
                 (ma, mb) = WithWedgeAngles(ma, m, WedgeAngle.For(a, fallA), mb, c, WedgeAngle.For(b, fallB), notes);
             }
 

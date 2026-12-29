@@ -39,8 +39,6 @@ public sealed partial class ScanSetViewModel : ObservableObject
 
     public string ConventionNote => ScanSetRows.ConventionNote;
     public IReadOnlyList<ProfileTest> Tests => ScanRows.Tests;
-    /// <summary>The reference set: A or B.</summary>
-    public IReadOnlyList<string> References { get; } = new[] { "A", "B" };
     public IReadOnlyList<string> PlotFormats => ScanRows.PlotFormats;
     public IReadOnlyList<PlotSelection> PlotSelections => ScanRows.PlotSelections;
     public IReadOnlyList<string> Shows => ScanSetRows.Shows;
@@ -48,15 +46,14 @@ public sealed partial class ScanSetViewModel : ObservableObject
     // ---- inputs ----
     [ObservableProperty] private string _folderA = "";
     [ObservableProperty] private string _folderB = "";
-    [ObservableProperty] private string _aliasA = "A";
-    [ObservableProperty] private string _aliasB = "B";
+    [ObservableProperty] private string _aliasA = ScanSetRows.DefaultAliasA;
+    [ObservableProperty] private string _aliasB = ScanSetRows.DefaultAliasB;
     [ObservableProperty] private string _excludeFolders = "";
 
-    // The Doses vs scans tab's defaults: 1%/1 mm gamma, A (the baseline) as reference.
+    // The Doses vs scans tab's defaults: 1%/1 mm gamma. Set A is the reference, as its label says (crcrewso, 2026-12-29).
     [ObservableProperty] private double _dosePercent = 1;
     [ObservableProperty] private double _distanceMm = 1;
     [ObservableProperty] private ProfileTest _test = ProfileTest.Gamma;
-    [ObservableProperty] private string _reference = "A";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Scope))] private bool _local;
     public string Scope { get => DisplayNames.Scope(!Local); set => Local = value == DisplayNames.Local; }
     public IReadOnlyList<string> ScopeChoices => DisplayNames.ScopeChoices;
@@ -66,12 +63,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty] private double _passRatePercent = 95;
 
     public ProfileComparisonOptions Options => ScanRows.Options(DosePercent, DistanceMm, Test,
-        Reference == "B" ? ProfileReference.Calculated : ProfileReference.Measured, Local, ThresholdPercent, DepthShift, PassRatePercent);
+        ProfileReference.Measured, Local, ThresholdPercent, DepthShift, PassRatePercent);
 
     partial void OnDosePercentChanged(double value) => NoteCriterionChanged();
     partial void OnDistanceMmChanged(double value) => NoteCriterionChanged();
     partial void OnTestChanged(ProfileTest value) => NoteCriterionChanged();
-    partial void OnReferenceChanged(string value) => NoteCriterionChanged();
     partial void OnLocalChanged(bool value) => NoteCriterionChanged();
     partial void OnThresholdPercentChanged(double value) => NoteCriterionChanged();
     partial void OnDepthShiftChanged(bool value) => NoteCriterionChanged();
@@ -80,7 +76,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     // ---- run state ----
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand), nameof(ClearCommand))]
     private bool _isRunning;
-    private const string StartStatus = "Choose two folders of PTW mcc scans, A (the reference, a baseline say) and B, then run.";
+    private const string StartStatus = "Choose two folders of PTW mcc scans, the reference (a baseline, say) and the one to evaluate, then run.";
     [ObservableProperty] private string _status = StartStatus;
     [ObservableProperty] private string _details = "";
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand), nameof(ClearCommand))]
@@ -175,14 +171,14 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseAAsync()
     {
-        var picked = await _pickFolder("Set A: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderA) ?? MainViewModel.ParentOf(FolderB));
+        var picked = await _pickFolder("Reference: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderA) ?? MainViewModel.ParentOf(FolderB));
         if (picked is not null) FolderA = picked;
     }
 
     [RelayCommand]
     private async Task BrowseBAsync()
     {
-        var picked = await _pickFolder("Set B: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderB) ?? MainViewModel.ParentOf(FolderA));
+        var picked = await _pickFolder("Evaluated: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderB) ?? MainViewModel.ParentOf(FolderA));
         if (picked is not null) FolderB = picked;
     }
 
@@ -193,9 +189,9 @@ public sealed partial class ScanSetViewModel : ObservableObject
     {
         var options = Options;
         string a = FolderA.Trim(), b = FolderB.Trim(), exclude = ExcludeFolders.Trim();
-        string aliasA = Alias(AliasA, "A"), aliasB = Alias(AliasB, "B");
-        if (!Directory.Exists(a)) { Status = "Choose set A: a folder of PTW mcc scans."; return; }
-        if (!Directory.Exists(b)) { Status = "Choose set B: a folder of PTW mcc scans."; return; }
+        string aliasA = Alias(AliasA, ScanSetRows.DefaultAliasA), aliasB = Alias(AliasB, ScanSetRows.DefaultAliasB);
+        if (!Directory.Exists(a)) { Status = "Choose the reference: a folder of PTW mcc scans."; return; }
+        if (!Directory.Exists(b)) { Status = "Choose the evaluated set: a folder of PTW mcc scans."; return; }
         if (aliasA == aliasB) { Status = "Give the two sets different names."; return; }
         // The folders are checked above, so this is the pattern and the criterion.
         if (ScanRows.Refusal(a, b, null, ScanRows.NullIfBlank(exclude), options) is { } refusal) { Status = refusal; return; }

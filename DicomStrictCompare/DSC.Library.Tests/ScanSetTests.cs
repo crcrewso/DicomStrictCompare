@@ -140,7 +140,7 @@ namespace DSC.Library.Tests
             CollectionAssert.AreEquivalent(new[] { "a1-b1", "a1-b2", "a2-b3" }, pairs.Select(p => $"{p.A.File}-{p.B.File}").ToArray());
             Assert.IsTrue(pairs.Where(p => p.A.File == "a1").All(p => p.Candidates == 2));
             CollectionAssert.AreEquivalent(new[] { "a3", "a4", "a5" }, unmatchedA.Select(u => u.Scan.File).ToArray());
-            StringAssert.Contains(unmatchedA.Single(u => u.Scan.File == "a5").Reason, "set B has it at SSD 1000 mm, not at SSD 950 mm");
+            StringAssert.Contains(unmatchedA.Single(u => u.Scan.File == "a5").Reason, "the evaluated set has it at SSD 1000 mm, not at SSD 950 mm");
             StringAssert.Contains(unmatchedA.Single(u => u.Scan.File == "a3").Reason, "not this curve");
             StringAssert.Contains(unmatchedA.Single(u => u.Scan.File == "a4").Reason, "no scan of this beam");
             Assert.AreEqual("b4", unmatchedB.Single().Scan.File);
@@ -175,7 +175,7 @@ namespace DSC.Library.Tests
             var (pairs, unmatchedA, unmatchedB) = ScanSetBatch.Pair(a, b);
             CollectionAssert.AreEquivalent(new[] { "30in-30IN", "30in across-30OUT across", "open-open, zeros written" },
                 pairs.Select(p => $"{p.A.File}-{p.B.File}").ToArray());
-            StringAssert.Contains(unmatchedA.Single().Reason, "set B measured this curve only with the wedge OUT");
+            StringAssert.Contains(unmatchedA.Single().Reason, "the evaluated set measured this curve only with the wedge OUT");
             StringAssert.Contains(unmatchedB.Single(u => u.Scan.File == "45IN").Reason, "with wedge");
         }
     }

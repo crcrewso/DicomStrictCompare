@@ -299,20 +299,24 @@
     <Grid DataContext="{Binding Scans}" x:DataType="vm:ScanComparisonViewModel"
           RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
 
-      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DosesFolder}" PlaceholderText="Folder of RT Dose and RT Plan files (searched with its subfolders)"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
         <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseDosesCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
-        <TextBlock Grid.Row="0" Grid.Column="3" Text="Plan label filter" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanPlanFilter}"/>
-        <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding PlanFilter}" PlaceholderText="regex, optional"
+        <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.DosesAlias}"/>
+        <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding DosesAlias}" ToolTip.Tip="{x:Static shared:HelpText.DosesAlias}"/>
+        <TextBlock Grid.Row="0" Grid.Column="5" Text="Plan label filter" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanPlanFilter}"/>
+        <TextBox Grid.Row="0" Grid.Column="6" Text="{Binding PlanFilter}" PlaceholderText="regex, optional"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanPlanFilter}"/>
 
         <TextBlock Grid.Row="1" Grid.Column="0" Text="Scans" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}"/>
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ScansFolder}" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
         <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseScansCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}"/>
-        <TextBlock Grid.Row="1" Grid.Column="3" Text="Skip folders" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanExclude}"/>
-        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
+        <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansAlias}"/>
+        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding ScansAlias}" ToolTip.Tip="{x:Static shared:HelpText.ScansAlias}"/>
+        <TextBlock Grid.Row="1" Grid.Column="5" Text="Skip folders" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanExclude}"/>
+        <TextBox Grid.Row="1" Grid.Column="6" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanExclude}"/>
       </Grid>
 
@@ -465,14 +469,14 @@
     </Grid>
   </TabItem>
 
-  <!-- Scans vs scans (crcrewso, 2026-11-30): two folders of scans, each A scan against B's of the same beam and curve. -->
+  <!-- Scans vs scans (crcrewso, 2026-11-30): two folders of scans, each reference scan against the evaluated ones of the same beam and curve. -->
   <TabItem Header="Scans vs scans" x:Name="ScanSetsTab">
     <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel"
           RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="Set A" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
-        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}" PlaceholderText="Folder of PTW mcc files, the reference by default (searched with its subfolders)"/>
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
         <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseACommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
         <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasA}"/>
         <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding AliasA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasA}"/>
@@ -480,7 +484,7 @@
         <TextBox Grid.Row="0" Grid.Column="6" Text="{Binding ExcludeFolders}" PlaceholderText="regex, for example ^zz"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanSetExclude}"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Set B" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Evaluated" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FolderB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
         <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseBCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
         <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>
@@ -495,9 +499,6 @@
         <TextBox Text="{Binding DistanceMm}" Width="60" ToolTip.Tip="{x:Static shared:HelpText.ScanDistance}"/>
         <TextBlock Text="Test" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
         <ComboBox ItemsSource="{Binding Tests}" SelectedItem="{Binding Test}" MinWidth="100" ToolTip.Tip="{x:Static shared:HelpText.ScanTest}"/>
-        <TextBlock Text="Reference set" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetReference}"/>
-        <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding Reference}" MinWidth="60"
-                  ToolTip.Tip="{x:Static shared:HelpText.ScanSetReference}"/>
         <TextBlock Text="% of" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
         <ComboBox ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding Scope}" ToolTip.Tip="{x:Static shared:HelpText.ScanLocal}"/>
         <TextBlock Text="Threshold %" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanCutoff}"/>
@@ -587,10 +588,10 @@
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding ScanA}" Width="300">
-                  <DataGridTextColumn.Header><TextBlock Text="Scan A" ToolTip.Tip="{x:Static shared:HelpText.ScanA}"/></DataGridTextColumn.Header>
+                  <DataGridTextColumn.Header><TextBlock Text="Reference scan" ToolTip.Tip="{x:Static shared:HelpText.ScanA}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding ScanB}" Width="300">
-                  <DataGridTextColumn.Header><TextBlock Text="Scan B" ToolTip.Tip="{x:Static shared:HelpText.ScanB}"/></DataGridTextColumn.Header>
+                  <DataGridTextColumn.Header><TextBlock Text="Evaluated scan" ToolTip.Tip="{x:Static shared:HelpText.ScanB}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
               </DataGrid.Columns>
             </DataGrid>
@@ -607,9 +608,9 @@
         <TextBlock Text="Format" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}"/>
         <ComboBox ItemsSource="{Binding PlotFormats}" SelectedItem="{Binding PlotFormat}" ToolTip.Tip="{x:Static shared:HelpText.PlotFormat}" MinWidth="80"/>
         <Button Content="Save plot" Command="{Binding SavePlotCommand}"/>
-        <Button Content="Fix set A's scan header…" Command="{Binding FixHeaderACommand}" CommandParameter="{x:Null}"
+        <Button Content="Fix reference scan header…" Command="{Binding FixHeaderACommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderA}"/>
-        <Button Content="Fix set B's scan header…" Command="{Binding FixHeaderBCommand}" CommandParameter="{x:Null}"
+        <Button Content="Fix evaluated scan header…" Command="{Binding FixHeaderBCommand}" CommandParameter="{x:Null}"
                 ToolTip.Tip="{x:Static shared:HelpText.FixHeaderB}"/>
         <Button Content="Save plots of listed pairs" Command="{Binding SaveListedPlotsCommand}"
                 ToolTip.Tip="{x:Static shared:HelpText.SaveListedPlots}"/>

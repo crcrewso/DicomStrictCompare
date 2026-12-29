@@ -25,7 +25,7 @@ public sealed class ColumnLayout
     public static ColumnLayout ScanSetPairs { get; } = new("Row", new[]
     {
         "Row", "Energy", "Field", "Curve", "Depth mm", "Scan direction", "Detector", "Pass %", "Points", "Max γ", "Constancy %", "Outcome",
-        "Ambiguous", "Header", "Scan A", "Scan B",
+        "Ambiguous", "Header", "Reference scan", "Evaluated scan",
     });
 
     public ColumnLayout(string alwaysShown, IReadOnlyList<string> defaults)

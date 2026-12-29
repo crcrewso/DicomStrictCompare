@@ -62,14 +62,14 @@ public class ColumnLayoutTests
             new MachineSettings
             {
                 ScanPairsColumnOrder = new[] { "Scan", "Row" }, ScanPairsHiddenColumns = new[] { "Dose" },
-                ScanSetPairsColumnOrder = new[] { "Scan B", "Row" }, ScanSetPairsHiddenColumns = new[] { "Scan A" },
+                ScanSetPairsColumnOrder = new[] { "Evaluated scan", "Row" }, ScanSetPairsHiddenColumns = new[] { "Reference scan" },
             }.Save(path);
             var back = MachineSettings.Load(path, out string? problem);
             Assert.IsNull(problem);
             CollectionAssert.AreEqual(new[] { "Scan", "Row" }, back.ScanPairsColumnOrder);
             CollectionAssert.AreEqual(new[] { "Dose" }, back.ScanPairsHiddenColumns);
-            CollectionAssert.AreEqual(new[] { "Scan B", "Row" }, back.ScanSetPairsColumnOrder);
-            CollectionAssert.AreEqual(new[] { "Scan A" }, back.ScanSetPairsHiddenColumns);
+            CollectionAssert.AreEqual(new[] { "Evaluated scan", "Row" }, back.ScanSetPairsColumnOrder);
+            CollectionAssert.AreEqual(new[] { "Reference scan" }, back.ScanSetPairsHiddenColumns);
         }
         finally { File.Delete(path); }
     }

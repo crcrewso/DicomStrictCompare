@@ -186,7 +186,7 @@ The maps are computed when the pair opens. Without a graphics card, a 1 mm grid 
    inside the one you choose.
 
 **Scans vs scans** works the same way with two folders of scans: a baseline against a later measurement, or one detector
-against another. Set A is the reference unless *Reference set* says B. It draws one pair at a time.
+against another. The first folder is the reference; swap the two to compare the other way round. It draws one pair at a time.
 
 {doc}`preparing-profiles` has advice on the scans themselves. {doc}`scan-comparison` says how scans pair, how a dose is read
 along a scan, and how the curves are normalized.
@@ -209,7 +209,7 @@ it. The whole scan the wheel zooms out to is rounded the same way.
 
 *Find* lists the rows that hold every word you type: "10FFF 6x6" gives the 10FFF folder's 6 × 6 scans.
 
-Both scans tabs are laid out alike: the folders, with *Alias* (Scans vs scans) and *Skip folders* on the right; the
+Both scans tabs are laid out alike: the folders, with *Alias* and *Skip folders* on the right; the
 criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
 *Export results* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
 header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' detectors

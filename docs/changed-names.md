@@ -41,8 +41,10 @@ to use now.
 | Scans vs scans results CSV | `Normalisation` | `Normalization` |
 | Scans vs scans results CSV | `Criterion` cells, `Gamma 1%/1 mm, A reference, ...` | `Gamma 1%/1 mm/10%, global, A reference, ...` |
 | Settings lines (`<stem>-settings.txt`, export headers) | `2%/2 mm gamma, measured reference, cutoff 10% profile / 10% depth dose` | `Gamma 2%/2 mm/10%, global, measured reference` (the depth-dose threshold added only when it differs) |
-| Doses vs scans export | `profiles-results.csv`, `-unpaired.csv`, `-settings.txt` and `profiles-plots/`, straight into the folder | `<scans>-vs-<doses>-<time>Z/`, its files named the same, plots in `plots/<energy>/`. DSC.Profiles' files are unchanged |
-| Scans vs scans export | `scans-results.csv`, `scans-unpaired.csv` and `scans-plots/`, straight into the folder | `<A>-vs-<B>-<time>Z/`, its files named the same, plots in `plots/<energy>/` |
+| Doses vs scans export | `profiles-results.csv`, `-unpaired.csv`, `-settings.txt` and `profiles-plots/`, straight into the folder | `<doses alias>-vs-<scans alias>-<time>Z/`, its files named the same, plots in `plots/<energy>/`. DSC.Profiles' files are unchanged |
+| Scans vs scans export | `scans-results.csv`, `scans-unpaired.csv` and `scans-plots/`, straight into the folder | `<reference alias>-vs-<evaluated alias>-<time>Z/`, its files named the same, plots in `plots/<energy>/` |
+| Scans vs scans results CSV | `A …`, `B …`, `B - A …` headings, with the aliases unchanged | `Reference …`, `Evaluated …`, `Evaluated - Reference …` |
+| Doses vs scans `<stem>-results.csv` | (none) | `doses_alias`, `scans_alias`, after `row` |
 
 ## Command line
 
@@ -95,5 +97,6 @@ These break nothing, but a guide or a habit may use the old words.
 | Graphs axes "Crossplane x from the axis", "Inplane z from the axis" | "Crossplane position", "Inplane position" (the 3D viewer's x, y, z are the beam's frame) |
 | 3D viewer page: "Reference … Gy, source max" | "Global reference dose … Gy, volume maximum"; a click's dose is "% of volume maximum" |
 | *Export results (CSV)* on every tab, and `--export DIR`: files straight into the folder | *Export results*: a new folder for each export inside it. Doses vs doses adds plots (`--export-plots none` for the CSV files alone) |
+| Scans vs scans *Set A*, *Set B* and *Reference set* | *Reference* and *Evaluated*, as on Doses vs doses. For the other way round, swap the folders |
 | *Save plots of listed pairs*: images straight into the folder | Into a new folder inside it, filed by energy |
 | Doses vs doses *Unmatched* tab, and "unmatched" in the status line | *Unpaired* and "unpaired", as on the scans tabs |

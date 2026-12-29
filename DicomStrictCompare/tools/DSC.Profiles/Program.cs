@@ -22,6 +22,7 @@ using DSC.Plots;
 //   --plans <regex>        only doses whose plan label matches           --exclude <regex> skip scan folders matching
 //   --threads N            doses loaded at once                          --curves          also write every curve
 //   --stem name            output file stem (default "profiles")
+//   --scans-alias, --doses-alias NAME   the sides' names in the results and plots (default Measured, Calculated)
 //   --plots                an image of every compared pair, in <stem>-plots/ (the Graphs tab's figure)
 //   --plots-failing        the same, only for pairs with a point that failed
 //   --plot-format png|svg  (default png)                                 --plot-size 1200x900   pixels
@@ -36,7 +37,7 @@ if (args.Length < 3)
 {
     Console.Error.WriteLine("usage: DSC.Profiles <scansDir> <dosesDir> <outputDir> [--dose 2] [--distance 2] [--test gamma|strict]");
     Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--threshold 10] [--pdd-threshold 10] [--max-gamma inf]");
-    Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--depth-offsets cp,ce,dp,de] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name]");
+    Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--depth-offsets cp,ce,dp,de] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name] [--scans-alias name] [--doses-alias name]");
     Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes]");
     Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half] [--metrics-about cax|session]");
     Console.Error.WriteLine("       DSC.Profiles --version");
@@ -53,6 +54,7 @@ DepthOffsets? offsets = null;
 bool sessionPdd = false;
 string? plans = null, exclude = null, stem = "profiles", headerFixes = null;
 bool noHeaderFixes = false;
+string scansAlias = ProfileBatchReport.DefaultScansAlias, dosesAlias = ProfileBatchReport.DefaultDosesAlias;
 int? threads = null;
 var plots = PlotSelection.None;
 string plotFormat = "png";
@@ -92,6 +94,8 @@ for (int i = 3; i < args.Length; i++)
         case "--threads": threads = int.Parse(args[++i], ci); break;
         case "--curves": curves = true; break;
         case "--stem": stem = args[++i]; break;
+        case "--scans-alias": scansAlias = args[++i]; break;
+        case "--doses-alias": dosesAlias = args[++i]; break;
         case "--plots": plots = PlotSelection.All; break;
         case "--plots-failing": plots = PlotSelection.Failing; break;
         case "--header-fixes": headerFixes = args[++i]; break;
@@ -155,8 +159,10 @@ if (!noHeaderFixes)
     if (fixes.Fixes.Count > 0) Say($"{fixes.Fixes.Count} header fix(es) from {fixesPath}");
 }
 var result = ProfileBatch.Run(scans, doses, new ProfileBatchOptions(comparison, plans, exclude, threads, fixes), Say);
-var plotFiles = ProfilePlotExport.Write(output, stem!, scans, result, plots, plotFormat, plotWidth, plotHeight, threads, Say);
-ProfileBatchReport.Write(output, stem!, scans, doses, comparison, plans, exclude, result, curves, plotFiles);
+var plotFiles = ProfilePlotExport.Write(output, stem!, scans, result, plots, plotFormat, plotWidth, plotHeight, threads, Say,
+    sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias));
+ProfileBatchReport.Write(output, stem!, scans, doses, comparison, plans, exclude, result, curves, plotFiles,
+    scansAlias: scansAlias, dosesAlias: dosesAlias);
 
 int compared = result.Rows.Count(r => r.Result is not null);
 Say($"{compared} of {result.Rows.Count} pairs compared, {result.Unmatched.Count} scans unpaired, "

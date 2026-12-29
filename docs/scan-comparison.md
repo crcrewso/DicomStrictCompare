@@ -19,12 +19,12 @@ Pairing goes by what each scan's header says, never by file names. A scan that p
 Of the doses that match, a scan pairs with the **finest grid of each algorithm**, so AAA and AXB give two rows. The
 others are listed under *Unpaired* as not used.
 
-**With another scan** (Scans vs scans), a scan of set A pairs with every scan of set B that has the same beam and curve:
+**With another scan** (Scans vs scans), a reference scan pairs with every evaluated scan that has the same beam and curve:
 
 - the beam: modality, energy, FFF, field, SSD, gantry, collimator and wedge angle;
 - the curve: depth dose or profile, depth, off-axis position and angle, and IN or OUT for a profile along a wedge.
 
-A curve that set B measured more than once gives a row for each, marked *Ambiguous*.
+A curve that the evaluated set measured more than once gives a row for each, marked *Ambiguous*.
 
 ## When a header is wrong
 
@@ -55,8 +55,8 @@ in `dsc-header-fixes.json` in the scans folder, and every row they touch says so
 
 - **Normalization:** a depth dose to its maximum. A profile to its central axis, or to its maximum when either side's
   central axis is under 80% of its maximum (an off-axis field).
-- **Test:** gamma, or the strict test along the scan ({doc}`comparison`). The reference is the measurement, or set A, unless
-  you choose otherwise. The reference's points are the ones tested, and the threshold is a percentage of its maximum.
+- **Test:** gamma, or the strict test along the scan ({doc}`comparison`). The reference is the measurement, unless you
+  choose the calculation; in Scans vs scans, the reference folder's scan. The reference's points are the ones tested, and the threshold is a percentage of its maximum.
 - **Verdict:** a pair passes when at least *Pass rate limit %* of its points pass: 95% to start with. DSC.Profiles asks
   for every point.
 - **A scan's values are readings, never an absolute dose.** Scans are often saved in Gy without being absolute, so DSC

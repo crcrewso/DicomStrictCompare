@@ -168,14 +168,14 @@ have *Pass rate limit %*.
 
 ## Doses vs scans
 
-*Export* makes one folder per export, as on Doses vs doses, named by the scans folder, the doses folder and when they
-were compared (UTC):
+*Export* makes one folder per export, as on Doses vs doses, named by the two aliases (*Calculated* and *Measured* unless
+changed) and when they were compared (UTC):
 
 ```text
-Scans-vs-AAA18-20261229-154700Z/
-  Scans-vs-AAA18-20261229-154700Z-results.csv
-  Scans-vs-AAA18-20261229-154700Z-unpaired.csv
-  Scans-vs-AAA18-20261229-154700Z-settings.txt
+AAA18-vs-Measured-20261229-154700Z/
+  AAA18-vs-Measured-20261229-154700Z-results.csv
+  AAA18-vs-Measured-20261229-154700Z-unpaired.csv
+  AAA18-vs-Measured-20261229-154700Z-settings.txt
   plots/
     <energy>/
       <row> <scan> - <dose>.png
@@ -201,6 +201,9 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
 
 `row`
 : The pair's number: the same in the table, and in its plot's file name.
+
+`doses_alias`, `scans_alias`
+: What each side is called: *Alias* on the tab, `--doses-alias` and `--scans-alias` in DSC.Profiles.
 
 `scan_file`, `scan_folder`, `scan_number`
 : The scan file relative to the scans folder, its folder, and the scan's number within the file.
@@ -358,32 +361,32 @@ direction is read as a dynamic one.
 
 ## Scans vs scans
 
-*Export* makes one folder per export, `<A>-vs-<B>-<time>Z`, named by the sets and when they were compared (UTC). It holds
+*Export* makes one folder per export, `<reference>-vs-<evaluated>-<time>Z`, named by the two aliases and when they were compared (UTC). It holds
 `<folder's name>-results.csv`, `<folder's name>-unpaired.csv`, and the chosen plots in `plots/<energy>/`. Headings use the
-sets' names; below, A and B.
+aliases; below, the names they start with, Reference and Evaluated.
 
 `Row`
 : The pair's number, as in the table and its plot's file name.
 
-`A folder`, `A scan`, `B folder`, `B scan`
+`Reference folder`, `Reference scan`, `Evaluated folder`, `Evaluated scan`
 : Each set's folder, and the scan file and its number.
 
 `Candidates`
-: How many of set B's scans share this scan's beam, wedge included, and curve (*Ambiguous* in the table). Above 1, each is its own row:
+: How many of the evaluated set's scans share this scan's beam, wedge included, and curve (*Ambiguous* in the table). Above 1, each is its own row:
   check which is meant.
 
 `Energy`, `Field`, `Curve`, `Depth mm`
 : The beam and curve.
 
-`A scanned`, `B scanned`
+`Reference scanned`, `Evaluated scanned`
 : Each depth dose's scan direction, as `pdd_direction` above. The row's details say when the two differ.
 
-`A detector`, `B detector`
+`Reference detector`, `Evaluated detector`
 : Each scan's detector, as `detector` above.
 
 `Criterion`
 : The criterion as the window writes it: the test, dose difference, DTA and low-dose threshold, global or local,
-  the reference set and the pass rate. For example `Gamma 1%/1 mm/10%, global, A reference, pass rate 95%`.
+  the reference set's alias when it was changed, and the pass rate limit. For example `Gamma 1%/1 mm/10%, global, Commissioning reference, pass rate limit 95%`.
 
 `Evaluated`, `Passed`, `Pass rate %`, `Mean gamma`, `Max gamma`
 : As for doses vs scans.
@@ -392,15 +395,15 @@ sets' names; below, A and B.
 : TG-142's beam profile constancy (Table II, 1% monthly): the mean of |other − reference| / reference, in %, over the
   central 80% of the reference field. DSC averages every reference point in the region where TG-142 uses a few chosen
   points. Both curves are normalized to the central axis, so the values are off-axis ratios; a profile normalized to
-  its maximum (an off-axis field) isn't TG-142's quantity. The reference is set A unless *Reference set* says B.
+  its maximum (an off-axis field) isn't TG-142's quantity. The reference is the reference folder's scan.
 
 `Depth shift mm`
-: With *Depth shift*: how far B's depth dose sits from A's.
+: With *Depth shift*: how far the evaluated depth dose sits from the reference's.
 
 `Normalization`
 : How both curves were normalized.
 
-For each metric, three columns: A's, B's, and B − A:
+For each metric, three columns: the reference's, the evaluated's, and evaluated − reference:
 
 | Metric | Meaning |
 |---|---|
@@ -409,7 +412,7 @@ For each metric, three columns: A's, B's, and B − A:
 | PDD(10 cm) %, PDD(20 cm) % | The percentage depth dose at 10 and 20 cm, of the maximum |
 | R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50% and 80% |
 
-`A header check`, `B header check`
+`Reference header check`, `Evaluated header check`
 : `agrees`, or what disagrees, as in `header_check` above.
 
 `Error`, `Notes`, `Plot`, `DSC version`

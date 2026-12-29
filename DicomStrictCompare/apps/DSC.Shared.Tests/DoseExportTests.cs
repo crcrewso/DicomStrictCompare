@@ -88,9 +88,11 @@ public class DoseExportTests
     }
 
     [TestMethod]
-    public void TheCommandLineChoosesThePlots()
+    public void TheCommandLineChoosesThePlotsAndAliases()
     {
         Assert.AreEqual(PlotSelection.Failing, LaunchOptions.Parse(new[] { "--export-plots", "failing" }).ExportPlots);
         Assert.IsNull(LaunchOptions.Parse(new[] { "--run" }).ExportPlots);
+        var aliases = LaunchOptions.Parse(new[] { "--doses-alias", "AAA 18", "--scans-alias", "Unit A" });
+        Assert.AreEqual(("AAA 18", "Unit A"), (aliases.DosesAlias, aliases.ScansAlias));
     }
 }

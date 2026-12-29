@@ -25,10 +25,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private string? _plotFolder;
 
     /// <summary>What a run was given, kept for the export and the plot labels.</summary>
-    private sealed record RunInputs(string Doses, string Scans, string? PlanFilter, string? ExcludeFolders, ProfileComparisonOptions Options)
+    private sealed record RunInputs(string Doses, string Scans, string? PlanFilter, string? ExcludeFolders, ProfileComparisonOptions Options,
+        string DosesAlias, string ScansAlias)
     {
-        /// <summary>The export's name: the scans' folder, the doses' folder, and when they were compared.</summary>
-        public string Stem { get; } = ExportFolder.Stem(ExportFolder.NameOf(Scans), ExportFolder.NameOf(Doses), DateTime.UtcNow);
+        /// <summary>The export's name: the two sides and when they were compared.</summary>
+        public string Stem { get; } = ExportFolder.Stem(DosesAlias, ScansAlias, DateTime.UtcNow);
+        public ProfilePlotLabels Sides { get; } = ProfilePlotLabels.Sides(ScansAlias, DosesAlias);
     }
 
     /// <summary>
@@ -86,7 +88,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         try
         {
             var merged = await Task.Run(() => ScanRows.Recalculate(_result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options, affected));
-            SetResult(merged, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options);
+            SetResult(merged, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options, ran.DosesAlias, ran.ScansAlias);
             SelectedRow = Rows.FirstOrDefault(r => affected(r.Pair.Scan)) ?? SelectedRow;   // stay on the scan just fixed
             int n = _all.Count(r => affected(r.Pair.Scan));
             Status = $"{said} Recalculated: {n} pair(s).{ScanRows.UnpairedAfterFix(merged, affected)} " + Status;
@@ -116,6 +118,9 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 
     // ---- inputs ----
     [ObservableProperty] private string _dosesFolder = "";
+    /// <summary>The sides' names in the figure and export, as the other tabs have (crcrewso, 2026-12-29: "calculated vs measured").</summary>
+    [ObservableProperty] private string _dosesAlias = ProfileBatchReport.DefaultDosesAlias;
+    [ObservableProperty] private string _scansAlias = ProfileBatchReport.DefaultScansAlias;
     [ObservableProperty] private string _scansFolder = "";
     [ObservableProperty] private string _planFilter = "";
     [ObservableProperty] private string _excludeFolders = "";
@@ -200,11 +205,11 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private void RefreshChosen()
     {
         ChosenPairs = _ran is null ? Array.Empty<(ProfileComparisonResult, ProfilePlotLabels)>()
-            : _chosenRows.Where(r => r.Pair.Result is not null).Select(r => (r.Pair.Result!, ScanRows.Labels(r, _ran.Scans))).ToArray();
+            : _chosenRows.Where(r => r.Pair.Result is not null).Select(r => (r.Pair.Result!, ScanRows.Labels(r, _ran.Scans, _ran.Sides))).ToArray();
         CanSavePlot = ChosenPairs.Count > 0;
         Details = _chosenRows.Count > 1
-            ? ScanRows.Chosen(_chosenRows) + (SelectedRow is { } row ? ScanRows.Details(row) : "")
-            : SelectedRow is { } one ? ScanRows.Details(one) : "";
+            ? ScanRows.Chosen(_chosenRows) + (SelectedRow is { } row ? ScanRows.Details(row, _ran?.Sides) : "")
+            : SelectedRow is { } one ? ScanRows.Details(one, _ran?.Sides) : "";
     }
 
     /// <summary>How many rows the table has chosen, compared or not: more than one draws <see cref="ChosenPairs"/>.</summary>
@@ -232,6 +237,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         if (options.DosesFolder is { } doses) DosesFolder = doses;
         if (options.ScanFolder is { } scans) ScansFolder = scans;
         if (options.ExcludeFolders is { } exclude) ExcludeFolders = exclude;
+        if (options.DosesAlias is { } dosesAlias) DosesAlias = dosesAlias;
+        if (options.ScansAlias is { } scansAlias) ScansAlias = scansAlias;
         if (options.ScanFolder is not null && Directory.Exists(DosesFolder)) await RunCommand.ExecuteAsync(null);
     }
 
@@ -257,6 +264,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         var options = Options;
         string doses = DosesFolder.Trim(), scans = ScansFolder.Trim();
         string? plan = ScanRows.NullIfBlank(PlanFilter), exclude = ScanRows.NullIfBlank(ExcludeFolders);
+        string dosesAlias = ScanRows.NullIfBlank(DosesAlias) ?? ProfileBatchReport.DefaultDosesAlias, scansAlias = ScanRows.NullIfBlank(ScansAlias) ?? ProfileBatchReport.DefaultScansAlias;
+        if (dosesAlias == scansAlias) { Status = "Give the doses and the scans different names."; return; }
         if (ScanRows.Refusal(doses, scans, plan, exclude, options) is { } refusal)
         {
             Status = refusal;
@@ -283,7 +292,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
                 ScanRows.ReleaseGrids();
                 return r;
             }, token);
-            SetResult(result, doses, scans, plan, exclude, options);
+            SetResult(result, doses, scans, plan, exclude, options, dosesAlias, scansAlias);
         }
         catch (OperationCanceledException)
         {
@@ -333,11 +342,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private void Cancel() => _cancel?.Cancel();
 
     /// <summary>Shows a finished batch: its rows, the filter choices, the scans that didn't pair. A run ends here; so can a test.</summary>
-    public void SetResult(ProfileBatchResult result, string dosesFolder, string scansFolder, string? planFilter, string? excludeFolders, ProfileComparisonOptions options)
+    public void SetResult(ProfileBatchResult result, string dosesFolder, string scansFolder, string? planFilter, string? excludeFolders, ProfileComparisonOptions options,
+        string dosesAlias = ProfileBatchReport.DefaultDosesAlias, string scansAlias = ProfileBatchReport.DefaultScansAlias)
     {
         ArgumentNullException.ThrowIfNull(result);
         _result = result;
-        _ran = new RunInputs(dosesFolder, scansFolder, planFilter, excludeFolders, options);
+        _ran = new RunInputs(dosesFolder, scansFolder, planFilter, excludeFolders, options, dosesAlias, scansAlias);
         _all = ScanRows.Build(result, scansFolder);
 
         Unpaired.Clear();
@@ -354,7 +364,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         HasResult = true;
         HasRows = _all.Count > 0;
         Refilter();
-        Status = ScanRows.Summary(result, _all, options);
+        Status = ScanRows.Summary(result, _all, options, _ran.Sides);
     }
 
     private static void Refill(ObservableCollection<string> list, IReadOnlyList<string> items)
@@ -403,7 +413,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     {
         if (value?.Pair.Result is { } result && _ran is not null)
         {
-            SelectedLabels = ScanRows.Labels(value, _ran.Scans);
+            SelectedLabels = ScanRows.Labels(value, _ran.Scans, _ran.Sides);
             SelectedResult = result;
         }
         else
@@ -424,7 +434,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         {
             // Rows made without kept voxels, or a wider depth-shift search: only a new run can say.
             _rescore?.Cancel();
-            Status = $"The rows are at {ProfilePlot.Criterion(_ran.Options)}; run again to compare at {ProfilePlot.Criterion(options)}.";
+            Status = $"The rows are at {ProfilePlot.Criterion(_ran.Options, _ran.Sides)}; run again to compare at {ProfilePlot.Criterion(options, _ran.Sides)}.";
             return;
         }
         Rescoring = RescoreAsync();
@@ -455,7 +465,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             var options = Options;
             if (options == ran.Options)
             {
-                Status = ScanRows.Summary(before, _all, options);
+                Status = ScanRows.Summary(before, _all, options, ran.Sides);
                 return;
             }
             // Only the criterion is checked: the folders needn't be there any more, since nothing is read from them.
@@ -466,14 +476,14 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             }
             if (!ProfileBatch.CanRescore(before, options))
             {
-                Status = $"The rows are at {ProfilePlot.Criterion(ran.Options)}; run again to compare at {ProfilePlot.Criterion(options)}.";
+                Status = $"The rows are at {ProfilePlot.Criterion(ran.Options, ran.Sides)}; run again to compare at {ProfilePlot.Criterion(options, ran.Sides)}.";
                 return;
             }
-            Status = $"Rescoring at {ProfilePlot.Criterion(options)} from the doses already read";
+            Status = $"Rescoring at {ProfilePlot.Criterion(options, ran.Sides)} from the doses already read";
             var result = await Task.Run(() => ProfileBatch.Rescore(before, options, cts.Token), cts.Token);
             if (!ReferenceEquals(_result, before) || IsRunning || cts.IsCancellationRequested) return;
             int? selected = SelectedRow?.Row;
-            SetResult(result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, options);
+            SetResult(result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, options, ran.DosesAlias, ran.ScansAlias);
             if (selected is { } row) SelectedRow = Rows.FirstOrDefault(r => r.Row == row) ?? SelectedRow;
             Status = "Rescored from the doses already read; no file opened. " + Status;
         }
@@ -529,13 +539,14 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         _plotFolder = folder;
         var jobs = Rows.Select(r => (r.Row, r.Pair)).ToArray();
         string format = PlotFormat, scans = _ran.Scans, name = _ran.Stem + "-plots";
+        var sides = _ran.Sides;
         IsRunning = true;
         try
         {
             var progress = new Progress<string>(m => Status = m);
             string made = "";
             var written = await Task.Run(() => ProfilePlotExport.WriteInto(made = ExportFolder.New(folder, name), scans, jobs, format,
-                say: m => ((IProgress<string>)progress).Report(m), subfolder: ScanRows.PlotSubfolder));
+                say: m => ((IProgress<string>)progress).Report(m), subfolder: ScanRows.PlotSubfolder, sides: sides));
             int skipped = jobs.Length - written.Count;
             Status = $"Saved {written.Count} plot(s) in {made}" + (skipped > 0 ? $"; {skipped} listed row(s) have no comparison to draw" : "");
         }
@@ -563,7 +574,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         {
             var progress = new Progress<string>(m => Status = m);
             Status = await Task.Run(() => ScanRows.Export(folder, ran.Stem, ran.Scans, ran.Doses, ran.Options, ran.PlanFilter, ran.ExcludeFolders, result, plots, format,
-                m => ((IProgress<string>)progress).Report(m)));
+                m => ((IProgress<string>)progress).Report(m), scansAlias: ran.ScansAlias, dosesAlias: ran.DosesAlias));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

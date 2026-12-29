@@ -87,6 +87,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   dose isn't squeezed into its first few centimetres.
 - **Depth-dose plots with the Doses vs doses export,** as 0.3 saved, now with each side's metrics and every criterion's pass
   rate (*Plots*, `--export-plots`).
+- **Aliases on Doses vs scans,** as on the other tabs: Calculated and Measured unless changed. Scans vs scans' two sets are
+  now *Reference* and *Evaluated*, not A and B.
 - **Each export makes a folder of its own,** on every tab, named by the two sides and the time, with the plots filed by plan
   or, for scans, by energy.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame. Its gamma runs on the

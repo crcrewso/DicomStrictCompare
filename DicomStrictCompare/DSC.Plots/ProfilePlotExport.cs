@@ -29,7 +29,7 @@ public static class ProfilePlotExport
     public static IReadOnlyDictionary<int, string> Write(string outputFolder, string stem, string scansFolder, ProfileBatchResult result,
         PlotSelection which, string format, int width = ProfilePlot.DefaultWidth, int height = ProfilePlot.DefaultHeight,
         int? threads = null, Action<string>? say = null, CancellationToken cancellationToken = default,
-        string? plotFolder = null, Func<ProfilePairRow, string>? subfolder = null)
+        string? plotFolder = null, Func<ProfilePairRow, string>? subfolder = null, ProfilePlotLabels? sides = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         plotFolder ??= stem + "-plots";
@@ -38,7 +38,7 @@ public static class ProfilePlotExport
             .Where(j => j.Pair.Result is { } r && (which == PlotSelection.All || ProfileBatchReport.IsFailing(r)))
             .ToArray();
         string folder = Path.Combine(outputFolder, plotFolder);
-        var names = WriteInto(folder, scansFolder, jobs, format, width, height, threads, say, cancellationToken, subfolder);
+        var names = WriteInto(folder, scansFolder, jobs, format, width, height, threads, say, cancellationToken, subfolder, sides);
         return names.ToDictionary(kv => kv.Key, kv => Path.Combine(plotFolder, kv.Value));
     }
 
@@ -50,7 +50,7 @@ public static class ProfilePlotExport
     public static IReadOnlyDictionary<int, string> WriteInto(string folder, string scansFolder, IReadOnlyList<(int Row, ProfilePairRow Pair)> rows,
         string format, int width = ProfilePlot.DefaultWidth, int height = ProfilePlot.DefaultHeight,
         int? threads = null, Action<string>? say = null, CancellationToken cancellationToken = default,
-        Func<ProfilePairRow, string>? subfolder = null)
+        Func<ProfilePairRow, string>? subfolder = null, ProfilePlotLabels? sides = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         Directory.CreateDirectory(folder);
@@ -75,7 +75,7 @@ public static class ProfilePlotExport
                     Directory.CreateDirectory(Path.Combine(folder, sub));
                     name = Path.Combine(sub, name);
                 }
-                ProfilePlot.Save(job.Pair.Result!, LabelsFor(job.Pair, scansFolder), Path.Combine(folder, name), width, height);
+                ProfilePlot.Save(job.Pair.Result!, LabelsFor(job.Pair, scansFolder).With(sides), Path.Combine(folder, name), width, height);
                 written[job.Row] = name;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)

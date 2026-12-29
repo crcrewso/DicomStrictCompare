@@ -490,6 +490,22 @@ public class ScanComparisonTests
             // The settings file names the build that wrote it (release to-do PK7).
             StringAssert.StartsWith(File.ReadAllText(Path.Combine(made, stem + "-settings.txt")), $"DicomStrictCompare {DSC.Library.BuildInfo.Full}, run ");
 
+            // The aliases name the export, its columns and the curves (crcrewso, 2026-12-29); unchanged, the two sides' usual words.
+            StringAssert.StartsWith(stem, "Calculated-vs-Measured-");
+            StringAssert.StartsWith(results[0], "row,doses_alias,scans_alias,scan_file,");
+            StringAssert.StartsWith(results[1], "1,Calculated,Measured,");
+            Assert.AreEqual(("measured", "calculated"), (vm.SelectedLabels!.MeasuredSide, vm.SelectedLabels.CalculatedSide));
+            string aliasDir = Path.Combine(outDir, "aliases");
+            pick = aliasDir;
+            vm.SetResult(batch, folder, scansDir, null, null, gamma, "AAA 18", "Unit A");
+            StringAssert.Contains(vm.Status, "Unit A reference");
+            vm.SelectedRow = vm.Rows.First(r => r.Pair.Result is not null);
+            Assert.AreEqual(("Unit A", "AAA 18"), (vm.SelectedLabels!.MeasuredSide, vm.SelectedLabels.CalculatedSide));
+            await vm.ExportCommand.ExecuteAsync(null);
+            string named = Directory.GetDirectories(aliasDir).Single();
+            StringAssert.StartsWith(Path.GetFileName(named), "AAA_18-vs-Unit_A-");
+            StringAssert.StartsWith(File.ReadAllLines(Directory.GetFiles(named, "*-results.csv").Single())[1], "1,AAA 18,Unit A,");
+
             // Every listed pair's plot, as SVG; the row that wasn't compared has none.
             string listDir = Path.Combine(outDir, "listed");
             pick = listDir;

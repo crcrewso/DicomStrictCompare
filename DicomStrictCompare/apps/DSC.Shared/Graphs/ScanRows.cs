@@ -477,27 +477,28 @@ public static class ScanRows
     }
 
     /// <summary>The run in a line: pairs, how they came out, what didn't pair, how long it took.</summary>
-    public static string Summary(ProfileBatchResult result, IReadOnlyList<ScanPairRow> rows, ProfileComparisonOptions options)
+    public static string Summary(ProfileBatchResult result, IReadOnlyList<ScanPairRow> rows, ProfileComparisonOptions options,
+        ProfilePlotLabels? sides = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         int passed = rows.Count(r => r.Outcome == ScanOutcome.Passed), failed = rows.Count(r => r.Outcome == ScanOutcome.Failed);
         int none = rows.Count - passed - failed;
         int flagged = rows.Count(r => !r.Pair.HeaderCheck.Agrees);
-        return $"{ProfilePlot.Criterion(options)}: {rows.Count} pair(s) of {result.Scans} scan(s) in {result.ScanFiles} file(s) with {result.Doses} dose(s); "
+        return $"{ProfilePlot.Criterion(options, sides)}: {rows.Count} pair(s) of {result.Scans} scan(s) in {result.ScanFiles} file(s) with {result.Doses} dose(s); "
              + $"{Outcomes(passed, failed, options)}, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) whose scan disagrees with its header; " : "")
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s";
     }
 
     /// <summary>What a selected row says beyond its columns: the verdict, where the phantom was put, the pairing's notes.</summary>
-    public static string Details(ScanPairRow row)
+    public static string Details(ScanPairRow row, ProfilePlotLabels? sides = null)
     {
         ArgumentNullException.ThrowIfNull(row);
         var pair = row.Pair;
         var parts = new List<string> { $"Row {row.Row}: {row.Scan} against {row.DoseFile} ({row.Plan} / {row.Beam})" };
         if (pair.HeaderCheck.Summary is { } check) parts.Add("CHECK THE SCAN'S HEADER: " + check);
         if (row.Scanned.Length > 0) parts.Add("scanned " + row.Scanned + (row.Scanned == "surface down" ? ", not the usual depth up" : ""));
-        if (pair.Result is { } x) parts.Add(ProfilePlot.Verdict(x));
+        if (pair.Result is { } x) parts.Add(ProfilePlot.Verdict(x, sides));
         if (pair.Frame is { } frame) parts.Add(frame.Describe());
         parts.AddRange(pair.PairingNotes);
         if (pair.Result is { } r) parts.AddRange(r.Notes);
@@ -506,7 +507,8 @@ public static class ScanRows
     }
 
     /// <summary>The figure's labels for a row.</summary>
-    public static ProfilePlotLabels Labels(ScanPairRow row, string scansFolder) => ProfilePlotExport.LabelsFor(row.Pair, scansFolder);
+    public static ProfilePlotLabels Labels(ScanPairRow row, string scansFolder, ProfilePlotLabels? sides = null) =>
+        ProfilePlotExport.LabelsFor(row.Pair, scansFolder).With(sides);
 
     /// <summary>The file a row's plot is saved under: its row number, then the pair's name, as <c>DSC.Profiles --plots</c> names it.</summary>
     public static string PlotFileName(ScanPairRow row, string format) => ProfilePlotExport.FileName(row.Row, row.Pair, format);
@@ -539,13 +541,14 @@ public static class ScanRows
     /// saying what was written.
     /// </summary>
     public static string Export(string parent, string stem, string scansFolder, string dosesFolder, ProfileComparisonOptions options, string? planFilter,
-        string? excludeFolders, ProfileBatchResult result, PlotSelection plots, string format, Action<string>? say = null, CancellationToken cancellationToken = default)
+        string? excludeFolders, ProfileBatchResult result, PlotSelection plots, string format, Action<string>? say = null, CancellationToken cancellationToken = default,
+        string scansAlias = ProfileBatchReport.DefaultScansAlias, string dosesAlias = ProfileBatchReport.DefaultDosesAlias)
     {
         string folder = ExportFolder.New(parent, stem);
         var plotFiles = ProfilePlotExport.Write(folder, stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken,
-            plotFolder: "plots", subfolder: PlotSubfolder);
+            plotFolder: "plots", subfolder: PlotSubfolder, sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias));
         var written = ProfileBatchReport.Write(folder, stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter), NullIfBlank(excludeFolders),
-            result, curves: false, plotFiles, tool: "DicomStrictCompare");
+            result, curves: false, plotFiles, tool: "DicomStrictCompare", scansAlias: scansAlias, dosesAlias: dosesAlias);
         return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "") + $" in {folder}";
     }
 

@@ -10,11 +10,20 @@ namespace DSC.Plots;
 /// <param name="Title">The figure's title: the beam and the curve, for example "6 MV 10 x 10 cm: crossplane at 100 mm".</param>
 /// <param name="MeasuredName">The scan, for example "X06 OPEN 10X10.mcc scan 3".</param>
 /// <param name="CalculatedName">The dose, for example "RD.QAtpsPTW.6x 10x10.dcm".</param>
-/// <param name="MeasuredSide">What the measured side is called in the legend and text: "measured", or "A" for scans vs scans.</param>
-/// <param name="CalculatedSide">The same for the calculated side: "calculated", or "B".</param>
+/// <param name="MeasuredSide">What the measured side is called in the legend and text: "measured", or the reference set's alias for scans vs scans.</param>
+/// <param name="CalculatedSide">The same for the calculated side: "calculated", or the evaluated set's alias.</param>
 /// <param name="Outside">What the left-out points are, after their count: "scan point(s) outside the dose grid".</param>
 public sealed record ProfilePlotLabels(string Title, string MeasuredName, string CalculatedName,
-    string MeasuredSide = "measured", string CalculatedSide = "calculated", string Outside = "scan point(s) outside the dose grid");
+    string MeasuredSide = "measured", string CalculatedSide = "calculated", string Outside = "scan point(s) outside the dose grid")
+{
+    /// <summary>The sides' names alone, for text and to hand to <see cref="With"/>: the default aliases read as the plain words.</summary>
+    public static ProfilePlotLabels Sides(string scansAlias, string dosesAlias) => new("", "", "",
+        scansAlias == ProfileBatchReport.DefaultScansAlias ? "measured" : scansAlias, dosesAlias == ProfileBatchReport.DefaultDosesAlias ? "calculated" : dosesAlias);
+
+    /// <summary>These labels with the names of <paramref name="sides"/>; unchanged for null.</summary>
+    public ProfilePlotLabels With(ProfilePlotLabels? sides) =>
+        sides is null ? this : this with { MeasuredSide = sides.MeasuredSide, CalculatedSide = sides.CalculatedSide };
+}
 
 /// <summary>
 /// The figure of one <see cref="ProfileComparisonResult"/>, two plots sharing the scan axis.
@@ -482,7 +491,8 @@ public static class ProfilePlot
             + (o.DepthDoseThresholdPercent != o.ProfileThresholdPercent ? F($" (depth doses {o.DepthDoseThresholdPercent:0.###}%)") : "");
         string reference = o.Reference == ProfileReference.Measured ? labels?.MeasuredSide ?? "measured" : labels?.CalculatedSide ?? "calculated";
         string passRate = o.PassRatePercent < 100 ? F($", pass rate limit {o.PassRatePercent:0.##}%") : "";
-        return $"{criterion}, {reference} reference{passRate}";
+        // Scans vs scans' reference set under its default name: the word says it once.
+        return criterion + (string.Equals(reference, "reference", StringComparison.OrdinalIgnoreCase) ? "" : $", {reference} reference") + passRate;
     }
 
     /// <summary>The metrics box: normalization, constancy and FauxPID metrics for a profile, depth-dose metrics for a PDD.</summary>
