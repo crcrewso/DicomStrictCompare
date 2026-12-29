@@ -18,7 +18,9 @@ AAA15-vs-AAA18-20261229-154700Z/
   AAA15-vs-AAA18-20261229-154700Z-unpaired.csv   only when doses go unpaired
   plots/
     <plan>/
-      <beam>.png                                 one per pair
+      <beam>.png                                 the depth dose
+      <beam> crossplane.png                      when chosen
+      <beam> inplane.png                         when chosen
 ```
 
 The date and time are the run's start, in UTC. Exporting the same run again makes a second folder, ending in `-2`. When
@@ -27,9 +29,18 @@ meaning.
 
 ### The plots
 
-Each plot is the pair's depth dose along the beam axis, reference solid and evaluated dashed, as the Graphs tab draws it.
-The box gives each side's depth of maximum, its R80 and R50 (the depths beyond the maximum where the dose falls to 80%
-and 50% of it), and the pass rate of every criterion. The curves are sampled at the coarser grid's points, so dmax is only as fine as
+*Export results* asks which curves to draw for each pair, any or all of:
+
+- **Depth dose,** along the beam axis.
+- **Inplane and crossplane at the Graphs tab's depths,** which that tab's depths box sets.
+- **Inplane and crossplane at other depths,** in mm; *dmax* is the reference dose's own.
+
+They look as on the Graphs tab, the reference solid and the evaluated dashed. Inplane and crossplane are one image each, with
+every depth on it, and a line in the box for any depth outside a dose grid. Every box gives the pass rate of each criterion,
+which is the whole dose's, not the curve's.
+
+The depth dose's box also gives each side's depth of maximum, its R80 and R50 (the depths beyond the maximum where the dose falls to 80%
+and 50% of it). The curves are sampled at the coarser grid's points, so dmax is only as fine as
 that grid. Paired without MU, the evaluated dose is drawn scaled to the reference's MU, as it was compared.
 
 A pair whose beam axis can't be placed (no plan, an arc, or a gantry or couch angle other than 0) has no plot; the status
@@ -148,7 +159,7 @@ have *Pass rate limit %*.
 : Why the pair couldn't be compared, when it couldn't (*Error* in the table).
 
 `Plot`
-: The pair's plot, relative to the CSV. Empty when none was drawn.
+: The pair's plots, relative to the CSV, separated by `; `. Empty when none was drawn.
 
 `DscVersion`
 : The build that wrote the row.

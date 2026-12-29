@@ -88,9 +88,9 @@ Check these before relying on a result:
 7. **Read the result.** *Pass %* is the share of tested points that passed: 100 means the doses agree everywhere under
    that criterion. This tab gives no verdict; the limit is yours to set.
 8. **Export results** makes a new folder inside the one you choose, named by the two aliases and the time of the run, so
-   exports never mix. In it are the rows, any unpaired doses, and a depth-dose plot of each pair as
-   `plots/<plan>/<beam>.png`. *Plots* chooses which pairs are drawn: *All*, *Failing* (a point failed under any
-   criterion), or *None*. See [Results](results.md#doses-vs-doses).
+   exports never mix. In it are the rows, any unpaired doses, and plots of each pair in `plots/<plan>/`. It first
+   asks which curves to draw: the depth dose, and inplane and crossplane at the Graphs tab's depths or others. *Plots*
+   chooses which pairs are drawn: *All*, *Failing* (a point failed under any criterion), or *None*, which skips the question. See [Results](results.md#doses-vs-doses).
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 

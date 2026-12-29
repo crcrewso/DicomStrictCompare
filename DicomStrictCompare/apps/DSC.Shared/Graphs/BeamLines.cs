@@ -111,6 +111,17 @@ public static class BeamLines
         ("dmax", null), ("50 mm", 50), ("100 mm", 100), ("200 mm", 200)
     };
 
+    /// <summary>A setting's depths with their labels: dmax (null) first when it's on, then each in mm.</summary>
+    public static IReadOnlyList<(string Label, double? Mm)> DepthList(DepthSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var list = new List<(string Label, double? Mm)>();
+        if (settings.IncludeDmax) list.Add(("dmax", null));
+        // Depths in mm, as field sizes (crcrewso, 2026-12-04: "By default depths and Field sizes should be mm").
+        list.AddRange(settings.DepthsMm.Select(d => (FormattableString.Invariant($"{d:0.#} mm"), (double?)d)));
+        return list;
+    }
+
     public static LoadedPair Load(MatchedDosePair pair, Func<string, DoseMatrixOptimal> loader)
     {
         ArgumentNullException.ThrowIfNull(pair);

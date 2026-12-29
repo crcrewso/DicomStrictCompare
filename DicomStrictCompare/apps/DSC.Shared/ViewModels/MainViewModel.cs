@@ -748,25 +748,36 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (Session is null) return;
+        DosePlots? curves = null;
+        if (ExportPlots != DSC.Plots.PlotSelection.None && AskPlots is { } ask)
+        {
+            _plotChoice.Open(ExportPlots, Graph.Depths);
+            curves = await ask(_plotChoice);
+            if (curves is null) return;
+        }
         var folder = await PickAsync("Folder for the export's own folder", StartFor(_lastExportFolder, ReferenceFolder));
         if (folder is null) return;
         _lastExportFolder = folder;
-        await ExportToAsync(folder);
+        await ExportToAsync(folder, curves);
     }
+
+    /// <summary>Shows the window that asks which plots to draw, and gives the choice, or null when cancelled. Set by the window; without it only depth doses are drawn.</summary>
+    public Func<ExportPlotsViewModel, Task<DosePlots?>>? AskPlots { get; set; }
+    private readonly ExportPlotsViewModel _plotChoice = new();
 
     public IReadOnlyList<DSC.Plots.PlotSelection> PlotSelections { get; } = new[] { DSC.Plots.PlotSelection.All, DSC.Plots.PlotSelection.Failing, DSC.Plots.PlotSelection.None };
 
-    /// <summary>Which pairs' depth doses the export draws (UX34); every one's unless chosen, as 0.x did.</summary>
+    /// <summary>Which pairs the export draws plots for (UX34); every one's unless chosen, as 0.x did.</summary>
     [ObservableProperty] private DSC.Plots.PlotSelection _exportPlots = DSC.Plots.PlotSelection.All;
 
-    private async Task ExportToAsync(string folder)
+    private async Task ExportToAsync(string folder, DosePlots? curves = null)
     {
         if (Session is not { } session) return;
         var (plots, progress) = (ExportPlots, new Progress<string>(line => { if (IsRunning) Status = line; }));
         IsRunning = true;
         var cancel = _cancel = new CancellationTokenSource();
         string done;
-        try { done = (await Task.Run(() => DoseExport.Write(session, folder, plots, ((IProgress<string>)progress).Report, cancel.Token))).ToString(); }
+        try { done = (await Task.Run(() => DoseExport.Write(session, folder, plots, ((IProgress<string>)progress).Report, cancel.Token, curves))).ToString(); }
         catch (OperationCanceledException) { done = "Export cancelled: the plots drawn before it stopped are kept, without the CSV files."; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { done = $"The results couldn't be written: {ex.Message}"; }
         finally

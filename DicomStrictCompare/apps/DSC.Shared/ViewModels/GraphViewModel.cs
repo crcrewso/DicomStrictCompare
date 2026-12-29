@@ -47,6 +47,9 @@ public sealed partial class GraphViewModel : ObservableObject
 
     private IReadOnlyList<(string Label, double? Mm)> _depthList = BeamLines.FixedDepths;
 
+    /// <summary>The depths in use: the last text that could be read.</summary>
+    public DepthSettings Depths { get; private set; } = DepthSettings.Default;
+
     partial void OnDepthsTextChanged(string value) => RebuildDepthChoices();
 
     private void RebuildDepthChoices()
@@ -55,11 +58,8 @@ public sealed partial class GraphViewModel : ObservableObject
         try { settings = DepthSettings.Parse(DepthsText); }
         catch (FormatException ex) { Status = ex.Message; return; }
 
-        var list = new List<(string Label, double? Mm)>();
-        if (settings.IncludeDmax) list.Add(("dmax", null));
-        // Depths in mm, as field sizes (crcrewso, 2026-12-04: "By default depths and Field sizes should be mm").
-        list.AddRange(settings.DepthsMm.Select(d => (FormattableString.Invariant($"{d:0.#} mm"), (double?)d)));
-        _depthList = list;
+        var list = _depthList = BeamLines.DepthList(settings);
+        Depths = settings;
 
         string? previous = Depth?.Label;
         DepthChoices.Clear();

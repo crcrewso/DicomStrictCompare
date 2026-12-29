@@ -20,33 +20,42 @@ public sealed record DoseExportResult(string Folder, IReadOnlyList<string> Files
 }
 
 /// <summary>
+/// The curves an export draws for each pair: its depth dose, and inplane and crossplane profiles at these depths, one image
+/// per direction with every depth on it, as the Graphs tab's "All depths" (crcrewso, 2026-12-29). No depths for no profiles.
+/// </summary>
+public sealed record DosePlots(bool DepthDose, DepthSettings? Profiles)
+{
+    public static DosePlots DepthDoseOnly { get; } = new(true, null);
+}
+
+/// <summary>
 /// Doses vs doses' export (UX34). Each export has a folder of its own, so two never mix and hundreds of plots stay in order
 /// (crcrewso, 2026-12-29: "we will need some form of output organization by default"):
 /// <code>
 /// E15V15-vs-E18V18-20261229-154700Z/
 ///   E15V15-vs-E18V18-20261229-154700Z.csv
 ///   E15V15-vs-E18V18-20261229-154700Z-unpaired.csv
-///   plots/{plan}/{beam}.png
+///   plots/{plan}/{beam}.png, and {beam} crossplane.png and {beam} inplane.png when asked for
 /// </code>
-/// A plot is the pair's depth dose, as 0.x saved: the Graphs tab's figure, with each side's metrics and the pass rates.
-/// Only the planes beside the beam axis are read from each dose, so the plots are quick over a network too.
+/// The plots are the Graphs tab's figures, with the pass rates, and each side's metrics on the depth dose, as 0.x saved.
+/// Only the parts of each dose the curves cross are read, so the plots are quick over a network too.
 /// </summary>
 public static class DoseExport
 {
     public static DoseExportResult Write(ComparisonSession session, string parent, PlotSelection plots = PlotSelection.All,
-        Action<string>? say = null, CancellationToken cancellation = default)
+        Action<string>? say = null, CancellationToken cancellation = default, DosePlots? curves = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         string stem = CsvReport.Stem(session), folder = ExportFolder.New(parent, stem);
         var (names, reasons) = plots == PlotSelection.None
-            ? (new Dictionary<(string, string), string>(), Array.Empty<(string, int)>())
-            : Draw(session, folder, plots, say, cancellation);
-        var files = CsvReport.Write(session, folder, stem, names);
-        return new DoseExportResult(folder, files, names.Count, reasons);
+            ? (new Dictionary<(string, string), string[]>(), Array.Empty<(string, int)>())
+            : Draw(session, folder, plots, curves ?? DosePlots.DepthDoseOnly, say, cancellation);
+        var files = CsvReport.Write(session, folder, stem, names.ToDictionary(n => n.Key, n => string.Join("; ", n.Value)));
+        return new DoseExportResult(folder, files, names.Values.Sum(n => n.Length), reasons);
     }
 
-    private static (Dictionary<(string, string), string> Names, IReadOnlyList<(string, int)> NotDrawn) Draw(
-        ComparisonSession session, string folder, PlotSelection which, Action<string>? say, CancellationToken cancellation)
+    private static (Dictionary<(string, string), string[]> Names, IReadOnlyList<(string, int)> NotDrawn) Draw(
+        ComparisonSession session, string folder, PlotSelection which, DosePlots curves, Action<string>? say, CancellationToken cancellation)
     {
         var pairs = session.Match.Pairs.GroupBy(p => (p.Source.Dose.SourcePath, p.Target.Dose.SourcePath)).ToDictionary(g => g.Key, g => g.First());
         var jobs = new List<(MatchedDosePair Pair, IReadOnlyList<ResultRow> Rows, string Name)>();
@@ -57,44 +66,64 @@ public static class DoseExport
             // Failing: a point failed, or nothing could be evaluated, under any criterion.
             if (which == PlotSelection.Failing && rows.All(r => r is { Succeeded: true, Failed: 0, Compared: > 0 })) continue;
             string plan = PlanFolder(rows.First()), beam = ExportFolder.Safe(pair.Source.Beam?.BeamName ?? Path.GetFileNameWithoutExtension(pair.Source.Dose.SourcePath));
-            string name = Path.Combine("plots", plan, beam + ".png");
-            for (int n = 2; !taken.Add(name); n++) name = Path.Combine("plots", plan, $"{beam} ({n}).png");
+            // Without the extension: a profile's image adds its direction.
+            string name = Path.Combine("plots", plan, beam);
+            for (int n = 2; !taken.Add(name); n++) name = Path.Combine("plots", plan, $"{beam} ({n})");
             jobs.Add((pair, rows.ToArray(), name));
         }
 
-        var names = new ConcurrentDictionary<(string, string), string>();
+        var names = new ConcurrentDictionary<(string, string), string[]>();
         var reasons = new ConcurrentBag<string>();
         int done = 0;
         Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4), CancellationToken = cancellation }, job =>
         {
-            string? why;
-            try { why = DrawOne(session, job.Pair, job.Rows, Path.Combine(folder, job.Name)); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { why = ex.Message; }
-            if (why is null) names[(job.Pair.Source.Dose.SourcePath, job.Pair.Target.Dose.SourcePath)] = job.Name; else reasons.Add(why);
+            var drawn = new List<string>();
+            try { foreach (string why in DrawOne(session, job.Pair, job.Rows, folder, job.Name, curves, drawn)) reasons.Add(why); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { reasons.Add(ex.Message); }
+            if (drawn.Count > 0) names[(job.Pair.Source.Dose.SourcePath, job.Pair.Target.Dose.SourcePath)] = drawn.ToArray();
             int n = Interlocked.Increment(ref done);
             if (n % 20 == 0 || n == jobs.Count) say?.Invoke($"Drawing plots: {n} of {jobs.Count}");
         });
-        return (new Dictionary<(string, string), string>(names), reasons.GroupBy(r => r).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2).ToArray());
+        return (new Dictionary<(string, string), string[]>(names), reasons.GroupBy(r => r).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2).ToArray());
     }
 
-    /// <summary>One pair's depth dose; the reason when it has none.</summary>
-    private static string? DrawOne(ComparisonSession session, MatchedDosePair pair, IReadOnlyList<ResultRow> rows, string path)
+    /// <summary>One pair's images, each named in <paramref name="drawn"/> once written; the reasons for any it doesn't have.</summary>
+    private static IEnumerable<string> DrawOne(ComparisonSession session, MatchedDosePair pair, IReadOnlyList<ResultRow> rows,
+        string folder, string name, DosePlots curves, List<string> drawn)
     {
-        if (pair.Source.Beam is { IsArc: true }) return "an arc has no single depth dose";
+        if (pair.Source.Beam is { IsArc: true }) return new[] { "an arc has no single depth dose" + (curves.Profiles is null ? "" : " or profile depth") };
         var rented = new List<double[]>();
         try
         {
-            var loaded = LoadAxis(pair, n => { var a = ArrayPool<double>.Shared.Rent(n); rented.Add(a); return a; });
-            if (loaded.Frame is null) return loaded.Refusal ?? "the beam axis can't be placed";
-            var curve = BeamLines.DepthDose(loaded);
-            var row = rows[0];
-            curve = curve with { Title = $"{row.ReferencePlan ?? "no plan"} / {pair.Source.Beam?.BeamName}: depth dose along the beam axis" };
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var (request, box) = (session.Request, new List<string>());
-            var (depth, reference, evaluated) = curve.Overlap();
-            if (depth.Length > 1) box.AddRange(Metrics(request, depth, reference, evaluated));
-            box.AddRange(rows.Select(r => $"{r.Criterion.Label}: " + (r.PassRatePercent is { } p ? string.Create(CultureInfo.InvariantCulture, $"{p:0.00}% pass") : r.Failure ?? "no points evaluated")));
-            return CurvePlot.SavePng(path, new[] { curve }, request.ReferenceAlias, request.EvaluatedAlias, box) ? null : "the beam axis is outside a dose grid";
+            var loaded = LoadFor(pair, curves.Profiles, n => { var a = ArrayPool<double>.Shared.Rent(n); rented.Add(a); return a; });
+            if (loaded.Frame is null) return new[] { loaded.Refusal ?? "the beam axis can't be placed" };
+            var (request, row, missing) = (session.Request, rows[0], new List<string>());
+            string beam = $"{row.ReferencePlan ?? "no plan"} / {pair.Source.Beam?.BeamName}";
+            string[] rates = rows.Select(r => $"{r.Criterion.Label}: " + (r.PassRatePercent is { } p ? string.Create(CultureInfo.InvariantCulture, $"{p:0.00}% pass") : r.Failure ?? "no points evaluated")).ToArray();
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, name))!);
+            void Save(string file, IReadOnlyList<ProfileCurve> figure, IEnumerable<string> box, string otherwise)
+            {
+                if (CurvePlot.SavePng(Path.Combine(folder, file), figure, request.ReferenceAlias, request.EvaluatedAlias, box.Concat(rates).ToArray())) drawn.Add(file);
+                else missing.Add(otherwise);
+            }
+            if (curves.DepthDose)
+            {
+                var curve = BeamLines.DepthDose(loaded) with { Title = beam + ": depth dose along the beam axis" };
+                var (depth, reference, evaluated) = curve.Overlap();
+                Save(name + ".png", new[] { curve }, depth.Length > 1 ? Metrics(request, depth, reference, evaluated) : Array.Empty<string>(), "the beam axis is outside a dose grid");
+            }
+            if (curves.Profiles is { } depths)
+                foreach (var kind in new[] { CurveKind.Crossplane, CurveKind.Inplane })
+                {
+                    string direction = kind == CurveKind.Crossplane ? "crossplane" : "inplane";
+                    var all = BeamLines.ProfilesAtAllDepths(loaded, kind, BeamLines.DepthList(depths));
+                    var inside = all.Where(c => c.Overlap().Positions.Length > 0).ToArray();
+                    if (inside.Length == 0) { missing.Add($"no {direction} depth is inside both dose grids"); continue; }
+                    string[] outside = all.Except(inside).Select(c => $"{c.Tag}: outside a dose grid").ToArray();
+                    inside[0] = inside[0] with { Title = $"{beam}: {direction} profile" + (inside.Length == 1 ? $" at {inside[0].Tag}" : "") };
+                    Save($"{name} {direction}.png", inside, outside, $"no {direction} depth is inside both dose grids");
+                }
+            return missing;
         }
         finally { foreach (var a in rented) ArrayPool<double>.Shared.Return(a); }
     }
@@ -102,18 +131,36 @@ public static class DoseExport
     /// <summary>
     /// The pair with only the planes either side of the beam axis read: all a depth dose, and the surface found from a dose, need.
     /// </summary>
-    public static LoadedPair LoadAxis(MatchedDosePair pair, Func<int, double[]>? rent = null)
+    public static LoadedPair LoadAxis(MatchedDosePair pair, Func<int, double[]>? rent = null) => LoadFor(pair, null, rent);
+
+    /// <summary>As <see cref="LoadAxis"/>, with the rows either side of each profile depth too, once the axis gives the surface and dmax.</summary>
+    public static LoadedPair LoadFor(MatchedDosePair pair, DepthSettings? profiles, Func<int, double[]>? rent = null)
     {
         double? axisZ = pair.Source.Beam?.IsocenterPosition is { Count: >= 3 } iso ? iso[2] : null;
-        return BeamLines.Load(pair, file =>
+        var parts = new List<DoseGridReader.PartialDoseGrid>();
+        try
         {
-            using var part = DoseGridReader.Open(file, rent);
-            var g = part.Grid;
-            axisZ ??= (g.Z0 + g.ZMax) / 2;
-            int plane = (int)Math.Clamp(Math.Floor((axisZ.Value - g.Z0) / g.ZRes), 0, Math.Max(0, g.DimensionZ - 1));
-            part.ReadRows(Math.Max(0, plane - 1), Math.Min(g.DimensionZ - 1, plane + 2), 0, g.DimensionY - 1);
-            return g;
-        });
+            var loaded = BeamLines.Load(pair, file =>
+            {
+                var part = DoseGridReader.Open(file, rent);
+                parts.Add(part);
+                var g = part.Grid;
+                axisZ ??= (g.Z0 + g.ZMax) / 2;
+                int plane = (int)Math.Clamp(Math.Floor((axisZ.Value - g.Z0) / g.ZRes), 0, Math.Max(0, g.DimensionZ - 1));
+                part.ReadRows(Math.Max(0, plane - 1), Math.Min(g.DimensionZ - 1, plane + 2), 0, g.DimensionY - 1);
+                return g;
+            });
+            if (profiles is not null && loaded.Frame is not null)
+                foreach (var (_, mm) in BeamLines.DepthList(profiles))
+                    foreach (var part in parts)
+                    {
+                        var g = part.Grid;
+                        int row = (int)Math.Clamp(Math.Floor((loaded.SurfaceY + (mm ?? BeamLines.DepthOfMaximum(loaded)) - g.Y0) / g.YRes), 0, Math.Max(0, g.DimensionY - 1));
+                        part.ReadRows(0, g.DimensionZ - 1, row - 1, row + 2);
+                    }
+            return loaded;
+        }
+        finally { foreach (var part in parts) part.Dispose(); }
     }
 
     private static IEnumerable<string> Metrics(ComparisonRequest request, double[] depth, double[] reference, double[] evaluated)

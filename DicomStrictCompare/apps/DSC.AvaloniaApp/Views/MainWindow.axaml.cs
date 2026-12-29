@@ -268,6 +268,10 @@ public partial class MainWindow : Window
     private async Task<HeaderFixOutcome> ShowHeaderFixAsync(HeaderFixViewModel form) =>
         await new HeaderFixWindow { DataContext = form }.ShowDialog<HeaderFixOutcome>(this);
 
+    /// <summary>The window that asks which plots a Doses vs doses export draws; null when cancelled.</summary>
+    public async Task<DosePlots?> AskPlotsAsync(ExportPlotsViewModel form) =>
+        await new ExportPlotsWindow(form) { Icon = Icon }.ShowDialog<DosePlots?>(this);
+
     /// <summary>
     /// The one platform service the view model needs. Avalonia reaches native pickers through the
     /// TopLevel's StorageProvider, which is why this lives in the view and is handed down as a delegate.

@@ -1,8 +1,10 @@
 using DSC.Library.Comparing;
 using DSC.Library.Matching;
+using DSC.Library.Profiles;
 using DSC.Library.Results.DICOM;
 using DSC.Plots;
 using DSC.Shared.Graphs;
+using DSC.Shared.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace DSC.Shared.Tests;
@@ -67,6 +69,78 @@ public class DoseExportTests
             CollectionAssert.AreEqual(a.Source, b.Source);
             CollectionAssert.AreEqual(a.Target, b.Target);
         }
+    }
+
+    /// <summary>The rows read for the profiles give what a whole read gives, at dmax and at every depth asked for.</summary>
+    [TestMethod]
+    public void TheRowsBesideEachDepthGiveTheWholeGridsProfiles()
+    {
+        var depths = DepthSettings.Parse("dmax, 0, 33.3, 100, 5000");
+        int compared = 0;
+        foreach (var pair in SelfRun().Match.Pairs)
+        {
+            var whole = BeamLines.Load(pair, DoseGridReader.Read);
+            if (whole.Frame is null) continue;
+            var part = DoseExport.LoadFor(pair, depths);
+            foreach (var kind in new[] { CurveKind.Crossplane, CurveKind.Inplane })
+                foreach (var (a, b) in BeamLines.ProfilesAtAllDepths(whole, kind, BeamLines.DepthList(depths)).Zip(BeamLines.ProfilesAtAllDepths(part, kind, BeamLines.DepthList(depths))))
+                {
+                    Assert.AreEqual(a.Tag, b.Tag);
+                    CollectionAssert.AreEqual(a.Source, b.Source, a.Title);
+                    CollectionAssert.AreEqual(a.Target, b.Target, a.Title);
+                    compared += a.Overlap().Positions.Length;
+                }
+        }
+        Assert.IsTrue(compared > 1000, $"{compared} points");
+    }
+
+    /// <summary>Profiles are images of their own beside the depth dose, and the CSV names each.</summary>
+    [TestMethod]
+    public void ProfilesAreDrawnWhenAskedFor()
+    {
+        var session = SelfRun();
+        string root = Directory.CreateTempSubdirectory("dsc-export-").FullName;
+        try
+        {
+            var both = DoseExport.Write(session, root, curves: new DosePlots(true, DepthSettings.Default));
+            var images = Directory.GetFiles(Path.Combine(both.Folder, "plots"), "*", SearchOption.AllDirectories);
+            Assert.AreEqual(both.Plots, images.Length);
+            int across = images.Count(i => i.EndsWith(" crossplane.png")), along = images.Count(i => i.EndsWith(" inplane.png"));
+            Assert.IsTrue(across > 0 && across == along && images.Length == 3 * across, $"{images.Length} images, {across} crossplane, {along} inplane");
+            string csv = File.ReadAllText(both.Files[0]);
+            foreach (string image in images) StringAssert.Contains(csv, Path.GetRelativePath(both.Folder, image));
+
+            var profiles = DoseExport.Write(session, root, curves: new DosePlots(false, new DepthSettings(new[] { 50.0 }, includeDmax: false)));
+            Assert.AreEqual(2 * across, profiles.Plots);
+            // A depth no grid reaches leaves no image, and the status says why.
+            var deep = DoseExport.Write(session, root, curves: new DosePlots(false, new DepthSettings(new[] { 5000.0 }, includeDmax: false)));
+            Assert.AreEqual(0, deep.Plots);
+            StringAssert.Contains(deep.ToString(), "no crossplane depth is inside both dose grids");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    /// <summary>The export's question: depth doses alone at first, and any mix of the Graphs tab's depths and others, once each.</summary>
+    [TestMethod]
+    public void TheExportsQuestionGivesTheDepthsChosen()
+    {
+        var form = new ExportPlotsViewModel();
+        form.Open(PlotSelection.All, DepthSettings.Default);
+        StringAssert.Contains(form.GraphDepthsLabel, "dmax, 50, 100, 200 mm");
+        Assert.AreEqual(DosePlots.DepthDoseOnly, form.Choice());
+        form.OtherText = "15, 100 mm";
+        Assert.IsTrue(form.OtherDepths, "typing ticks the box");
+        Assert.AreEqual("15, 100 mm", form.Choice()!.Profiles!.ToString());
+        form.GraphDepths = true;
+        Assert.AreEqual("dmax, 15, 50, 100, 200 mm", form.Choice()!.Profiles!.ToString());
+        form.OtherText = "deep";
+        Assert.IsNull(form.Choice());
+        StringAssert.Contains(form.Problem, "deep");
+        (form.OtherText, form.GraphDepths, form.DepthDose) = ("", false, false);
+        Assert.IsNull(form.Choice());
+        StringAssert.Contains(form.Problem, "at least one");
+        form.Open(PlotSelection.Failing, DepthSettings.Default);
+        StringAssert.Contains(form.Intro, "failed point");
     }
 
     /// <summary>Two curves that agree still look like two (crane, 2026-12-29); each depth of several keeps a colour of its own.</summary>

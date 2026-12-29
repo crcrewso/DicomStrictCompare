@@ -73,7 +73,7 @@ names its criterion, global reference dose and build, so a script can check that
   the plots (see {doc}`results`).
 
 `--export-plots all|failing|none`
-: Which pairs' depth doses `--export` draws. All, unless given.
+: Which pairs' depth doses `--export` draws. All, unless given. Inplane and crossplane plots are drawn from the window only.
 
 `--show-graphs`
 : With `--run`, opens the Graphs tab once the run finishes.
