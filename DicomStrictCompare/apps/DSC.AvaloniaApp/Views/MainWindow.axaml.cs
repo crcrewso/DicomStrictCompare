@@ -102,14 +102,14 @@ public partial class MainWindow : Window
             scans.Choose(chosen);
         };
         // A figure that grows past, or shrinks under, the legend's minimum height is drawn again with or without it (FX11).
-        // The 3D viewer has its own doses, Max and tolerance: the criteria step aside while it shows (UX15 S1).
+        // The 3D viewer has its own doses, Max and tolerance: the criteria and matching step aside while it shows (UX15 S1).
         var criteriaWidth = WorkArea.ColumnDefinitions[0].Width;
         Tabs.SelectionChanged += (_, e) =>
         {
             if (!ReferenceEquals(e.Source, Tabs)) return;
             bool viewer = ReferenceEquals(Tabs.SelectedItem, ViewerTab);
             if (viewer && CriteriaArea.IsVisible) criteriaWidth = WorkArea.ColumnDefinitions[0].Width;
-            CriteriaArea.IsVisible = CriteriaSplit.IsVisible = !viewer;
+            CriteriaArea.IsVisible = CriteriaSplit.IsVisible = MatchRow.IsVisible = !viewer;
             WorkArea.ColumnDefinitions[0].Width = viewer ? new GridLength(0) : criteriaWidth;
         };
         // The filters act on Pairs only, so they rest while Unpaired shows (UX15 S2).
@@ -134,8 +134,10 @@ public partial class MainWindow : Window
                 else DSC.Plots.ProfilePlot.LegendShown = !DSC.Plots.ProfilePlot.LegendShown;
             });
         }
-        ScanPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScan(); };
-        ScanSetPlot.SizeChanged += (_, e) => { if (RoomForLegend(e.NewSize.Height) != RoomForLegend(e.PreviousSize.Height)) DrawScanSet(); };
+        ScanPlot.SizeChanged += (_, e) => { if (Look(e.NewSize.Height) != Look(e.PreviousSize.Height)) DrawScan(); };
+        ScanSetPlot.SizeChanged += (_, e) => { if (Look(e.NewSize.Height) != Look(e.PreviousSize.Height)) DrawScanSet(); };
+        foreach (var figure in new[] { ScanPlot, ScanSetPlot })
+            figure.SizeChanged += (_, e) => { if (e.WidthChanged) { FitTitles(figure); figure.Refresh(); } };
         // On the way down (tunnel), before the plot control's own handling marks the events handled.
         ScanSetPlot.AddHandler(PointerWheelChangedEvent, OnScanSetWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         ScanPlot.AddHandler(PointerWheelChangedEvent, OnScanWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -514,10 +516,26 @@ public partial class MainWindow : Window
         ApplyScansLayout();
     }
 
+    private const double ShortWindow = 700;
+
+    /// <summary>A window too small for the standard view shows the compact one until it is larger again.</summary>
+    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // Posted, since a new density lays the window out again and this may come during a layout.
+        if (change.Property == ClientSizeProperty) Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (WindowState == WindowState.Minimized || ClientSize.Width <= 0) return;
+            (DataContext as MainViewModel)?.FitTo(ClientSize.Width, ClientSize.Height);
+            // The text under the Graphs figure took its room in a short window; the rest of each line is in its hover text.
+            GraphStatus.MaxLines = GraphNote.MaxLines = ClientSize.Height < ShortWindow ? 1 : 0;
+        });
+    }
+
     private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ScansLayout)) ApplyScansLayout();
-        if (e.PropertyName == nameof(MainViewModel.CompactView)) RefitAutoColumns();
+        if (e.PropertyName == nameof(MainViewModel.ShowsCompact)) RefitAutoColumns();
         foreach (var c in _choosers) if (c.Follows(e.PropertyName)) c.Apply();
     }
 
@@ -576,7 +594,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// A scans tab fills the window, but never leaves its table less than TableRoom, about five rows: a shorter window
+    /// A scans tab fills the window, but never leaves its table less than TableRoom, about five rows, nor its figure
+    /// less than FigureRoom beside it, whose lower plot was a flat line (UX43): a shorter window
     /// scrolls the tab instead (crane, 2026-12-29: at 900 x 600 the table had no height). Stacked with the figure, half as much again, which the opening size still holds.
     /// </summary>
     private static void KeepRoom(ScrollViewer scroll, Grid split)
@@ -585,14 +604,15 @@ public partial class MainWindow : Window
         tab.LayoutUpdated += (_, _) =>
         {
             if (scroll.Viewport.Height <= 0) return;
-            double room = tab.TryFindResource("TableRoom", out object? found) && found is double d ? d : 240;
-            if (split.RowDefinitions.Count > 1) room *= 1.5;
+            double room = split.RowDefinitions.Count > 1 ? 1.5 * Room(tab, "TableRoom") : Math.Max(Room(tab, "TableRoom"), Room(tab, "FigureRoom"));
             // The other rows' heights depend on the width alone, so setting the height can't change them.
             double others = tab.RowDefinitions.Where(r => r.Height.IsAuto).Sum(r => r.ActualHeight) + tab.RowSpacing * (tab.RowDefinitions.Count - 1);
             double height = Math.Max(scroll.Viewport.Height - tab.Margin.Top - tab.Margin.Bottom, others + room);
             if (!(Math.Abs(tab.Height - height) < 0.5)) tab.Height = height;
         };
     }
+
+    private static double Room(Control tab, string name) => tab.TryFindResource(name, out object? found) && found is double d ? d : 240;
 
     private ScanPairRow? _heldScanRow;
     private IReadOnlyList<ScanPairRow> _heldScanRows = Array.Empty<ScanPairRow>();
@@ -635,9 +655,10 @@ public partial class MainWindow : Window
     private void DrawScanSet()
     {
         if (_scanSets?.SelectedResult is { } result && _scanSets.SelectedLabels is { } labels)
-            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanSetPlot.Bounds.Height));
+            DSC.Plots.ProfilePlot.Fill(ScanSetPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanSetPlot.Bounds.Height), IsShort(ScanSetPlot.Bounds.Height));
         else
             DSC.Plots.ProfilePlot.Empty(ScanSetPlot.Multiplot, _scanSets?.EmptyFigure ?? "Run, then choose a pair", TableAbove);
+        FitTitles(ScanSetPlot);
         ScanSetPlot.Refresh();
     }
 
@@ -654,6 +675,8 @@ public partial class MainWindow : Window
     }
 
     private static bool RoomForLegend(double height) => DSC.Plots.ProfilePlot.RoomForLegend(height);
+    private bool IsShort(double height) => DSC.Plots.ProfilePlot.IsShort(height, TableAbove);
+    private (bool Legend, bool Short) Look(double height) => (RoomForLegend(height), IsShort(height));
 
     /// <summary>
     /// Doses vs scans: the chosen pair's figure, drawn by the same code that saves it (DSC.Plots.ProfilePlot), into this
@@ -664,18 +687,21 @@ public partial class MainWindow : Window
         _scanDrawn = Array.Empty<DSC.Library.Profiles.ProfileComparisonResult>();
         if (_scans is { ChosenCount: > 1, ChosenPairs: { Count: > 0 } several })
         {
-            DSC.Plots.ProfilePlot.FillMany(ScanPlot.Multiplot, several, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
+            DSC.Plots.ProfilePlot.FillMany(ScanPlot.Multiplot, several, TableAbove, RoomForLegend(ScanPlot.Bounds.Height), IsShort(ScanPlot.Bounds.Height));
             _scanDrawn = several.Select(p => p.Result).ToArray();
         }
         else if (_scans?.SelectedResult is { } result && _scans.SelectedLabels is { } labels)
         {
-            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanPlot.Bounds.Height));
+            DSC.Plots.ProfilePlot.Fill(ScanPlot.Multiplot, result, labels, TableAbove, RoomForLegend(ScanPlot.Bounds.Height), IsShort(ScanPlot.Bounds.Height));
             _scanDrawn = new[] { result };
         }
         else
             DSC.Plots.ProfilePlot.Empty(ScanPlot.Multiplot, _scans?.EmptyFigure ?? "Run, then choose a pair", TableAbove);
+        FitTitles(ScanPlot);
         ScanPlot.Refresh();
     }
+
+    private void FitTitles(ScottPlot.Avalonia.AvaPlot figure) => DSC.Plots.ProfilePlot.FitTitles(figure.Multiplot, figure.Bounds.Width, TableAbove);
 
     /// <summary>The comparisons the Doses vs scans figure shows, for its zoom.</summary>
     private IReadOnlyList<DSC.Library.Profiles.ProfileComparisonResult> _scanDrawn = Array.Empty<DSC.Library.Profiles.ProfileComparisonResult>();

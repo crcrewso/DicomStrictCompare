@@ -53,6 +53,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   open: it's named in the log on Doses vs doses, and among the unpaired scans on the scans tabs.
 - **A compact view,** on by default: slightly smaller text and less white space, so more rows fit on a smaller monitor.
   Untick *Compact view* on the Settings tab for the standard one.
+  The standard view needs a window of at least 1200 × 780; a smaller one uses the compact view until it is larger again.
+- **Small windows:** a scan figure keeps room for its points, and its lower title gives the result alone.
+- **The mouse wheel no longer changes a list box** that was just used; the page scrolls instead.
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.

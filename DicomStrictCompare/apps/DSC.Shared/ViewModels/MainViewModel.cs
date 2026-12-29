@@ -249,8 +249,27 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private AppTheme _theme = AppTheme.System;
     public IReadOnlyList<AppTheme> ThemeChoices { get; } = Enum.GetValues<AppTheme>();
 
-    /// <summary>The compact view; the app applies it to its windows as it changes.</summary>
-    [ObservableProperty] private bool _compactView = MachineSettings.Defaults.CompactView;
+    /// <summary>The compact view, as chosen; what the window shows is <see cref="ShowsCompact"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsCompact), nameof(CompactForSize))]
+    private bool _compactView = MachineSettings.Defaults.CompactView;
+
+    /// <summary>The smallest window the standard view is meant for, in the system's scaled pixels (crcrewso, 2026-12-29).</summary>
+    public const int StandardWidth = 1200, StandardHeight = 780;
+
+    /// <summary>False in a window too small for the standard view. Never saved: the choice comes back with the room.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsCompact), nameof(CompactForSize))]
+    private bool _standardFits = true;
+
+    /// <summary>The compact view is on screen: chosen, or for want of room. The app applies it to its windows.</summary>
+    public bool ShowsCompact => CompactView || !StandardFits;
+
+    /// <summary>The standard view is chosen but the window is too small for it; the Settings tab says so.</summary>
+    public bool CompactForSize => !CompactView && !StandardFits;
+
+    /// <summary>The window's size, as it opens and changes.</summary>
+    public void FitTo(double width, double height) => StandardFits = width >= StandardWidth && height >= StandardHeight;
 
     /// <summary>The scans tabs' table beside the figure or above it; each window rearranges both tabs as it changes.</summary>
     [ObservableProperty] private ScansLayout _scansLayout = ScansLayout.Left;

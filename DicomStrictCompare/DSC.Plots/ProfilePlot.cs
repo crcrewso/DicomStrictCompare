@@ -64,6 +64,13 @@ public static class ProfilePlot
     public static bool RoomForLegend(double height) => height <= 0 || height >= LegendMinimumHeight;
 
     /// <summary>
+    /// Whether a figure this tall (layout units) is too short for its ordinary titles: two lines of criterion left the
+    /// points a flat line (crane, 2026-12-29). Its text is then smaller, its halves equal, and the points' title gives the
+    /// result alone; the window's lines below the table give the criterion.
+    /// </summary>
+    public static bool IsShort(double height, bool sideBySide = false) => height > 0 && height < (sideBySide ? 200 : 372);
+
+    /// <summary>
     /// The legend of file names and colours, shown or hidden for every profile figure, drawn or saved (crcrewso,
     /// 2026-12-21, UX25: "file name and colour legend for profile plots should be an option"). The colours stay either way.
     /// </summary>
@@ -82,12 +89,13 @@ public static class ProfilePlot
     /// <param name="sideBySide">Curves on the left and points on the right, for a window whose table is above (UX6).</param>
     /// <param name="legend">The curves' legend panel; false for a figure too short to give it room (FX11), whose window
     /// names both sides elsewhere. The colours stay: measured blue, calculated orange.</param>
+    /// <param name="isShort">The figure for a short window: <see cref="IsShort"/>.</param>
     public static void Fill(IMultiplot multiplot, ProfileComparisonResult result, ProfilePlotLabels labels, bool sideBySide = false,
-        bool legend = true)
+        bool legend = true, bool isShort = false)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(labels);
-        var (curves, points) = TwoPlots(multiplot, sideBySide);
+        var (curves, points) = TwoPlots(multiplot, sideBySide, isShort);
 
         double[] xs = Positions(result.Measured);
         ZeroLine(curves);
@@ -99,7 +107,8 @@ public static class ProfilePlot
         // medium Avalonia window (FX11).
         string verdict = Verdict(result, labels);
         int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
-        if (colon > 0 && (sideBySide || verdict.Length > 80)) points.Title(verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..]);
+        if (colon > 0 && isShort) points.Title(verdict[(colon + 2)..], ShortTitle);
+        else if (colon > 0 && (sideBySide || verdict.Length > 80)) points.Title(verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..]);
 
         // The same span on both, so a point lines up with the curve above it.
         var (left, right) = DefaultX(result);
@@ -114,12 +123,12 @@ public static class ProfilePlot
     /// tested points in its colour, a failing point larger and crossed. One pair is <see cref="Fill"/>'s figure.
     /// </summary>
     public static void FillMany(IMultiplot multiplot, IReadOnlyList<(ProfileComparisonResult Result, ProfilePlotLabels Labels)> pairs,
-        bool sideBySide = false, bool legend = true)
+        bool sideBySide = false, bool legend = true, bool isShort = false)
     {
         ArgumentNullException.ThrowIfNull(pairs);
         if (pairs.Count == 0) { Empty(multiplot, "Choose a pair", sideBySide); return; }
-        if (pairs.Count == 1) { Fill(multiplot, pairs[0].Result, pairs[0].Labels, sideBySide, legend); return; }
-        var (curves, points) = TwoPlots(multiplot, sideBySide);
+        if (pairs.Count == 1) { Fill(multiplot, pairs[0].Result, pairs[0].Labels, sideBySide, legend, isShort); return; }
+        var (curves, points) = TwoPlots(multiplot, sideBySide, isShort);
         ZeroLine(curves);
         ZeroLine(points);
         var palette = new ScottPlot.Palettes.Category10();
@@ -182,7 +191,8 @@ public static class ProfilePlot
         curves.YLabel("Dose (% of each curve's normalization point)");
         string verdict = $"{Criterion(first.Result.Options, first.Labels)}: {passing} of {pairs.Count} pairs pass (crossed: failing points)";
         int colon = verdict.IndexOf(": ", StringComparison.Ordinal);
-        points.Title(colon > 0 && (sideBySide || verdict.Length > 80) ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
+        if (colon > 0 && isShort) points.Title(verdict[(colon + 2)..], ShortTitle);
+        else points.Title(colon > 0 && (sideBySide || verdict.Length > 80) ? verdict[..(colon + 1)] + "\n" + verdict[(colon + 2)..] : verdict);
         points.XLabel(axis);
         points.YLabel(gamma ? "Gamma" : first.Result.Options.Local ? "Eval. - ref. (% of point)" : "Eval. - ref. (% of max)");
         points.Legend.IsVisible = false;
@@ -426,6 +436,46 @@ public static class ProfilePlot
             double pad = Math.Max(0.5, 0.05 * (max - min));
             return (min - pad, max + pad);
         }
+    }
+
+    /// <summary>
+    /// Breaks each plot's title into the lines a window this wide shows whole; a title was cut at both sides (crane,
+    /// 2026-12-29). Called again as the width changes: it starts from the whole title each time.
+    /// </summary>
+    /// <param name="width">The figure's width, in layout units.</param>
+    public static void FitTitles(IMultiplot multiplot, double width, bool sideBySide = false)
+    {
+        ArgumentNullException.ThrowIfNull(multiplot);
+        if (width <= 0 || multiplot.Count() < 2) return;
+        using var paint = Paint.NewDisposablePaint();
+        for (int i = 0; i < 2; i++)
+        {
+            var title = multiplot.GetPlot(i).Axes.Title.Label;
+            string text = title.Text.Replace('\n', ' ');
+            if (text.Length == 0) continue;
+            // Centred over the data, which starts right of the axis: about 80 units less than the plot, and 10 to spare.
+            double room = (sideBySide ? width * (i == 0 ? 3 : 2) / 5 : width) - 90;
+            title.Text = Lines(text, s => { title.Text = s; return title.Measure(paint).Width <= room; });
+        }
+    }
+
+    /// <summary>The text whole if it fits, else broken after its first colon if both parts fit, else at the last space that does.</summary>
+    internal static string Lines(string text, Func<string, bool> fits)
+    {
+        if (fits(text)) return text;
+        int colon = text.IndexOf(": ", StringComparison.Ordinal);
+        if (colon > 0 && fits(text[..(colon + 1)]) && fits(text[(colon + 2)..])) return text[..(colon + 1)] + "\n" + text[(colon + 2)..];
+        var lines = new List<string>();
+        string line = "";
+        foreach (string word in text.Split(' '))
+        {
+            string longer = line.Length == 0 ? word : line + " " + word;
+            if (line.Length == 0 || fits(longer)) { line = longer; continue; }
+            lines.Add(line);
+            line = word;
+        }
+        lines.Add(line);
+        return string.Join("\n", lines);
     }
 
     /// <summary>Clears a multiplot to the same two plots with a message instead of curves.</summary>
@@ -765,7 +815,7 @@ public static class ProfilePlot
             plot.Axes.Remove(panel);
     }
 
-    private static (Plot Curves, Plot Points) TwoPlots(IMultiplot multiplot, bool sideBySide = false)
+    private static (Plot Curves, Plot Points) TwoPlots(IMultiplot multiplot, bool sideBySide = false, bool isShort = false)
     {
         ArgumentNullException.ThrowIfNull(multiplot);
         bool added = false;
@@ -777,24 +827,26 @@ public static class ProfilePlot
         // Three fifths for the curves, two for the points: the lower plot still has room when a window is small. Side by
         // side, the same split across.
         var layout = new ScottPlot.MultiplotLayouts.CustomGrid();
-        layout.Set(curves, sideBySide ? new GridCell(0, 0, 1, 5, 1, 3) : new GridCell(0, 0, 5, 1, 3, 1));
-        layout.Set(points, sideBySide ? new GridCell(0, 3, 1, 5, 1, 2) : new GridCell(3, 0, 5, 1, 2, 1));
+        layout.Set(curves, sideBySide ? new GridCell(0, 0, 1, 5, 1, 3) : isShort ? new GridCell(0, 0, 2, 1) : new GridCell(0, 0, 5, 1, 3, 1));
+        layout.Set(points, sideBySide ? new GridCell(0, 3, 1, 5, 1, 2) : isShort ? new GridCell(1, 0, 2, 1) : new GridCell(3, 0, 5, 1, 2, 1));
         multiplot.Layout = layout;
         if (added) multiplot.SharedAxes.ShareX(new[] { curves, points });
 
         curves.Clear();
         points.Clear();
-        Style(curves);
-        Style(points);
+        Style(curves, isShort);
+        Style(points, isShort);
         return (curves, points);
     }
 
+    private const float ShortTitle = 12;
+
     /// <summary>Text a size smaller than ScottPlot's defaults, so a figure still reads in a window a third of a screen high.</summary>
-    private static void Style(Plot plot)
+    private static void Style(Plot plot, bool isShort = false)
     {
-        plot.Axes.Title.Label.FontSize = 15;
-        plot.Axes.Left.Label.FontSize = 13;
-        plot.Axes.Bottom.Label.FontSize = 13;
+        plot.Axes.Title.Label.FontSize = isShort ? ShortTitle : 15;
+        plot.Axes.Left.Label.FontSize = isShort ? 11 : 13;
+        plot.Axes.Bottom.Label.FontSize = isShort ? 11 : 13;
         plot.Axes.Left.TickLabelStyle.FontSize = 11;
         plot.Axes.Bottom.TickLabelStyle.FontSize = 11;
         plot.Legend.FontSize = 11;

@@ -84,14 +84,14 @@
       <TextBox Grid.Row="1" Grid.Column="6" Text="{Binding EvaluatedAlgorithm}" PlaceholderText="if names lack it"
                ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
 
-      <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Orientation="Horizontal" Spacing="{DynamicResource Gap16}">
+      <WrapPanel x:Name="MatchRow" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap16}" LineSpacing="{DynamicResource Gap6}">
         <!-- Plan UID is hidden (crcrewso, 2026-12-03); the command line's match uid still chooses it. -->
         <TextBlock Text="Match doses by" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}"/>
         <RadioButton Content="plan label and beam name" IsChecked="{Binding MatchByPlanLabelAndBeamName}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPlanLabel}" GroupName="match"/>
         <RadioButton Content="patient, plan label and beam name" IsChecked="{Binding MatchByIdentifier}" ToolTip.Tip="{x:Static shared:HelpText.MatchByPatient}" GroupName="match"/>
         <RadioButton Content="beam parameters (preview)" IsChecked="{Binding MatchByBeamParameters}" ToolTip.Tip="{x:Static shared:HelpText.MatchByParameters}" GroupName="match"/>
         <Button Content="Parameters…" Click="OnBeamParametersClick" ToolTip.Tip="{x:Static shared:HelpText.BeamMatchButton}" VerticalAlignment="Center"/>
-      </StackPanel>
+      </WrapPanel>
     </Grid>
 
     <!-- Work area: criteria on the left, results in tabs on the right -->
@@ -215,35 +215,47 @@
         <TabItem Header="Graphs" x:Name="GraphsTab">
           <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource Top6}"
                 DataContext="{Binding Graph}" x:DataType="vm:GraphViewModel">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
-              <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}"/>
-              <ComboBox ItemsSource="{Binding Energies}" SelectedItem="{Binding SelectedEnergy}" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
-              <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}"/>
-              <ComboBox ItemsSource="{Binding FieldSizes}" SelectedItem="{Binding SelectedFieldSize}" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
-              <TextBlock Text="Beam" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphBeam}"/>
-              <ComboBox ItemsSource="{Binding Beams}" SelectedItem="{Binding SelectedBeam}" ToolTip.Tip="{x:Static shared:HelpText.GraphBeam}" MinWidth="360" IsEnabled="{Binding HasBeams}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="graphs:BeamDescriptor">
-                    <TextBlock Text="{Binding Label}"/>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
+            <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
+              <StackPanel Classes="field">
+                <TextBlock Text="Energy" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}"/>
+                <ComboBox ItemsSource="{Binding Energies}" SelectedItem="{Binding SelectedEnergy}" ToolTip.Tip="{x:Static shared:HelpText.GraphEnergy}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
+              </StackPanel>
+              <StackPanel Classes="field">
+                <TextBlock Text="Field" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}"/>
+                <ComboBox ItemsSource="{Binding FieldSizes}" SelectedItem="{Binding SelectedFieldSize}" ToolTip.Tip="{x:Static shared:HelpText.GraphFieldSize}" MinWidth="150" IsEnabled="{Binding HasBeams}"/>
+              </StackPanel>
+              <StackPanel Classes="field">
+                <TextBlock Text="Beam" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphBeam}"/>
+                <ComboBox ItemsSource="{Binding Beams}" SelectedItem="{Binding SelectedBeam}" ToolTip.Tip="{x:Static shared:HelpText.GraphBeam}" MinWidth="360" IsEnabled="{Binding HasBeams}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="graphs:BeamDescriptor">
+                      <TextBlock Text="{Binding Label}"/>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
               <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="120" VerticalAlignment="Center"/>
-            </StackPanel>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
-              <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}"/>
-              <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}" MinWidth="150" IsEnabled="{Binding HasBeams}">
-                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>
-              </ComboBox>
-              <TextBlock Text="Depth" VerticalAlignment="Center" Margin="{DynamicResource Left12}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}"/>
-              <ComboBox ItemsSource="{Binding DepthChoices}" SelectedItem="{Binding Depth}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}" MinWidth="130" IsEnabled="{Binding DepthEnabled}"/>
-              <TextBlock Text="{Binding DepthText}" VerticalAlignment="Center" MinWidth="70"/>
-              <TextBlock Text="Depths offered" VerticalAlignment="Center" Margin="{DynamicResource Left12}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
-              <TextBox Text="{Binding DepthsText}" Width="220" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
-            </StackPanel>
+            </WrapPanel>
+            <WrapPanel Grid.Row="1" Orientation="Horizontal" ItemSpacing="{DynamicResource Gap8}" LineSpacing="{DynamicResource Gap6}">
+              <StackPanel Classes="field">
+                <TextBlock Text="Curve" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}"/>
+                <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" ToolTip.Tip="{x:Static shared:HelpText.GraphCurve}" MinWidth="150" IsEnabled="{Binding HasBeams}">
+                  <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{ReflectionBinding Converter={x:Static views:DisplayNameConverter.Instance}}"/></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Classes="field">
+                <TextBlock Text="Depth" VerticalAlignment="Center" Margin="{DynamicResource Left12}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}"/>
+                <ComboBox ItemsSource="{Binding DepthChoices}" SelectedItem="{Binding Depth}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepth}" MinWidth="130" IsEnabled="{Binding DepthEnabled}"/>
+                <TextBlock Text="{Binding DepthText}" VerticalAlignment="Center" MinWidth="70"/>
+              </StackPanel>
+              <StackPanel Classes="field">
+                <TextBlock Text="Depths offered" VerticalAlignment="Center" Margin="{DynamicResource Left12}" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
+                <TextBox Text="{Binding DepthsText}" Width="220" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
+              </StackPanel>
+            </WrapPanel>
             <sp:AvaPlot Grid.Row="2" x:Name="GraphPlot"/>
-            <TextBlock Grid.Row="3" Text="{Binding Status}" TextWrapping="Wrap"/>
-            <TextBlock Grid.Row="4" Text="{Binding ConventionNote}" TextWrapping="Wrap" FontSize="11" Opacity="0.7"/>
+            <TextBlock Grid.Row="3" x:Name="GraphStatus" Text="{Binding Status}" ToolTip.Tip="{Binding Status}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Row="4" x:Name="GraphNote" Text="{Binding ConventionNote}" ToolTip.Tip="{Binding ConventionNote}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.7"/>
           </Grid>
         </TabItem>
 
@@ -328,7 +340,7 @@
          code-behind). Run and what it says stay in sight below them. -->
     <Grid DataContext="{Binding Scans}" x:DataType="vm:ScanComparisonViewModel" RowDefinitions="*,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
     <ScrollViewer x:Name="ScansScroll" AllowAutoHide="False">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}" Background="Transparent">
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
@@ -543,7 +555,7 @@
          code-behind). Run and what it says stay in sight below them. -->
     <Grid DataContext="{Binding ScanSets}" x:DataType="vm:ScanSetViewModel" RowDefinitions="*,Auto,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource TabMargin}">
     <ScrollViewer x:Name="ScanSetsScroll" AllowAutoHide="False">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}" Background="Transparent">
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
@@ -781,8 +793,10 @@
         <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="160"
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
         <TextBlock Grid.Row="8" Text="Compact view" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
-        <CheckBox Grid.Row="8" Grid.Column="1" x:Name="CompactViewBox" IsChecked="{Binding CompactView}"
-                  ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
+        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
+          <CheckBox x:Name="CompactViewBox" IsChecked="{Binding CompactView}" ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
+          <TextBlock Text="{x:Static shared:HelpText.CompactForSize}" IsVisible="{Binding CompactForSize}" VerticalAlignment="Center"/>
+        </StackPanel>
       </Grid>
       <!-- GPU float, moved here from beside Max (crcrewso, 2026-11-17). Not a machine setting: it can change counts. -->
       <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Graphics-card precision"/>

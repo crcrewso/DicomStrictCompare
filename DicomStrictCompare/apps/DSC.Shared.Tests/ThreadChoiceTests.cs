@@ -146,6 +146,33 @@ public class ThreadChoiceTests
     }
 
     [TestMethod]
+    public void AWindowTooSmallForTheStandardViewShowsTheCompactOneUntilItGrows()
+    {
+        string path = Path.Combine(_dir, "settings.json");
+        var vm = NewMain(path);
+        vm.CompactView = false;
+        vm.FitTo(MainViewModel.StandardWidth, MainViewModel.StandardHeight);
+        Assert.IsFalse(vm.ShowsCompact || vm.CompactForSize);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        foreach (var (w, h) in new[] { (MainViewModel.StandardWidth - 1, 1000), (1900, MainViewModel.StandardHeight - 1) })
+        {
+            vm.FitTo(w, h);
+            Assert.IsTrue(vm.ShowsCompact && vm.CompactForSize, $"{w} x {h}");
+        }
+        CollectionAssert.Contains(changed, nameof(MainViewModel.ShowsCompact));
+        Assert.IsFalse(vm.CompactView || NewMain(path).CompactView, "the choice itself is kept");
+        vm.FitTo(1280, 820);
+        Assert.IsFalse(vm.ShowsCompact);
+        vm.CompactView = true;
+        vm.FitTo(900, 600);
+        Assert.IsTrue(vm.ShowsCompact && !vm.CompactForSize, "chosen, so there is nothing to explain");
+        string size = $"{MainViewModel.StandardWidth} × {MainViewModel.StandardHeight}";
+        StringAssert.Contains(HelpText.CompactView, size);
+        StringAssert.Contains(HelpText.CompactForSize, size);
+    }
+
+    [TestMethod]
     public void AFileNamingTheRemovedIlgpuEngineLoadsWithOpenClAndSaysSo()
     {
         // 2.0 dropped ILGPU (crcrewso, 2026-12-01); the rest of the file must survive it.

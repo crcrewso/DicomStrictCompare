@@ -165,7 +165,7 @@ or changing the criterion, is quicker than the first look, as DSC keeps recent d
   can sit side by side. The address keeps the view's settings and 3D angle, so a view can be linked.
 - **Print / PDF** prints this view, the failures, the % difference, or both (*PDF of*), each on its own page with the
   pair's details. Choose *Save as PDF* in the print dialog. The suggested file name has the plan, beam,
-  aliases, criterion, what is shown and the UTC time. Printing is most reliable in the browser (*Open in browser*).
+  aliases, criterion (3%/2 mm/10% as `3pct-2mm-10pct`), what is shown and the UTC time. Printing is most reliable in the browser (*Open in browser*).
 
 The maps are computed when the pair opens. Without a graphics card, a 1 mm grid with a gamma criterion can take several minutes.
 
@@ -276,7 +276,7 @@ The Settings tab holds what applies to this machine and this user. Each control 
 | Setting | What it does |
 |---|---|
 | **Theme** | Light, dark, or the system's choice. |
-| **Compact view** | Slightly smaller text and about half the white space, so more rows fit on a smaller monitor. On by default. |
+| **Compact view** | Slightly smaller text and about half the white space, so more rows fit on a smaller monitor. On by default. The standard view needs a window of at least 1200 × 780, after the system's display scaling; a smaller one uses the compact view until it is larger again. |
 
 **Profile metrics** are on this tab too, with what each default is and why: the same setting as *Profile metrics…* on
 the scans tabs (see [Water-tank scans](#water-tank-scans)), so a tick in either place shows in both.
