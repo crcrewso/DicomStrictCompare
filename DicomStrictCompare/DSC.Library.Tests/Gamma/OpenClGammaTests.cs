@@ -176,5 +176,30 @@ namespace DSC.Library.Tests.Gamma
             Assert.AreEqual(1, Sent('a', 'b'), "b was dropped");
             Assert.AreEqual(3, card.KeptDoses);
         }
+
+        [TestMethod]
+        public void BuffersAndArraysUsedAgainChangeNoResultAndDroppedDosesGo()
+        {
+            var options = new[] { new GammaOptions(3, 2, LowDoseThresholdPercent: 10, MaxGamma: 3), new GammaOptions(1, 2, LowDoseThresholdPercent: 10, MaxGamma: 3, LocalGamma: true) };
+            using var card = OpenClGamma.TryCreate(out string reason, keepArrays: true);
+            if (card is null) Assert.Inconclusive(reason);
+            // A large pair, a smaller one, then the large one again, so that each finds the other's leftovers.
+            foreach (int n in new[] { 25, 15, 21, 25 })
+            {
+                DoseMatrixOptimal r = Grid(n, 21, n, 2, -24, -20, -24), e = Grid(n, 21, n, 2, -24, -20, -24, 1.013);
+                using var fresh = Card();
+                var one = fresh.ComputeMany(r, null, e, null, options, true)!;
+                var two = card.ComputeMany(r, "r", e, "e", options, true)!;
+                for (int c = 0; c < options.Length; c++)
+                {
+                    Assert.AreEqual((one[c].Analyzed, one[c].Failed, one[c].NotReached, one[c].Most), (two[c].Analyzed, two[c].Failed, two[c].NotReached, two[c].Most), $"{n}, criterion {c}");
+                    CollectionAssert.AreEqual(one[c].Values!.Gamma, two[c].Values!.Gamma, $"{n}, criterion {c}");
+                }
+                Assert.AreEqual(2, card.KeptDoses);
+                card.Drop("r", "e");
+                Assert.AreEqual(0, card.KeptDoses);
+                Assert.IsTrue(card.HeldBytes <= card.Limit);
+            }
+        }
     }
 }

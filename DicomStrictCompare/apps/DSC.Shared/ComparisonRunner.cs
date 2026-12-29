@@ -413,7 +413,7 @@ public static class ComparisonRunner
         var engine = DoseComparers.Create(request.Comparer ?? new ComparerSettings());
         using var release = engine as IDisposable;
         // An OpenCL engine's run does its gamma on the card too; without a usable card the CPU does it, with the same counts.
-        using var gammaCard = request.Comparer?.Kind == ComparerKind.OpenCl && request.Dtas.Any(d => d.Gamma) ? OpenClGamma.TryCreate(out _) : null;
+        using var gammaCard = request.Comparer?.Kind == ComparerKind.OpenCl && request.Dtas.Any(d => d.Gamma) ? OpenClGamma.TryCreate(out _, keepArrays: true) : null;
         progress?.Report($"Engine: {engine.Description}");
         // Each pair's header checks, from the headers and plans already read; once per pair, shared by its criteria.
         var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());

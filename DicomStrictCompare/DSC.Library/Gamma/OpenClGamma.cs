@@ -159,6 +159,12 @@ namespace DSC.Library.Gamma
         private readonly object _gate = new();
         private readonly long _maxAllocation;
         private readonly Dictionary<string, Kept> _kept = new(StringComparer.Ordinal);
+        private readonly List<(nint Buffer, long Bytes)> _spare = new();   // finished with, for the next call: a new buffer costs the driver a wipe
+        private readonly Dictionary<nint, long> _size = new();
+        private int[] _voxel = [], _active = [];
+        private byte[] _open = [], _flags = [], _unsure = [];
+        private float[] _piece = [];
+        private const int Piece = 1 << 22;   // values converted or read back at a time
         private long _clock;
         private bool _disposed;
 
@@ -170,6 +176,19 @@ namespace DSC.Library.Gamma
         public long KeptBytes { get { lock (_gate) return _kept.Values.Sum(k => k.Bytes); } }
         public int KeptDoses { get { lock (_gate) return _kept.Count; } }
 
+        /// <summary>Card memory held for reuse: kept doses and spare buffers, together never over <see cref="Limit"/>.</summary>
+        public long HeldBytes { get { lock (_gate) return Held; } }
+        private long Held => _kept.Values.Sum(k => k.Bytes) + _spare.Sum(b => b.Bytes);
+
+        /// <summary>Keeps the working arrays between calls: for a run of many pairs, not for a window left open.</summary>
+        public bool KeepArrays { get; init; }
+
+        /// <summary>Forgets kept doses no later call will ask for; their buffers serve the next ones.</summary>
+        public void Drop(params string[] keys)
+        {
+            lock (_gate) foreach (string key in keys) if (_kept.Remove(key, out var k)) GiveBack(k.Buffer);
+        }
+
         /// <summary>Doses sent to the card so far: a call that finds both of its doses kept adds none.</summary>
         public int Uploads { get; private set; }
 
@@ -178,9 +197,9 @@ namespace DSC.Library.Gamma
 
 
         /// <summary>The first graphics card OpenCL offers, or null with the reason: the caller then uses the CPU.</summary>
-        public static OpenClGamma? TryCreate(out string reason, long limit = DefaultLimit)
+        public static OpenClGamma? TryCreate(out string reason, long limit = DefaultLimit, bool keepArrays = false)
         {
-            try { var g = new OpenClGamma(limit); reason = g.DeviceName; return g; }
+            try { var g = new OpenClGamma(limit) { KeepArrays = keepArrays }; reason = g.DeviceName; return g; }
             catch (Exception ex) { reason = ex is System.IO.FileNotFoundException ? "no OpenCL on this computer" : ex.Message; return null; }
         }
 
@@ -269,7 +288,11 @@ namespace DSC.Library.Gamma
                         for (int k = 0; k < some.Length; k++) results[some[k]] = found[k];
                     }
                     catch (InvalidOperationException) { Forget(); throw; }   // after a failure the card's contents are unknown
-                    finally { foreach (var b in loose) _cl.ReleaseMemObject(b); }
+                    finally
+                    {
+                        foreach (var b in loose) GiveBack(b);
+                        if (!KeepArrays) { _voxel = _active = []; _open = _flags = _unsure = []; _piece = []; }
+                    }
                 }
             }
             return results;
@@ -297,8 +320,8 @@ namespace DSC.Library.Gamma
             Outcome[] None() => gammas.Select(g => new Outcome(0, 0, 0, 0, g is null ? null : new GammaMapValues(g, 0, 0, 0))).ToArray();
             if (count == 0) return None();
             if ((long)count * many * sizeof(float) > _maxAllocation) return null;
-            var voxel = new int[count];
-            var open = new byte[count];
+            int[] voxel = AtLeast(ref _voxel, count);
+            byte[] open = AtLeast(ref _open, count);
             Parallel.For(0, nz, z =>
             {
                 int k = before[z];
@@ -313,7 +336,7 @@ namespace DSC.Library.Gamma
 
             // Points farther outside the evaluated grid than a search step: the comparison says how many, as GammaShell does.
             double[][] refAxes = Axes(reference), evalAxes = Axes(evaluation);
-            var outside = OutsideCounts(refAxes, evalAxes, voxel, open, many, nx, ny, distance / options[0].InterpFraction);
+            var outside = OutsideCounts(refAxes, evalAxes, voxel.AsSpan(0, count), open, many, nx, ny, distance / options[0].InterpFraction);
 
             // The same radii and steps as GammaShell, every shell's points in one list, in evaluation cells.
             var (minimum, farthest) = GammaShell.GridDistanceBounds(refAxes, evalAxes.Select(a => a[0] <= a[^1] ? a : a.Reverse().ToArray()).ToArray());
@@ -364,12 +387,15 @@ namespace DSC.Library.Gamma
                 criteria[4 * c + 1] = options[c].LocalGamma ? 1 : 0;
                 criteria[4 * c + 2] = options[c].SkipOncePassed ? 1 + band[c] : 0;   // near 1 it stops too, and is decided in double
             }
-            nint best = Empty(loose, (long)count * many * sizeof(float), MemFlags.ReadWrite), alive = Empty(loose, count, MemFlags.WriteOnly);
-            nint list = Empty(loose, (long)count * sizeof(int), MemFlags.ReadOnly), state = Empty(loose, count, MemFlags.ReadWrite), edge = Empty(loose, count, MemFlags.ReadWrite);
-            var unsure = new byte[count];   // a bit per criterion: a sample on the grid's edge matters there
+            nint best = Empty(loose, (long)count * many * sizeof(float)), alive = Empty(loose, count);
+            nint list = Empty(loose, (long)count * sizeof(int)), state = Empty(loose, count), edge = Empty(loose, count);
+            byte[] unsure = AtLeast(ref _unsure, count);   // a bit per criterion: a sample on the grid's edge matters there
+            Array.Clear(unsure, 0, count);
+            nint points = Empty(loose, (long)count * sizeof(int));
+            Write(points, voxel, count);
             Write(state, open, count);
             Write(edge, unsure, count);
-            nint[] buffers = { r.Buffer, e, Buffer(loose, voxel), list, Buffer(loose, cell), Buffer(loose, rest), Buffer(loose, offsets.ToArray()), Buffer(loose, start),
+            nint[] buffers = { r.Buffer, e, points, list, Buffer(loose, cell), Buffer(loose, rest), Buffer(loose, offsets.ToArray()), Buffer(loose, start),
                 Buffer(loose, radius), Buffer(loose, groups), Buffer(loose, group.ToArray()), Buffer(loose, criteria), best, state, alive };
             for (uint a = 0; a < buffers.Length; a++) { nint b = buffers[a]; Check(_cl.SetKernelArg(_kernel, a, (nuint)sizeof(nint), &b), "SetKernelArg"); }
             foreach (var (index, value) in new[] { (19u, many), (20u, nx), (21u, ny), (22u, evaluation.DimensionX), (23u, evaluation.DimensionY), (24u, evaluation.DimensionZ) }) Argument(index, value);
@@ -381,9 +407,9 @@ namespace DSC.Library.Gamma
             Check(_cl.SetKernelArg(_kernel, 28, (nuint)sizeof(nint), &edge), "SetKernelArg");
 
             // Several shells at a time over the points still searching: points that are done leave the list between stages.
-            var active = new int[count];
+            int[] active = AtLeast(ref _active, count);
             for (int k = 0; k < count; k++) active[k] = k;
-            var flags = new byte[count];
+            byte[] flags = AtLeast(ref _flags, count);
             for (int s0 = 0; s0 < schedule.Count && count > 0;)
             {
                 int s1 = s0 + 1;
@@ -411,55 +437,68 @@ namespace DSC.Library.Gamma
                 count = left;
                 s0 = s1;
             }
-            var values = new float[(long)analyzed * many];
-            fixed (float* v = values) Check(_cl.EnqueueReadBuffer(_queue, best, true, 0, (nuint)(values.LongLength * sizeof(float)), v, 0, null, null), "EnqueueReadBuffer");
             fixed (byte* u = unsure) Check(_cl.EnqueueReadBuffer(_queue, edge, true, 0, (nuint)analyzed, u, 0, null, null), "EnqueueReadBuffer");
+
+            // The values come back a piece at a time, every criterion's together.
+            int[] found = new int[many], failed = new int[many], unreached = new int[many];
+            var highest = new double[many];
+            Array.Fill(highest, double.NaN);
+            var near = options.Select(_ => new System.Collections.Concurrent.ConcurrentBag<int>()).ToArray();
+            float[] values = AtLeast(ref _piece, Piece);
+            var gate = new object();
+            for (int first = 0, most = Piece / many; first < analyzed; first += most)
+            {
+                int from = first, to = Math.Min(analyzed, first + most);
+                fixed (float* v = values)
+                    Check(_cl.EnqueueReadBuffer(_queue, best, true, (nuint)((long)from * many * sizeof(float)), (nuint)((long)(to - from) * many * sizeof(float)), v, 0, null, null), "EnqueueReadBuffer");
+                for (int c = 0; c < many; c++)
+                {
+                    int col = c;
+                    float[]? gamma = gammas[c];
+                    Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(from, to), range =>
+                    {
+                        int f = 0, bad = 0, none = 0;
+                        float top = float.NaN;
+                        for (int k = range.Item1; k < range.Item2; k++)
+                        {
+                            if ((open[k] >> col & 1) == 0) continue;
+                            float g = values[(k - from) * many + col];
+                            if (Math.Abs(g - 1) <= band[col] || (unsure[k] >> col & 1) != 0) { near[col].Add(voxel[k]); continue; }
+                            if (float.IsPositiveInfinity(g)) { none++; continue; }   // no evaluation point in reach
+                            if (gamma is not null) gamma[voxel[k]] = Math.Min(g, cap);
+                            f++;
+                            if (!(g <= top)) top = g;
+                            if (g > 1) bad++;
+                        }
+                        Interlocked.Add(ref found[col], f); Interlocked.Add(ref failed[col], bad); Interlocked.Add(ref unreached[col], none);
+                        if (f > 0) lock (gate) if (!(top <= highest[col])) highest[col] = Math.Min(top, maxGamma);
+                    });
+                }
+            }
 
             var outcomes = new Outcome[many];
             for (int c = 0; c < many; c++)
             {
-                int found = 0, failed = 0, unreached = 0, col = c;
-                double highest = double.NaN;
-                var gate = new object();
-                var near = new System.Collections.Concurrent.ConcurrentBag<int>();
                 float[]? gamma = gammas[c];
-                Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, analyzed), range =>
-                {
-                    int f = 0, bad = 0, none = 0;
-                    float top = float.NaN;
-                    for (int k = range.Item1; k < range.Item2; k++)
-                    {
-                        if ((open[k] >> col & 1) == 0) continue;
-                        float g = values[(long)k * many + col];
-                        if (Math.Abs(g - 1) <= band[col] || (unsure[k] >> col & 1) != 0) { near.Add(voxel[k]); continue; }
-                        if (float.IsPositiveInfinity(g)) { none++; continue; }   // no evaluation point in reach
-                        if (gamma is not null) gamma[voxel[k]] = Math.Min(g, cap);
-                        f++;
-                        if (!(g <= top)) top = g;
-                        if (g > 1) bad++;
-                    }
-                    Interlocked.Add(ref found, f); Interlocked.Add(ref failed, bad); Interlocked.Add(ref unreached, none);
-                    if (f > 0) lock (gate) if (!(top <= highest)) highest = Math.Min(top, maxGamma);
-                });
-                int[] close = near.ToArray();
+                int[] close = near[c].ToArray();
                 if (close.Length > 0)
                 {
                     double[] exact = GammaShell.At(reference, evaluation, options[c] with { GlobalNormalization = norm[c] }, close, cancellation);
                     for (int k = 0; k < close.Length; k++)
                     {
                         if (gamma is not null) gamma[close[k]] = (float)exact[k];
-                        if (double.IsNaN(exact[k])) { unreached++; continue; }
-                        found++;
-                        if (!(exact[k] <= highest)) highest = exact[k];
-                        if (exact[k] > 1) failed++;
+                        if (double.IsNaN(exact[k])) { unreached[c]++; continue; }
+                        found[c]++;
+                        if (!(exact[k] <= highest[c])) highest[c] = exact[k];
+                        if (exact[k] > 1) failed[c]++;
                     }
                 }
-                outcomes[c] = new Outcome(found, failed, unreached, close.Length, gamma is null ? null : new GammaMapValues(gamma, found, failed, close.Length), highest, norm[c], cutoff[c], outside[c]);
+                outcomes[c] = new Outcome(found[c], failed[c], unreached[c], close.Length, gamma is null ? null : new GammaMapValues(gamma, found[c], failed[c], close.Length), highest[c], norm[c], cutoff[c], outside[c]);
             }
             return outcomes;
         }
 
-        private static int[] OutsideCounts(double[][] reference, double[][] evaluation, int[] voxel, byte[] open, int many, int nx, int ny, double allowed)
+        private static int[] OutsideCounts(double[][] reference, double[][] evaluation, ReadOnlySpan<int> voxel, byte[] open, int many, int nx, int ny, double allowed)
         {
             var off = new double[3][];   // squared, along each axis
             for (int d = 0; d < 3; d++)
@@ -486,61 +525,101 @@ namespace DSC.Library.Gamma
         {
             if (key is not null && _kept.TryGetValue(key, out var kept)) { kept.Used = ++_clock; return kept; }
             double[] from = dose.DoseValues;
-            var values = new float[from.Length];
-            double maximum = 0;
-            var gate = new object();
-            Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, from.Length), range =>
-            {
-                double most = 0;
-                for (int i = range.Item1; i < range.Item2; i++)
-                {
-                    float v = values[i] = (float)from[i];
-                    if (!float.IsFinite(v)) most = double.PositiveInfinity; else if (from[i] > most) most = from[i];
-                }
-                lock (gate) maximum = Math.Max(maximum, most);
-            });
-            long bytes = values.LongLength * sizeof(float);
+            long bytes = from.LongLength * sizeof(float);
             bool keep = key is not null && bytes <= Limit;
             if (keep) MakeRoom(bytes, other);
-            keep &= _kept.Values.Sum(k => k.Bytes) + bytes <= Limit;
             nint buffer;
-            try { buffer = Empty(null, bytes, MemFlags.ReadOnly); }
-            catch (InvalidOperationException) { MakeRoom(long.MaxValue / 2, other); buffer = Empty(null, bytes, MemFlags.ReadOnly); }   // the card is full: drop the others
-            var volume = new Kept(buffer, bytes, maximum) { Used = ++_clock };
+            try { buffer = Empty(null, bytes, exact: keep); }
+            catch (InvalidOperationException) { MakeRoom(long.MaxValue / 2, other); buffer = Empty(null, bytes, exact: keep); }   // the card is full: drop the others
+            keep &= Held + _size[buffer] <= Limit;
+            double maximum = 0;
+            try
+            {
+                float[] values = AtLeast(ref _piece, Piece);
+                var gate = new object();
+                for (int first = 0; first < from.Length; first += Piece)
+                {
+                    int at = first, many = Math.Min(Piece, from.Length - first);
+                    Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, many), range =>
+                    {
+                        double most = 0;
+                        for (int i = range.Item1; i < range.Item2; i++)
+                        {
+                            double d = from[at + i];
+                            float v = values[i] = (float)d;
+                            if (!float.IsFinite(v)) most = double.PositiveInfinity; else if (d > most) most = d;
+                        }
+                        lock (gate) maximum = Math.Max(maximum, most);
+                    });
+                    fixed (float* v = values) Check(_cl.EnqueueWriteBuffer(_queue, buffer, true, (nuint)((long)at * sizeof(float)), (nuint)((long)many * sizeof(float)), v, 0, null, null), "EnqueueWriteBuffer");
+                }
+            }
+            catch { loose.Add(buffer); throw; }
+            var volume = new Kept(buffer, _size[buffer], maximum) { Used = ++_clock };
             if (keep) _kept[key!] = volume; else loose.Add(buffer);
-            Write(buffer, values, values.Length);
             Uploads++;
             return volume;
         }
 
+        private static T[] AtLeast<T>(ref T[] kept, int length) => kept.Length >= length ? kept : kept = GC.AllocateUninitializedArray<T>(length);
+
+        // Spare buffers go first, then the kept doses used longest ago.
         private void MakeRoom(long bytes, string? other)
         {
+            if (_spare.Any(b => b.Bytes == bytes)) return;   // Volume takes that one
+            while (_spare.Count > 0 && Held + bytes > Limit) { Release(_spare[0].Buffer); _spare.RemoveAt(0); }
             foreach (var (key, k) in _kept.Where(k => k.Key != other).OrderBy(k => k.Value.Used).ToArray())
             {
-                if (_kept.Values.Sum(v => v.Bytes) + bytes <= Limit) return;
-                _cl.ReleaseMemObject(k.Buffer);
+                if (Held + bytes <= Limit) return;
+                Release(k.Buffer);
                 _kept.Remove(key);
             }
         }
 
         private void Forget()
         {
-            foreach (var k in _kept.Values) _cl.ReleaseMemObject(k.Buffer);
+            foreach (var k in _kept.Values) Release(k.Buffer);
+            foreach (var b in _spare) Release(b.Buffer);
             _kept.Clear();
+            _spare.Clear();
         }
 
-        private nint Empty(List<nint>? owner, long bytes, MemFlags use)
+        private void Release(nint buffer) { _size.Remove(buffer); _cl.ReleaseMemObject(buffer); }
+
+        private void GiveBack(nint buffer)
         {
-            int err;
-            nint b = _cl.CreateBuffer(_context, use, (nuint)Math.Max(1, bytes), null, &err);
-            Check(err, "CreateBuffer");
+            long bytes = _size[buffer];
+            if (Held + bytes <= Limit) _spare.Add((buffer, bytes)); else Release(buffer);
+        }
+
+        // A spare buffer near the size, or of exactly it for a dose that may be kept, else a new one.
+        private nint Empty(List<nint>? owner, long bytes, bool exact = false)
+        {
+            bytes = Math.Max(1, bytes);
+            nint b = 0;
+            int best = -1;
+            for (int i = 0; i < _spare.Count; i++) if (_spare[i].Bytes >= bytes && _spare[i].Bytes <= (exact ? bytes : 2 * bytes + 65536) && (best < 0 || _spare[i].Bytes < _spare[best].Bytes)) best = i;
+            if (best >= 0) { b = _spare[best].Buffer; _spare.RemoveAt(best); }
+            else
+            {
+                int err;
+                b = _cl.CreateBuffer(_context, MemFlags.ReadWrite, (nuint)bytes, null, &err);
+                if (err != 0 && _spare.Count > 0)   // the card is full: without the spare ones
+                {
+                    foreach (var spare in _spare) Release(spare.Buffer);
+                    _spare.Clear();
+                    b = _cl.CreateBuffer(_context, MemFlags.ReadWrite, (nuint)bytes, null, &err);
+                }
+                Check(err, "CreateBuffer");
+                _size[b] = bytes;
+            }
             owner?.Add(b);
             return b;
         }
 
         private nint Buffer<T>(List<nint> owner, T[] data) where T : unmanaged
         {
-            nint b = Empty(owner, data.LongLength * sizeof(T), MemFlags.ReadOnly);
+            nint b = Empty(owner, data.LongLength * sizeof(T));
             Write(b, data, data.Length);
             return b;
         }

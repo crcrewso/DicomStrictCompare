@@ -603,6 +603,7 @@ namespace DSC.Library.Comparing
                     new GammaResult(shape, options[k], o.Normalization, o.Cutoff, o.Outside, o.NotReached, o.Analyzed, o.Analyzed - o.Failed, o.Most)).ToArray();
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { _cardFailed = true; return null; }
+            finally { GammaCard.Drop(pair + "a", pair + "b"); }   // no later pair asks for them
         }
         private long _cardPairs;
 
