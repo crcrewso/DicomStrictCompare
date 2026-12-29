@@ -57,12 +57,14 @@ dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
 dotnet test DicomStrictCompare/DicomStrictCompare.slnx
 ```
 
-The window also takes [command-line options](docs/command-line.md). [CONTRIBUTING.md](CONTRIBUTING.md) covers the docs,
-test coverage and the release files.
+The window also takes [command-line options](docs/command-line.md). `dotnet run build.cs` lists the project's
+tasks, `dotnet run build.cs -- publish` makes one program that runs without .NET installed, and
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the rest, with the docs, test coverage and the release files.
 
 ## Repository layout
 
 ```
+build.cs                   the project's tasks: dotnet run build.cs
 DicomStrictCompare/
   DicomStrictCompare.slnx  the one solution
   DSC.Library/             comparison maths: dose matrix, DTA criteria, comparison results, profile tools

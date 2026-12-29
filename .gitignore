@@ -493,3 +493,7 @@ $RECYCLE.BIN/
 
 # The documentation site, built locally (docs/requirements.txt)
 docs/_build/
+
+# The program build.cs publishes
+/DSC-v2-Beta
+/DSC-v2-Beta.exe

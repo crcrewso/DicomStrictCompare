@@ -91,6 +91,9 @@ dotnet test DicomStrictCompare/DicomStrictCompare.slnx
 # Every project in use, clean on any OS
 dotnet build DicomStrictCompare/DicomStrictCompare.slnx
 dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
+
+# The same and more as named tasks: build, test, coverage, docs, publish (CONTRIBUTING.md, "Tasks")
+dotnet run build.cs
 ```
 
 **Both suites are green.** At `0a225dd` (2026-12-01): library 436 of 436, shared 39 of 39. The ten placeholder and

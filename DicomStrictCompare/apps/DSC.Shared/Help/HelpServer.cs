@@ -143,9 +143,9 @@ public sealed class HelpServer : IDisposable
         <!doctype html><html lang="en"><meta charset="utf-8"><title>DicomStrictCompare help</title>
         <body style="font: 15px/1.5 system-ui, sans-serif; max-width: 42em; margin: 3em auto">
         <h1>The user guide isn't in this build</h1>
-        <p>Release files carry it. To add it to your own build, build the guide first, then the program:</p>
-        <pre>uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html
-        dotnet build DicomStrictCompare/DicomStrictCompare.slnx</pre>
+        <p>Release files carry it. To add it to your own build, build the guide first (this needs uv, or Python with Sphinx),
+        then the program:</p>
+        <pre>dotnet run build.cs -- docs build</pre>
         <p>Its pages are also in the repository's <code>docs/</code> folder.</p>
         </body></html>
         """;

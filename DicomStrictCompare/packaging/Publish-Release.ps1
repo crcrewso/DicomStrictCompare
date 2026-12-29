@@ -9,7 +9,7 @@
       folder, ready for it. The AppImage runtime, which goes inside the AppImage, is a
       pinned file (-AppImageRuntime; crcrewso, 2026-12-04: "pin it, but it gets re-pinned with new dependencies/each
       release prep"); without one, appimagetool downloads the newest, and the script says so.
-    The user guide (docs/) is built first with uv, or Python's Sphinx, and the programs carry it (RD13).
+    The programs carry the user guide (RD13) if it has been built: 'dotnet run build.cs -- docs', from the repository root.
     Each program is self-contained and single-file, never trimmed (Directory.Build.props says why). A publish that leaves
     anything beside the program stops the script, since the release promises one file. SHA256SUMS.txt lists what was
     written. Nothing is uploaded, signed or tagged here.
@@ -43,22 +43,10 @@ $work = Join-Path ([IO.Path]::GetTempPath()) ("dsc-release-" + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $work | Out-Null
 Write-Host "DicomStrictCompare $version for $rid, into $Output"
 
-# ---- RD13: the user guide, built first so the programs carry it (DSC.Shared embeds docs/_build/html) ----
-$docs = Join-Path $root '..' 'docs'
-$guide = Join-Path $docs '_build' 'html'
-$uv = (Get-Command uv -ErrorAction SilentlyContinue)?.Source
-$python = (Get-Command python3, python -ErrorAction SilentlyContinue | Select-Object -First 1)?.Source
-$sphinx = $false
-if (-not $uv -and $python) { & $python -c "import sphinx, myst_parser" 2>$null; $sphinx = $LASTEXITCODE -eq 0 }
-if ($uv) {
-    & $uv run -q --with-requirements (Join-Path $docs 'requirements.txt') sphinx-build -q -W $docs $guide
-    if ($LASTEXITCODE -ne 0) { throw "the user guide didn't build" }
-} elseif ($sphinx) {
-    & $python -m sphinx -q -W $docs $guide
-    if ($LASTEXITCODE -ne 0) { throw "the user guide didn't build" }
-} else {
-    Write-Warning "neither uv nor Sphinx found: the programs are built without the user guide (Help shows how to add it)"
-}
+# ---- RD13: the programs carry the user guide (DSC.Shared embeds docs/_build/html), which build.cs builds ----
+$guide = Join-Path $root '..' 'docs' '_build' 'html' 'index.html'
+if (Test-Path $guide) { Write-Host "carrying the user guide built $((Get-Item $guide).LastWriteTime.ToString('yyyy-MM-dd HH:mm'))" }
+else { Write-Warning "no user guide built: Help will show how to add it. 'dotnet run build.cs -- docs' builds it" }
 
 # ---- PK14: the licence texts travel with the programs ----
 $licences = Join-Path $PSScriptRoot 'licenses'

@@ -78,10 +78,27 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
    dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
    ```
 
+### Tasks
+
+`build.cs`, at the repository root, runs the project's tasks. It needs only the .NET SDK:
+
+```bash
+dotnet run build.cs                  # lists them
+dotnet run build.cs -- build test    # runs some, in order
+```
+
+| Task | What it does |
+|---|---|
+| `build` | Builds every project |
+| `test` | Builds, then runs both test suites: several minutes |
+| `coverage` | Runs the tests with coverage and writes the report: slow, see below |
+| `docs` | Builds the user guide |
+| `publish` | Builds the guide, then one self-contained program at the repository root: `DSC-v2-Beta.exe`, or `DSC-v2-Beta` on Linux |
+
 ### Test coverage
 
 Coverage is measured with coverlet and reported with ReportGenerator, a local tool pinned in
-`DicomStrictCompare/dotnet-tools.json`. From `DicomStrictCompare/`:
+`DicomStrictCompare/dotnet-tools.json`. `dotnet run build.cs -- coverage` does this, from `DicomStrictCompare/`:
 
 ```bash
 dotnet tool restore
@@ -139,8 +156,13 @@ hand calculation, the Python a method was ported from), as `FauxPidProfileTests`
 The guide is in `docs/`: Sphinx with MyST Markdown, published on Read the Docs. Build it from the repository root:
 
 ```bash
-uv run --with-requirements docs/requirements.txt sphinx-build -W docs docs/_build/html
+dotnet run build.cs -- docs
 ```
+
+This uses [uv](https://docs.astral.sh/uv/) if it's installed, else a Python with `docs/requirements.txt` installed. If neither
+works, it says why and carries on with any other tasks. Asked for by name, `docs` then ends with exit code 1.
+
+Write formulas in LaTeX between `$` or `$$`. They become MathML, which browsers draw offline.
 
 A build of the window after that carries the guide inside it, for *Help* and F1. Without it, *Help* opens a page saying how
 to add it. The project page is `site/`; the *Pages* workflow publishes it when a push to `main` changes it.
@@ -148,10 +170,13 @@ to add it. The project page is `site/`; the *Pages* workflow publishes it when a
 ### Release files
 
 ```bash
+dotnet run build.cs -- docs
 pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1
 ```
 
-This writes one exe on Windows, or an AppImage on Linux, with the licence files and `SHA256SUMS.txt` beside it.
+This writes one exe on Windows, or an AppImage on Linux, with the licence files and `SHA256SUMS.txt` beside it, in
+`DicomStrictCompare/artifacts/`. For a program to use yourself, `dotnet run build.cs -- publish` is enough; to give one to
+others, use these files, since the licences must go with it.
 
 - **The name** is `DSC-v2-Beta`, set by `-ReleaseName`. The version is inside the program.
 - **The AppImage** needs `appimagetool`; without it you get the AppDir folder. The runtime it carries is pinned: pass the

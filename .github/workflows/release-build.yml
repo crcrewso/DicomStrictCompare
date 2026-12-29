@@ -68,6 +68,8 @@ jobs:
           echo "APPIMAGE_RUNTIME=$PWD/runtime-x86_64" >> "$GITHUB_ENV"
       - name: The user guide's tools (Sphinx), so the programs carry the guide
         run: python -m pip install -r docs/requirements.txt
+      - name: The user guide
+        run: dotnet run build.cs -- docs
       - name: Build the release files
         shell: pwsh
         env:
