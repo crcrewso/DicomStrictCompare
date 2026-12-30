@@ -53,6 +53,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **One unreadable scan no longer stops a folder.** A file that isn't a scan, a scan whose positions repeat, or one that a
   check can't use, is listed as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does
   a sub-folder you may not open: it's named on Doses vs doses' *Log* tab, and among the unpaired scans on the scans tabs.
+- **Drop a folder on a location box** to fill it in, on every tab; a file gives the folder it's in. The 3D viewer's boxes take a dose file.
 - **An empty or random `.dcm` file is listed as not read,** instead of being passed over in silence.
 - **A reference dose paired with several evaluated ones is read once,** not once for each.
 - **A compact view,** on by default: slightly smaller text and less white space, so more rows fit on a smaller monitor.

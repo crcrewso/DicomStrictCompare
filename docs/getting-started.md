@@ -93,7 +93,7 @@ relying on a result:
 
 1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
    for the reference calculation, one for the calculation under test. {doc}`preparing-doses` has advice.
-2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short name of your own, its *Alias*;
+2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. *Browse*, or drop a folder on its box. Give each a short name of your own, its *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
    *Beam parameters (preview)* ignores names and pairs beams that match:

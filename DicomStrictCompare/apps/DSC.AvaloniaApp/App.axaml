@@ -27,6 +27,11 @@
       <Setter Property="OverlayDismissEventPassThrough" Value="True"/>
       <Setter Property="OverlayInputPassThroughElement" Value="{Binding $parent[ComboBox]}"/>
     </Style>
+    <!-- A location box with something over it that it can take (PathDrop). -->
+    <Style Selector="TextBox.dropping /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+    </Style>
     <!-- Hover text shows all of itself: it would inherit the line limit of the shortened text it belongs to. -->
     <Style Selector="ToolTip">
       <Setter Property="TextBlock.MaxLines" Value="0"/>

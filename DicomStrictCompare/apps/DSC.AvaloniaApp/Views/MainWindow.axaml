@@ -67,7 +67,7 @@
     <!-- Inputs: two folders, two aliases, the matching strategy -->
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,180,Auto,140" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
       <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}"/>
-      <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ReferenceFolder}" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
+      <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ReferenceFolder}" views:PathDrop.Takes="Folder" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
       <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseSourceCommand}" ToolTip.Tip="{x:Static shared:HelpText.ReferenceFolder}"/>
       <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
       <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding ReferenceAlias}" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
@@ -76,7 +76,7 @@
                ToolTip.Tip="{x:Static shared:HelpText.FolderAlgorithm}"/>
 
       <TextBlock Grid.Row="1" Grid.Column="0" Text="Evaluated" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.EvaluatedFolder}"/>
-      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EvaluatedFolder}" ToolTip.Tip="{x:Static shared:HelpText.EvaluatedFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
+      <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EvaluatedFolder}" views:PathDrop.Takes="Folder" ToolTip.Tip="{x:Static shared:HelpText.EvaluatedFolder}" PlaceholderText="Folder of RT Dose and RT Plan files"/>
       <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseTargetCommand}" ToolTip.Tip="{x:Static shared:HelpText.EvaluatedFolder}"/>
       <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
       <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding EvaluatedAlias}" ToolTip.Tip="{x:Static shared:HelpText.Alias}"/>
@@ -265,12 +265,12 @@
           <Grid DataContext="{Binding Viewer}" x:DataType="vm:ViewerViewModel" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource Gap6}" Margin="{DynamicResource Top6}">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Gap8}">
               <TextBlock Text="Reference dose" VerticalAlignment="Center" Width="115" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}"/>
-              <TextBox Grid.Column="1" Text="{Binding SourcePath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}" PlaceholderText="Reference RT Dose"/>
+              <TextBox Grid.Column="1" Text="{Binding SourcePath}" views:PathDrop.Takes="File" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}" PlaceholderText="Reference RT Dose"/>
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerReference" ToolTip.Tip="{x:Static shared:HelpText.ViewerReference}"/>
             </Grid>
             <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Gap8}">
               <TextBlock Text="Evaluated dose" VerticalAlignment="Center" Width="115" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}"/>
-              <TextBox Grid.Column="1" Text="{Binding TargetPath}" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}" PlaceholderText="Evaluated RT Dose"/>
+              <TextBox Grid.Column="1" Text="{Binding TargetPath}" views:PathDrop.Takes="File" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}" PlaceholderText="Evaluated RT Dose"/>
               <Button Grid.Column="2" Content="Browse" Click="OnBrowseViewerEvaluated" ToolTip.Tip="{x:Static shared:HelpText.ViewerEvaluated}"/>
             </Grid>
             <!-- The criterion as the comparison takes it, filled in by a result row's View difference (crcrewso, 2026-11-30). -->
@@ -344,7 +344,7 @@
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Doses" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
-        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DosesFolder}" PlaceholderText="Folder of RT Dose and RT Plan files (searched with its subfolders)"
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DosesFolder}" views:PathDrop.Takes="Folder" PlaceholderText="Folder of RT Dose and RT Plan files (searched with its subfolders)"
                  ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
         <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseDosesCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanDosesFolder}"/>
         <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.DosesAlias}"/>
@@ -354,7 +354,7 @@
                  ToolTip.Tip="{x:Static shared:HelpText.ScanPlanFilter}"/>
 
         <TextBlock Grid.Row="1" Grid.Column="0" Text="Scans" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}"/>
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ScansFolder}" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ScansFolder}" views:PathDrop.Takes="Folder" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
         <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseScansCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScansFolder}"/>
         <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScansAlias}"/>
         <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding ScansAlias}" ToolTip.Tip="{x:Static shared:HelpText.ScansAlias}"/>
@@ -560,7 +560,7 @@
 
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,120,Auto,220" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource Gap8}" RowSpacing="{DynamicResource Gap6}">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Reference" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
-        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FolderA}" views:PathDrop.Takes="Folder" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
         <Button Grid.Row="0" Grid.Column="2" Content="Browse" Command="{Binding BrowseACommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderA}"/>
         <TextBlock Grid.Row="0" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasA}"/>
         <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding AliasA}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasA}"/>
@@ -569,7 +569,7 @@
                  ToolTip.Tip="{x:Static shared:HelpText.ScanSetExclude}"/>
 
         <TextBlock Grid.Row="1" Grid.Column="0" Text="Evaluated" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
-        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FolderB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FolderB}" views:PathDrop.Takes="Folder" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}" PlaceholderText="Folder of PTW mcc files (searched with its subfolders)"/>
         <Button Grid.Row="1" Grid.Column="2" Content="Browse" Command="{Binding BrowseBCommand}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetFolderB}"/>
         <TextBlock Grid.Row="1" Grid.Column="3" Text="Alias" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>
         <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding AliasB}" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAliasB}"/>

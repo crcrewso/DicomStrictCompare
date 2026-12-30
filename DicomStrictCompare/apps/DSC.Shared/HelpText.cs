@@ -284,9 +284,9 @@ public static class HelpText
 
     // Doses vs doses
     public const string ReferenceFolder =
-        "The reference doses: a folder of RT Dose files and the RT Plans they came from, sub-folders included.";
+        "The reference doses: a folder of RT Dose files and the RT Plans they came from, sub-folders included. Browse, or drop the folder here.";
     public const string EvaluatedFolder =
-        "The doses under test: a folder of RT Dose files and their RT Plans, sub-folders included.";
+        "The doses under test: a folder of RT Dose files and their RT Plans, sub-folders included. Browse, or drop the folder here.";
     public const string Alias = "A short name for this side, used in the results and plots: Reference and Evaluated unless changed.";
     public const string MatchByPlanUid =
         "The same plan by its UID, ignoring Eclipse's save time, and the same beam by name: for one system's recalculations.";
@@ -366,10 +366,10 @@ public static class HelpText
 
     // Doses vs scans and Scans vs scans
     public const string ScansFolder =
-        "A folder of PTW .mcc scans, sub-folders included. Each scan pairs with every dose of the same beam.";
+        "A folder of PTW .mcc scans, sub-folders included. Each scan pairs with every dose of the same beam. Browse, or drop the folder here.";
     public const string ScanSetFolderA =
-        "A folder of PTW .mcc scans, sub-folders included: the baseline. Its points are evaluated, and percentages are of its maximum.";
-    public const string ScanSetFolderB = "A folder of PTW .mcc scans to compare with the reference, sub-folders included.";
+        "A folder of PTW .mcc scans, sub-folders included: the baseline. Its points are evaluated, and percentages are of its maximum. Browse, or drop the folder here.";
+    public const string ScanSetFolderB = "A folder of PTW .mcc scans to compare with the reference, sub-folders included. Browse, or drop the folder here.";
     public const string ScanDose = "The dose-difference criterion, in % of the reference maximum, or of each reference point (local).";
     public const string ScanDistance = "The distance-to-agreement (DTA) criterion, in mm. 0 with the strict test: dose difference only.";
     public const string ScanLocal = "What the dose difference is a percentage of: the reference maximum (global), or the reference dose at each point (local).";
@@ -440,8 +440,8 @@ public static class HelpText
         + "change the fix again. Save then closes; Cancel closes and keeps what was applied.";
 
     // Viewer
-    public const string ViewerReference = "The reference RT Dose file.";
-    public const string ViewerEvaluated = "The RT Dose file compared with it.";
+    public const string ViewerReference = "The reference RT Dose file. Browse, or drop the file here.";
+    public const string ViewerEvaluated = "The RT Dose file compared with it. Browse, or drop the file here.";
     public const string ViewerCompute = "Compute the maps with the criterion on this line and show them below; a large grid takes a while.";
     public const string ViewerBrowser = "Show the same page in the system browser.";
 
@@ -467,7 +467,7 @@ public static class HelpText
     public const string PlanFindings =
         "Grid and heterogeneity-correction differences, said once per plan pair with how many of its field pairs show them. Hold the pointer on a line for which value is whose.";
     public const string GraphDepths = "For example: dmax, 15, 50, 100, 200, 300 mm (cm also accepted).";
-    public const string ScanDosesFolder = "Filled in from the Doses vs doses reference folder until you choose a folder here.";
+    public const string ScanDosesFolder = "Filled in from the Doses vs doses reference folder until you choose a folder here. Browse, or drop the folder here.";
     public const string ScanPlanFilter = "Only doses whose plan label matches this regular expression, ignoring case.";
     public const string ScanExclude = "Scan files under a folder whose name matches this regular expression are left out.";
     public const string ScanSetExclude =
