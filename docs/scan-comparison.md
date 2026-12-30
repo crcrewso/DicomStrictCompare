@@ -137,9 +137,10 @@ on its own.
 A preview. Its boundaries were set on about 2,000 measured photon scans against calculated doses, and may still change.
 
 - **In the table:** *Regions* says "pass", "fail" with each failing region and its worst value ("fail: penumbra +2.60 mm"),
-  or "not judged".
+  or "not judged". "pass, one edge not judged" means a curve ends before the field edge on one side, so only the other was checked.
 - **In the figure:** each penumbra is a shaded band, the low-dose tail a fainter one, and a dotted line marks each end of
-  the central part; on a depth dose, a dotted line marks the depth of maximum. The box lists each region's worst value.
+  the central part; on a depth dose, a dotted line marks the depth of maximum. The box lists each region's worst value, and
+  any edge that wasn't judged. The line under the figure adds the notes: what was left out, and why.
 - **In the export:** a column for each number ({doc}`results`). **It adds to the pass rate above and changes none of
 it.**
 

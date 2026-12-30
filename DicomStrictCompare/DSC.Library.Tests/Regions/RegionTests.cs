@@ -227,7 +227,14 @@ namespace DSC.Library.Tests.Regions
             {
                 Assert.IsNull(report.Edges[1].ShiftMm, "no edge there to compare");
                 Assert.AreEqual(0, report.Edges[0].ShiftMm!.Value, 1e-9);
+                // FX54: "pass" for half a profile says so in the table, the box and the details line.
+                Assert.AreEqual("pass, one edge not judged", RegionColumns.Summary(report));
+                Assert.AreEqual("  high-position edge not judged", RegionColumns.BoxLines(report)[1]);
+                StringAssert.Contains(RegionColumns.Notes(report)!, "before");
             }
+            var both = Curve(Trapezoid, from: -47, to: 47);
+            Assert.AreEqual("pass, neither edge judged", RegionColumns.Summary(RegionJudge.Profile(both, both, Preset)));
+            Assert.AreEqual("pass", RegionColumns.Summary(RegionJudge.Profile(Curve(Trapezoid), Curve(Trapezoid), Preset)));
             Assert.AreEqual(12, RegionJudge.Profile(cut, cut, Preset)[CurveRegion.Penumbra]!.Points, "-47 to -58 mm, the other side only");
         }
 
@@ -312,6 +319,11 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual(0, report[CurveRegion.HighDose]!.Points);
             Assert.AreEqual(RegionVerdict.NotJudged, report[CurveRegion.HighDose]!.Verdict);
             Assert.AreEqual(1, report.Notes.Count(n => n.Contains("too small")));
+            Assert.AreEqual("  no high-dose region: field too small", RegionColumns.BoxLines(report)[1]);
+            // FX55: the point at the centre, where the two shoulders meet, was counted as penumbra (crane, 2026-12-30).
+            var map = CurveRegions.OfProfile(line, Preset);
+            Assert.AreEqual(CurveRegion.Shoulder, map.Regions[Array.IndexOf(line.Positions.ToArray(), 0.0)]);
+            Assert.AreEqual(map.Count(CurveRegion.Shoulder), report[CurveRegion.Shoulder]!.Points);
             Assert.IsTrue(report[CurveRegion.Penumbra]!.Points > 0);
             Assert.AreEqual(RegionVerdict.Pass, report.Verdict);
         }

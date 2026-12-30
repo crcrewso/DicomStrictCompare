@@ -39,6 +39,9 @@ namespace DSC.Library.Regions
     {
         public RegionResult? this[CurveRegion region] => Regions.FirstOrDefault(r => r.Region == region);
 
+        /// <summary>A profile: the sides of the field whose edge both curves reach and whose penumbra was judged. Null for a depth dose.</summary>
+        public (bool Low, bool High)? EdgesJudged { get; init; }
+
         /// <summary>Fail when any judged region fails, pass when at least one was judged and none failed.</summary>
         public RegionVerdict Verdict => Regions.Any(r => r.Verdict == RegionVerdict.Fail) ? RegionVerdict.Fail
             : Regions.Any(r => r.Verdict == RegionVerdict.Pass) ? RegionVerdict.Pass : RegionVerdict.NotJudged;
@@ -100,6 +103,7 @@ namespace DSC.Library.Regions
             var tail = new Tally(CurveRegion.LowDoseTail, "% of maximum", preset.TailPercentOfMaximum);
             var beyond = new Tally(CurveRegion.BeyondTail, "% of maximum", null);
             int notCompared = 0, unreached = 0;
+            bool lowSide = false, highSide = false;   // a penumbra point judged there
 
             for (int i = 0; i < reference.Count; i++)
             {
@@ -118,7 +122,8 @@ namespace DSC.Library.Regions
                         // Search this side of the field only, so one edge is never matched with the other.
                         bool leftSide = x < map.Centre;
                         double? d = SignedDistance(evaluated, x, r, leftSide ? double.NegativeInfinity : map.Centre, leftSide ? map.Centre : double.PositiveInfinity);
-                        if (d is { } found) penumbra.Add(found, x); else { unreached++; notCompared++; }
+                        if (d is { } found) { penumbra.Add(found, x); lowSide |= leftSide; highSide |= !leftSide; }
+                        else { unreached++; notCompared++; }
                         break;
                     case CurveRegion.LowDoseTail:
                         tail.Add(100 * (e - r) / max, x);
@@ -136,8 +141,14 @@ namespace DSC.Library.Regions
             catch (InvalidOperationException ex) { notes.Add("the evaluated curve's field edges weren't found: " + ex.Message); }
             edges.Add(Edge("low-position", map.Left, other?.Left));
             edges.Add(Edge("high-position", map.Right, other?.Right));
+            foreach (var (side, own, evaluatedSide) in new[] { ("low", map.Left, other?.Left), ("high", map.Right, other?.Right) })
+                if (own.EdgeReached && evaluatedSide is { EdgeReached: false })
+                    notes.Add($"the evaluated curve ends before its field edge on the {side}-position side: no edge shift there");
 
-            return new RegionReport(preset, new[] { high.Result(), shoulder.Result(), penumbra.Result(), tail.Result(), beyond.Result() }, edges, notCompared, notes);
+            return new RegionReport(preset, new[] { high.Result(), shoulder.Result(), penumbra.Result(), tail.Result(), beyond.Result() }, edges, notCompared, notes)
+            {
+                EdgesJudged = (lowSide && edges[0].ShiftMm is not null, highSide && edges[1].ShiftMm is not null),
+            };
         }
 
         /// <summary>

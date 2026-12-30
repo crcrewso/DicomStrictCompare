@@ -289,6 +289,7 @@ public static class ScanSetRows
         else if (sa == "surface down") parts.Add("both scanned surface down, not the usual depth up");
         else if (sa.Length > 0) parts.Add("both scanned " + sa);   // FX10: as Doses vs scans says it (RL21)
         if (pair.Result is { } x) { parts.Add(ProfilePlot.Verdict(x, Sides(aliasA, aliasB))); parts.AddRange(x.Notes); }
+        if (DSC.Library.Regions.RegionColumns.Notes(pair.Result?.Regions(null, out _)) is { } regions) parts.Add(regions);
         if (pair.Failure is { } f) parts.Add("not compared: " + f);
         return string.Join("; ", parts);
     }

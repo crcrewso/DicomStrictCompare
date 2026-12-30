@@ -71,6 +71,9 @@ namespace DSC.Library.Regions
         /// <summary>Positions this close are the same position: scaled positions carry rounding.</summary>
         internal const double Slack = 1e-9;
 
+        /// <summary>The note of a profile none of whose points are high dose.</summary>
+        internal const string TooSmall = "the field is too small to have a high-dose region";
+
         public static ProfileRegionMap OfProfile(ProfileLine reference, RegionPreset preset, double caxPosition = 0)
         {
             if (reference is null) throw new ArgumentNullException(nameof(reference));
@@ -115,12 +118,12 @@ namespace DSC.Library.Regions
             {
                 double x = reference.Positions[i];
                 regions[i] = !tooSmall && x >= left.Inner - Slack && x <= right.Inner + Slack ? CurveRegion.HighDose
-                    : (x < left.Inner && x > left.PenumbraStart + Slack) || (x > right.Inner && x < right.PenumbraStart - Slack) ? CurveRegion.Shoulder
+                    : (x <= left.Inner + Slack && x > left.PenumbraStart + Slack) || (x >= right.Inner - Slack && x < right.PenumbraStart - Slack) ? CurveRegion.Shoulder
                     : x >= left.PenumbraEnd - Slack && x <= right.PenumbraEnd + Slack ? CurveRegion.Penumbra
                     : x >= left.TailEnd - Slack && x <= right.TailEnd + Slack ? CurveRegion.LowDoseTail
                     : CurveRegion.BeyondTail;
             }
-            if (!regions.Contains(CurveRegion.HighDose)) notes.Add("the field is too small to have a high-dose region");
+            if (!regions.Contains(CurveRegion.HighDose)) notes.Add(TooSmall);
             return new ProfileRegionMap(regions, centre, level, left, right, notes);
         }
 

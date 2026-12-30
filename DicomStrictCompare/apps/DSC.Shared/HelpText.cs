@@ -270,7 +270,7 @@ public static class HelpText
         "A preview. The pair by region, beside the outcome and without changing it: the reference curve's points sorted into "
         + "high dose (the central 80% of the field, at least 5 mm inside the 50% edge), penumbra (from the 80% point to 8 mm past the edge) and "
         + "low-dose tail (from there to 5 cm past the edge), each judged against MPPG 5.b: 2% of local dose, 2 mm, 3% of the maximum. "
-        + "\"fail\" names each region that fails with its worst value. The shoulder between the flat part and the penumbra, "
+        + "\"fail\" names each region that fails with its worst value; \"one edge not judged\" means a curve ends before the field edge there. The shoulder between the flat part and the penumbra, "
         + "and a depth dose's build-up, are reported in the export and not judged. Blank for electron beams. "
         + "MPPG names the regions; where each begins and ends is DSC's choice.";
     public const string ScanFind =

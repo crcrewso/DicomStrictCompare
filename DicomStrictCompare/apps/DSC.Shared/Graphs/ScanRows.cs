@@ -590,6 +590,7 @@ public static class ScanRows
         if (pair.Frame is { } frame) parts.Add(frame.Describe());
         parts.AddRange(pair.PairingNotes);
         if (pair.Result is { } r) parts.AddRange(r.Notes);
+        if (DSC.Library.Regions.RegionColumns.Notes(pair.Result?.Regions(null, out _)) is { } regions) parts.Add(regions);
         if (pair.Failure is { } f) parts.Add("not compared: " + f);
         return string.Join("; ", parts);
     }
