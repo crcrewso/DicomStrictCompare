@@ -48,9 +48,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
   highlighted, and plan-level findings are listed once on the *Plans* tab.
 - **A field-edge check** of each dose against its plan's jaws.
-- **One unreadable scan no longer stops a folder.** A scan whose positions repeat, or that a check can't use, is listed
-  as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does a sub-folder you may not
-  open: it's named in the log on Doses vs doses, and among the unpaired scans on the scans tabs.
+- **One unreadable scan no longer stops a folder.** A file that isn't a scan, a scan whose positions repeat, or one that a
+  check can't use, is listed as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does
+  a sub-folder you may not open: it's named on Doses vs doses' *Log* tab, and among the unpaired scans on the scans tabs.
 - **A compact view,** on by default: slightly smaller text and less white space, so more rows fit on a smaller monitor.
   Untick *Compact view* on the Settings tab for the standard one.
   The standard view needs a window of at least 1200 × 780; a smaller one uses the compact view until it is larger again.
@@ -110,6 +110,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   or, for scans, by energy.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame. Its gamma runs on the
   graphics card where there is one, with the same counts; its map files are deleted when DSC closes.
+- **A log file** for each time DSC is started, for reporting a problem: settings, steps, and the details of anything that
+  failed, with file and folder names left out. *Settings, About, Open log folder* shows them.
 - **Engines:** the hand-written original, the processor with one or several threads per pair, and the graphics card. Each
   gives the original's counts, except the graphics card in float, which may differ on a few points in millions.
 - **Gamma** criteria that share a distance are searched together, and run on the graphics card with that engine. When

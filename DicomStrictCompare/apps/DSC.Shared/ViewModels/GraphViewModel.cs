@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DSC.Library;
 using DSC.Library.Profiles;
 using DSC.Shared.Graphs;
+using DSC.Shared.Logging;
 
 namespace DSC.Shared.ViewModels;
 
@@ -150,6 +151,9 @@ public sealed partial class GraphViewModel : ObservableObject
 
     partial void OnDepthChanged(DepthChoice? value) => Redraw();
 
+    /// <summary>Where a pair that can't be loaded is logged.</summary>
+    public AppLog LogFile { get; init; } = AppLog.None;
+
     private async Task LoadPairAsync(BeamDescriptor? beam)
     {
         int sequence = ++_loadSequence;
@@ -182,6 +186,7 @@ public sealed partial class GraphViewModel : ObservableObject
                 _loaded = null;
                 Curves = null;
                 Status = $"Could not load the pair: {ex.GetType().Name}: {ex.Message}";
+                LogFile.Failed("Graphs: loading a pair", ex, beam.Pair.Source.Dose.SourcePath, beam.Pair.Target.Dose.SourcePath);
             }
         }
         finally

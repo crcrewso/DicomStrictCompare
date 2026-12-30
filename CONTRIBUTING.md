@@ -28,6 +28,8 @@ You don't need to write C# to help.
   - what you compared;
   - the criteria;
   - what you expected, and why (a commercial tool's result, a hand calculation, a known physical property).
+
+  If something failed, attach the newest log (*Settings, About, Open log folder*).
 - **Validate it against something else.** Compare a result here with SNC Patient, PTW VeriSoft, pymedphys or
   another tool, and tell us whether they agree. Agreement and disagreement are both useful.
 - **Share test data.** Phantom or test-patient RT Plan and RT Dose files from your TPS let us test against more

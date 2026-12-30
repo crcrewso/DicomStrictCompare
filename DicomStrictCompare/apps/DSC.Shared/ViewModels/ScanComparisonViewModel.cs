@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using DSC.Library.Profiles;
 using DSC.Plots;
 using DSC.Shared.Graphs;
+using DSC.Shared.Logging;
 
 namespace DSC.Shared.ViewModels;
 
@@ -20,6 +21,9 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private IReadOnlyList<ScanPairRow> _all = Array.Empty<ScanPairRow>();
     private ProfileBatchResult? _result;
     private RunInputs? _ran;
+    private readonly AppLog _logFile;
+    /// <summary>The lines of the run whose rows are shown, for its export.</summary>
+    private RunLog? _runLog;
     private CancellationTokenSource? _cancel;
     private string? _offeredDoses;
     private string? _plotFolder;
@@ -96,12 +100,14 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             Status = $"{said} It couldn't be recalculated ({ex.Message}); run again to apply it.";
+            _runLog?.Failed("Recalculating after a header fix", ex);
         }
         finally { IsRunning = false; }
     }
 
-    public ScanComparisonViewModel(Func<string, string?, Task<string?>> pickFolder)
+    public ScanComparisonViewModel(Func<string, string?, Task<string?>> pickFolder, AppLog? logFile = null)
     {
+        _logFile = logFile ?? AppLog.None;
         _pickFolder = pickFolder;
         EnergyFilter.Changed += OnEnergiesChanged;
         FieldFilter.Changed += (_, _) => Refilter();
@@ -330,7 +336,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         IsRunning = true;
         _cancel = new CancellationTokenSource();
         var token = _cancel.Token;
-        var progress = new Progress<string>(m => Status = m);
+        var log = _logFile.Start("Doses vs scans", new[]
+        {
+            options.ToString(),
+            $"Plan filter: {(plan is null ? "none" : "set")}; excluded folders: {(exclude is null ? "none" : "set")}",
+        }, doses, scans);
+        var progress = new Progress<string>(m => { Status = m; log.Progress(m); });
         Status = $"Reading the scans under {scans}";
         try
         {
@@ -341,14 +352,20 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
                 return r;
             }, token);
             SetResult(result, doses, scans, plan, exclude, options, dosesAlias, scansAlias);
+            _runLog = log;
+            log.Errors("file(s) or folder(s) not read", result.UnreadableScans.Concat(result.UnreadableDoses).Select(u => ((string?)u.Reason, (string?)u.Path, (string?)null)));
+            log.Errors("pair(s) not compared", result.Rows.Select(r => (r.Failure, (string?)r.Scan.File, (string?)r.Dose.Dose.SourcePath)));
+            log.Say(ScanRows.Summary(result, _all, options));
         }
         catch (OperationCanceledException)
         {
             Status = "Cancelled; the rows shown are from the run before.";
+            log.Say("Cancelled");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (Exception ex)
         {
             Status = $"Failed: {ex.GetType().Name}: {ex.Message}";
+            log.Failed("The run", ex);
         }
         finally
         {
@@ -535,11 +552,13 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             SetResult(result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, options, ran.DosesAlias, ran.ScansAlias);
             if (selected is { } row) SelectedRow = Rows.FirstOrDefault(r => r.Row == row) ?? SelectedRow;
             Status = "Rescored from the doses already read; no file opened. " + Status;
+            _runLog?.Say($"Rescored at {options}");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             Status = $"Couldn't rescore ({ex.Message}); run again.";
+            _runLog?.Failed("Rescoring", ex);
         }
         finally
         {
@@ -566,6 +585,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Status = $"The plot couldn't be saved: {ex.Message}";
+            _logFile.Failed("Saving a plot", ex);
         }
     }
 
@@ -602,6 +622,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Status = $"The plots couldn't be saved: {ex.Message}";
+            _logFile.Failed("Saving the plots", ex);
         }
         finally
         {
@@ -621,13 +642,16 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         IsRunning = true;
         try
         {
-            var progress = new Progress<string>(m => Status = m);
+            var progress = new Progress<string>(m => { Status = m; if (m.Contains("couldn't", StringComparison.Ordinal)) _runLog?.Say(m); });
+            string? log = _runLog?.Text;
             Status = await Task.Run(() => ScanRows.Export(folder, ran.Stem, ran.Scans, ran.Doses, ran.Options, ran.PlanFilter, ran.ExcludeFolders, result, plots, format,
-                m => ((IProgress<string>)progress).Report(m), scansAlias: ran.ScansAlias, dosesAlias: ran.DosesAlias));
+                m => ((IProgress<string>)progress).Report(m), scansAlias: ran.ScansAlias, dosesAlias: ran.DosesAlias, log: log));
+            _runLog?.Say("Exported");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Status = $"The results couldn't be written: {ex.Message}";
+            _runLog?.Failed("The export", ex);
         }
         finally
         {

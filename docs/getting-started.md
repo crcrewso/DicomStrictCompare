@@ -43,6 +43,7 @@ you're on. It's carried inside the program and served from your own computer, so
 | | Windows | Linux |
 |---|---|---|
 | **Settings** | `%APPDATA%\DicomStrictCompare\settings.json` | `~/.config/DicomStrictCompare/settings.json` |
+| **Logs** | `%LOCALAPPDATA%\DicomStrictCompare\logs` | `~/.local/share/DicomStrictCompare/logs` |
 | **The viewer's browser data** | `%LOCALAPPDATA%\DicomStrictCompare\viewer` | `~/.local/share/DicomStrictCompare/viewer` |
 
 Nothing is written beside the program, so it runs from a read-only folder or a network share.
@@ -50,6 +51,17 @@ Nothing is written beside the program, so it runs from a read-only folder or a n
 Every version of DSC uses the same settings file, wherever the program is. A version leaves alone any setting it doesn't know, and
 uses the default for a value it can't read. A settings file that can't be read at all is kept as `settings.json.unreadable`
 when the settings are next saved.
+
+### When something goes wrong
+
+DSC writes a log each time it's started, and keeps the last 20. *Settings, About, Open log folder* shows them. Each has the
+build, the computer, every run's settings and steps, and the details of anything that failed, or that closed DSC. Send the
+newest with a [problem report](https://github.com/crcrewso/DicomStrictCompare/issues). An export takes a copy of its own run's log.
+
+- **File and folder names are left out,** since they often hold a patient's name or number. The *Log* tab on Doses vs doses
+  has them, so look there for which file it was.
+- **A log that doesn't end with *Closed*** is from a DSC that crashed or was stopped.
+- DSC sends nothing by itself.
 
 ### Which files are loaded
 

@@ -35,6 +35,7 @@ public sealed record DosePlots(bool DepthDose, DepthSettings? Profiles)
 /// E15V15-vs-E18V18-20261229-154700Z/
 ///   E15V15-vs-E18V18-20261229-154700Z.csv
 ///   E15V15-vs-E18V18-20261229-154700Z-unpaired.csv
+///   E15V15-vs-E18V18-20261229-154700Z-log.txt
 ///   plots/{plan}/{beam}.png, and {beam} crossplane.png and {beam} inplane.png when asked for
 /// </code>
 /// The plots are the Graphs tab's figures, with the pass rates, and each side's metrics on the depth dose, as 0.x saved.
@@ -43,14 +44,14 @@ public sealed record DosePlots(bool DepthDose, DepthSettings? Profiles)
 public static class DoseExport
 {
     public static DoseExportResult Write(ComparisonSession session, string parent, PlotSelection plots = PlotSelection.All,
-        Action<string>? say = null, CancellationToken cancellation = default, DosePlots? curves = null)
+        Action<string>? say = null, CancellationToken cancellation = default, DosePlots? curves = null, string? log = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         string stem = CsvReport.Stem(session), folder = ExportFolder.New(parent, stem);
         var (names, reasons) = plots == PlotSelection.None
             ? (new Dictionary<(string, string), string[]>(), Array.Empty<(string, int)>())
             : Draw(session, folder, plots, curves ?? DosePlots.DepthDoseOnly, say, cancellation);
-        var files = CsvReport.Write(session, folder, stem, names.ToDictionary(n => n.Key, n => string.Join("; ", n.Value)));
+        var files = CsvReport.Write(session, folder, stem, names.ToDictionary(n => n.Key, n => string.Join("; ", n.Value))).Concat(ExportFolder.WriteLog(folder, stem, log)).ToArray();
         return new DoseExportResult(folder, files, names.Values.Sum(n => n.Length), reasons);
     }
 

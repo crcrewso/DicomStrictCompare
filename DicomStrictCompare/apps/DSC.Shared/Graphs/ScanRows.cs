@@ -562,13 +562,13 @@ public static class ScanRows
     /// </summary>
     public static string Export(string parent, string stem, string scansFolder, string dosesFolder, ProfileComparisonOptions options, string? planFilter,
         string? excludeFolders, ProfileBatchResult result, PlotSelection plots, string format, Action<string>? say = null, CancellationToken cancellationToken = default,
-        string scansAlias = ProfileBatchReport.DefaultScansAlias, string dosesAlias = ProfileBatchReport.DefaultDosesAlias)
+        string scansAlias = ProfileBatchReport.DefaultScansAlias, string dosesAlias = ProfileBatchReport.DefaultDosesAlias, string? log = null)
     {
         string folder = ExportFolder.New(parent, stem);
         var plotFiles = ProfilePlotExport.Write(folder, stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken,
             plotFolder: "plots", subfolder: PlotSubfolder, sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias));
         var written = ProfileBatchReport.Write(folder, stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter), NullIfBlank(excludeFolders),
-            result, curves: false, plotFiles, tool: "DicomStrictCompare", scansAlias: scansAlias, dosesAlias: dosesAlias);
+            result, curves: false, plotFiles, tool: "DicomStrictCompare", scansAlias: scansAlias, dosesAlias: dosesAlias).Concat(ExportFolder.WriteLog(folder, stem, log));
         return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "") + $" in {folder}";
     }
 

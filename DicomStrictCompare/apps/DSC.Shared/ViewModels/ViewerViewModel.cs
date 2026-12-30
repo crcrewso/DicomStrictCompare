@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DSC.Library.Comparing;
+using DSC.Shared.Logging;
 using DSC.Shared.Viewer;
 
 namespace DSC.Shared.ViewModels;
@@ -71,6 +72,9 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         return ComputeAsync();
     }
 
+    /// <summary>Where maps that can't be made are logged.</summary>
+    public AppLog LogFile { get; init; } = AppLog.None;
+
     [RelayCommand(CanExecute = nameof(CanCompute))]
     private async Task ComputeAsync()
     {
@@ -100,7 +104,12 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
                 $"{maps.Title}: {pass:0.0}% pass ({maps.Failed:N0} of {maps.Evaluated:N0} fail), {maps.Criterion}. Frame: {maps.FrameNote}.{(maps.GammaBy.Length > 0 ? $" Gamma by {maps.GammaBy}." : "")}");
         }
         catch (OperationCanceledException) { Status = "Cancelled."; ShowMessage(Status); }
-        catch (Exception ex) { Status = "Couldn't compute the maps: " + ex.Message; ShowMessage(Status); }
+        catch (Exception ex)
+        {
+            Status = "Couldn't compute the maps: " + ex.Message;
+            ShowMessage(Status);
+            LogFile.Failed("3D viewer: the maps", ex, SourcePath, TargetPath);
+        }
         finally { IsBusy = false; }
     }
 

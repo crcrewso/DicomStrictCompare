@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DSC.Library.Matching;
 using DSC.Library.Comparing;
+using DSC.Shared.Logging;
 
 namespace DSC.Shared.ViewModels;
 
@@ -54,9 +55,11 @@ public sealed partial class MainViewModel : ObservableObject
     private string? _lastExportFolder;
 
     /// <param name="settingsPath">The machine settings file to load and keep (<see cref="MachineSettings.DefaultPath"/> in the apps); null keeps nothing.</param>
-    public MainViewModel(Func<string, string?, Task<string?>> pickFolder, string? settingsPath = null)
+    public MainViewModel(Func<string, string?, Task<string?>> pickFolder, string? settingsPath = null, AppLog? logFile = null)
     {
         _pickFolder = pickFolder;
+        LogFile = logFile ?? AppLog.None;
+        Viewer = new ViewerViewModel { LogFile = LogFile };
         SettingsPath = settingsPath;
         foreach (var item in ProfileMetricItems) item.PropertyChanged += (_, _) => MetricsChanged();
         if (settingsPath is not null)
@@ -67,7 +70,11 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 LastDosesVsDoses = file.LastDosesVsDoses, LastDosesVsScans = file.LastDosesVsScans, LastScansVsScans = file.LastScansVsScans, LastWindow = file.LastWindow,
             };
-            if (problem is not null) Status = problem;
+            if (problem is not null)
+            {
+                Status = problem;
+                LogFile.Write("Settings: " + problem, settingsPath);
+            }
             SettingsLight = FileLight.Settings(settingsPath, state, state switch
             {
                 LightState.None => "not made yet, defaults in use",
@@ -84,9 +91,9 @@ public sealed partial class MainViewModel : ObservableObject
         };
         PlanFilter.Changed += (_, _) => RefilterResults();
         CriterionFilter.Changed += (_, _) => RefilterResults();
-        Graph = new GraphViewModel(ComparisonRunner.LoadGrid);
-        Scans = new ScanComparisonViewModel(pickFolder);
-        ScanSets = new ScanSetViewModel(pickFolder);
+        Graph = new GraphViewModel(ComparisonRunner.LoadGrid) { LogFile = LogFile };
+        Scans = new ScanComparisonViewModel(pickFolder, LogFile);
+        ScanSets = new ScanSetViewModel(pickFolder, LogFile);
         // What a run was given is worth keeping even if the window never closes properly.
         PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsRunning) && IsRunning) Remember(); };
         Scans.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Scans.IsRunning) && Scans.IsRunning) Remember(); };
@@ -106,7 +113,13 @@ public sealed partial class MainViewModel : ObservableObject
     public ScanSetViewModel ScanSets { get; }
 
     /// <summary>The difference viewer (2026-11-18): a result row's pair as gamma and % difference maps in NiiVue.</summary>
-    public ViewerViewModel Viewer { get; } = new();
+    public ViewerViewModel Viewer { get; }
+
+    /// <summary>This launch's log file, which every tab writes to (FX43).</summary>
+    public AppLog LogFile { get; }
+
+    /// <summary>The last run's own lines, for its export; null before one.</summary>
+    private RunLog? _runLog;
 
     /// <summary>Opens a result row's pair in the viewer with the row's criterion and maximum; false for a row without its pair's paths.</summary>
     public bool ViewDifference(ResultRow row)
@@ -533,6 +546,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Status = $"Settings not saved: {ex.Message}";
+            LogFile.Failed("Saving the settings", ex, SettingsPath);
             SettingsLight = FileLight.Settings(SettingsPath, LightState.Problem, "not saved") with { Hover = $"{SettingsPath}: {ex.Message}" };
             return false;
         }
@@ -771,6 +785,16 @@ public sealed partial class MainViewModel : ObservableObject
         EvaluatedAlgorithm: string.IsNullOrWhiteSpace(EvaluatedAlgorithm) ? null : EvaluatedAlgorithm,
         Algorithms: ParsedAlgorithmTokens, BeamMatch: BeamMatchSettings, MachineNames: ParsedMachineNames, EnergyNames: ParsedEnergyNames);
 
+    /// <summary>A run's settings, for the log. The names typed for machines, energies and algorithms can be a site's own, so it says only that there are some.</summary>
+    private IEnumerable<string> RunSettingsSaid(ComparisonRequest r)
+    {
+        static string Own(string typed) => string.IsNullOrWhiteSpace(typed) ? "none" : "the user's own";
+        yield return $"Criteria: {string.Join("; ", r.Dtas.Select(d => d.Label))}";
+        yield return $"Global reference dose: {r.Maximum}; doses matched by {r.Strategy}; machine names: {Own(MachineNames)}; energy names: {Own(EnergyNames)}";
+        yield return $"Engine: {EngineChoice.For(Engine).Label}; threads {Threads}; pairs at once {PairsAtOnce}; readers {Readers}, held {PairsHeld}; "
+            + $"evaluated box only: {(PartialTargetReads ? "yes" : "no")}; float on the graphics card: {(GpuFloat ? "yes" : "no")}";
+    }
+
     /// <summary>
     /// Match without comparing (crcrewso, 2026-11-30): the pairs and the rows a run would give, and what doesn't pair,
     /// in the Unmatched tab. The last run's rows are left as they were.
@@ -782,16 +806,18 @@ public sealed partial class MainViewModel : ObservableObject
         if (Criteria.Count == 0) { Status = "Add at least one criterion."; return; }
         IsRunning = true;
         _cancel = new CancellationTokenSource();
+        var request = BuildRequest();
+        var log = LogFile.Start("Doses vs doses, match only", RunSettingsSaid(request), request.ReferenceFolder, request.EvaluatedFolder);
         try
         {
-            var request = BuildRequest();
-            var progress = new Progress<string>(line => Status = line);
+            var progress = new Progress<string>(line => { Status = line; log.Progress(line); });
             var preview = await Task.Run(() => ComparisonRunner.Preview(request, progress, _cancel.Token), _cancel.Token);
             FillUnmatched(preview.Match);
             Status = preview.Summary;
+            log.Say(Status);
         }
-        catch (OperationCanceledException) { Status = "Cancelled."; }
-        catch (Exception ex) { Status = $"Failed: {ex.GetType().Name}: {ex.Message}"; }
+        catch (OperationCanceledException) { Status = "Cancelled."; log.Say(Status); }
+        catch (Exception ex) { Status = $"Failed: {ex.GetType().Name}: {ex.Message}"; log.Failed("The match", ex); }
         finally
         {
             IsRunning = false;
@@ -827,7 +853,8 @@ public sealed partial class MainViewModel : ObservableObject
         _sides = (request.ReferenceAlias, request.EvaluatedAlias);
 
         // IProgress<T> marshals back to the thread that created it, so the runner can report from its worker.
-        var progress = new Progress<string>(line => { Log += line + Environment.NewLine; Status = line; });
+        var log = _runLog = LogFile.Start("Doses vs doses", RunSettingsSaid(request), request.ReferenceFolder, request.EvaluatedFolder);
+        var progress = new Progress<string>(line => { Log += line + Environment.NewLine; Status = line; log.Progress(line); });
         // Rows as pairs finish (D30), replaced by the final ordered set when the run ends.
         var live = new RowBatcher<ResultRow>(Rows) { Flushed = n => Status = $"Comparing: {n} result row(s) so far" };
 
@@ -842,16 +869,22 @@ public sealed partial class MainViewModel : ObservableObject
             Session = session;
             Graph.SetSession(session);
             Status = session.Summary;
+            log.Errors("row(s) not compared", session.Rows.Select(r => (r.Failure, r.SourcePath, r.TargetPath)));
+            log.Say(Status);
         }
         catch (OperationCanceledException)
         {
             live.Stop();
             Status = $"Cancelled. The {Rows.Count} row(s) shown are the pairs finished before it stopped; nothing was exported.";
+            Log += Status + Environment.NewLine;
+            log.Say(Status);
         }
         catch (Exception ex)
         {
             live.Stop();
             Status = $"Failed: {ex.GetType().Name}: {ex.Message}";
+            Log += Status + Environment.NewLine;
+            log.Failed("The run", ex);
         }
         finally
         {
@@ -916,9 +949,23 @@ public sealed partial class MainViewModel : ObservableObject
         IsRunning = true;
         var cancel = _cancel = new CancellationTokenSource();
         string done;
-        try { done = (await Task.Run(() => DoseExport.Write(session, folder, plots, ((IProgress<string>)progress).Report, cancel.Token, curves))).ToString(); }
-        catch (OperationCanceledException) { done = "Export cancelled: the plots drawn before it stopped are kept, without the CSV files."; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { done = $"The results couldn't be written: {ex.Message}"; }
+        try
+        {
+            var result = await Task.Run(() => DoseExport.Write(session, folder, plots, ((IProgress<string>)progress).Report, cancel.Token, curves, _runLog?.Text));
+            done = result.ToString();
+            _runLog?.Say($"Exported, with {result.Plots} plot(s)");
+            foreach (var (reason, count) in result.NotDrawn) _runLog?.Say($"No plot for {count} pair(s): {reason}");
+        }
+        catch (OperationCanceledException)
+        {
+            done = "Export cancelled: the plots drawn before it stopped are kept, without the CSV files.";
+            _runLog?.Say(done);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            done = $"The results couldn't be written: {ex.Message}";
+            _runLog?.Failed("The export", ex);
+        }
         finally
         {
             IsRunning = false;

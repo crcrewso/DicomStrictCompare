@@ -317,7 +317,12 @@ public partial class MainWindow : Window
     {
         if (text is null) _problemRank = ProblemRank.None;
         else if (rank < _problemRank) return;
-        else { _problemRank = rank; text += " Open in browser still shows the maps."; }
+        else
+        {
+            _problemRank = rank;
+            Program.Log.Write("3D viewer: " + text);
+            text += " Open in browser still shows the maps.";
+        }
         if (_viewerVm is { } vm) vm.BrowserProblem = text;
         else _pendingProblem = text;
     }
@@ -456,6 +461,12 @@ public partial class MainWindow : Window
     private async void OnCopyAbout(object? sender, RoutedEventArgs e)
     {
         if (Clipboard is { } clipboard) await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, DSC.Library.BuildInfo.VersionText());
+    }
+
+    /// <summary>The folder of log files, in the system's file manager (FX43).</summary>
+    private async void OnOpenLogs(object? sender, RoutedEventArgs e)
+    {
+        if (Program.Log.Folder is { } folder) await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
     }
 
     private async Task OpenHelp()

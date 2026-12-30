@@ -33,6 +33,15 @@ public static class ExportFolder
         return folder;
     }
 
+    /// <summary>The run's log beside its results, <c>&lt;stem&gt;-log.txt</c> (FX43); nothing for a run that kept none.</summary>
+    public static IReadOnlyList<string> WriteLog(string folder, string stem, string? log)
+    {
+        if (log is null) return Array.Empty<string>();
+        string path = Path.Combine(folder, stem + "-log.txt");
+        File.WriteAllText(path, log);
+        return new[] { path };
+    }
+
     /// <summary>A name every system accepts: Windows' forbidden characters replaced, also when written on Linux for it.</summary>
     public static string Safe(string name, int longest = 80)
     {

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using DSC.Library.Profiles;
 using DSC.Plots;
 using DSC.Shared.Graphs;
+using DSC.Shared.Logging;
 
 namespace DSC.Shared.ViewModels;
 
@@ -19,6 +20,9 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private IReadOnlyList<ScanSetRow> _all = Array.Empty<ScanSetRow>();
     private ScanSetResult? _result;
     private RunInputs? _ran;
+    private readonly AppLog _logFile;
+    /// <summary>The lines of the run whose rows are shown, for its export.</summary>
+    private RunLog? _runLog;
     private CancellationTokenSource? _cancel;
     private string? _plotFolder;
 
@@ -29,8 +33,9 @@ public sealed partial class ScanSetViewModel : ObservableObject
         public string Stem { get; } = ExportFolder.Stem(AliasA, AliasB, DateTime.UtcNow);
     }
 
-    public ScanSetViewModel(Func<string, string?, Task<string?>> pickFolder)
+    public ScanSetViewModel(Func<string, string?, Task<string?>> pickFolder, AppLog? logFile = null)
     {
+        _logFile = logFile ?? AppLog.None;
         _pickFolder = pickFolder;
         EnergyFilter.Changed += (_, _) => { RefillFields(); Refilter(); };
         FieldFilter.Changed += (_, _) => Refilter();
@@ -239,17 +244,25 @@ public sealed partial class ScanSetViewModel : ObservableObject
         IsRunning = true;
         _cancel = new CancellationTokenSource();
         var token = _cancel.Token;
-        var progress = new Progress<string>(m => Status = m);
+        var log = _logFile.Start("Scans vs scans", new[]
+        {
+            options.ToString(), $"Excluded folders: {(exclude.Length == 0 ? "none" : "set")}",
+        }, a, b);
+        var progress = new Progress<string>(m => { Status = m; log.Progress(m); });
         Status = "Reading the scans";
         try
         {
             var result = await Task.Run(() => ScanSetBatch.Run(a, b, new ScanSetOptions(options, ScanRows.NullIfBlank(exclude), fixesA, fixesB),
                 m => ((IProgress<string>)progress).Report(m), token), token);
             SetResult(result, a, b, aliasA, aliasB, options);
+            _runLog = log;
+            log.Errors("file(s) or folder(s) not read", result.UnreadableA.Concat(result.UnreadableB).Select(u => ((string?)u.Reason, (string?)u.Path, (string?)null)));
+            log.Errors("pair(s) not compared", result.Rows.Select(r => (r.Failure, (string?)r.A.File, (string?)r.B.File)));
+            log.Say(ScanSetRows.Summary(result, _all, options, ScanSetRows.Sides(ScanSetRows.DefaultAliasA, ScanSetRows.DefaultAliasB)));
         }
-        catch (OperationCanceledException) { Status = "Cancelled; the rows shown are from the run before."; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        { Status = $"Failed: {ex.GetType().Name}: {ex.Message}"; }
+        catch (OperationCanceledException) { Status = "Cancelled; the rows shown are from the run before."; log.Say("Cancelled"); }
+        catch (Exception ex)
+        { Status = $"Failed: {ex.GetType().Name}: {ex.Message}"; log.Failed("The run", ex); }
         finally
         {
             IsRunning = false;
@@ -370,7 +383,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         _plotFolder = folder;
         string path = Path.Combine(folder, ScanSetRows.PlotFileName(row, PlotFormat));
         try { ProfilePlot.Save(result, labels, path); Status = $"Saved {path}"; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plot couldn't be saved: {ex.Message}"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plot couldn't be saved: {ex.Message}"; _logFile.Failed("Saving a plot", ex); }
     }
 
     private bool CanUseResult() => HasResult && !IsRunning;
@@ -407,7 +420,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
             });
             Status = $"Saved {rows.Length} plot(s) in {made}" + (Rows.Count > rows.Length ? $"; {Rows.Count - rows.Length} listed row(s) have no comparison to draw" : "");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plots couldn't be saved: {ex.Message}"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plots couldn't be saved: {ex.Message}"; _logFile.Failed("Saving the plots", ex); }
         finally { IsRunning = false; }
     }
 
@@ -424,10 +437,12 @@ public sealed partial class ScanSetViewModel : ObservableObject
         try
         {
             var progress = new Progress<string>(m => Status = m);
+            string? log = _runLog?.Text;
             Status = await Task.Run(() => ScanSetRows.Export(folder, ran.Stem, rows, result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options,
-                plots, format, m => ((IProgress<string>)progress).Report(m)));
+                plots, format, m => ((IProgress<string>)progress).Report(m), log));
+            _runLog?.Say("Exported");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The results couldn't be written: {ex.Message}"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The results couldn't be written: {ex.Message}"; _runLog?.Failed("The export", ex); }
         finally { IsRunning = false; }
     }
 }

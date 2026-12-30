@@ -344,6 +344,8 @@ public static class HelpText
         + "each with the reason.";
     public const string UnmatchedEvaluated = "Also list the evaluated set's doses that have no reference; by default only the reference set's missing doses are listed.";
     public const string Log = "What the run did, step by step, including anything it skipped and why.";
+    public const string OpenLogs =
+        "What DSC did and what went wrong, one file for each time it was started, the last 20 kept. File and folder names are left out. Send the newest with a problem report.";
     public const string RunComparison =
         "Compare every pair at every criterion. Rows appear as pairs finish; a large run can take hours (Match first to see how many).";
     public const string ExportResults = "Write the results, the unpaired doses if any, and the plots into a new folder, named by the two aliases and the time, inside a folder you choose.";

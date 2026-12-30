@@ -857,7 +857,9 @@
         <SelectableTextBlock x:Name="AboutText" Text="{x:Static shared:AppVersion.About}" VerticalAlignment="Center"
                              ToolTip.Tip="{x:Static shared:AppVersion.AboutDetail}"/>
         <Button Content="Copy" Click="OnCopyAbout" ToolTip.Tip="Copy the version, build and commit, for a report or a question"/>
+        <Button Content="Open log folder" Click="OnOpenLogs" IsEnabled="{Binding LogFile.FilePath, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{x:Static shared:HelpText.OpenLogs}" ToolTip.ShowOnDisabled="True"/>
       </StackPanel>
+      <TextBlock Text="{Binding LogFile.Problem, StringFormat='No log file is being written: {0}'}" IsVisible="{Binding LogFile.Problem, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap"/>
       <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
         <Button Content="Reset all settings to default" Command="{Binding ResetSettingsCommand}" ToolTip.Tip="{x:Static shared:HelpText.ResetSettings}"/>
         <Button Content="Help (F1)" Click="OnHelp" ToolTip.Tip="{x:Static shared:HelpText.OpenHelp}"/>

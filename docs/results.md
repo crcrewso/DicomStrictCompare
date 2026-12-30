@@ -16,6 +16,7 @@ pandas skips the mark by itself.
 AAA15-vs-AAA18-20261229-154700Z/
   AAA15-vs-AAA18-20261229-154700Z.csv            one row per pair and criterion
   AAA15-vs-AAA18-20261229-154700Z-unpaired.csv   only when doses go unpaired
+  AAA15-vs-AAA18-20261229-154700Z-log.txt        what the run did, without file names
   plots/
     <plan>/
       <beam>.png                                 the depth dose
@@ -187,6 +188,7 @@ AAA18-vs-Measured-20261229-154700Z/
   AAA18-vs-Measured-20261229-154700Z-results.csv
   AAA18-vs-Measured-20261229-154700Z-unpaired.csv
   AAA18-vs-Measured-20261229-154700Z-settings.txt
+  AAA18-vs-Measured-20261229-154700Z-log.txt
   plots/
     <energy>/
       <row> <scan> - <dose>.png
@@ -194,7 +196,7 @@ AAA18-vs-Measured-20261229-154700Z/
 
 *Save plots of listed pairs* makes a folder too, ending in `-plots`, with the images filed by energy.
 
-DSC.Profiles writes the same files, straight into the output folder it is given, named from a stem (`profiles` by default):
+DSC.Profiles writes the same files, less the log, straight into the output folder it is given, named from a stem (`profiles` by default):
 
 - `<stem>-results.csv`: one row per scan and dose;
 - `<stem>-unpaired.csv`: scans no dose paired with, and files and folders that couldn't be read;
@@ -374,7 +376,7 @@ direction is read as a dynamic one.
 ## Scans vs scans
 
 *Export* makes one folder per export, `<reference>-vs-<evaluated>-<time>Z`, named by the two aliases and when they were compared (UTC). It holds
-`<folder's name>-results.csv`, `<folder's name>-unpaired.csv`, and the chosen plots in `plots/<energy>/`. Headings use the
+`<folder's name>-results.csv`, `<folder's name>-unpaired.csv`, `<folder's name>-log.txt`, and the chosen plots in `plots/<energy>/`. Headings use the
 aliases; below, the names they start with, Reference and Evaluated.
 
 `Row`

@@ -277,7 +277,7 @@ public static class ScanSetRows
     /// the chosen plots in <c>plots/&lt;energy&gt;/</c>. Returns a line saying what was written.
     /// </summary>
     public static string Export(string parent, string stem, IReadOnlyList<ScanSetRow> rows, ScanSetResult result, string folderA, string folderB,
-        string aliasA, string aliasB, ProfileComparisonOptions options, PlotSelection plots, string format, Action<string>? say = null)
+        string aliasA, string aliasB, ProfileComparisonOptions options, PlotSelection plots, string format, Action<string>? say = null, string? log = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(result);
@@ -331,7 +331,8 @@ public static class ScanSetRows
 
         string unpaired = Path.Combine(folder, stem + "-unpaired.csv");
         File.WriteAllLines(unpaired, new[] { "Line" }.Concat(Unpaired(result, folderA, folderB, aliasA, aliasB).Select(Quote)), DSC.Library.CsvFile.Encoding);
-        return $"Wrote {Path.GetFileName(results)} and {Path.GetFileName(unpaired)}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "")
+        var logs = ExportFolder.WriteLog(folder, stem, log);
+        return "Wrote " + string.Join(", ", new[] { results, unpaired }.Concat(logs).Select(Path.GetFileName)) + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "")
             + $" in {folder}";
 
         static string N(double? v, string format) => v is { } d && double.IsFinite(d) ? d.ToString(format, Ci) : "";
