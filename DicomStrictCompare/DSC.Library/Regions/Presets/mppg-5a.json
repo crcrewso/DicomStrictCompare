@@ -1,0 +1,14 @@
+{
+  "name": "MPPG 5.a",
+  "version": 1,
+  "source": "AAPM MPPG 5.a (Smilowitz et al., J. Appl. Clin. Med. Phys. 16(5), 14-34, 2015), Table 5: basic TPS photon beam evaluation methods and tolerances.",
+  "boundaries": "The report names its regions without saying where each begins and ends. The boundaries here are DSC's choice, taken from AAPM TG-53 (Fraass et al. 1998): the central 80% of the beam width, and a penumbra of 80% to 20%. The shoulder between the two is reported and not judged (crcrewso, 2026-12-30).",
+  "innerFieldFraction": 0.8,
+  "penumbraLowFraction": 0.2,
+  "penumbraBeyondEdgeMm": 0,
+  "tailBeyondEdgeMm": 50,
+  "highDoseLocalPercent": { "recommended": 2, "hard": 5 },
+  "penumbraDistanceMm": { "recommended": 3 },
+  "tailPercentOfMaximum": { "recommended": 3 },
+  "buildupDistanceMm": null
+}

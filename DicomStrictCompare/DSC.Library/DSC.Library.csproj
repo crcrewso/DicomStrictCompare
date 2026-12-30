@@ -22,6 +22,10 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <!-- The region presets (D54): data, read by RegionPreset.Load. -->
+    <EmbeddedResource Include="Regions\Presets\*.json" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>

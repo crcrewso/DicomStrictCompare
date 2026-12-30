@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DSC.Library.Profiles;
+
+namespace DSC.Library.Regions
+{
+    /// <summary>The part of a beam a point of a curve lies in (D54). The names are MPPG 5.b's, with TG-53's build-up.</summary>
+    public enum CurveRegion
+    {
+        /// <summary>Not sorted: the curve has no field the rules can find.</summary>
+        Unclassified = 0,
+        /// <summary>The central part of the field (a profile), or beyond the depth of maximum (a depth dose).</summary>
+        HighDose,
+        /// <summary>
+        /// Between the central part and the penumbra, where the dose is still above 80% but already falling. Reported,
+        /// never judged (crcrewso, 2026-12-30: "ignore the shoulder, and analyze only the penumbra and the flat for now").
+        /// </summary>
+        Shoulder,
+        /// <summary>The field edge, from 80% of the level down to the preset's low level (20%).</summary>
+        Penumbra,
+        /// <summary>Outside the penumbra, as far as the preset's distance from the field edge.</summary>
+        LowDoseTail,
+        /// <summary>Farther out than any report gives a tolerance for: reported, never judged.</summary>
+        BeyondTail,
+        /// <summary>A depth dose from the surface to the depth of maximum.</summary>
+        Buildup,
+    }
+
+    /// <summary>One side of a profile's field, as the regions see it. Positions in mm, as the curve has them.</summary>
+    /// <param name="Edge">Where the curve crosses 50% of the level.</param>
+    /// <param name="Inner">The end of the high-dose region on this side.</param>
+    /// <param name="High">Where the curve crosses 80% of the level; null when it never does.</param>
+    /// <param name="Low">Where it falls to the preset's low level (20%); null when the curve ends first.</param>
+    /// <param name="PenumbraEnd">The outer end of the penumbra: the farther of <paramref name="Low"/> and the preset's distance past the edge.</param>
+    /// <param name="TailEnd">The outer end of the low-dose tail.</param>
+    public sealed record FieldSide(double Edge, double Inner, double? High, double? Low, double PenumbraEnd, double TailEnd)
+    {
+        /// <summary>The 80% to 20% width, in mm; null when either level isn't crossed.</summary>
+        public double? Width8020 => High is { } h && Low is { } l ? Math.Abs(l - h) : null;
+    }
+
+    /// <summary>A profile's points sorted into regions, and where the lines were drawn.</summary>
+    /// <param name="Level">What the 50%, 80% and 20% are percentages of: the central-axis value when the axis is inside the
+    /// field, else the curve's maximum (an off-axis field), as <see cref="ProfileMetrics.FieldEdgeIndices"/> has it.</param>
+    public sealed record ProfileRegionMap(CurveRegion[] Regions, double Centre, double Level, FieldSide Left, FieldSide Right, IReadOnlyList<string> Notes)
+    {
+        public int Count(CurveRegion region) => Regions.Count(r => r == region);
+    }
+
+    /// <summary>A depth dose's points sorted into build-up and beyond.</summary>
+    public sealed record DepthDoseRegionMap(CurveRegion[] Regions, double DmaxMm);
+
+    /// <summary>
+    /// Sorts a curve's points into regions from the reference curve alone (D54, stage 1). Nothing here compares anything:
+    /// see <see cref="RegionJudge"/>.
+    /// <para>
+    /// A profile, by the reference's own field: <b>high dose</b> within the central <see cref="RegionPreset.InnerFieldFraction"/>
+    /// of the width between its 50% points; <b>shoulder</b> from there out to where it falls to 80% of the level;
+    /// <b>penumbra</b> from 80% down to <see cref="RegionPreset.PenumbraLowFraction"/> of the level (and at least
+    /// <see cref="RegionPreset.PenumbraBeyondEdgeMm"/> past the edge, 0 in the presets); <b>low-dose tail</b> from there to
+    /// <see cref="RegionPreset.TailBeyondEdgeMm"/> past the edge; the rest <b>beyond the tail</b>. Every point gets exactly
+    /// one region. Where the curve is already under 80% at the end of the central part (an FFF or wedged field), there is
+    /// no shoulder on that side.
+    /// </para>
+    /// </summary>
+    public static class CurveRegions
+    {
+        /// <summary>Positions this close are the same position: scaled positions carry rounding.</summary>
+        internal const double Slack = 1e-9;
+
+        public static ProfileRegionMap OfProfile(ProfileLine reference, RegionPreset preset, double caxPosition = 0)
+        {
+            if (reference is null) throw new ArgumentNullException(nameof(reference));
+            if (preset is null) throw new ArgumentNullException(nameof(preset));
+            var notes = new List<string>();
+
+            var (l, r) = ProfileMetrics.FieldEdgeIndices(reference, caxPosition);
+            bool axisInField = reference.Positions[l] < caxPosition && reference.Positions[r] > caxPosition;
+            double level = axisInField ? reference.ValueAt(caxPosition) : reference.Values.Max();
+            if (!(level > 0)) throw new InvalidOperationException("The reference curve has no positive level to take its field from.");
+            if (!axisInField) notes.Add("the axis is outside the field, so levels are of the curve's maximum");
+
+            double leftEdge = CrossOutward(reference, l, -1, 0.5 * level) ?? reference.Positions[l];
+            double rightEdge = CrossOutward(reference, r, +1, 0.5 * level) ?? reference.Positions[r];
+            double centre = (leftEdge + rightEdge) / 2, half = (rightEdge - leftEdge) / 2;
+            if (!(half > 0)) throw new InvalidOperationException("The reference curve has no field: its 50% points coincide.");
+
+            FieldSide Side(int edgeSample, int direction, double edge)
+            {
+                double inner = centre + direction * preset.InnerFieldFraction * half;
+                double? low = CrossOutward(reference, edgeSample, direction, preset.PenumbraLowFraction * level);
+                double? high = CrossInward(reference, edgeSample, direction, 0.8 * level);
+                double floor = edge + direction * preset.PenumbraBeyondEdgeMm;
+                double end = low is { } p ? (direction > 0 ? Math.Max(p, floor) : Math.Min(p, floor))
+                    : direction > 0 ? double.PositiveInfinity : double.NegativeInfinity;
+                if (low is null)
+                    notes.Add($"the curve ends before it falls to {preset.PenumbraLowFraction * 100:0.#}% on the {(direction > 0 ? "high" : "low")}-position side, so the penumbra runs to its end");
+                return new FieldSide(edge, inner, high, low, end, edge + direction * preset.TailBeyondEdgeMm);
+            }
+            var left = Side(l, -1, leftEdge);
+            var right = Side(r, +1, rightEdge);
+
+            var regions = new CurveRegion[reference.Count];
+            for (int i = 0; i < regions.Length; i++)
+            {
+                double x = reference.Positions[i];
+                regions[i] = x >= left.Inner - Slack && x <= right.Inner + Slack ? CurveRegion.HighDose
+                    : (left.High is { } lh && x < left.Inner && x > lh + Slack) || (right.High is { } rh && x > right.Inner && x < rh - Slack) ? CurveRegion.Shoulder
+                    : x >= left.PenumbraEnd - Slack && x <= right.PenumbraEnd + Slack ? CurveRegion.Penumbra
+                    : x >= left.TailEnd - Slack && x <= right.TailEnd + Slack ? CurveRegion.LowDoseTail
+                    : CurveRegion.BeyondTail;
+            }
+            return new ProfileRegionMap(regions, centre, level, left, right, notes);
+        }
+
+        /// <summary>
+        /// A depth dose: <b>build-up</b> from the surface to the depth of the reference's maximum, <b>high dose</b> from
+        /// there on. The maximum is the first sample that holds it, as <see cref="DepthDoseMetrics"/> takes it.
+        /// </summary>
+        public static DepthDoseRegionMap OfDepthDose(ProfileLine reference)
+        {
+            if (reference is null) throw new ArgumentNullException(nameof(reference));
+            int iMax = 0;
+            for (int i = 1; i < reference.Count; i++) if (reference.Values[i] > reference.Values[iMax]) iMax = i;
+            var regions = new CurveRegion[reference.Count];
+            for (int i = 0; i < regions.Length; i++) regions[i] = i < iMax ? CurveRegion.Buildup : CurveRegion.HighDose;
+            return new DepthDoseRegionMap(regions, reference.Positions[iMax]);
+        }
+
+        /// <summary>
+        /// Going outward from a sample at or above <paramref name="level"/>, where the curve first falls to it, found
+        /// linearly between samples. Null when the curve ends first.
+        /// </summary>
+        private static double? CrossOutward(ProfileLine line, int from, int direction, double level)
+        {
+            for (int i = from; i + direction >= 0 && i + direction < line.Count; i += direction)
+            {
+                double a = line.Values[i], b = line.Values[i + direction];
+                if (b > level) continue;
+                if (a <= level) return line.Positions[i];
+                return line.Positions[i] + (level - a) * (line.Positions[i + direction] - line.Positions[i]) / (b - a);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Going inward from the edge sample (the outermost above half the level), where the curve first reaches
+        /// <paramref name="level"/>. Null when it never does before the other side of the field.
+        /// </summary>
+        private static double? CrossInward(ProfileLine line, int from, int direction, double level)
+        {
+            if (line.Values[from] >= level) return CrossOutward(line, from, direction, level);
+            for (int i = from; i - direction >= 0 && i - direction < line.Count; i -= direction)
+            {
+                double a = line.Values[i], b = line.Values[i - direction];
+                if (b < level) continue;
+                return line.Positions[i] + (level - a) * (line.Positions[i - direction] - line.Positions[i]) / (b - a);
+            }
+            return null;
+        }
+    }
+}
