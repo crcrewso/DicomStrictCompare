@@ -441,8 +441,9 @@ public partial class MainWindow : Window
     private async Task BrowseDoseAsync(bool source)
     {
         if (DataContext is not MainViewModel { Viewer: var viewer }) return;
-        string current = source ? viewer.SourcePath : viewer.TargetPath;
-        IStorageFolder? start = Path.GetDirectoryName(current) is { Length: > 0 } dir ? await StorageProvider.TryGetFolderFromPathAsync(dir) : null;
+        var (current, other) = source ? (viewer.SourcePath, viewer.TargetPath) : (viewer.TargetPath, viewer.SourcePath);
+        // Off the window's thread, as the other tabs look: a server that's gone froze the window for 21 s (FX52).
+        IStorageFolder? start = await FolderLook.NearAsync(current, other) is { } dir ? await StorageProvider.TryGetFolderFromPathAsync(dir) : null;
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = source ? "Reference RT Dose" : "Evaluated RT Dose",
