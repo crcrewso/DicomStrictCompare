@@ -12,16 +12,21 @@
 
   <!-- Compiled bindings throughout: a typo in a binding path is a build error, not a blank control. -->
 
+  <Window.Resources>
+    <!-- The key to the rows' flag colours, beside each table's count. -->
+    <DataTemplate x:Key="FlagKeyItem" x:DataType="shared:RowFlagCount">
+      <Border Background="{Binding Color}" CornerRadius="3" Padding="6,1" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip.Tip="{Binding Hover}">
+        <TextBlock Text="{Binding Text}"/>
+      </Border>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="FlagKeyPanel"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+  </Window.Resources>
+
   <Window.Styles>
     <!-- Every table's columns can be widened or narrowed by dragging a heading's edge (crcrewso, 2026-11-17); the
          DataGrid default is fixed. -->
     <Style Selector="DataGrid">
       <Setter Property="CanUserResizeColumns" Value="True"/>
-    </Style>
-    <!-- Result rows a header check flagged: a pale amber that reads in light and dark themes. The Checks cell's
-         marker says the same without colour. Failing rows will take another colour (2026-11-20 §5). -->
-    <Style Selector="DataGridRow.flagged">
-      <Setter Property="Background" Value="#6EFFD678"/>
     </Style>
     <!-- The splitters between panels. Avalonia's default template is transparent, so the grab area was an invisible
          8 px gap (crcrewso, 2026-11-09: "is there a way to make the part one can grab visible"). A light bar with a
@@ -131,6 +136,8 @@
             <CheckBox IsChecked="{Binding OnlyFlagged}" Margin="{DynamicResource Left8}"
                       Content="{x:Static shared:HelpText.OnlyFlaggedLabel}" ToolTip.Tip="{x:Static shared:HelpText.OnlyFlagged}"/>
             <TextBlock Text="{Binding ResultsListed}" VerticalAlignment="Center" Margin="{DynamicResource Left8}"/>
+            <ItemsControl ItemsSource="{Binding ResultsFlagKey}" ItemTemplate="{StaticResource FlagKeyItem}" ItemsPanel="{StaticResource FlagKeyPanel}"
+                          VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FlagKey}"/>
           </WrapPanel>
           </DockPanel>
           <!-- Rows come from code-behind: the view model's Rows through a filter (Only flagged rows). Text columns
@@ -440,7 +447,10 @@
           <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasRows}"
                    ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         </StackPanel>
+        <CheckBox Content="Newest only" IsChecked="{Binding NewestOnly}" ToolTip.Tip="{x:Static shared:HelpText.NewestOnly}"/>
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="{DynamicResource Left8}"/>
+        <ItemsControl ItemsSource="{Binding FlagKey}" ItemTemplate="{StaticResource FlagKeyItem}" ItemsPanel="{StaticResource FlagKeyPanel}"
+                      VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FlagKey}"/>
       </WrapPanel>
       </DockPanel>
 
@@ -453,6 +463,9 @@
               <DataGrid.Styles>
                 <Style Selector="DataGridCell.header" x:DataType="graphs:ScanPairRow">
                   <Setter Property="ToolTip.Tip" Value="{Binding HeaderHover}"/>
+                </Style>
+                <Style Selector="DataGridCell.repeat" x:DataType="graphs:ScanPairRow">
+                  <Setter Property="ToolTip.Tip" Value="{Binding RepeatHover}"/>
                 </Style>
               </DataGrid.Styles>
               <DataGrid.Columns>
@@ -494,6 +507,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto" CellStyleClasses="header">
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Repeat}" Width="Auto" CellStyleClasses="repeat">
+                  <DataGridTextColumn.Header><TextBlock Text="Repeat" ToolTip.Tip="{x:Static shared:HelpText.Repeat}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Scan}" Width="300">
                   <DataGridTextColumn.Header><TextBlock Text="Scan" ToolTip.Tip="{x:Static shared:HelpText.ScanName}"/></DataGridTextColumn.Header>
@@ -641,7 +657,10 @@
           <TextBox Text="{Binding Find}" PlaceholderText="e.g. 10FFF 6x6" MinWidth="200" IsEnabled="{Binding HasRows}"
                    ToolTip.Tip="{x:Static shared:HelpText.ScanFind}"/>
         </StackPanel>
+        <CheckBox Content="Newest only" IsChecked="{Binding NewestOnly}" ToolTip.Tip="{x:Static shared:HelpText.NewestOnly}"/>
         <TextBlock Text="{Binding Listed}" VerticalAlignment="Center" Margin="{DynamicResource Left8}"/>
+        <ItemsControl ItemsSource="{Binding FlagKey}" ItemTemplate="{StaticResource FlagKeyItem}" ItemsPanel="{StaticResource FlagKeyPanel}"
+                      VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.FlagKey}"/>
       </WrapPanel>
       </DockPanel>
 
@@ -653,6 +672,9 @@
               <DataGrid.Styles>
                 <Style Selector="DataGridCell.header" x:DataType="graphs:ScanSetRow">
                   <Setter Property="ToolTip.Tip" Value="{Binding HeaderHover}"/>
+                </Style>
+                <Style Selector="DataGridCell.repeat" x:DataType="graphs:ScanSetRow">
+                  <Setter Property="ToolTip.Tip" Value="{Binding RepeatHover}"/>
                 </Style>
               </DataGrid.Styles>
               <DataGrid.Columns>
@@ -700,6 +722,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto" CellStyleClasses="header">
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Repeat}" Width="Auto" CellStyleClasses="repeat">
+                  <DataGridTextColumn.Header><TextBlock Text="Repeat" ToolTip.Tip="{x:Static shared:HelpText.Repeat}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding ScanA}" Width="300">
                   <DataGridTextColumn.Header><TextBlock Text="Reference scan" ToolTip.Tip="{x:Static shared:HelpText.ScanA}"/></DataGridTextColumn.Header>
@@ -840,6 +865,7 @@
       </ItemsControl>
       <CheckBox Content="{x:Static shared:HelpText.IecHalfFieldLabel}" IsChecked="{Binding IecHalfField}" ToolTip.Tip="{x:Static shared:HelpText.IecBanding}"/>
       <CheckBox Content="{x:Static shared:HelpText.MetricsAboutSessionCentreLabel}" IsChecked="{Binding MetricsAboutSessionCentre}" ToolTip.Tip="{x:Static shared:HelpText.MetricsAboutSessionCentre}"/>
+      <CheckBox Content="{x:Static shared:HelpText.MetricsDetectorLabel}" IsChecked="{Binding MetricsDetector}" ToolTip.Tip="{x:Static shared:HelpText.MetricsDetector}"/>
       <CheckBox Content="{x:Static shared:HelpText.ProfileLegendLabel}" IsChecked="{Binding ProfileLegend}" ToolTip.Tip="{x:Static shared:HelpText.ProfileLegend}"/>
       <!-- Fixed depth offsets by detector and beam (crcrewso, 2026-12-21). -->
       <TextBlock Margin="{DynamicResource Top8}" FontWeight="SemiBold" Text="Depth offsets (mm)"/>

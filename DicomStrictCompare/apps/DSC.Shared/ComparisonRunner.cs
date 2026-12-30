@@ -155,6 +155,9 @@ public sealed record ResultRow(
 
     /// <summary>A header check flagged this pair: the row is highlighted.</summary>
     public bool Flagged => Checks?.Flagged == true;
+    /// <summary>What kinds of flag, for the row's colours.</summary>
+    public IReadOnlyList<RowFlag> Flags => _flags ??= RowFlag.Of(Checks);
+    private IReadOnlyList<RowFlag>? _flags;
 
     /// <summary>
     /// The Checks column: the per-field findings, and the plan-level ones (grid, heterogeneity correction) only by name,

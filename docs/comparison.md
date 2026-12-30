@@ -135,7 +135,7 @@ voxel counts as compared and passing, and *Checks* begins "identical, byte for b
 
 ## Checks made before any dose is compared
 
-- **Header checks:** the two sides' files and plans are compared, and *Checks* says what differs. Rows are highlighted
+- **Header checks:** the two sides' files and plans are compared, and *Checks* says what differs. Rows are coloured
   (⚠) for what changes the numbers' meaning: grid spacing 1.5 times apart or more, dose units, type or summation, or any
   beam setting. The full list is under {doc}`results`. Eclipse's heterogeneity tag records an HU override
   but not a material one, so it neither shows nor rules out a difference.

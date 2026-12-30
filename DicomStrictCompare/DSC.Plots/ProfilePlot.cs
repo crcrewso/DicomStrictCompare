@@ -554,6 +554,7 @@ public static class ProfilePlot
         {
             r.NormalizationNote ?? (r.Normalization == NormalizationType.CentralAxis ? "normalized at the central axis" : "normalized to the maximum")
         };
+        if (ProfileMetricChoice.Current.Detector) lines.Add(DetectorLine(r));
         if (r.MeasuredDepthDose is not null || r.CalculatedDepthDose is not null)
         {
             var m = r.MeasuredDepthDose;
@@ -586,6 +587,13 @@ public static class ProfilePlot
         return lines;
     }
 
+    /// <summary>"detector PTW 60012 Diode E", or both when two scans' differ. A dose has none.</summary>
+    private static string DetectorLine(ProfileComparisonResult r)
+    {
+        string? m = r.Measured.Conditions.Detector.Label, c = r.Calculated.Conditions.Detector.Label;
+        return "detector " + (c is null || c == m ? m ?? "not recorded" : $"{m ?? "not recorded"} / {c}");
+    }
+
     /// <summary>
     /// A short figure's box (no room for the legend): three lines, the ones that matter for the curve, the first saying
     /// which side is which. A profile keeps its first chosen field size or width, flatness (a wedged one its wedge angle) and symmetry; a photon depth dose dmax, D100 and D200; an
@@ -604,8 +612,8 @@ public static class ProfilePlot
             : electron ? new[] { "dmax", "R50", "PDD(10 cm)" } : new[] { "dmax", "PDD(10 cm)", "PDD(20 cm)" };
         var values = keep.Select(k => lines.Select(l => l.TrimStart()).FirstOrDefault(l => l.StartsWith(k, StringComparison.Ordinal)))
             .Where(l => l is not null).Select(l => l!).ToList();
-        if (values.Count == 0) return Array.Empty<string>();
-        values[0] += $" ({labels.MeasuredSide} / {labels.CalculatedSide})";
+        if (values.Count > 0) values[0] += $" ({labels.MeasuredSide} / {labels.CalculatedSide})";
+        if (ProfileMetricChoice.Current.Detector) values.Add(DetectorLine(r));   // asked for, so it's here too
         return values;
     }
 
@@ -631,7 +639,7 @@ public static class ProfilePlot
     /// A file name for one scan against one dose: "X06 OPEN 10X10 s3 crossplane 100mm - RD.QAtpsPTW.6x 10x10.png". Both
     /// stems are clipped to 60 characters so the whole stays inside Windows' path limit.
     /// </summary>
-    public static string FileName(string scanFile, int scanNumber, ScanKey scan, string dosePath, string extension)
+    public static string FileName(string scanFile, string scanNumber, ScanKey scan, string dosePath, string extension)
     {
         ArgumentNullException.ThrowIfNull(scan);
         string curve = scan.CurveType switch { CurveType.Pdd => "pdd", CurveType.Crossplane => "crossplane", CurveType.Inplane => "inplane", _ => "scan" };
@@ -706,7 +714,8 @@ public static class ProfilePlot
         if (!legend) lines = ShortSummary(lines, r, labels);
         // The pair by region, where there is room: a short figure's three lines stay as they are.
         else lines = lines.Concat(DSC.Library.Regions.RegionColumns.BoxLines(regions)).ToList();
-        var box = plot.Add.Annotation(string.Join("\n", lines), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
+        var box = new FittingBox { LabelText = string.Join("\n", lines), Alignment = pdd ? Alignment.UpperRight : Alignment.LowerCenter };
+        plot.PlottableList.Add(box);
         box.LabelFontSize = legend ? 10 : 8;   // 4-5 lines in a medium window's curves plot (RL25)
         box.LabelBackgroundColor = Colors.White.WithAlpha(0.85);
         box.LabelBorderColor = Colors.Gray;

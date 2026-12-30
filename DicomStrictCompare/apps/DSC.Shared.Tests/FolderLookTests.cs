@@ -68,11 +68,12 @@ public class FolderLookTests
     public void BrowseOpensNearTheFirstFolderThatIsThereAndDoesntWaitForOneThatIsnt() => OneQueue.Run(async () =>
     {
         string here = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
-        Assert.AreEqual(here, await FolderLook.NearAsync(Path.Combine(Gone, "doses"), Path.Combine(here, "scans")));
-        Assert.IsNull(await FolderLook.NearAsync(null, "", Path.Combine(Gone, "doses")));
+        var folders = new LastFolders();
+        Assert.AreEqual(here, await folders.StartAsync("A", Path.Combine(Gone, "doses"), Path.Combine(here, "scans")));
+        Assert.IsNull(await folders.StartAsync("A", null, "", Path.Combine(Gone, "doses")));
 
         using var never = new ManualResetEventSlim();
-        Assert.IsNull(await FolderLook.InTimeAsync(() => { never.Wait(TimeSpan.FromSeconds(20)); return "late"; }, TimeSpan.FromMilliseconds(50)));
+        Assert.AreEqual("next", await FolderLook.FirstAsync(TimeSpan.FromMilliseconds(500), () => { never.Wait(TimeSpan.FromSeconds(20)); return "late"; }, () => null, () => "next"));
         never.Set();
     });
 

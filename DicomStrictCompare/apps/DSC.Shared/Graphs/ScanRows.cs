@@ -48,6 +48,14 @@ public sealed class ScanPairRow
     public bool IsHeaderFixed => Pair.Scan.HeaderFix is not null;
     /// <summary>Left out of the table, the counts and the exports; listed only by Show, Ignored (UX26).</summary>
     public bool Ignored { get; init; }
+    /// <summary>"outdated" when the scans folder holds a newer measurement of this scan, "copy" for a second copy, else blank
+    /// (<see cref="RepeatedScans"/>).</summary>
+    public string Repeat { get; init; } = "";
+    /// <summary>"measured again 2019-08-11 09:30, 2019/PDDs.mcc scan 3", or null.</summary>
+    public string? RepeatSaid { get; init; }
+    public string? RepeatHover => CheckHover.ForRepeats(RepeatSaid);
+    public IReadOnlyList<RowFlag> Flags => _flags ??= ScanRows.FlagsOf(!Pair.HeaderCheck.Agrees, Repeat.Length > 0);
+    private IReadOnlyList<RowFlag>? _flags;
     /// <summary>The pair by region (D54, a preview): "pass", "fail: penumbra +2.60 mm", "not judged", or blank where the
     /// regions leave the pair alone. Beside the outcome, which it doesn't change.</summary>
     public string Regions => _regions ??= DSC.Library.Regions.RegionColumns.Summary(Pair.Result?.Regions(null, out _));
@@ -99,6 +107,16 @@ public static class ScanRows
     public const string HeaderFixed = "Header fixed";
     /// <summary>The pairs left out with Ignore, listed so one can be brought back.</summary>
     public const string IgnoredOnly = "Ignored";
+    /// <summary>The pairs of outdated and copied scans, also when Newest only leaves them out.</summary>
+    public const string OutdatedPairs = "Outdated";
+
+    internal static IReadOnlyList<RowFlag> FlagsOf(bool header, bool outdated) => (header, outdated) switch
+    {
+        (true, true) => new[] { RowFlag.Header, RowFlag.Outdated },
+        (true, false) => new[] { RowFlag.Header },
+        (false, true) => new[] { RowFlag.Outdated },
+        _ => Array.Empty<RowFlag>(),
+    };
     /// <summary>The energy a pair's plot is filed under: "6 MV FFF".</summary>
     public static string PlotSubfolder(ProfilePairRow pair) => ExportFolder.Safe(ScanCatalog.EnergyLabel(pair.Scan.Profile.Beam));
 
@@ -106,7 +124,7 @@ public static class ScanRows
     public static IReadOnlyList<ProfileReference> References { get; } = new[] { ProfileReference.Measured, ProfileReference.Calculated };
     public static IReadOnlyList<string> PlotFormats { get; } = new[] { "png", "svg" };
     public static IReadOnlyList<PlotSelection> PlotSelections { get; } = new[] { PlotSelection.Failing, PlotSelection.All, PlotSelection.None };
-    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees, HeaderFixed, IgnoredOnly };
+    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees, HeaderFixed, OutdatedPairs, IgnoredOnly };
 
     public const string ConventionNote =
         "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW with its "
@@ -211,12 +229,16 @@ public static class ScanRows
     /// <summary>The summary's words for ignored pairs: "2 pair(s) ignored, see Unpaired; ".</summary>
     internal static string IgnoredSaid(int ignored) => ignored > 0 ? $"{ignored} pair(s) ignored, see Unpaired; " : "";
 
+    /// <summary>The summary's words for repeats: "12 pair(s) with an outdated scan; " while they are listed, or how many were left out.</summary>
+    internal static string OutdatedSaid(int listed, int leftOut) =>
+        (leftOut > 0 ? $"{leftOut} pair(s) with an outdated scan left out, see Unpaired; " : "") + (listed > 0 ? $"{listed} pair(s) with an outdated scan; " : "");
+
     /// <summary>How many scans a run read from one file, paired or not: what "every scan in this file" covers.</summary>
     public static int ScansInFile(ProfileBatchResult result, string file)
     {
         ArgumentNullException.ThrowIfNull(result);
         return Math.Max(1, result.Rows.Select(r => r.Scan).Concat(result.Unmatched.Select(u => u.Scan))
-            .Where(s => s.File == file).Select(s => s.ScanNumber).Distinct().Count());
+            .Where(s => s.File == file).Select(s => s.Number).Distinct().Count());
     }
 
     /// <summary>
@@ -227,13 +249,13 @@ public static class ScanRows
     {
         ArgumentNullException.ThrowIfNull(fixes);
         ArgumentNullException.ThrowIfNull(form);
-        string scanName = $"{form.File} scan {form.ScanNumber}";
+        string scanName = $"{form.File} scan {form.Number}";
         try
         {
             switch (outcome)
             {
                 case HeaderFixOutcome.Save when form.ToFix() is { } fix:
-                    if (fix.Scan is null) fixes.Remove(fix.File, form.ScanNumber);
+                    if (fix.Scan is null) fixes.Remove(fix.File, form.ScanNumber, form.Suffix);
                     fixes.Set(fix);
                     fixes.Save(form.FixesPath);
                     return ($"Header fix saved for {(fix.Scan is null ? $"every scan in {fix.File}" : scanName)}: {fix.Describe()}, in {form.FixesPath}.", true);
@@ -242,7 +264,7 @@ public static class ScanRows
                 case HeaderFixOutcome.Remove:
                     // Only what the form is for: the file's fix with "Every scan in this file" ticked, else the scan's own. It
                     // used to clear both, so a scan's mirror removed took the file's energy and field fix with it (FX13).
-                    bool removed = form.WholeFile ? fixes.Remove(form.File, null) : fixes.Remove(form.File, form.ScanNumber);
+                    bool removed = form.WholeFile ? fixes.Remove(form.File, null) : fixes.Remove(form.File, form.ScanNumber, form.Suffix);
                     if (!removed)
                         return (form.WholeFile ? $"{form.File} had no fix for every scan." : $"{scanName} had no fix of its own; its file's stays "
                             + "(tick \"Every scan in this file\" to remove that).", false);
@@ -265,7 +287,7 @@ public static class ScanRows
         ArgumentNullException.ThrowIfNull(form);
         string file = form.File.Replace('\\', '/');
         bool wholeFile = form.WholeFile;
-        return s => Path.GetRelativePath(scansFolder, s.File).Replace('\\', '/') == file && (wholeFile || s.ScanNumber == form.ScanNumber);
+        return s => Path.GetRelativePath(scansFolder, s.File).Replace('\\', '/') == file && (wholeFile || s.Number == form.Number);
     }
 
     /// <summary>
@@ -298,18 +320,21 @@ public static class ScanRows
         return ProfileBatch.Merge(whole, part, affected);
     }
 
-    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them; or its ignored pairs, numbered among themselves.</summary>
-    public static IReadOnlyList<ScanPairRow> Build(ProfileBatchResult result, string scansFolder, bool ignored = false)
+    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them; or <paramref name="leftOut"/>, its ignored or
+    /// its outdated pairs, numbered among themselves.</summary>
+    public static IReadOnlyList<ScanPairRow> Build(ProfileBatchResult result, string scansFolder, IReadOnlyList<ProfilePairRow>? leftOut = null)
     {
         ArgumentNullException.ThrowIfNull(result);
+        bool ignored = leftOut is not null && ReferenceEquals(leftOut, result.Ignored);
         var ci = CultureInfo.InvariantCulture;
-        return (ignored ? result.Ignored.Select((pair, i) => (Row: i + 1, Pair: pair)) : ProfilePlotExport.Numbered(result)).Select(n =>
+        return (leftOut is not null ? leftOut.Select((pair, i) => (Row: i + 1, Pair: pair)) : ProfilePlotExport.Numbered(result)).Select(n =>
         {
             var (row, pair) = n;
             var profile = pair.Scan.Profile;
             var beam = profile.Beam;
             var setup = ScanDoseMatching.FromScan(profile).Setup;
             var x = pair.Result;
+            var repeat = result.RepeatOf(pair.Scan);
             var outcome = x is null ? ScanOutcome.NotCompared : ProfileBatchReport.IsFailing(x) ? ScanOutcome.Failed : ScanOutcome.Passed;
             double cross = beam.FieldCrossplane?.Millimetres ?? setup?.CrossplaneMm ?? 0;
             double inplane = beam.FieldInplane?.Millimetres ?? setup?.InplaneMm ?? 0;
@@ -318,7 +343,9 @@ public static class ScanRows
                 Row = row,
                 Pair = pair,
                 Ignored = ignored,
-                Scan = $"{Path.GetRelativePath(scansFolder, pair.Scan.File)} scan {pair.Scan.ScanNumber}",
+                Repeat = repeat?.Word ?? "",
+                RepeatSaid = repeat?.Say(pair.Scan, scansFolder),
+                Scan = $"{Path.GetRelativePath(scansFolder, pair.Scan.File)} scan {pair.Scan.Number}",
                 Energy = ScanCatalog.EnergyLabel(beam),
                 Field = setup is not null ? ScanCatalog.FieldLabel(setup) : cross > 0 ? ScanCatalog.FieldSizeLabel(cross, inplane) : PairCatalog.Unknown,
                 Curve = CurveName(profile.Scan.CurveType),
@@ -359,16 +386,18 @@ public static class ScanRows
     {
         ArgumentNullException.ThrowIfNull(result);
         var lines = result.Ignored
-            .Select(r => $"{Path.GetRelativePath(scansFolder, r.Scan.File)} scan {r.Scan.ScanNumber}, {ProfilePlot.Describe(r.Scan.Profile.Scan)}, "
+            .Select(r => $"{Path.GetRelativePath(scansFolder, r.Scan.File)} scan {r.Scan.Number}, {ProfilePlot.Describe(r.Scan.Profile.Scan)}, "
                 + $"with {Path.GetFileName(r.Dose.Dose.SourcePath)}: {IgnoredPairs.Said(r.Result)}").ToList();
+        lines.AddRange(result.Outdated.Select(r => $"{Path.GetRelativePath(scansFolder, r.Scan.File)} scan {r.Scan.Number}, {ProfilePlot.Describe(r.Scan.Profile.Scan)}, "
+            + $"with {Path.GetFileName(r.Dose.Dose.SourcePath)}: left out: {result.RepeatOf(r.Scan)?.Word}, {result.RepeatOf(r.Scan)?.Say(r.Scan, scansFolder)}"));
         lines.AddRange(result.Unmatched
-            .Select(u => $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
+            .Select(u => $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.Number}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
                 + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : "")));
         lines.AddRange(result.UnusedFixes.Select(u => UnusedFix(u)));
         lines.AddRange(result.UnreadableScans.Select(u => $"{u.Path}: unreadable scan: {u.Reason}"));
         lines.AddRange(result.UnreadableDoses.Select(u => $"{u.Path}: unreadable dose: {u.Reason}"));
         lines.AddRange(result.PassedOver.Select(u =>
-            $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: dose not used: {Path.GetFileName(u.DosePath)}: {u.Reason}"));
+            $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.Number}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: dose not used: {Path.GetFileName(u.DosePath)}: {u.Reason}"));
         lines.AddRange(result.SkippedDoses.Select(u => $"{u.Path}: skipped dose: {u.Reason}"));
         return lines;
     }
@@ -397,13 +426,7 @@ public static class ScanRows
     public static string ChamberOf(Profile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        var d = profile.Conditions.Detector;
-        if (!string.IsNullOrWhiteSpace(d.Name)) return d.Name.Trim();
-        // THIMBLE_CHAMBER as "thimble chamber", LA48_LINEAR_ARRAY as "LA48 linear array": a word with a digit is a model name.
-        if (!string.IsNullOrWhiteSpace(d.Kind))
-            return string.Join(' ', d.Kind.Trim().Split('_', StringSplitOptions.RemoveEmptyEntries)
-                .Select(w => w.Any(char.IsDigit) ? w : w.ToLowerInvariant()));
-        return NoChamber;
+        return profile.Conditions.Detector.Label ?? NoChamber;
     }
 
     /// <summary>The Chamber filter's entry for scans whose header names no detector.</summary>
@@ -472,6 +495,7 @@ public static class ScanRows
                          NotComparedPairs => r.Outcome == ScanOutcome.NotCompared,
                          HeaderDisagrees => !r.Pair.HeaderCheck.Agrees,
                          HeaderFixed => r.IsHeaderFixed,
+                         OutdatedPairs => r.Repeat.Length > 0,
                          _ => true
                      }).ToArray();
     }
@@ -548,6 +572,7 @@ public static class ScanRows
              + $"{Outcomes(passed, failed, options)}, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) whose scan disagrees with its header; " : "")
              + IgnoredSaid(result.Ignored.Count)
+             + OutdatedSaid(rows.Count(r => r.Repeat.Length > 0), result.Outdated.Count)
              + FixesSaid(result.FixedScans, result.UnusedFixes.Count)
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s";
     }
@@ -559,6 +584,7 @@ public static class ScanRows
         var pair = row.Pair;
         var parts = new List<string> { $"Row {row.Row}: {row.Scan} against {row.DoseFile} ({row.Plan} / {row.Beam})" };
         if (pair.HeaderCheck.Summary is { } check) parts.Add("CHECK THE SCAN'S HEADER: " + check);
+        if (row.RepeatSaid is { } again) parts.Add($"{row.Repeat.ToUpperInvariant()} SCAN: " + again);
         if (row.Scanned.Length > 0) parts.Add("scanned " + row.Scanned + (row.Scanned == "surface down" ? ", not the usual depth up" : ""));
         if (pair.Result is { } x) parts.Add(ProfilePlot.Verdict(x, sides));
         if (pair.Frame is { } frame) parts.Add(frame.Describe());
@@ -607,11 +633,16 @@ public static class ScanRows
         string scansAlias = ProfileBatchReport.DefaultScansAlias, string dosesAlias = ProfileBatchReport.DefaultDosesAlias, string? log = null)
     {
         string folder = ExportFolder.New(parent, stem);
-        var plotFiles = ProfilePlotExport.Write(folder, stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken,
-            plotFolder: "plots", subfolder: PlotSubfolder, sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias));
-        var written = ProfileBatchReport.Write(folder, stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter), NullIfBlank(excludeFolders),
-            result, curves: false, plotFiles, tool: "DicomStrictCompare", scansAlias: scansAlias, dosesAlias: dosesAlias).Concat(ExportFolder.WriteLog(folder, stem, log));
-        return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "") + $" in {folder}";
+        IReadOnlyDictionary<int, string> plotFiles = new Dictionary<int, string>();
+        IReadOnlyList<string> Files(bool plotsToCome) => ProfileBatchReport.Write(folder, stem, scansFolder, dosesFolder, options, NullIfBlank(planFilter),
+            NullIfBlank(excludeFolders), result, curves: false, plotFiles, tool: "DicomStrictCompare", scansAlias: scansAlias, dosesAlias: dosesAlias, plotsToCome: plotsToCome);
+        var written = Files(plots != PlotSelection.None).Concat(ExportFolder.WriteLog(folder, stem, log)).ToArray();
+        string? problem = plots == PlotSelection.None ? null : PlotsLast.Run(
+            () => plotFiles = ProfilePlotExport.Write(folder, stem, scansFolder, result, plots, format, say: say, cancellationToken: cancellationToken,
+                plotFolder: "plots", subfolder: PlotSubfolder, sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias)),
+            () => Files(false));
+        return $"Wrote {string.Join(", ", written.Select(Path.GetFileName))}" + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "") + $" in {folder}"
+            + (problem is null ? "" : "; " + problem);
     }
 
     public static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

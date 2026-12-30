@@ -51,8 +51,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>(title, suggested start folder or null) to the folder picked or null.</summary>
     private readonly Func<string, string?, Task<string?>> _pickFolder;
     private CancellationTokenSource? _cancel;
-    private string? _lastPicked;
-    private string? _lastExportFolder;
+
+    /// <summary>Where every tab's Browse and Save dialogs open.</summary>
+    public LastFolders Folders { get; } = new();
 
     /// <param name="settingsPath">The machine settings file to load and keep (<see cref="MachineSettings.DefaultPath"/> in the apps); null keeps nothing.</param>
     public MainViewModel(Func<string, string?, Task<string?>> pickFolder, string? settingsPath = null, AppLog? logFile = null)
@@ -69,6 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
             _saved = MachineSettings with
             {
                 LastDosesVsDoses = file.LastDosesVsDoses, LastDosesVsScans = file.LastDosesVsScans, LastScansVsScans = file.LastScansVsScans, LastWindow = file.LastWindow,
+                LastFolders = file.LastFolders,
             };
             if (problem is not null)
             {
@@ -92,8 +94,8 @@ public sealed partial class MainViewModel : ObservableObject
         PlanFilter.Changed += (_, _) => RefilterResults();
         CriterionFilter.Changed += (_, _) => RefilterResults();
         Graph = new GraphViewModel(ComparisonRunner.LoadGrid) { LogFile = LogFile };
-        Scans = new ScanComparisonViewModel(pickFolder, LogFile);
-        ScanSets = new ScanSetViewModel(pickFolder, LogFile);
+        Scans = new ScanComparisonViewModel(pickFolder, LogFile, Folders);
+        ScanSets = new ScanSetViewModel(pickFolder, LogFile, Folders);
         // What a run was given is worth keeping even if the window never closes properly.
         PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsRunning) && IsRunning) Remember(); };
         Scans.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Scans.IsRunning) && Scans.IsRunning) Remember(); };
@@ -131,8 +133,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Where a Browse dialog should open: the parent of this field's previous choice (crcrewso,
-    /// 2026-11-08), else the parent of the other folder, else the last folder picked anywhere.
+    /// The folder a Browse dialog opens in for a box holding <paramref name="path"/>: its parent (crcrewso, 2026-11-08), so
+    /// the folders beside it are listed. <see cref="LastFolders"/> has what follows for an empty box.
     /// </summary>
     public static string? ParentOf(string? path)
     {
@@ -148,15 +150,6 @@ public sealed partial class MainViewModel : ObservableObject
         {
             return null;
         }
-    }
-
-    private async Task<string?> StartForAsync(string? own, string? other) => await FolderLook.NearAsync(own, other) ?? _lastPicked;
-
-    private async Task<string?> PickAsync(string title, string? start)
-    {
-        var picked = await _pickFolder(title, start);
-        if (picked is not null) _lastPicked = picked;
-        return picked;
     }
 
     [ObservableProperty] private string _referenceFolder = "";
@@ -328,6 +321,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _metricsAboutSessionCentre;
     partial void OnMetricsAboutSessionCentreChanged(bool value) => MetricsChanged();
 
+    /// <summary>The figures' metrics box also names the detector (crcrewso, 2026-12-30).</summary>
+    [ObservableProperty] private bool _metricsDetector;
+    partial void OnMetricsDetectorChanged(bool value) => MetricsChanged();
+
     /// <summary>UX25: the profile figures' legend of file names and colours; the windows' figures and the saved images follow it.</summary>
     [ObservableProperty] private bool _profileLegend = true;
     partial void OnProfileLegendChanged(bool value)
@@ -364,7 +361,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The ticked metrics, the banding and the axis, as the plots and exports read them.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice =>
-        new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding, MetricsAboutSessionCentre);
+        new(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric), IecBanding, MetricsAboutSessionCentre, MetricsDetector);
 
     private void ApplyMetrics() => DSC.Library.Profiles.ProfileMetricChoice.Current = MetricChoice;
 
@@ -405,6 +402,7 @@ public sealed partial class MainViewModel : ObservableObject
         ProfileMetrics = MachineSettings.MetricsToSave(ProfileMetricItems.Where(i => i.IsChecked).Select(i => i.Metric)),
         IecBanding = IecBanding,
         MetricsAboutSessionCentre = MetricsAboutSessionCentre,
+        MetricsDetector = MetricsDetector,
         ProfileLegend = ProfileLegend,
         DepthOffsetChamberPhotonMm = DepthOffsets.ChamberPhotonMm,
         DepthOffsetChamberElectronMm = DepthOffsets.ChamberElectronMm,
@@ -416,6 +414,7 @@ public sealed partial class MainViewModel : ObservableObject
         LastDosesVsScans = !StartWhereLeftOff ? null : _remembers ? Last.Unless(Scans.LastUsed) : _saved?.LastDosesVsScans,
         LastScansVsScans = !StartWhereLeftOff ? null : _remembers ? Last.Unless(ScanSets.LastUsed) : _saved?.LastScansVsScans,
         LastWindow = !StartWhereLeftOff ? null : !_remembers ? _saved?.LastWindow : Window == new LastWindow() ? null : Window,
+        LastFolders = !StartWhereLeftOff ? null : _remembers ? Folders.Kept : _saved?.LastFolders,
     };
 
     // ---- the last time's folders, criteria, filters and window (crcrewso, 2026-12-29) ----
@@ -471,6 +470,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (last.LastDosesVsScans is { } scans) { Scans.LastUsed = scans; Scans.Status = LeftOff; }
         if (last.LastScansVsScans is { } sets) { ScanSets.LastUsed = sets; ScanSets.Status = LeftOff; }
         if (last.LastWindow is { } window) Window = window;
+        Folders.Kept = last.LastFolders;
     }
 
     internal const string LeftOff = "The folders, criteria and filters are as you left them.";
@@ -511,6 +511,7 @@ public sealed partial class MainViewModel : ObservableObject
             foreach (var item in ProfileMetricItems) item.IsChecked = chosen.Shown.Contains(item.Metric);
             IecBanding = chosen.Banding;
             MetricsAboutSessionCentre = chosen.AboutSessionCentre;
+            MetricsDetector = s.MetricsDetector;
             ProfileLegend = s.ProfileLegend;
             DepthOffsetChamberPhotonMm = s.DepthOffsetChamberPhotonMm;
             DepthOffsetChamberElectronMm = s.DepthOffsetChamberElectronMm;
@@ -630,6 +631,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _resultFind = "";
     /// <summary>"12 of 78 rows listed", as every table says it (UX15 C12).</summary>
     [ObservableProperty] private string _resultsListed = "";
+    /// <summary>The colours of the listed rows' flags, and how many rows have each.</summary>
+    [ObservableProperty] private IReadOnlyList<RowFlagCount> _resultsFlagKey = Array.Empty<RowFlagCount>();
     public event EventHandler? ResultsFilterChanged;
     private IReadOnlyList<string> _findWords = Array.Empty<string>();
 
@@ -648,6 +651,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         int shown = Rows.Count(Keeps);
         ResultsListed = Rows.Count == 0 ? "" : HelpText.Listed(shown, Rows.Count, "row");
+        ResultsFlagKey = RowFlag.Key(Rows.Where(Keeps).Select(r => r.Flags));
         ResultsFilterChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -728,14 +732,14 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseSourceAsync()
     {
-        var picked = await PickAsync("Reference folder", await StartForAsync(ReferenceFolder, EvaluatedFolder));
+        var picked = await Folders.PickAsync(_pickFolder, "Reference folder", "DosesVsDoses.Reference", ReferenceFolder, EvaluatedFolder);
         if (picked is not null) ReferenceFolder = picked;
     }
 
     [RelayCommand]
     private async Task BrowseTargetAsync()
     {
-        var picked = await PickAsync("Evaluated folder", await StartForAsync(EvaluatedFolder, ReferenceFolder));
+        var picked = await Folders.PickAsync(_pickFolder, "Evaluated folder", "DosesVsDoses.Evaluated", EvaluatedFolder, ReferenceFolder);
         if (picked is not null) EvaluatedFolder = picked;
     }
 
@@ -939,9 +943,8 @@ public sealed partial class MainViewModel : ObservableObject
             curves = await ask(_plotChoice);
             if (curves is null) return;
         }
-        var folder = await PickAsync("Folder for the export's own folder", await StartForAsync(_lastExportFolder, ReferenceFolder));
+        var folder = await Folders.PickToSaveAsync(_pickFolder, "Folder for the export's own folder", "DosesVsDoses.Export", ReferenceFolder);
         if (folder is null) return;
-        _lastExportFolder = folder;
         await ExportToAsync(folder, curves);
     }
 
@@ -970,7 +973,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            done = "Export cancelled: the plots drawn before it stopped are kept, without the CSV files.";
+            done = "Export cancelled: the result files are saved, and the plots drawn before it stopped.";
             _runLog?.Say(done);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)

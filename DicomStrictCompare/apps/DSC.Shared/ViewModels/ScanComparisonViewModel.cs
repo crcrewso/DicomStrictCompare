@@ -19,10 +19,11 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
 {
     private readonly Func<string, string?, Task<string?>> _pickFolder;
     private IReadOnlyList<ScanPairRow> _all = Array.Empty<ScanPairRow>();
-    /// <summary>Every pair compared, the ignored among them; <see cref="_shown"/> is the same with those set apart.</summary>
+    /// <summary>Every pair compared, the ignored and outdated among them; <see cref="_shown"/> is the same with those set apart.</summary>
     private ProfileBatchResult? _result;
     private ProfileBatchResult? _shown;
     private IReadOnlyList<ScanPairRow> _ignoredRows = Array.Empty<ScanPairRow>();
+    private IReadOnlyList<ScanPairRow> _outdatedRows = Array.Empty<ScanPairRow>();
     private IgnoredPairs _ignored = IgnoredPairs.Empty;
     private RunInputs? _ran;
     private readonly AppLog _logFile;
@@ -30,7 +31,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private RunLog? _runLog;
     private CancellationTokenSource? _cancel;
     private string? _offeredDoses;
-    private string? _plotFolder;
+    private readonly LastFolders _folders;
 
     /// <summary>What a run was given, kept for the export and the plot labels.</summary>
     private sealed record RunInputs(string Doses, string Scans, string? PlanFilter, string? ExcludeFolders, ProfileComparisonOptions Options,
@@ -131,10 +132,11 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         Status = (row.Ignored ? "Back in the table: " : "Ignored (Show, Ignored brings it back): ") + $"{row.Scan} with {row.DoseFile}" + ". " + Status;
     }
 
-    public ScanComparisonViewModel(Func<string, string?, Task<string?>> pickFolder, AppLog? logFile = null)
+    public ScanComparisonViewModel(Func<string, string?, Task<string?>> pickFolder, AppLog? logFile = null, LastFolders? folders = null)
     {
         _logFile = logFile ?? AppLog.None;
         _pickFolder = pickFolder;
+        _folders = folders ?? new LastFolders();
         EnergyFilter.Changed += OnEnergiesChanged;
         FieldFilter.Changed += (_, _) => Refilter();
         AlgorithmFilter.Changed += (_, _) => Refilter();
@@ -169,6 +171,13 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     public HeaderFixesLight FixesLight { get; } = new();
     [ObservableProperty] private string _planFilter = "";
     [ObservableProperty] private string _excludeFolders = "";
+    /// <summary>Leaves out scans measured again later (<see cref="RepeatedScans"/>); without it they are flagged. Nothing is compared again.</summary>
+    [ObservableProperty] private bool _newestOnly;
+    partial void OnNewestOnlyChanged(bool value)
+    {
+        if (_ran is not { } ran || _result is not { } result || IsRunning) return;
+        SetResult(result, ran.Doses, ran.Scans, ran.PlanFilter, ran.ExcludeFolders, ran.Options, ran.DosesAlias, ran.ScansAlias);
+    }
 
     // The criterion: 1%/1 mm gamma, measurement as reference, by default (crcrewso, 2026-11-15: "1% or tighter for
     // analysis and validation").
@@ -194,7 +203,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             DosesFolder = Last.Unless(DosesFolder, ""), ScansFolder = Last.Unless(ScansFolder, ""),
             DosesAlias = Last.Unless(DosesAlias, ProfileBatchReport.DefaultDosesAlias), ScansAlias = Last.Unless(ScansAlias, ProfileBatchReport.DefaultScansAlias),
             PlanFilter = Last.Unless(PlanFilter, ""), Reference = Last.Unless(Reference, ProfileReference.Measured), ScaleBySession = Last.Unless(ScaleBySession, false),
-            ExcludeFolders = Last.Unless(ExcludeFolders, ""), DosePercent = Last.Unless(DosePercent, 1), DistanceMm = Last.Unless(DistanceMm, 1),
+            ExcludeFolders = Last.Unless(ExcludeFolders, ""), NewestOnly = Last.Unless(NewestOnly, false), DosePercent = Last.Unless(DosePercent, 1), DistanceMm = Last.Unless(DistanceMm, 1),
             Test = Last.Unless(Test, ProfileTest.Gamma), Local = Last.Unless(Local, false), ThresholdPercent = Last.Unless(ThresholdPercent, 10),
             DepthShift = Last.Unless(DepthShift, false), PassRatePercent = Last.Unless(PassRatePercent, 95),
             PlotFormat = Last.Unless(PlotFormat, "png"), ExportPlots = Last.Unless(ExportPlots, PlotSelection.Failing),
@@ -209,6 +218,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
             Reference = value.Reference ?? ProfileReference.Measured;
             ScaleBySession = value.ScaleBySession ?? false;
             ExcludeFolders = value.ExcludeFolders ?? "";
+            NewestOnly = value.NewestOnly ?? false;
             DosePercent = value.DosePercent ?? 1;
             DistanceMm = value.DistanceMm ?? 1;
             Test = value.Test ?? ProfileTest.Gamma;
@@ -258,6 +268,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     /// <summary>Words every listed row must contain (<see cref="ScanRows.Matches"/>): "10FFF 6x6".</summary>
     [ObservableProperty] private string _find = "";
     [ObservableProperty] private string _listed = "";
+    /// <summary>The colours of the listed rows' flags, and how many rows have each.</summary>
+    [ObservableProperty] private IReadOnlyList<RowFlagCount> _flagKey = Array.Empty<RowFlagCount>();
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(FixHeaderCommand))] private ScanPairRow? _selectedRow;
 
     /// <summary>The selected row's comparison and its figure's labels; null when there is nothing to draw.</summary>
@@ -325,14 +337,14 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseDosesAsync()
     {
-        var picked = await _pickFolder("Doses: a folder of RT Dose and RT Plan files", await FolderLook.NearAsync(DosesFolder, ScansFolder));
+        var picked = await _folders.PickAsync(_pickFolder, "Doses: a folder of RT Dose and RT Plan files", "DosesVsScans.Doses", DosesFolder, ScansFolder);
         if (picked is not null) DosesFolder = picked;
     }
 
     [RelayCommand]
     private async Task BrowseScansAsync()
     {
-        var picked = await _pickFolder("Scans: a folder of PTW mcc files", await FolderLook.NearAsync(ScansFolder, DosesFolder));
+        var picked = await _folders.PickAsync(_pickFolder, "Scans: a folder of PTW mcc files", "DosesVsScans.Scans", ScansFolder, DosesFolder);
         if (picked is not null) ScansFolder = picked;
     }
 
@@ -425,7 +437,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         _rescore?.Cancel();
         _result = null;
         _ran = null;
-        _all = _ignoredRows = Array.Empty<ScanPairRow>();
+        _all = _ignoredRows = _outdatedRows = Array.Empty<ScanPairRow>();
         _ignored = IgnoredPairs.Empty;
         _shown = null;
         Unpaired.Clear();
@@ -453,9 +465,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(result);
         _result = result;
         _ran = new RunInputs(dosesFolder, scansFolder, planFilter, excludeFolders, options, dosesAlias, scansAlias);
-        var shown = _shown = _ignored.Split(result, scansFolder);
+        var shown = _ignored.Split(result, scansFolder);
+        if (NewestOnly) shown = RepeatedScans.NewestOnly(shown);
+        _shown = shown;
         _all = ScanRows.Build(shown, scansFolder);
-        _ignoredRows = ScanRows.Build(shown, scansFolder, ignored: true);
+        _ignoredRows = ScanRows.Build(shown, scansFolder, shown.Ignored);
+        _outdatedRows = ScanRows.Build(shown, scansFolder, shown.Outdated);
 
         Unpaired.Clear();
         foreach (var line in ScanRows.Unpaired(shown, scansFolder)) Unpaired.Add(line);
@@ -469,7 +484,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         _refilling = false;
         RefillFields();
         HasResult = true;
-        HasRows = _all.Count + _ignoredRows.Count > 0;
+        HasRows = _all.Count + _ignoredRows.Count + _outdatedRows.Count > 0;
         Refilter();
         Status = ScanRows.Summary(shown, _all, options, _ran.Sides);
         FixesLight.Ran(scansFolder, result.FixedScans, result.UnusedFixes.Count);
@@ -507,13 +522,17 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     partial void OnShowChanged(string value) => Refilter();
     partial void OnFindChanged(string value) => Refilter();
 
+    /// <summary>Show, Outdated lists the pairs Newest only left out, rather than nothing.</summary>
+    private bool ListsLeftOut => Show == ScanRows.OutdatedPairs && _outdatedRows.Count > 0;
+
     private void Refilter()
     {
-        var from = Show == ScanRows.IgnoredOnly ? _ignoredRows : _all;
+        var from = Show == ScanRows.IgnoredOnly ? _ignoredRows : ListsLeftOut ? _outdatedRows : _all;
         var keep = ScanRows.Filter(from, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, AlgorithmFilter.Checked, ChamberFilter.Checked);
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);
+        FlagKey = RowFlag.Key(keep.Select(r => r.Flags));
         Listed = !HasResult ? "" : HelpText.Listed(keep.Count, from.Count, "pair");
         SelectedRow = keep.FirstOrDefault(r => ReferenceEquals(r, previous)) ?? keep.FirstOrDefault();
     }
@@ -616,9 +635,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     {
         var rows = _chosenRows.Where(r => r.Pair.Result is not null).ToArray();
         if (rows.Length == 0 || ChosenPairs.Count == 0) return;
-        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? await FolderLook.NearAsync(ScansFolder));
+        var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the plot", "DosesVsScans.Plot", ScansFolder);
         if (folder is null) return;
-        _plotFolder = folder;
         string path = Path.Combine(folder, ScanRows.PlotFileName(rows, PlotFormat));
         try
         {
@@ -647,9 +665,9 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     {
         if (_ran is null || Rows.Count == 0) return;
         if (Show == ScanRows.IgnoredOnly) { Status = "Ignored pairs aren't exported: choose another Show."; return; }
-        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? await FolderLook.NearAsync(ScansFolder));
+        if (ListsLeftOut) { Status = "These pairs are left out: untick Newest only to save their plots."; return; }
+        var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the plots", "DosesVsScans.Plots", ScansFolder);
         if (folder is null) return;
-        _plotFolder = folder;
         var jobs = Rows.Select(r => (r.Row, r.Pair)).ToArray();
         string format = PlotFormat, scans = _ran.Scans, name = _ran.Stem + "-plots";
         var sides = _ran.Sides;
@@ -679,9 +697,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (_shown is null || _ran is null) return;
-        var folder = await _pickFolder("Folder for the results", _plotFolder ?? await FolderLook.NearAsync(ScansFolder));
+        var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the results", "DosesVsScans.Export", ScansFolder);
         if (folder is null) return;
-        _plotFolder = folder;
         var (result, ran, plots, format) = (_shown, _ran, ExportPlots, PlotFormat);
         IsRunning = true;
         try

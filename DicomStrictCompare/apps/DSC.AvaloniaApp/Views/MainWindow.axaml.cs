@@ -30,6 +30,8 @@ public partial class MainWindow : Window
             if (column.Header is TextBlock { Text: { } header } && byText.TryGetValue(header, out var text))
                 column.CustomSortComparer = new NaturalComparer<ResultRow>(text);
         Title = AppVersion.Title();
+        ScanPairsGrid.LoadingRow += (_, e) => FlagBands.Paint(e.Row, e.Row.DataContext is ScanPairRow r ? r.Flags : Array.Empty<RowFlag>());
+        ScanSetPairsGrid.LoadingRow += (_, e) => FlagBands.Paint(e.Row, e.Row.DataContext is ScanSetRow r ? r.Flags : Array.Empty<RowFlag>());
         GridCopy.Attach(this, ScanRowMenu);
         foreach (var grid in new[] { ResultsGrid, ScanPairsGrid, ScanSetPairsGrid }) BlanksLast.Attach(grid);
         DataContextChanged += (_, _) => AttachGraph();
@@ -197,9 +199,8 @@ public partial class MainWindow : Window
         if (ResultsGrid.ItemsSource is DataGridCollectionView view) view.Refresh();
     }
 
-    /// <summary>Rows are recycled, so the class is set (or cleared) every time a row is loaded.</summary>
     private void OnResultRowLoading(object? sender, DataGridRowEventArgs e) =>
-        e.Row.Classes.Set("flagged", e.Row.DataContext is ResultRow { Flagged: true });
+        FlagBands.Paint(e.Row, e.Row.DataContext is ResultRow r ? r.Flags : Array.Empty<RowFlag>());
 
     /// <summary>
     /// A row's own right-click items: a result row's "View difference" (its pair in the 3D viewer), a scan's
@@ -469,10 +470,11 @@ public partial class MainWindow : Window
 
     private async Task BrowseDoseAsync(bool source)
     {
-        if (DataContext is not MainViewModel { Viewer: var viewer }) return;
+        if (DataContext is not MainViewModel { Viewer: var viewer, Folders: var remembered }) return;
+        string chooser = source ? "Viewer.Reference" : "Viewer.Evaluated";
         var (current, other) = source ? (viewer.SourcePath, viewer.TargetPath) : (viewer.TargetPath, viewer.SourcePath);
         // Off the window's thread, as the other tabs look: a server that's gone froze the window for 21 s (FX52).
-        IStorageFolder? start = await FolderLook.NearAsync(current, other) is { } dir ? await StorageProvider.TryGetFolderFromPathAsync(dir) : null;
+        IStorageFolder? start = await remembered.StartAsync(chooser, current, other) is { } dir ? await StorageProvider.TryGetFolderFromPathAsync(dir) : null;
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = source ? "Reference RT Dose" : "Evaluated RT Dose",
@@ -481,6 +483,7 @@ public partial class MainWindow : Window
             FileTypeFilter = new[] { new FilePickerFileType("DICOM") { Patterns = new[] { "*.dcm", "*.DCM" } }, FilePickerFileTypes.All },
         });
         if (files.Count != 1 || files[0].TryGetLocalPath() is not { } path) return;
+        if (Path.GetDirectoryName(path) is { } place) remembered.Used(chooser, place);
         if (source) viewer.SourcePath = path; else viewer.TargetPath = path;
     }
 

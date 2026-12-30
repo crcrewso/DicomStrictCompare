@@ -33,11 +33,21 @@ namespace DSC.Library.Profiles
     }
 
     /// <summary>What a scan-to-scan batch found.</summary>
-    public sealed class ScanSetResult
+    public sealed record ScanSetResult
     {
         public required IReadOnlyList<ScanSetPairRow> Rows { get; init; }
         /// <summary>Pairs compared but left out of <see cref="Rows"/> (<see cref="IgnoredPairs.Split(ScanSetResult, string, string)"/>).</summary>
         public IReadOnlyList<ScanSetPairRow> Ignored { get; init; } = Array.Empty<ScanSetPairRow>();
+        /// <summary>Pairs with an outdated scan, left out of <see cref="Rows"/> by <see cref="RepeatedScans.NewestOnly(ScanSetResult)"/>.</summary>
+        public IReadOnlyList<ScanSetPairRow> Outdated { get; init; } = Array.Empty<ScanSetPairRow>();
+        /// <summary>Each set's scans measured again later (<see cref="RepeatedScans.Find"/>).</summary>
+        public IReadOnlyDictionary<(string File, string Number), RepeatedScan> RepeatsA { get; init; } =
+            new Dictionary<(string File, string Number), RepeatedScan>();
+        public IReadOnlyDictionary<(string File, string Number), RepeatedScan> RepeatsB { get; init; } =
+            new Dictionary<(string File, string Number), RepeatedScan>();
+        /// <summary>A scan's newer measurement in its own set, or null when it is the newest.</summary>
+        public RepeatedScan? RepeatOfA(ScanRef scan) => RepeatsA.GetValueOrDefault(RepeatedScans.KeyOf(scan));
+        public RepeatedScan? RepeatOfB(ScanRef scan) => RepeatsB.GetValueOrDefault(RepeatedScans.KeyOf(scan));
         /// <summary>A scans no B scan pairs with, and B scans no A scan pairs with.</summary>
         public required IReadOnlyList<UnmatchedScan> UnmatchedA { get; init; }
         public required IReadOnlyList<UnmatchedScan> UnmatchedB { get; init; }
@@ -52,8 +62,8 @@ namespace DSC.Library.Profiles
         public IReadOnlyList<(string Fix, string Reason)> UnusedFixesA { get; init; } = Array.Empty<(string, string)>();
         public IReadOnlyList<(string Fix, string Reason)> UnusedFixesB { get; init; } = Array.Empty<(string, string)>();
         /// <summary>How many of each set's scans, paired or not, had a header fix applied.</summary>
-        public int FixedScansA => ProfileBatch.CountFixed(Rows.Concat(Ignored).Select(r => r.A).Concat(UnmatchedA.Select(u => u.Scan)));
-        public int FixedScansB => ProfileBatch.CountFixed(Rows.Concat(Ignored).Select(r => r.B).Concat(UnmatchedB.Select(u => u.Scan)));
+        public int FixedScansA => ProfileBatch.CountFixed(Rows.Concat(Ignored).Concat(Outdated).Select(r => r.A).Concat(UnmatchedA.Select(u => u.Scan)));
+        public int FixedScansB => ProfileBatch.CountFixed(Rows.Concat(Ignored).Concat(Outdated).Select(r => r.B).Concat(UnmatchedB.Select(u => u.Scan)));
     }
 
     /// <summary>
@@ -110,8 +120,8 @@ namespace DSC.Library.Profiles
 
             return new ScanSetResult
             {
-                Rows = rows.OrderBy(r => r.A.File, NaturalOrder.Comparer).ThenBy(r => r.A.ScanNumber)
-                    .ThenBy(r => r.B.File, NaturalOrder.Comparer).ThenBy(r => r.B.ScanNumber).ToArray(),
+                Rows = rows.OrderBy(r => r.A.File, NaturalOrder.Comparer).ThenBy(r => r.A.Number, NaturalOrder.Comparer)
+                    .ThenBy(r => r.B.File, NaturalOrder.Comparer).ThenBy(r => r.B.Number, NaturalOrder.Comparer).ToArray(),
                 UnmatchedA = unmatchedA.Select(u => u with { HeaderCheck = Check(u.Scan) }).ToArray(),
                 UnmatchedB = unmatchedB.Select(u => u with { HeaderCheck = Check(u.Scan) }).ToArray(),
                 UnreadableA = unreadableA,
@@ -121,9 +131,18 @@ namespace DSC.Library.Profiles
                 FilesA = filesA,
                 FilesB = filesB,
                 Elapsed = clock.Elapsed,
+                RepeatsA = RepeatedScans.Find(a),
+                RepeatsB = RepeatedScans.Find(b),
                 UnusedFixesA = options.FixesA?.Unused(folderA, a) ?? Array.Empty<(string, string)>(),
                 UnusedFixesB = options.FixesB?.Unused(folderB, b) ?? Array.Empty<(string, string)>(),
             };
+        }
+
+        /// <summary>The rows left when others are taken out: a reference scan's candidates count only its pairs still here.</summary>
+        internal static IReadOnlyList<ScanSetPairRow> Recount(IEnumerable<ScanSetPairRow> left, IEnumerable<ScanSetPairRow> takenOut)
+        {
+            var fewer = takenOut.GroupBy(r => r.A, ReferenceEqualityComparer.Instance).ToDictionary(g => g.Key!, g => g.Count(), ReferenceEqualityComparer.Instance);
+            return left.Select(r => fewer.TryGetValue(r.A, out int n) ? r with { Candidates = r.Candidates - n } : r).ToArray();
         }
 
         /// <summary>
@@ -170,7 +189,7 @@ namespace DSC.Library.Profiles
         /// leaves out read as 0, and the wedge's IN or OUT for a profile along it. A depth dose, or a profile across the
         /// wedge, is the same either way.
         /// </summary>
-        private sealed record PairKey(BeamKey Beam, ScanKey Scan, string? WedgeDirection)
+        internal sealed record PairKey(BeamKey Beam, ScanKey Scan, string? WedgeDirection)
         {
             public static PairKey Of(Profile p)
             {

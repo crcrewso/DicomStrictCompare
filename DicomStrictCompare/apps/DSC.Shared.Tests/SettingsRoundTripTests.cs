@@ -38,9 +38,10 @@ public class SettingsRoundTripTests
         ResultsHiddenColumns = new[] { "s" }, ScanPairsColumnOrder = ColumnLayout.ScanPairs.Default.Reverse().ToArray(), ScanPairsHiddenColumns = new[] { "Scan" },
         ScanSetPairsColumnOrder = ColumnLayout.ScanSetPairs.Default.Reverse().ToArray(), ScanSetPairsHiddenColumns = new[] { "Header" },
         ProfileMetrics = new[] { ProfileMetricChoice.Metrics[^1].Metric.ToString() }, BeamMatch = BeamMatchSettings.Parse("many; mu=2")!.Format(), IecBanding = IecBanding.HalfField,
-        MetricsAboutSessionCentre = true, ProfileLegend = false, DepthOffsetChamberPhotonMm = -1.65, DepthOffsetChamberElectronMm = -1.4,
+        MetricsAboutSessionCentre = true, MetricsDetector = true, ProfileLegend = false, DepthOffsetChamberPhotonMm = -1.65, DepthOffsetChamberElectronMm = -1.4,
         DepthOffsetDiodePhotonMm = 0.2, DepthOffsetDiodeElectronMm = 0.3,
         StartWhereLeftOff = false, LastDosesVsDoses = Doses, LastDosesVsScans = DosesVsScans, LastScansVsScans = ScansVsScans, LastWindow = new(1500, 900, true),
+        LastFolders = new() { ["Latest"] = "/a" },
     };
 
     // Every value of each tab, none of them its starting one.
@@ -53,13 +54,13 @@ public class SettingsRoundTripTests
     private static readonly LastDosesVsScans DosesVsScans = new()
     {
         DosesFolder = "/d", ScansFolder = "/s", DosesAlias = "TPS", ScansAlias = "Tank", PlanFilter = "Open", Reference = ProfileReference.Calculated, ScaleBySession = true,
-        ExcludeFolders = "old", DosePercent = 2, DistanceMm = 3, Test = ProfileTest.Strict, Local = true, ThresholdPercent = 5, DepthShift = true, PassRatePercent = 90,
+        ExcludeFolders = "old", NewestOnly = true, DosePercent = 2, DistanceMm = 3, Test = ProfileTest.Strict, Local = true, ThresholdPercent = 5, DepthShift = true, PassRatePercent = 90,
         PlotFormat = "svg", ExportPlots = DSC.Plots.PlotSelection.All,
     };
     private static readonly LastScansVsScans ScansVsScans = new()
     {
         ReferenceFolder = "/a", EvaluatedFolder = "/b", ReferenceAlias = "Then", EvaluatedAlias = "Now",
-        ExcludeFolders = "old", DosePercent = 2, DistanceMm = 3, Test = ProfileTest.Strict, Local = true, ThresholdPercent = 5, DepthShift = true, PassRatePercent = 90,
+        ExcludeFolders = "old", NewestOnly = true, DosePercent = 2, DistanceMm = 3, Test = ProfileTest.Strict, Local = true, ThresholdPercent = 5, DepthShift = true, PassRatePercent = 90,
         PlotFormat = "svg", ExportPlots = DSC.Plots.PlotSelection.All,
     };
 

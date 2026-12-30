@@ -28,6 +28,7 @@ using DSC.Plots;
 //   --plot-format png|svg  (default png)                                 --plot-size 1200x900   pixels
 //   --header-fixes FILE    people's corrections to scan headers (default: the scans folder's dsc-header-fixes.json
 //                          when there is one)                            --no-header-fixes  use the files' headers as they are
+//   --newest-only          when a scan was measured again later, use only the newest (without it, older ones are marked)
 //   --keep-ignored         compare the pairs ignored in the window too (the scans folder's dsc-ignored-pairs.json)
 //   --metrics default|all|a,b profile metrics in the results (default: field_width, cax_offset, flatness_variance,
 //                          symmetry_point)                               --iec-banding full|half   the IEC metrics' region
@@ -39,7 +40,7 @@ if (args.Length < 3)
     Console.Error.WriteLine("usage: DSC.Profiles <scansDir> <dosesDir> <outputDir> [--dose 2] [--distance 2] [--test gamma|strict]");
     Console.Error.WriteLine("       [--reference measured|calculated] [--local] [--threshold 10] [--pdd-threshold 10] [--max-gamma inf]");
     Console.Error.WriteLine("       [--interp 10] [--depth-shift 3[,0.1]] [--session-pdd] [--depth-offsets cp,ce,dp,de] [--plans regex] [--exclude regex] [--threads N] [--curves] [--stem name] [--scans-alias name] [--doses-alias name]");
-    Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes] [--keep-ignored]");
+    Console.Error.WriteLine("       [--plots | --plots-failing] [--plot-format png|svg] [--plot-size 1200x900] [--header-fixes FILE | --no-header-fixes] [--keep-ignored] [--newest-only]");
     Console.Error.WriteLine("       [--metrics default|all|name,name] [--iec-banding full|half] [--metrics-about cax|session]");
     Console.Error.WriteLine("       DSC.Profiles --version");
     return 2;
@@ -54,7 +55,7 @@ DepthShiftSearch? shift = null;
 DepthOffsets? offsets = null;
 bool sessionPdd = false;
 string? plans = null, exclude = null, stem = "profiles", headerFixes = null;
-bool noHeaderFixes = false, keepIgnored = false;
+bool noHeaderFixes = false, keepIgnored = false, newestOnly = false;
 string scansAlias = ProfileBatchReport.DefaultScansAlias, dosesAlias = ProfileBatchReport.DefaultDosesAlias;
 int? threads = null;
 var plots = PlotSelection.None;
@@ -102,6 +103,7 @@ for (int i = 3; i < args.Length; i++)
         case "--header-fixes": headerFixes = args[++i]; break;
         case "--no-header-fixes": noHeaderFixes = true; break;
         case "--keep-ignored": keepIgnored = true; break;
+        case "--newest-only": newestOnly = true; break;
         case "--plot-format":
             plotFormat = args[++i].ToLowerInvariant().TrimStart('.');
             if (plotFormat is not ("png" or "svg")) { Console.Error.WriteLine($"--plot-format is png or svg, not '{args[i]}'"); return 2; }
@@ -165,12 +167,19 @@ try { ignored = keepIgnored ? IgnoredPairs.Empty : IgnoredPairs.Load(IgnoredPair
 catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or IOException)
 { Console.Error.WriteLine($"ignored pairs can't be read: {ex.Message}"); return 2; }
 var result = ignored.Split(ProfileBatch.Run(scans, doses, new ProfileBatchOptions(comparison, plans, exclude, threads, fixes), Say), scans);
+if (newestOnly) result = RepeatedScans.NewestOnly(result);
+if (result.Repeats.Count > 0) Say($"{result.Repeats.Count} scan(s) outdated or copied; " + (newestOnly ? $"{result.Outdated.Count} pair(s) left out" : "--newest-only leaves them out"));
 foreach (var (fix, reason) in result.UnusedFixes) Say($"header fix not used: {fix}: {reason}");
 if (result.Ignored.Count > 0) Say($"{result.Ignored.Count} pair(s) ignored, from {IgnoredPairs.DefaultPath(scans)}");
-var plotFiles = ProfilePlotExport.Write(output, stem!, scans, result, plots, plotFormat, plotWidth, plotHeight, threads, Say,
-    sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias));
-ProfileBatchReport.Write(output, stem!, scans, doses, comparison, plans, exclude, result, curves, plotFiles,
-    scansAlias: scansAlias, dosesAlias: dosesAlias);
+IReadOnlyDictionary<int, string> plotFiles = new Dictionary<int, string>();
+void Write(bool withCurves, bool plotsToCome) => ProfileBatchReport.Write(output, stem!, scans, doses, comparison, plans, exclude, result, withCurves, plotFiles,
+    scansAlias: scansAlias, dosesAlias: dosesAlias, plotsToCome: plotsToCome);
+Write(curves, plots != PlotSelection.None);
+string? problem = plots == PlotSelection.None ? null : PlotsLast.Run(
+    () => plotFiles = ProfilePlotExport.Write(output, stem!, scans, result, plots, plotFormat, plotWidth, plotHeight, threads, Say,
+        sides: ProfilePlotLabels.Sides(scansAlias, dosesAlias)),
+    () => Write(false, false));
+if (problem is not null) Say(problem);
 
 int compared = result.Rows.Count(r => r.Result is not null);
 Say($"{compared} of {result.Rows.Count} pairs compared, {result.Unmatched.Count} scans unpaired, "

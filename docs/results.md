@@ -112,7 +112,7 @@ line says how many and why.
 
 `Checks`
 : What the two sides' headers and plans disagree on, flagged items first. It begins `identical, byte for byte` when
-  the two grids are. Flagged (⚠ in the table, and highlighted):
+  the two grids are. Flagged (⚠ in the table, and coloured):
   - grid spacing 1.5 times apart or more on any axis;
   - dose units, type or summation;
   - any beam setting: MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD.
@@ -257,6 +257,9 @@ Lengths are in mm. "Measured" is the scan, "calculated" the dose.
   slopes the opposite way to its dose (*looks mirrored*: a header fix can mirror it). Pairing trusts the header, so such
   a scan may be paired with the wrong dose.
 
+`repeat`
+: `outdated` or `copy` when a newer or identical scan is in the folder, and which ({ref}`Scans measured more than once <repeated-scans>`). Empty for the newest.
+
 `header_field_mm`, `scan_field_mm`, `scan_asymmetry_percent`
 : The header's field size, the field measured on the scan, and the scan's left-right asymmetry (the difference of the
   two halves' mean doses).
@@ -370,7 +373,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 : Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file, or a folder you may not open, that couldn't be read;
   or `header fix not used:` and why, for a header fix that named no scan. Doses are listed too: `dose not used:` for a coarser grid
   of the same algorithm, and `skipped dose:` for an electron field with a custom cutout ({doc}`scan-comparison`). A pair you ignored
-  says `ignored;` and whether it had passed or failed ({ref}`Leaving out a problematic pair <ignored-pairs>`).
+  says `ignored;` and whether it had passed or failed ({ref}`Leaving out a problematic pair <ignored-pairs>`). One left out by
+  *Newest only* says `left out:` and which scan is newer.
 
 `header_check`
 : As in the results.
@@ -470,8 +474,11 @@ For each metric, three columns: the reference's, the evaluated's, and evaluated 
 `Reference header check`, `Evaluated header check`
 : `agrees`, or what disagrees, as in `header_check` above.
 
+`Reference repeat`, `Evaluated repeat`
+: As `repeat` above.
+
 `Error`, `Notes`, `Plot`, `DSC version`
 : As above.
 
 `…-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from
-the nearest beam the other set measured; then header fixes that named no scan. Ignored pairs come first.
+the nearest beam the other set measured; then header fixes that named no scan. Ignored pairs come first, then those *Newest only* left out.

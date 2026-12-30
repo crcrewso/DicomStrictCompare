@@ -52,6 +52,19 @@ public sealed class ScanSetRow
     public bool IsHeaderFixed => Pair.A.HeaderFix is not null || Pair.B.HeaderFix is not null;
     /// <summary>Left out of the table, the counts and the exports; listed only by Show, Ignored (UX26).</summary>
     public bool Ignored { get; init; }
+    /// <summary>Which scans their own set holds a newer measurement or a second copy of: "outdated reference", "copy both", or blank.</summary>
+    public string Repeat => string.Join(", ", new[]
+    {
+        Which("outdated", RepeatA is { IsCopy: false }, RepeatB is { IsCopy: false }), Which("copy", RepeatA is { IsCopy: true }, RepeatB is { IsCopy: true }),
+    }.Where(s => s.Length > 0));
+    public RepeatedScan? RepeatA { get; init; }
+    public RepeatedScan? RepeatB { get; init; }
+    /// <summary>"Reference: measured again ...", and the same for the evaluated scan; null for the newest.</summary>
+    public string? RepeatSaidA { get; init; }
+    public string? RepeatSaidB { get; init; }
+    public string? RepeatHover => CheckHover.ForRepeats(RepeatSaidA, RepeatSaidB);
+    public IReadOnlyList<RowFlag> Flags => _flags ??= ScanRows.FlagsOf(HeaderDisagrees, Repeat.Length > 0);
+    private IReadOnlyList<RowFlag>? _flags;
     public bool HeaderDisagrees => !Pair.HeaderCheckA.Agrees || !Pair.HeaderCheckB.Agrees;
 
     private static string Which(string word, bool a, bool b) => (a, b) switch
@@ -95,23 +108,26 @@ public static class ScanSetRows
     public static string PlotSubfolder(ScanSetRow row) => ExportFolder.Safe(row.Energy);
     private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
-    public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees, ScanRows.HeaderFixed, ScanRows.IgnoredOnly };
+    public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees, ScanRows.HeaderFixed, ScanRows.OutdatedPairs, ScanRows.IgnoredOnly };
 
     public const string ConventionNote =
         "How pairs are made: a reference scan pairs with every evaluated scan of the same beam (modality, energy, filter, field, SSD, wedge) "
         + "and the same curve (depth dose or profile, depth, off-axis position); only where the two scans overlap is compared. Depth doses are "
         + "normalized to their maximum, profiles at the central axis. For the other way round, swap the two folders.";
 
-    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them; or its ignored pairs, numbered among themselves.</summary>
-    public static IReadOnlyList<ScanSetRow> Build(ScanSetResult result, string folderA, string folderB, bool ignored = false)
+    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them; or <paramref name="leftOut"/>, its
+    /// ignored or its outdated pairs, numbered among themselves.</summary>
+    public static IReadOnlyList<ScanSetRow> Build(ScanSetResult result, string folderA, string folderB, IReadOnlyList<ScanSetPairRow>? leftOut = null)
     {
         ArgumentNullException.ThrowIfNull(result);
-        return (ignored ? result.Ignored : result.Rows).Select((pair, i) =>
+        bool ignored = leftOut is not null && ReferenceEquals(leftOut, result.Ignored);
+        return (leftOut ?? result.Rows).Select((pair, i) =>
         {
             var profile = pair.A.Profile;
             var beam = profile.Beam;
             var setup = ScanDoseMatching.FromScan(profile).Setup;
             var x = pair.Result;
+            var (repeatA, repeatB) = (result.RepeatOfA(pair.A), result.RepeatOfB(pair.B));
             var outcome = x is null ? ScanOutcome.NotCompared : ProfileBatchReport.IsFailing(x) ? ScanOutcome.Failed : ScanOutcome.Passed;
             double cross = beam.FieldCrossplane?.Millimetres ?? setup?.CrossplaneMm ?? 0;
             double inplane = beam.FieldInplane?.Millimetres ?? setup?.InplaneMm ?? 0;
@@ -120,13 +136,17 @@ public static class ScanSetRows
                 Row = i + 1,
                 Pair = pair,
                 Ignored = ignored,
+                RepeatA = repeatA,
+                RepeatB = repeatB,
+                RepeatSaidA = repeatA is null ? null : "Reference: " + repeatA.Say(pair.A, folderA),
+                RepeatSaidB = repeatB is null ? null : "Evaluated: " + repeatB.Say(pair.B, folderB),
                 ScanA = Name(folderA, pair.A),
                 ScanB = Name(folderB, pair.B),
                 Energy = ScanCatalog.EnergyLabel(beam),
                 Field = setup is not null ? ScanCatalog.FieldLabel(setup) : cross > 0 ? ScanCatalog.FieldSizeLabel(cross, inplane) : PairCatalog.Unknown,
                 Curve = ScanRows.CurveName(profile.Scan.CurveType),
                 Depth = profile.Scan.CurveType == CurveType.Pdd ? "" : profile.Scan.Depth is { } d ? d.Millimetres.ToString("0.#", Ci) : "",
-                Ambiguous = pair.Candidates > 1 && !ignored ? $"{1 + result.Rows.Take(i).Count(r => ReferenceEquals(r.A, pair.A))} of {pair.Candidates}" : "",
+                Ambiguous = pair.Candidates > 1 && leftOut is null ? $"{1 + result.Rows.Take(i).Count(r => ReferenceEquals(r.A, pair.A))} of {pair.Candidates}" : "",
                 PassRate = x is not null && double.IsFinite(x.PassRate) ? x.PassRate.ToString("0.00", Ci) : "",
                 Points = x is null ? "" : $"{x.Passed.ToString(Ci)} / {x.Analyzed.ToString(Ci)}",
                 MaxGamma = x is not null && x.MaxGammaFound is { } g && double.IsFinite(g) ? g.ToString("0.00", Ci) : "",
@@ -146,7 +166,7 @@ public static class ScanSetRows
         }).ToArray();
     }
 
-    private static string Name(string folder, ScanRef scan) => $"{Path.GetRelativePath(folder, scan.File)} scan {scan.ScanNumber}";
+    private static string Name(string folder, ScanRef scan) => $"{Path.GetRelativePath(folder, scan.File)} scan {scan.Number}";
 
     public static IReadOnlyList<string> Energies(IEnumerable<ScanSetRow> rows) =>
         rows.OrderBy(r => r.EnergyOrder).Select(r => r.Energy).Distinct().ToArray();
@@ -177,6 +197,7 @@ public static class ScanSetRows
                          ScanRows.NotComparedPairs => r.Outcome == ScanOutcome.NotCompared,
                          ScanRows.HeaderDisagrees => r.HeaderDisagrees,
                          ScanRows.HeaderFixed => r.IsHeaderFixed,
+                         ScanRows.OutdatedPairs => r.Repeat.Length > 0,
                          _ => true
                      }).ToArray();
     }
@@ -199,12 +220,17 @@ public static class ScanSetRows
             + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : ""));
         return result.Ignored.Select(r => $"{aliasA}: {Name(folderA, r.A)}, {ProfilePlot.Describe(r.A.Profile.Scan)}, with {aliasB}: {Name(folderB, r.B)}: "
                 + IgnoredPairs.Said(r.Result))
+            .Concat(result.Outdated.Select(r => $"{aliasA}: {Name(folderA, r.A)}, {ProfilePlot.Describe(r.A.Profile.Scan)}, with {aliasB}: {Name(folderB, r.B)}: left out: "
+                + string.Join("; ", new[] { Again(result.RepeatOfA(r.A), r.A, folderA, aliasA), Again(result.RepeatOfB(r.B), r.B, folderB, aliasB) }.OfType<string>())))
             .Concat(Lines(result.UnmatchedA, folderA, aliasA)).Concat(Lines(result.UnmatchedB, folderB, aliasB))
             .Concat(result.UnusedFixesA.Select(u => $"{aliasA}: {ScanRows.UnusedFix(u)}"))
             .Concat(result.UnusedFixesB.Select(u => $"{aliasB}: {ScanRows.UnusedFix(u)}"))
             .Concat(result.UnreadableA.Select(u => $"{aliasA}: {u.Path}: unreadable: {u.Reason}"))
             .Concat(result.UnreadableB.Select(u => $"{aliasB}: {u.Path}: unreadable: {u.Reason}")).ToArray();
     }
+
+    private static string? Again(RepeatedScan? repeat, ScanRef scan, string folder, string alias) =>
+        repeat is null ? null : $"{alias} {repeat.Word}, {repeat.Say(scan, folder)}";
 
     /// <summary>How many scans one set's file holds, from the batch's rows and unpaired scans; at least 1.</summary>
     public static int ScansInFile(ScanSetResult result, string file, bool setA)
@@ -213,7 +239,7 @@ public static class ScanSetRows
         var scans = setA
             ? result.Rows.Select(r => r.A).Concat(result.UnmatchedA.Select(u => u.Scan))
             : result.Rows.Select(r => r.B).Concat(result.UnmatchedB.Select(u => u.Scan));
-        return Math.Max(1, scans.Where(s => s.File == file).Select(s => s.ScanNumber).Distinct().Count());
+        return Math.Max(1, scans.Where(s => s.File == file).Select(s => s.Number).Distinct().Count());
     }
 
     /// <summary>The run in a line: pairs, how they came out, what didn't pair, how long it took.</summary>
@@ -227,6 +253,7 @@ public static class ScanSetRows
              + $"{result.UnmatchedA.Count} {sides.MeasuredSide} and {result.UnmatchedB.Count} {sides.CalculatedSide} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) with a scan that disagrees with its header; " : "")
              + ScanRows.IgnoredSaid(result.Ignored.Count)
+             + ScanRows.OutdatedSaid(rows.Count(r => r.Repeat.Length > 0), result.Outdated.Count)
              + ScanRows.FixesSaid(result.FixedScansA + result.FixedScansB, result.UnusedFixesA.Count + result.UnusedFixesB.Count)
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s";
     }
@@ -253,6 +280,7 @@ public static class ScanSetRows
         var parts = new List<string> { $"Row {row.Row}: {aliasA} {row.ScanA} against {aliasB} {row.ScanB}" };
         if (pair.HeaderCheckA.Summary is { } a) parts.Add($"CHECK THE HEADER ({aliasA}): " + a);
         if (pair.HeaderCheckB.Summary is { } b) parts.Add($"CHECK THE HEADER ({aliasB}): " + b);
+        foreach (string? again in new[] { row.RepeatSaidA, row.RepeatSaidB }) if (again is not null) parts.Add("OUTDATED OR COPIED SCAN, " + again);
         if (pair.A.ReadNotes is { } fa) parts.Add($"{aliasA}: {fa}");
         if (pair.B.ReadNotes is { } fb) parts.Add($"{aliasB}: {fb}");
         if (pair.Candidates > 1) parts.Add($"{aliasB} measured this curve {pair.Candidates} times; each is its own row");
@@ -275,7 +303,7 @@ public static class ScanSetRows
         string depth = row.Depth.Length > 0 ? $" {row.Depth}mm" : "";
         string stem = Path.GetFileNameWithoutExtension(row.Pair.A.File);
         if (stem.Length > 60) stem = stem[..60];
-        string name = $"{row.Row:0000} {stem} s{row.Pair.A.ScanNumber} {curve}{depth}.{format.TrimStart('.')}";
+        string name = $"{row.Row:0000} {stem} s{row.Pair.A.Number} {curve}{depth}.{format.TrimStart('.')}";
         foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
         return name;
     }
@@ -292,20 +320,7 @@ public static class ScanSetRows
         ArgumentNullException.ThrowIfNull(result);
         string folder = ExportFolder.New(parent, stem);
         var plotFiles = new Dictionary<int, string>();
-        if (plots != PlotSelection.None)
-        {
-            foreach (var row in rows.Where(r => r.Pair.Result is not null && (plots == PlotSelection.All || r.Outcome == ScanOutcome.Failed)))
-            {
-                string sub = Path.Combine("plots", PlotSubfolder(row)), name = Path.Combine(sub, PlotFileName(row, format));
-                Directory.CreateDirectory(Path.Combine(folder, sub));
-                ProfilePlot.Save(row.Pair.Result!, Labels(row, aliasA, aliasB), Path.Combine(folder, name));
-                plotFiles[row.Row] = name;
-                if (plotFiles.Count % 25 == 0) say?.Invoke($"{plotFiles.Count} plot(s) written");
-            }
-        }
-
         string results = Path.Combine(folder, stem + "-results.csv");
-        var csv = new StringBuilder();
         var choice = ProfileMetricChoice.Current;
         string[] metricNames = choice.ShownInfo.Select(m => m.SetName).Concat(new[] { "dmax mm", "PDD(10 cm) %", "PDD(20 cm) %", "R50 mm", "R80 mm" }).ToArray();
         var header = new List<string> { "Row", $"{aliasA} folder", $"{aliasA} scan", $"{aliasB} folder", $"{aliasB} scan", "Candidates", "Energy", "Field",
@@ -315,9 +330,10 @@ public static class ScanSetRows
         if (choice.AboutSessionCentre) header.AddRange(new[] { $"{aliasA} metrics centre mm", $"{aliasB} metrics centre mm" });
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
         header.AddRange(DSC.Library.Regions.RegionColumns.Words);   // D54: the pair by region, the reference set's points judged
-        header.AddRange(new[] { $"{aliasA} header fix", $"{aliasB} header fix", $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
-        csv.AppendLine(string.Join(",", header.Select(Quote)));
+        header.AddRange(new[] { $"{aliasA} header fix", $"{aliasB} header fix", $"{aliasA} header check", $"{aliasB} header check", $"{aliasA} repeat", $"{aliasB} repeat", "Error", "Notes", "Plot", "DSC version" });
         var sides = Sides(aliasA, aliasB);
+        // Everything but the plot's name, which is known only once it is drawn.
+        var lines = new List<(int Row, string Before, string After)>();
         foreach (var row in rows)
         {
             var p = row.Pair;
@@ -335,18 +351,41 @@ public static class ScanSetRows
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
             string? notJudged = null;
             cells.AddRange(DSC.Library.Regions.RegionColumns.Cells(x?.Regions(null, out notJudged), notJudged));
-            cells.AddRange(new[] { p.A.HeaderFixNote ?? "", p.B.HeaderFixNote ?? "", p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
-                x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
-            csv.AppendLine(string.Join(",", cells.Select(Quote)));
+            cells.AddRange(new[] { p.A.HeaderFixNote ?? "", p.B.HeaderFixNote ?? "", p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees",
+                Cell(row.RepeatA, p.A, folderA), Cell(row.RepeatB, p.B, folderB), p.Failure ?? "",
+                x is null ? "" : string.Join("; ", x.Notes) });
+            lines.Add((row.Row, string.Join(",", cells.Select(Quote)), Quote(DSC.Library.BuildInfo.Full)));
         }
-        File.WriteAllText(results, csv.ToString(), DSC.Library.CsvFile.Encoding);
+        void WriteResults() => DSC.Library.CsvFile.Write(results, string.Concat(lines
+            .Select(l => $"{l.Before},{Quote(plotFiles.GetValueOrDefault(l.Row, ""))},{l.After}{Environment.NewLine}")
+            .Prepend(string.Join(",", header.Select(Quote)) + Environment.NewLine)));
+        WriteResults();
 
         string unpaired = Path.Combine(folder, stem + "-unpaired.csv");
         File.WriteAllLines(unpaired, new[] { "Line" }.Concat(Unpaired(result, folderA, folderB, aliasA, aliasB).Select(Quote)), DSC.Library.CsvFile.Encoding);
         var logs = ExportFolder.WriteLog(folder, stem, log);
+        var undrawn = new List<string>();
+        void Draw()
+        {
+            foreach (var row in rows.Where(r => r.Pair.Result is not null && (plots == PlotSelection.All || r.Outcome == ScanOutcome.Failed)))
+            {
+                string sub = Path.Combine("plots", PlotSubfolder(row)), name = Path.Combine(sub, PlotFileName(row, format));
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(folder, sub));
+                    ProfilePlot.Save(row.Pair.Result!, Labels(row, aliasA, aliasB), Path.Combine(folder, name));
+                    plotFiles[row.Row] = name;
+                    if (plotFiles.Count % 25 == 0) say?.Invoke($"{plotFiles.Count} plot(s) written");
+                }
+                catch (Exception ex) { undrawn.Add($"row {row.Row}'s plot couldn't be written: {ex.Message}"); }
+            }
+        }
+        string? problem = plots == PlotSelection.None ? null : PlotsLast.Run(Draw, WriteResults);
+        if (undrawn.Count > 0) problem = undrawn[0] + (undrawn.Count > 1 ? $", and {undrawn.Count - 1} more" : "") + (problem is null ? "" : "; " + problem);
         return "Wrote " + string.Join(", ", new[] { results, unpaired }.Concat(logs).Select(Path.GetFileName)) + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "")
-            + $" in {folder}";
+            + $" in {folder}" + (problem is null ? "" : "; " + problem);
 
+        static string Cell(RepeatedScan? repeat, ScanRef scan, string of) => repeat is null ? "" : $"{repeat.Word}: {repeat.Say(scan, of)}";
         static string N(double? v, string format) => v is { } d && double.IsFinite(d) ? d.ToString(format, Ci) : "";
     }
 

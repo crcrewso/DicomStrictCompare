@@ -185,7 +185,7 @@ namespace DSC.Library.Profiles
                     foreach (var pdd in same.Where(p => p.Setup!.WedgeAngleDegrees == setup!.WedgeAngleDegrees).Concat(same.Where(p => p.Setup!.WedgeAngleDegrees is not > 0)))
                     {
                         if (FallAt10Cm(pdd.Scan.Profile) is not { } fall) continue;
-                        result[scan] = new DepthDoseFall(fall, $"{Path.GetFileName(pdd.Scan.File)} scan {pdd.Scan.ScanNumber}"
+                        result[scan] = new DepthDoseFall(fall, $"{Path.GetFileName(pdd.Scan.File)} scan {pdd.Scan.Number}"
                             + (pdd.Setup!.WedgeAngleDegrees is > 0 ? "" : " (open field)"));
                         break;
                     }

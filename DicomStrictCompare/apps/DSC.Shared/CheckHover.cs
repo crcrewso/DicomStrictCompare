@@ -69,6 +69,16 @@ public static class CheckHover
         return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
     }
 
+    /// <summary>A scan's Repeat cell: where and when it was measured again; null for the newest.</summary>
+    public static string? ForRepeats(string? said, string? saidEvaluated = null)
+    {
+        if (said is null && saidEvaluated is null) return null;
+        var lines = saidEvaluated is null && !said!.StartsWith("Reference", StringComparison.Ordinal) ? new List<string> { Sentence(said) }
+            : new[] { said, saidEvaluated }.OfType<string>().Select(Sentence).ToList();
+        lines.Add("It is still compared. Tick Newest only to leave outdated scans out.");
+        return string.Join(Environment.NewLine, lines);
+    }
+
     private const string Pairing =
         "Scans are paired by their headers, so this one may be paired wrongly. If the header is wrong, right-click the row to fix it.";
 

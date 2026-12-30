@@ -61,6 +61,28 @@ table, the counts, the results file and the plots. The pairs below it move up a 
   or the reference folder on Scans vs scans. The scan files aren't changed.
 - A scan measured again, or a dose calculated again, is a new pair and is listed.
 
+(repeated-scans)=
+
+## Scans measured more than once
+
+A folder often holds the same scan several times: measured again, or copied. The newest one, by the date and time measured in
+its header, is the current one. The others are flagged in the *Repeat* column:
+
+- **outdated:** the same scan was measured again later. The hover text names the newer one, and says when it is shorter,
+  as a yearly check of a commissioning scan often is.
+- **copy:** another file holds the same readings, measured at the same time.
+
+"The same scan" is the same linac, detector (serial number too), beam, field and centre, wedge, curve, depth and direction. Two
+versions of one measurement, such as raw and processed, have one time and different readings, and neither is flagged.
+
+- Outdated scans stay in the table. *Show*, *Outdated* lists them.
+- Tick **Newest only** to leave them out of the table, the counts, the results file and the plots; *Unpaired* lists each one. DSC.Profiles has
+  `--newest-only`.
+- Ignoring the newest scan's pair brings the one before it back.
+
+**A merged file can use one scan number several times.** Each of those scans then gets a letter: 1a, 1b, 1c. A header fix saved
+earlier for "scan 1" of such a file isn't used, as it doesn't say which scan it's for; *Unpaired* says so. Fix the right one again.
+
 ## Where a scan lies in the dose
 
 - **Only head first supine, at gantry and couch 0.**

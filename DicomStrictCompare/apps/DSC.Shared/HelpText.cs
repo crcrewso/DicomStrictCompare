@@ -94,7 +94,7 @@ public static class HelpText
         + "the jaws. Checked only for static open photon fields at gantry and couch 0, not FFF, wedged or MLC-shaped.";
     public const string Checks =
         "What the two sides' headers and plans disagree on, before any dose is compared, led by \"identical, byte for "
-        + "byte\" when the two grids are. Marked \u26A0 and highlighted: "
+        + "byte\" when the two grids are. Marked \u26A0 and coloured by kind: "
         + "grid spacing 1.5x apart or more on any axis (the pair is compared on the coarser grid); dose units, type or "
         + "summation; any beam setting (MU, energy, jaws, MLC, angles, wedges, applicator, isocentre, SSD). Described "
         + "only: grid extent, offset and smaller spacing changes, heterogeneity correction (e.g. a structure density "
@@ -150,6 +150,9 @@ public static class HelpText
         + "moves depth doses and reads each profile's dose at its offset depth (listed at its nominal depth); Scans vs scans "
         + "moves depth doses only. On top of anything the tank "
         + "software already applied, so leave 0 where it did. Each moved scan says so in its notes; at most 10 mm either way.";
+    public const string MetricsDetectorLabel = "Detector, in the figure's metrics box";
+    public const string MetricsDetector = "Names the scan's detector in the metrics box of the Doses vs scans and Scans vs scans figures, depth doses too; both scans' "
+        + "when they differ. The tables and exports always have a detector column.";
     public const string ProfileLegendLabel = "Show the profile figures' legend (file names and colours)";
     public const string ProfileLegend =
         "The legend of file names and colours on the Graphs, Doses vs scans and Scans vs scans figures, on screen and in "
@@ -392,7 +395,15 @@ public static class HelpText
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
     public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
     public const string ScanShow =
-        "List all pairs, only the failing ones, those not compared, those whose scan disagrees with its header, those with a header fix, or those you ignored.";
+        "List all pairs, only the failing ones, those not compared, those whose scan disagrees with its header, those with a header fix, those with an outdated scan, or those you ignored.";
+    public const string NewestOnly =
+        "When the same curve was measured more than once with the same linac and detector, use only the newest, by the time measured. "
+        + "The others are listed under Unpaired and by Show, Outdated. Without it every one is compared and the older are flagged. "
+        + "The newest can be a shorter scan, an annual check against commissioning say: hover over Repeat to see.";
+    public const string Repeat =
+        "\"outdated\" when the same folder holds a newer measurement of this curve: same linac, detector, beam, field and scan direction. "
+        + "\"copy\" for the same measurement a second time. Hover over it for which scan is newer.";
+    public const string FlagKey = "What the row colours mean, and how many listed rows have each. A row with several flags has a band of each colour.";
     public const string IgnorePair =
         "For a problematic scan: leaves this comparison out of the table, the counts and the exports, which list it under Unpaired. "
         + "Kept for later runs in dsc-ignored-pairs.json in the scans folder (the reference's, for two sets of scans). "

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using DSC.Library.Units;
@@ -29,6 +30,19 @@ namespace DSC.Library.Profiles
         bool? IsCalibrated = null)
     {
         public static readonly DetectorConditions Unknown = new();
+
+        /// <summary>The header's name ("PTW 60012 Diode E"), else its kind in words ("thimble chamber"), else null.</summary>
+        public string? Label
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(Name)) return Name.Trim();
+                // THIMBLE_CHAMBER as "thimble chamber", LA48_LINEAR_ARRAY as "LA48 linear array": a word with a digit is a model name.
+                if (string.IsNullOrWhiteSpace(Kind)) return null;
+                return string.Join(' ', Kind.Trim().Split('_', System.StringSplitOptions.RemoveEmptyEntries)
+                    .Select(w => w.Any(char.IsDigit) ? w : w.ToLowerInvariant()));
+            }
+        }
     }
 
     /// <summary>

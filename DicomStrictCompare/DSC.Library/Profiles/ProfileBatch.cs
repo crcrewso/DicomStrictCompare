@@ -38,6 +38,10 @@ namespace DSC.Library.Profiles
     /// <summary>One water-tank scan: its file, its number within the file and its profile as measured.</summary>
     public sealed record ScanRef(string File, string RelativeFolder, int ScanNumber, Profile Profile)
     {
+        /// <summary>"a", "b", ... when a merged file uses one <see cref="ScanNumber"/> for several scans; else blank.</summary>
+        public string Suffix { get; init; } = "";
+        /// <summary>The scan's name in its file, "3" or "1b": what tables, exports, header fixes and plot names say.</summary>
+        public string Number => ScanNumber.ToString(CultureInfo.InvariantCulture) + Suffix;
         /// <summary>The header fix applied to <see cref="Profile"/>, if any; <see cref="OriginalBeam"/> is then the file's own.</summary>
         public ScanHeaderFix? HeaderFix { get; init; }
         /// <summary>"depth offset -1.65 mm (cylindrical chamber, photons)" when <see cref="DepthOffsets"/> moved it; null otherwise.</summary>
@@ -126,11 +130,18 @@ namespace DSC.Library.Profiles
     }
 
     /// <summary>What a batch found.</summary>
-    public sealed class ProfileBatchResult
+    public sealed record ProfileBatchResult
     {
         public required IReadOnlyList<ProfilePairRow> Rows { get; init; }
         /// <summary>Pairs compared but left out of <see cref="Rows"/> (<see cref="IgnoredPairs.Split(ProfileBatchResult, string)"/>).</summary>
         public IReadOnlyList<ProfilePairRow> Ignored { get; init; } = Array.Empty<ProfilePairRow>();
+        /// <summary>Pairs of outdated scans, left out of <see cref="Rows"/> by <see cref="RepeatedScans.NewestOnly(ProfileBatchResult)"/>.</summary>
+        public IReadOnlyList<ProfilePairRow> Outdated { get; init; } = Array.Empty<ProfilePairRow>();
+        /// <summary>The scans measured again later (<see cref="RepeatedScans.Find"/>), among every scan of the folder.</summary>
+        public IReadOnlyDictionary<(string File, string Number), RepeatedScan> Repeats { get; init; } =
+            new Dictionary<(string File, string Number), RepeatedScan>();
+        /// <summary>The scan's newer measurement, or null when it is the newest.</summary>
+        public RepeatedScan? RepeatOf(ScanRef scan) => Repeats.GetValueOrDefault(RepeatedScans.KeyOf(scan));
         public required IReadOnlyList<UnmatchedScan> Unmatched { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableScans { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableDoses { get; init; }
@@ -148,7 +159,7 @@ namespace DSC.Library.Profiles
         /// <summary>The header fixes that named no scan, and why (<see cref="ScanHeaderFixes.Unused"/>).</summary>
         public IReadOnlyList<(string Fix, string Reason)> UnusedFixes { get; init; } = Array.Empty<(string, string)>();
         /// <summary>How many scans, paired or not, had a header fix applied.</summary>
-        public int FixedScans => ProfileBatch.CountFixed(Rows.Concat(Ignored).Select(r => r.Scan).Concat(Unmatched.Select(u => u.Scan)));
+        public int FixedScans => ProfileBatch.CountFixed(Rows.Concat(Ignored).Concat(Outdated).Select(r => r.Scan).Concat(Unmatched.Select(u => u.Scan)));
     }
 
     /// <summary>
@@ -178,6 +189,7 @@ namespace DSC.Library.Profiles
             var centres = SessionCentres(scans);
             // PM4: each wedged profile's session depth dose, for wedges outside the EDW table.
             var falls = WedgeAngle.SessionFalls(scans);
+            var repeats = RepeatedScans.Find(scans);   // from every scan, before a partial run chooses some
             var unusedFixes = options.HeaderFixes?.Unused(scansFolder, scans) ?? Array.Empty<(string, string)>();
             // Only some scans, as a header fix recalculates them (MP3); Merge puts them back into the whole run's result.
             if (options.OnlyScans is { } only) scans = scans.Where(only).ToArray();
@@ -222,7 +234,7 @@ namespace DSC.Library.Profiles
               catch (Exception ex) when (IsScanProblem(ex))
               {
                 checks.Remove(scan);
-                unreadableScans.Add(($"{scan.File} scan {scan.ScanNumber}", "couldn't be paired: " + ex.Message));
+                unreadableScans.Add(($"{scan.File} scan {scan.Number}", "couldn't be paired: " + ex.Message));
               }
             }
             var byDose = pairs.GroupBy(p => p.Candidate.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray();
@@ -283,7 +295,7 @@ namespace DSC.Library.Profiles
 
             return new ProfileBatchResult
             {
-                Rows = rows.OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.ScanNumber)
+                Rows = rows.OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.Number, NaturalOrder.Comparer)
                     .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray(),
                 Unmatched = unmatched,
                 UnreadableScans = unreadableScans,
@@ -296,6 +308,7 @@ namespace DSC.Library.Profiles
                 Threads = threads,
                 Elapsed = clock.Elapsed,
                 HeaderFixesPath = options.HeaderFixes is { Fixes.Count: > 0 } f ? f.SourcePath : null,
+                Repeats = repeats,
                 UnusedFixes = unusedFixes,
             };
         }
@@ -368,22 +381,7 @@ namespace DSC.Library.Profiles
                 var r = result.Rows[i];
                 rows[i] = Score(r.Scan, r.Dose, r.Algorithm, r.Plan, r.Frame, r.Inputs!, options);
             });
-            return new ProfileBatchResult
-            {
-                Rows = rows,
-                Unmatched = result.Unmatched,
-                UnreadableScans = result.UnreadableScans,
-                UnreadableDoses = result.UnreadableDoses,
-                SkippedDoses = result.SkippedDoses,
-                PassedOver = result.PassedOver,
-                ScanFiles = result.ScanFiles,
-                Scans = result.Scans,
-                Doses = result.Doses,
-                Threads = result.Threads,
-                Elapsed = clock.Elapsed,
-                HeaderFixesPath = result.HeaderFixesPath,
-                UnusedFixes = result.UnusedFixes,
-            };
+            return result with { Rows = rows, Elapsed = clock.Elapsed };
         }
 
         /// <summary>
@@ -403,7 +401,7 @@ namespace DSC.Library.Profiles
                 if (pdds.Length == 1)
                 {
                     var pdd = pdds[0];
-                    scale = ProfileComparison.SessionFrom(pdd.Profile, $"{Path.GetFileName(pdd.File)} scan {pdd.ScanNumber}");
+                    scale = ProfileComparison.SessionFrom(pdd.Profile, $"{Path.GetFileName(pdd.File)} scan {pdd.Number}");
                     why = scale is null ? "not scaled by the session: its PDD has no positive reading" : null;
                 }
                 else why = pdds.Length == 0
@@ -495,7 +493,7 @@ namespace DSC.Library.Profiles
             return new ProfileBatchResult
             {
                 Rows = whole.Rows.Where(r => !affected(r.Scan)).Concat(part.Rows)
-                    .OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.ScanNumber)
+                    .OrderBy(r => r.Scan.File, NaturalOrder.Comparer).ThenBy(r => r.Scan.Number, NaturalOrder.Comparer)
                     .ThenBy(r => r.Dose.Dose.SourcePath, StringComparer.Ordinal).ToArray(),
                 Unmatched = whole.Unmatched.Where(u => !affected(u.Scan)).Concat(part.Unmatched).ToArray(),
                 PassedOver = whole.PassedOver.Where(p => !affected(p.Scan)).Concat(part.PassedOver).ToArray(),
@@ -508,13 +506,14 @@ namespace DSC.Library.Profiles
                 Threads = part.Threads,
                 Elapsed = part.Elapsed,
                 HeaderFixesPath = part.HeaderFixesPath ?? whole.HeaderFixesPath,
-                UnusedFixes = part.UnusedFixes,   // found from every scan, before the part's own are chosen
+                Repeats = part.Repeats,           // this and the next are found from every scan, before the part's own are chosen
+                UnusedFixes = part.UnusedFixes,
             };
         }
 
         /// <summary>The different scans among these with a header fix.</summary>
         internal static int CountFixed(IEnumerable<ScanRef> scans) =>
-            scans.Where(s => s.HeaderFix is not null).Select(s => (s.File, s.ScanNumber)).Distinct().Count();
+            scans.Where(s => s.HeaderFix is not null).Select(s => (s.File, s.Number)).Distinct().Count();
 
         /// <summary>
         /// Every scan of every PTW mcc file under a folder, mapped, with any header fix applied, then any depth offset
@@ -543,24 +542,43 @@ namespace DSC.Library.Profiles
                 try { result = MCCParser.ParseFile(file); files++; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException || IsScanProblem(ex))
                 { unreadable.Add((file, ex.Message)); continue; }
-                foreach (var scan in result.Scans)
+                var suffixes = Suffixes(result.Scans.Select(s => s.ScanNumber).ToArray());
+                foreach (var (scan, suffix) in result.Scans.Zip(suffixes))
                 {
                     try
                     {
                         var profile = mapper.MapScan(scan, result);
-                        var fix = fixes?.For(ScanHeaderFixes.KeyOf(folder, file), scan.ScanNumber);
+                        var fix = fixes?.For(ScanHeaderFixes.KeyOf(folder, file), scan.ScanNumber, suffix);
                         var read = fix is null
                             ? new ScanRef(file, relative, scan.ScanNumber, profile)
                             : ScanHeaderFixes.Fixed(file, relative, scan.ScanNumber, profile, fix);
                         if (offsets is { IsNone: false } && offsets.Apply(read.Profile, offsetProfiles) is (var moved, { } note))
                             read = read with { Profile = moved, DepthOffsetNote = note };
-                        scans.Add(read);
+                        scans.Add(read with { Suffix = suffix });
                     }
                     catch (Exception ex) when (IsScanProblem(ex))
-                    { unreadable.Add(($"{file} scan {scan.ScanNumber}", ex.Message)); }
+                    { unreadable.Add(($"{file} scan {scan.ScanNumber}{suffix}", ex.Message)); }
                 }
             }
             return (scans, files, unreadable);
+        }
+
+        /// <summary>
+        /// Each scan's <see cref="ScanRef.Suffix"/>: blank for a number used once, "a", "b", ... "z", "aa" in file order for one
+        /// used again (crcrewso, 2026-12-30, of merged files). The first gets one too, so "scan 1" never means a guess.
+        /// </summary>
+        internal static string[] Suffixes(IReadOnlyList<int> numbers)
+        {
+            var uses = numbers.CountBy(n => n).ToDictionary();
+            var seen = new Dictionary<int, int>();
+            return numbers.Select(n =>
+            {
+                if (uses[n] == 1) return "";
+                int i = seen[n] = seen.GetValueOrDefault(n) + 1;
+                string letters = "";
+                for (; i > 0; i = (i - 1) / 26) letters = (char)('a' + (i - 1) % 26) + letters;
+                return letters;
+            }).ToArray();
         }
 
         /// <summary>

@@ -26,6 +26,9 @@ public sealed partial class HeaderFixViewModel : ObservableObject
     /// <summary>The scan file, relative to the scans folder, and the scan's number in it.</summary>
     public required string File { get; init; }
     public required int ScanNumber { get; init; }
+    public string Suffix { get; init; } = "";
+    /// <summary>The scan as the tables name it, "3" or "1b".</summary>
+    public string Number => ScanNumber.ToString(CultureInfo.InvariantCulture) + Suffix;
     /// <summary>How many scans the file holds, so the form can offer "every scan in this file".</summary>
     public required int ScansInFile { get; init; }
     /// <summary>"The file says: Photon 10MV 100 mm x 100 mm, no wedge".</summary>
@@ -123,7 +126,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(check);
         ArgumentNullException.ThrowIfNull(fixes);
         string key = ScanHeaderFixes.KeyOf(scansFolder, scan.File);
-        var fix = fixes.For(key, scan.ScanNumber);
+        var fix = fixes.For(key, scan.ScanNumber, scan.Suffix);
         var original = scan.OriginalBeam ?? scan.Profile.Beam;   // the file's own header
         var now = scan.Profile.Beam;                              // as the last run used it, fixed or not
         var ci = CultureInfo.InvariantCulture;
@@ -143,6 +146,7 @@ public sealed partial class HeaderFixViewModel : ObservableObject
             ExistingFileFix = fixes.Fixes.FirstOrDefault(f => f.Scan is null && string.Equals(f.File, key, StringComparison.OrdinalIgnoreCase)),
             File = key,
             ScanNumber = scan.ScanNumber,
+            Suffix = scan.Suffix,
             ScansInFile = scansInFile,
             FileSays = $"The file says: {original}"
                 + (original.WedgeAngleDegrees is > 0 || originalWedgeText is { Length: > 0 } ? $", wedge {originalWedgeText ?? original.WedgeAngleDegrees?.ToString("0.#", ci)}" : ", no wedge")
@@ -265,7 +269,8 @@ public sealed partial class HeaderFixViewModel : ObservableObject
         };
         var fix = new ScanHeaderFix(File, WholeFile ? null : ScanNumber, energy, IsElectron ? null : Fff, inplane, cross, wedge,
             wedge > 0 ? WedgeDirection : null, string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(), DateTime.UtcNow, curve,
-            MirrorInplane ? true : null, MirrorCrossplane ? true : null, place.Ssd, place.Depth, place.CentreIn, place.CentreCross);
+            MirrorInplane ? true : null, MirrorCrossplane ? true : null, place.Ssd, place.Depth, place.CentreIn, place.CentreCross,
+            WholeFile || Suffix.Length == 0 ? null : Suffix);
         if (fix.Refusal() is { } why) { Problem = why; return null; }
         return fix;
     }

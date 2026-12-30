@@ -1,5 +1,3 @@
-using DSC.Shared.ViewModels;
-
 namespace DSC.Shared;
 
 /// <summary>
@@ -26,13 +24,14 @@ public static class FolderLook
         finally { busy(null); }
     }
 
-    /// <summary>Where a Browse dialog should open: the first of these paths' parents that exists, or null.</summary>
-    public static Task<string?> NearAsync(params string?[] paths) =>
-        InTimeAsync(() => paths.Select(MainViewModel.ParentOf).FirstOrDefault(p => p is not null), BrowseWait);
-
-    public static async Task<string?> InTimeAsync(Func<string?> look, TimeSpan wait)
+    /// <summary>
+    /// The first of these looks that finds something, or null. They run together, so one at a server that has gone, still
+    /// waiting after <paramref name="wait"/>, doesn't cost the ones after it.
+    /// </summary>
+    public static async Task<string?> FirstAsync(TimeSpan wait, params Func<string?>[] looks)
     {
-        try { return await Task.Run(look).WaitAsync(wait); }
-        catch (TimeoutException) { return null; }
+        var running = looks.Select(l => Task.Run(l)).ToArray();
+        await Task.WhenAny(Task.WhenAll(running), Task.Delay(wait));
+        return running.Where(t => t.IsCompletedSuccessfully).Select(t => t.Result).FirstOrDefault(p => p is not null);
     }
 }

@@ -18,17 +18,18 @@ public sealed partial class ScanSetViewModel : ObservableObject
 {
     private readonly Func<string, string?, Task<string?>> _pickFolder;
     private IReadOnlyList<ScanSetRow> _all = Array.Empty<ScanSetRow>();
-    /// <summary>Every pair compared, the ignored among them; <see cref="_shown"/> is the same with those set apart.</summary>
+    /// <summary>Every pair compared, the ignored and outdated among them; <see cref="_shown"/> is the same with those set apart.</summary>
     private ScanSetResult? _result;
     private ScanSetResult? _shown;
     private IReadOnlyList<ScanSetRow> _ignoredRows = Array.Empty<ScanSetRow>();
+    private IReadOnlyList<ScanSetRow> _outdatedRows = Array.Empty<ScanSetRow>();
     private IgnoredPairs _ignored = IgnoredPairs.Empty;
     private RunInputs? _ran;
     private readonly AppLog _logFile;
     /// <summary>The lines of the run whose rows are shown, for its export.</summary>
     private RunLog? _runLog;
     private CancellationTokenSource? _cancel;
-    private string? _plotFolder;
+    private readonly LastFolders _folders;
 
     /// <summary>What a run was given, kept for the export, the labels and the note when the criterion changes.</summary>
     private sealed record RunInputs(string FolderA, string FolderB, string AliasA, string AliasB, ProfileComparisonOptions Options)
@@ -37,10 +38,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
         public string Stem { get; } = ExportFolder.Stem(AliasA, AliasB, DateTime.UtcNow);
     }
 
-    public ScanSetViewModel(Func<string, string?, Task<string?>> pickFolder, AppLog? logFile = null)
+    public ScanSetViewModel(Func<string, string?, Task<string?>> pickFolder, AppLog? logFile = null, LastFolders? folders = null)
     {
         _logFile = logFile ?? AppLog.None;
         _pickFolder = pickFolder;
+        _folders = folders ?? new LastFolders();
         EnergyFilter.Changed += (_, _) => { RefillFields(); Refilter(); };
         FieldFilter.Changed += (_, _) => Refilter();
         ChamberFilter.Changed += (_, _) => Refilter();
@@ -63,6 +65,13 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty] private string _aliasA = ScanSetRows.DefaultAliasA;
     [ObservableProperty] private string _aliasB = ScanSetRows.DefaultAliasB;
     [ObservableProperty] private string _excludeFolders = "";
+    /// <summary>Leaves out scans measured again later (<see cref="RepeatedScans"/>); without it they are flagged. Nothing is compared again.</summary>
+    [ObservableProperty] private bool _newestOnly;
+    partial void OnNewestOnlyChanged(bool value)
+    {
+        if (_ran is not { } ran || _result is not { } result || IsRunning) return;
+        SetResult(result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options);
+    }
 
     // The Doses vs scans tab's defaults: 1%/1 mm gamma. Set A is the reference, as its label says (crcrewso, 2026-12-29).
     [ObservableProperty] private double _dosePercent = 1;
@@ -83,7 +92,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         {
             ReferenceFolder = Last.Unless(FolderA, ""), EvaluatedFolder = Last.Unless(FolderB, ""),
             ReferenceAlias = Last.Unless(AliasA, ScanSetRows.DefaultAliasA), EvaluatedAlias = Last.Unless(AliasB, ScanSetRows.DefaultAliasB),
-            ExcludeFolders = Last.Unless(ExcludeFolders, ""), DosePercent = Last.Unless(DosePercent, 1), DistanceMm = Last.Unless(DistanceMm, 1),
+            ExcludeFolders = Last.Unless(ExcludeFolders, ""), NewestOnly = Last.Unless(NewestOnly, false), DosePercent = Last.Unless(DosePercent, 1), DistanceMm = Last.Unless(DistanceMm, 1),
             Test = Last.Unless(Test, ProfileTest.Gamma), Local = Last.Unless(Local, false), ThresholdPercent = Last.Unless(ThresholdPercent, 10),
             DepthShift = Last.Unless(DepthShift, false), PassRatePercent = Last.Unless(PassRatePercent, 95),
             PlotFormat = Last.Unless(PlotFormat, "png"), ExportPlots = Last.Unless(ExportPlots, PlotSelection.Failing),
@@ -95,6 +104,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
             AliasA = value.ReferenceAlias ?? ScanSetRows.DefaultAliasA;
             AliasB = value.EvaluatedAlias ?? ScanSetRows.DefaultAliasB;
             ExcludeFolders = value.ExcludeFolders ?? "";
+            NewestOnly = value.NewestOnly ?? false;
             DosePercent = value.DosePercent ?? 1;
             DistanceMm = value.DistanceMm ?? 1;
             Test = value.Test ?? ProfileTest.Gamma;
@@ -139,6 +149,8 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [ObservableProperty] private string _show = ScanRows.AllPairs;
     [ObservableProperty] private string _find = "";
     [ObservableProperty] private string _listed = "";
+    /// <summary>The colours of the listed rows' flags, and how many rows have each.</summary>
+    [ObservableProperty] private IReadOnlyList<RowFlagCount> _flagKey = Array.Empty<RowFlagCount>();
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(FixHeaderACommand), nameof(FixHeaderBCommand))] private ScanSetRow? _selectedRow;
 
     /// <summary>Shows the header-fix form and says what the person chose; set by the window. Unset, the fix commands do nothing.</summary>
@@ -238,14 +250,14 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseAAsync()
     {
-        var picked = await _pickFolder("Reference: a folder of PTW mcc scans", await FolderLook.NearAsync(FolderA, FolderB));
+        var picked = await _folders.PickAsync(_pickFolder, "Reference: a folder of PTW mcc scans", "ScansVsScans.Reference", FolderA, FolderB);
         if (picked is not null) FolderA = picked;
     }
 
     [RelayCommand]
     private async Task BrowseBAsync()
     {
-        var picked = await _pickFolder("Evaluated: a folder of PTW mcc scans", await FolderLook.NearAsync(FolderB, FolderA));
+        var picked = await _folders.PickAsync(_pickFolder, "Evaluated: a folder of PTW mcc scans", "ScansVsScans.Evaluated", FolderB, FolderA);
         if (picked is not null) FolderB = picked;
     }
 
@@ -330,9 +342,12 @@ public sealed partial class ScanSetViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(result);
         _result = result;
         _ran = new RunInputs(folderA, folderB, aliasA, aliasB, options);
-        var shown = _shown = _ignored.Split(result, folderA, folderB);
+        var shown = _ignored.Split(result, folderA, folderB);
+        if (NewestOnly) shown = RepeatedScans.NewestOnly(shown);
+        _shown = shown;
         _all = ScanSetRows.Build(shown, folderA, folderB);
-        _ignoredRows = ScanSetRows.Build(shown, folderA, folderB, ignored: true);
+        _ignoredRows = ScanSetRows.Build(shown, folderA, folderB, shown.Ignored);
+        _outdatedRows = ScanSetRows.Build(shown, folderA, folderB, shown.Outdated);
         Unpaired.Clear();
         foreach (var line in ScanSetRows.Unpaired(shown, folderA, folderB, aliasA, aliasB)) Unpaired.Add(line);
         string? curve = SelectedCurve;
@@ -345,7 +360,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
         _refilling = false;
         RefillFields();
         HasResult = true;
-        HasRows = _all.Count + _ignoredRows.Count > 0;
+        HasRows = _all.Count + _ignoredRows.Count + _outdatedRows.Count > 0;
         Refilter();
         Status = ScanSetRows.Summary(shown, _all, options, ScanSetRows.Sides(aliasA, aliasB));
         FixesLightA.Ran(folderA, result.FixedScansA, result.UnusedFixesA.Count);
@@ -363,7 +378,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     {
         _result = null;
         _ran = null;
-        _all = _ignoredRows = Array.Empty<ScanSetRow>();
+        _all = _ignoredRows = _outdatedRows = Array.Empty<ScanSetRow>();
         _ignored = IgnoredPairs.Empty;
         _shown = null;
         Unpaired.Clear();
@@ -391,13 +406,17 @@ public sealed partial class ScanSetViewModel : ObservableObject
     partial void OnShowChanged(string value) => Refilter();
     partial void OnFindChanged(string value) => Refilter();
 
+    /// <summary>Show, Outdated lists the pairs Newest only left out, rather than nothing.</summary>
+    private bool ListsLeftOut => Show == ScanRows.OutdatedPairs && _outdatedRows.Count > 0;
+
     private void Refilter()
     {
-        var from = Show == ScanRows.IgnoredOnly ? _ignoredRows : _all;
+        var from = Show == ScanRows.IgnoredOnly ? _ignoredRows : ListsLeftOut ? _outdatedRows : _all;
         var keep = ScanSetRows.Filter(from, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, ChamberFilter.Checked);
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);
+        FlagKey = RowFlag.Key(keep.Select(r => r.Flags));
         Listed = !HasResult ? "" : HelpText.Listed(keep.Count, from.Count, "pair");
         SelectedRow = keep.FirstOrDefault(r => ReferenceEquals(r, previous)) ?? keep.FirstOrDefault();
     }
@@ -429,9 +448,8 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private async Task SavePlotAsync()
     {
         if (SelectedRow is not { } row || SelectedResult is not { } result || SelectedLabels is not { } labels) return;
-        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? await FolderLook.NearAsync(FolderA));
+        var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the plot", "ScansVsScans.Plot", FolderA);
         if (folder is null) return;
-        _plotFolder = folder;
         string path = Path.Combine(folder, ScanSetRows.PlotFileName(row, PlotFormat));
         try { ProfilePlot.Save(result, labels, path); Status = $"Saved {path}"; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plot couldn't be saved: {ex.Message}"; _logFile.Failed("Saving a plot", ex); }
@@ -452,9 +470,9 @@ public sealed partial class ScanSetViewModel : ObservableObject
     {
         if (_ran is null || Rows.Count == 0) return;
         if (Show == ScanRows.IgnoredOnly) { Status = "Ignored pairs aren't exported: choose another Show."; return; }
-        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? await FolderLook.NearAsync(FolderA));
+        if (ListsLeftOut) { Status = "These pairs are left out: untick Newest only to save their plots."; return; }
+        var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the plots", "ScansVsScans.Plots", FolderA);
         if (folder is null) return;
-        _plotFolder = folder;
         var rows = Rows.Where(r => r.Pair.Result is not null).ToArray();
         var (format, aliasA, aliasB, name) = (PlotFormat, _ran.AliasA, _ran.AliasB, _ran.Stem + "-plots");
         IsRunning = true;
@@ -481,9 +499,8 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (_shown is null || _ran is null) return;
-        var folder = await _pickFolder("Folder for the results", _plotFolder ?? await FolderLook.NearAsync(FolderA));
+        var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the results", "ScansVsScans.Export", FolderA);
         if (folder is null) return;
-        _plotFolder = folder;
         var (result, ran, rows, plots, format) = (_shown, _ran, _all, ExportPlots, PlotFormat);
         IsRunning = true;
         try

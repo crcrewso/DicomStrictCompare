@@ -27,7 +27,7 @@
        scans folder's fixes file, never in the scan file. -->
   <StackPanel Margin="{DynamicResource DialogMargin}" Spacing="{DynamicResource Gap10}">
     <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-      <Run Text="{Binding File}"/><Run Text=", scan "/><Run Text="{Binding ScanNumber}"/>
+      <Run Text="{Binding File}"/><Run Text=", scan "/><Run Text="{Binding Number}"/>
     </TextBlock>
     <TextBlock Text="{Binding FileSays}" TextWrapping="Wrap" Opacity="0.8"/>
     <TextBlock Text="{Binding CheckSays}" TextWrapping="Wrap" Foreground="#C0392B" IsVisible="{Binding HasCheck}"/>

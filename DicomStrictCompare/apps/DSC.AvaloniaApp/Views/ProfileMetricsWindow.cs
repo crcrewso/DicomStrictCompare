@@ -40,6 +40,11 @@ internal sealed class ProfileMetricsWindow : Window
             Content = HelpText.MetricsAboutSessionCentreLabel, [ToolTip.TipProperty] = HelpText.MetricsAboutSessionCentre,
             [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.MetricsAboutSessionCentre)),
         };
+        var detector = new CheckBox
+        {
+            Content = HelpText.MetricsDetectorLabel, [ToolTip.TipProperty] = HelpText.MetricsDetector,
+            [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.MetricsDetector)),
+        };
         var close = new Button { Content = "Close", IsDefault = true, IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right };
         close.Click += (_, _) => Close();
 
@@ -48,6 +53,7 @@ internal sealed class ProfileMetricsWindow : Window
         body.Children.Add(boxes);
         body.Children.Add(iec);
         body.Children.Add(centre);
+        body.Children.Add(detector);
         body.Children.Add(close);
         Content = body;
     }

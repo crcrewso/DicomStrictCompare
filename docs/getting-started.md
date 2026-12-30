@@ -96,7 +96,7 @@ relying on a result:
 
 1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
    for the reference calculation, one for the calculation under test. {doc}`preparing-doses` has advice.
-2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. *Browse*, or drop a folder on its box. Give each a short name of your own, its *Alias*;
+2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. *Browse*, or drop a folder on its box. Each *Browse* and save dialog opens where it was last used, or, the first time, where any was. Give each a short name of your own, its *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
    *Beam parameters (preview)* ignores names and pairs beams that match:
@@ -125,14 +125,23 @@ relying on a result:
 7. **Read the result.** *Key* is the plan and beam the pair was matched on. *Pass %* is the share of tested points that passed: 100 means the doses agree everywhere under
    that criterion. This tab gives no verdict; the limit is yours to set.
 8. **Export results** makes a new folder inside the one you choose, named by the two aliases and the time of the run, so
-   exports never mix. In it are the rows, any unpaired doses, and plots of each pair in `plots/<plan>/`. It first
+   exports never mix. The result files are written before the plots, so a plot that fails costs only itself. In the folder are the rows, any unpaired doses, and plots of each pair in `plots/<plan>/`. It first
    asks which curves to draw: the depth dose, and inplane and crossplane at the Graphs tab's depths or others. *Plots*
    chooses which pairs are drawn: *All*, *Failing* (a point failed under any criterion), or *None*, which skips the question. See [Results](results.md#doses-vs-doses).
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
-Every heading has hover text, and so does each flag: it says which value is whose. **Highlighted rows** are flagged by the header checks, which look for
-differences between the two sides' files and plans (the *Checks* column): here, every pair's grids are 1.5 to 3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
+Every heading has hover text, and so does each flag: it says which value is whose. **Coloured rows** are flagged by the header checks, which look for
+differences between the two sides' files and plans (the *Checks* column): here, every pair's grids are 1.5 to 3 times apart in spacing. *Only flagged rows* lists just those. Each kind of flag has its colour, named and counted above the table; a row with several has a band of each:
+
+| Colour | Flag |
+|---|---|
+| Amber | *Grid*: the two grids' spacing. On the scans tabs, *Header*: a scan disagrees with its header |
+| Violet | *Beam*: energy, MU, field or another beam setting |
+| Teal | *Dose type*: units, type or summation |
+| Blue | *Outdated*: a scan was measured again, or is a copy ({ref}`Scans measured more than once <repeated-scans>`) |
+
+ The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
 none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
 counts the rows listed, as every table does: "12 of 78 rows listed". *Columns…* lists the columns: tick
 the ones to show, and drag a row by its ≡ (or use ↑ and ↓) to move it; *Default columns* puts them back. Dragging a
@@ -258,7 +267,7 @@ it. The whole scan the wheel zooms out to is rounded the same way.
 *Find* lists the rows that hold every word you type: "10FFF 6x6" gives the 10FFF folder's 6 × 6 scans.
 
 Both scans tabs are laid out alike: the folders, with *Alias* and *Skip folders* on the right; the
-criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; and *Run*, *Cancel*, *Clear* and
+criterion; the filters, which act on *Pairs* and rest while *Unpaired* shows; *Newest only*, which leaves out scans measured again since ({ref}`Scans measured more than once <repeated-scans>`); and *Run*, *Cancel*, *Clear* and
 *Export results* at the bottom right, beside the status, as on Doses vs doses. In both tabs, **Detector** filters by the detector each scan was measured with (a chamber, diode or array, as its
 header names it), and the tables show it as a column; in Scans vs scans a pair stays while both of its scans' detectors
 are ticked. **Table** puts the table above, left of, right of or below the figure; above or below, the curves and the
@@ -298,6 +307,7 @@ with no run, and is kept with the settings. The *Settings* tab has the same choi
   - It's one shift per session (file and detector) and axis: the median of its profiles' FWHM midpoints.
   - A field off the others' centre still shows its own CAX offset.
   - A calculated dose stays on its nominal axis.
+- ***Detector, in the figure's metrics box*** names each scan's detector there, depth doses too. The tables and exports always have it.
 - ***Show the profile figures' legend*** hides or shows the legend of file names and colours on the Graphs and scans figures, on
   screen and in saved images. Each figure's right-click menu has the same switch.
 
@@ -318,7 +328,7 @@ The Settings tab holds what applies to this machine and this user, saved as it c
 The scans tabs' *Table* place, each table's columns and the beam-parameter match are kept too.
 
 **Start where I left off** opens DSC with each tab's folders, names and criteria, *Plan label filter* and *Skip folders*, its plot choices,
-and the window's size, as they were at the last run or when the window was closed. On by default. What narrows a table (the filters
+where each *Browse* and save dialog was last used, and the window's size, as they were at the last run or when the window was closed. On by default. What narrows a table (the filters
 above it, *Show*, *Find*) isn't kept. Untick it on a login that
 several people share: each start is then afresh, and what was kept is forgotten. A window opened with [options](#from-the-command-line)
 always starts afresh, so a script gives the same rows for everyone.

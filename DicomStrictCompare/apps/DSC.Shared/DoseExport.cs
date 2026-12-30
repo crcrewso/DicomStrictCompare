@@ -12,11 +12,11 @@ using DSC.Shared.Graphs;
 namespace DSC.Shared;
 
 /// <summary>What an export wrote: its own folder, the CSV files, how many plots, and why a pair has none.</summary>
-public sealed record DoseExportResult(string Folder, IReadOnlyList<string> Files, int Plots, IReadOnlyList<(string Reason, int Pairs)> NotDrawn)
+public sealed record DoseExportResult(string Folder, IReadOnlyList<string> Files, int Plots, IReadOnlyList<(string Reason, int Pairs)> NotDrawn, string? Problem = null)
 {
     public override string ToString() =>
         $"Wrote {string.Join(" and ", Files.Select(Path.GetFileName))}" + (Plots > 0 ? $" and {Plots} plot(s)" : "") + $" in {Folder}"
-        + string.Concat(NotDrawn.Select(n => $"; no plot for {n.Pairs} pair(s): {n.Reason}"));
+        + string.Concat(NotDrawn.Select(n => $"; no plot for {n.Pairs} pair(s): {n.Reason}")) + (Problem is null ? "" : "; " + Problem);
 }
 
 /// <summary>
@@ -48,15 +48,19 @@ public static class DoseExport
     {
         ArgumentNullException.ThrowIfNull(session);
         string stem = CsvReport.Stem(session), folder = ExportFolder.New(parent, stem);
-        var (names, reasons) = plots == PlotSelection.None
-            ? (new Dictionary<(string, string), string[]>(), Array.Empty<(string, int)>())
-            : Draw(session, folder, plots, curves ?? DosePlots.DepthDoseOnly, say, cancellation);
-        var files = CsvReport.Write(session, folder, stem, names.ToDictionary(n => n.Key, n => string.Join("; ", n.Value))).Concat(ExportFolder.WriteLog(folder, stem, log)).ToArray();
-        return new DoseExportResult(folder, files, names.Values.Sum(n => n.Length), reasons);
+        var files = CsvReport.Write(session, folder, stem).Concat(ExportFolder.WriteLog(folder, stem, log)).ToArray();
+        if (plots == PlotSelection.None) return new DoseExportResult(folder, files, 0, Array.Empty<(string, int)>());
+        var names = new ConcurrentDictionary<(string, string), string[]>();
+        IReadOnlyList<(string, int)> reasons = Array.Empty<(string, int)>();
+        string? problem = PlotsLast.Run(() => reasons = Draw(session, folder, plots, curves ?? DosePlots.DepthDoseOnly, say, cancellation, names),
+            () => CsvReport.Write(session, folder, stem, names.ToDictionary(n => n.Key, n => string.Join("; ", n.Value))));
+        return new DoseExportResult(folder, files, names.Values.Sum(n => n.Length), reasons, problem);
     }
 
-    private static (Dictionary<(string, string), string[]> Names, IReadOnlyList<(string, int)> NotDrawn) Draw(
-        ComparisonSession session, string folder, PlotSelection which, DosePlots curves, Action<string>? say, CancellationToken cancellation)
+    /// <summary>Draws the plots, each named in <paramref name="names"/> as it is; why any pair has none.</summary>
+    private static IReadOnlyList<(string, int)> Draw(
+        ComparisonSession session, string folder, PlotSelection which, DosePlots curves, Action<string>? say, CancellationToken cancellation,
+        ConcurrentDictionary<(string, string), string[]> names)
     {
         var pairs = session.Match.Pairs.GroupBy(p => (p.Source.Dose.SourcePath, p.Target.Dose.SourcePath)).ToDictionary(g => g.Key, g => g.First());
         var jobs = new List<(MatchedDosePair Pair, IReadOnlyList<ResultRow> Rows, string Name)>();
@@ -73,7 +77,6 @@ public static class DoseExport
             jobs.Add((pair, rows.ToArray(), name));
         }
 
-        var names = new ConcurrentDictionary<(string, string), string[]>();
         var reasons = new ConcurrentBag<string>();
         int done = 0;
         Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4), CancellationToken = cancellation }, job =>
@@ -85,7 +88,7 @@ public static class DoseExport
             int n = Interlocked.Increment(ref done);
             if (n % 20 == 0 || n == jobs.Count) say?.Invoke($"Drawing plots: {n} of {jobs.Count}");
         });
-        return (new Dictionary<(string, string), string[]>(names), reasons.GroupBy(r => r).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2).ToArray());
+        return reasons.GroupBy(r => r).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2).ToArray();
     }
 
     /// <summary>One pair's images, each named in <paramref name="drawn"/> once written; the reasons for any it doesn't have.</summary>

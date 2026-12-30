@@ -48,7 +48,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Global reference dose:** the threshold and a global dose difference can be a percentage of the central-axis maximum, not only the volume
   maximum. Every row says which was used and why.
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
-  highlighted, and plan-level findings are listed once on the *Plans* tab.
+  coloured, and plan-level findings are listed once on the *Plans* tab.
 - **A field-edge check** of each dose against its plan's jaws.
 - **One unreadable scan no longer stops a folder.** A file that isn't a scan, a scan whose positions repeat, or one that a
   check can't use, is listed as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does
@@ -79,6 +79,14 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   later version. `--gpu-float` and `--beam-match` no longer change the saved settings, and two open windows no longer
   undo each other's changes.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
+- **Scans measured more than once are flagged** on the scans tabs: outdated ones and copies, by the time measured. *Newest only* (`--newest-only`)
+  leaves them out. See {ref}`Scans measured more than once <repeated-scans>`.
+- **Each kind of flag has its own colour,** named and counted above the table. A row with several has a band of each.
+- **A scan number used several times in a merged file** gets a letter: 1a, 1b. A header fix saved for "scan 1" of such a file used to change all of them; it is
+  now listed under *Unpaired*, to be made again for the right scan.
+- **The detector can be named in a figure's metrics box** (*Profile metrics…*). The box also shrinks to fit a small plot; its first lines used to be cut off.
+- **Exports write the result files before the plots,** so a plot that fails, or a stop midway, no longer costs the results.
+- **Every *Browse* and save dialog opens where it was last used,** else where any was, also after a restart.
 - **Ignore this pair,** on the same menu, leaves a problematic scan's comparison out of the table, the counts and the exports.
   *Show*, *Ignored* brings it back. See {ref}`Leaving out a problematic pair <ignored-pairs>`.
 - **The build number** (the commit's first 7 characters) shows in the Settings tab's *About*, at the foot of every Help

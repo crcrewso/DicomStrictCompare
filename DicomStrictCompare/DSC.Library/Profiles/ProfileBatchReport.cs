@@ -26,7 +26,7 @@ namespace DSC.Library.Profiles
         /// <param name="plots">Each results row's image, relative to <paramref name="folder"/>, by row number from 1.</param>
         public static IReadOnlyList<string> Write(string folder, string stem, string scans, string doses, ProfileComparisonOptions options,
             string? plans, string? exclude, ProfileBatchResult result, bool curves, IReadOnlyDictionary<int, string> plots, string tool = "DSC.Profiles",
-            ProfileMetricChoice? metrics = null, string scansAlias = DefaultScansAlias, string dosesAlias = DefaultDosesAlias)
+            ProfileMetricChoice? metrics = null, string scansAlias = DefaultScansAlias, string dosesAlias = DefaultDosesAlias, bool plotsToCome = false)
         {
             metrics ??= ProfileMetricChoice.Current;
             ArgumentNullException.ThrowIfNull(options);
@@ -57,11 +57,12 @@ namespace DSC.Library.Profiles
                 $"plan label filter: {plans ?? "(none)"}; scan folders excluded: {exclude ?? "(none)"}",
                 $"header fixes: {HeaderFixesLine(result)}",
                 $"ignored pairs: {(result.Ignored.Count == 0 ? "none" : $"{result.Ignored.Count}, listed in {Path.GetFileName(unpaired)}")}",
+                $"repeated scans: {RepeatsLine(result, Path.GetFileName(unpaired))}",
                 $"{result.Scans} scans in {result.ScanFiles} files; {result.Doses} doses; {result.Rows.Count} pairs; {result.Unmatched.Count} scans unpaired"
                     + (result.SkippedDoses.Count > 0 ? $"; {result.SkippedDoses.Count} electron doses with a custom cutout skipped" : "")
                     + (result.PassedOver.Count > 0 ? $"; {result.PassedOver.Count} matching doses not used (a finer grid of the same algorithm was)" : ""),
                 $"{result.Threads} thread(s), {result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s",
-                $"plots: {(plots.Count == 0 ? "none" : $"{plots.Count} in {plots.Values.First().Split(Path.DirectorySeparatorChar)[0]}")}",
+                $"plots: {(plotsToCome ? "still being drawn when this was written; a finished export says how many" : plots.Count == 0 ? "none" : $"{plots.Count} in {plots.Values.First().Split(Path.DirectorySeparatorChar)[0]}")}",
             });
             written.Add(settings);
             return written;
@@ -86,11 +87,15 @@ namespace DSC.Library.Profiles
                     + string.Join("; ", result.UnusedFixes.Select(u => $"{u.Fix} ({u.Reason})")) : "");
         }
 
+        private static string RepeatsLine(ProfileBatchResult result, string unpaired) => result.Repeats.Count == 0 ? "none"
+            : $"{result.Repeats.Count} outdated or copied scan(s), " + (result.Outdated.Count == 0 ? "marked in the results' repeat column"
+                : $"the newest used: {result.Outdated.Count} pair(s) left out, listed in {unpaired}");
+
         private static readonly string[] ResultColumns =
         {
             "row", "doses_alias", "scans_alias", "scan_file", "scan_folder", "scan_number", "curve", "pdd_direction", "depth_mm", "offaxis_crossplane_mm", "offaxis_inplane_mm",
             "beam", "detector", "dose_file", "plan_label", "beam_name", "algorithm", "grid_mm", "surface", "pairing_notes",
-            "header_fix", "header_check", "header_field_mm", "scan_field_mm", "scan_asymmetry_percent",
+            "header_fix", "header_check", "repeat", "header_field_mm", "scan_field_mm", "scan_asymmetry_percent",
             "normalization", "session_dmax_mm", "session_factor", "points", "outside_grid", "evaluated", "passed", "pass_rate_percent", "mean_gamma", "max_gamma",
             "depth_shift_mm", "constancy_percent",
             "dmax_measured_mm", "dmax_calculated_mm", "pdd_10cm_measured", "pdd_10cm_calculated", "pdd_20cm_measured", "pdd_20cm_calculated",
@@ -139,7 +144,7 @@ namespace DSC.Library.Profiles
                     dosesAlias, scansAlias,
                     Path.GetRelativePath(scans, r.Scan.File),
                     r.Scan.RelativeFolder,
-                    r.Scan.ScanNumber.ToString(Ci),
+                    r.Scan.Number,
                     s.CurveType.ToString(),
                     r.Scan.Profile.Conditions.Acquisition.DepthDirection switch
                     {
@@ -161,6 +166,7 @@ namespace DSC.Library.Profiles
                     string.Join("; ", r.PairingNotes),
                     r.Scan.HeaderFix is { } fix ? fix.Describe() + (string.IsNullOrWhiteSpace(fix.Note) ? "" : "; " + fix.Note) : "",
                     r.HeaderCheck.Summary,
+                    result.RepeatOf(r.Scan) is { } repeat ? $"{repeat.Word}: {repeat.Say(r.Scan, scans)}" : "",
                     N(r.HeaderCheck.HeaderFieldMm, "0.#"), N(r.HeaderCheck.MeasuredFieldMm, "0.0"), N(r.HeaderCheck.AsymmetryPercent, "0.00"),
                     x?.Normalization.ToString(),
                     N(x?.SessionDmaxMm, "0.00"), N(x?.SessionFactor, "G6"),
@@ -194,7 +200,7 @@ namespace DSC.Library.Profiles
                 });
                 sb.AppendLine(string.Join(",", fields.Select(Csv)));
             }
-            File.WriteAllText(path, sb.ToString(), CsvFile.Encoding);
+            CsvFile.Write(path, sb.ToString());
         }
 
         private static void WriteUnpaired(string path, string scans, ProfileBatchResult result)
@@ -204,16 +210,24 @@ namespace DSC.Library.Profiles
             foreach (var u in result.Unmatched)
                 sb.AppendLine(string.Join(",", new[]
                 {
-                    Path.GetRelativePath(scans, u.Scan.File), u.Scan.ScanNumber.ToString(Ci), u.Scan.Profile.Scan.CurveType.ToString(),
+                    Path.GetRelativePath(scans, u.Scan.File), u.Scan.Number, u.Scan.Profile.Scan.CurveType.ToString(),
                     N(u.Scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(u.Scan.Profile).Setup?.ToString(), u.Reason,
                     u.HeaderCheck.Summary
                 }.Select(Csv)));
             foreach (var r in result.Ignored)
                 sb.AppendLine(string.Join(",", new[]
                 {
-                    Path.GetRelativePath(scans, r.Scan.File), r.Scan.ScanNumber.ToString(Ci), r.Scan.Profile.Scan.CurveType.ToString(),
+                    Path.GetRelativePath(scans, r.Scan.File), r.Scan.Number, r.Scan.Profile.Scan.CurveType.ToString(),
                     N(r.Scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(r.Scan.Profile).Setup?.ToString(),
                     $"pair with {Path.GetFileName(r.Dose.Dose.SourcePath)} {IgnoredPairs.Said(r.Result)}", r.HeaderCheck.Summary
+                }.Select(Csv)));
+            foreach (var r in result.Outdated)
+                sb.AppendLine(string.Join(",", new[]
+                {
+                    Path.GetRelativePath(scans, r.Scan.File), r.Scan.Number, r.Scan.Profile.Scan.CurveType.ToString(),
+                    N(r.Scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(r.Scan.Profile).Setup?.ToString(),
+                    $"pair with {Path.GetFileName(r.Dose.Dose.SourcePath)} left out: {result.RepeatOf(r.Scan)?.Word}, {result.RepeatOf(r.Scan)?.Say(r.Scan, scans)}",
+                    r.HeaderCheck.Summary
                 }.Select(Csv)));
             foreach (var (fix, reason) in result.UnusedFixes)
                 sb.AppendLine(string.Join(",", new[] { fix, "", "", "", "", "header fix not used: " + reason, "" }.Select(Csv)));
@@ -224,7 +238,7 @@ namespace DSC.Library.Profiles
             foreach (var (scan, dose, reason) in result.PassedOver)
                 sb.AppendLine(string.Join(",", new[]
                 {
-                    Path.GetRelativePath(scans, scan.File), scan.ScanNumber.ToString(Ci), scan.Profile.Scan.CurveType.ToString(),
+                    Path.GetRelativePath(scans, scan.File), scan.Number, scan.Profile.Scan.CurveType.ToString(),
                     N(scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(scan.Profile).Setup?.ToString(),
                     $"dose not used: {Path.GetFileName(dose)}: {reason}", ""
                 }.Select(Csv)));

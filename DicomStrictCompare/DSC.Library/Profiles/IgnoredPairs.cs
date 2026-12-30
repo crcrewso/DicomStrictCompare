@@ -8,7 +8,8 @@ namespace DSC.Library.Profiles
     /// A scan measured again or a dose calculated again doesn't match, so its comparison comes back.
     /// </summary>
     public sealed record IgnoredPair(string Scan, int ScanNumber, DateTime? Measured, string? DoseUid = null,
-        string? EvaluatedScan = null, int? EvaluatedScanNumber = null, DateTime? EvaluatedMeasured = null)
+        string? EvaluatedScan = null, int? EvaluatedScanNumber = null, DateTime? EvaluatedMeasured = null,
+        string? ScanSuffix = null, string? EvaluatedScanSuffix = null)
     {
         /// <summary>A scan with a dose, on Doses vs scans.</summary>
         public static IgnoredPair Of(ProfilePairRow row, string scansFolder)
@@ -16,7 +17,8 @@ namespace DSC.Library.Profiles
             ArgumentNullException.ThrowIfNull(row);
             var dose = row.Dose.Dose;
             return new(ScanHeaderFixes.KeyOf(scansFolder, row.Scan.File), row.Scan.ScanNumber, row.Scan.Profile.Conditions.MeasuredAt,
-                string.IsNullOrWhiteSpace(dose.SOPInstanceUID) ? Path.GetFileName(dose.SourcePath) : dose.SOPInstanceUID.Trim());
+                string.IsNullOrWhiteSpace(dose.SOPInstanceUID) ? Path.GetFileName(dose.SourcePath) : dose.SOPInstanceUID.Trim(),
+                ScanSuffix: SuffixOf(row.Scan));
         }
 
         /// <summary>A reference scan with an evaluated one, on Scans vs scans.</summary>
@@ -24,8 +26,11 @@ namespace DSC.Library.Profiles
         {
             ArgumentNullException.ThrowIfNull(row);
             return new(ScanHeaderFixes.KeyOf(folderA, row.A.File), row.A.ScanNumber, row.A.Profile.Conditions.MeasuredAt, null,
-                ScanHeaderFixes.KeyOf(folderB, row.B.File), row.B.ScanNumber, row.B.Profile.Conditions.MeasuredAt);
+                ScanHeaderFixes.KeyOf(folderB, row.B.File), row.B.ScanNumber, row.B.Profile.Conditions.MeasuredAt,
+                SuffixOf(row.A), SuffixOf(row.B));
         }
+
+        private static string? SuffixOf(ScanRef scan) => scan.Suffix.Length > 0 ? scan.Suffix : null;
 
         /// <summary>File names compare without case, as header fixes do.</summary>
         internal IgnoredPair Key => this with { Scan = Scan.ToUpperInvariant(), EvaluatedScan = EvaluatedScan?.ToUpperInvariant() };
@@ -100,23 +105,7 @@ namespace DSC.Library.Profiles
             ArgumentNullException.ThrowIfNull(result);
             var ignored = result.Rows.ToLookup(r => _pairs.Count > 0 && Contains(IgnoredPair.Of(r, scansFolder)));
             if (!ignored[true].Any()) return result;
-            return new ProfileBatchResult
-            {
-                Rows = ignored[false].ToArray(),
-                Ignored = ignored[true].ToArray(),
-                Unmatched = result.Unmatched,
-                UnreadableScans = result.UnreadableScans,
-                UnreadableDoses = result.UnreadableDoses,
-                SkippedDoses = result.SkippedDoses,
-                PassedOver = result.PassedOver,
-                ScanFiles = result.ScanFiles,
-                Scans = result.Scans,
-                Doses = result.Doses,
-                Threads = result.Threads,
-                Elapsed = result.Elapsed,
-                HeaderFixesPath = result.HeaderFixesPath,
-                UnusedFixes = result.UnusedFixes,
-            };
+            return result with { Rows = ignored[false].ToArray(), Ignored = ignored[true].ToArray() };
         }
 
         /// <summary>As the other <c>Split</c>. A reference scan's candidates count only the pairs left, so ignoring one of two
@@ -126,23 +115,7 @@ namespace DSC.Library.Profiles
             ArgumentNullException.ThrowIfNull(result);
             var ignored = result.Rows.ToLookup(r => _pairs.Count > 0 && Contains(IgnoredPair.Of(r, folderA, folderB)));
             if (!ignored[true].Any()) return result;
-            var fewer = ignored[true].GroupBy(r => r.A, ReferenceEqualityComparer.Instance).ToDictionary(g => g.Key!, g => g.Count(), ReferenceEqualityComparer.Instance);
-            return new ScanSetResult
-            {
-                Rows = ignored[false].Select(r => fewer.TryGetValue(r.A, out int n) ? r with { Candidates = r.Candidates - n } : r).ToArray(),
-                Ignored = ignored[true].ToArray(),
-                UnmatchedA = result.UnmatchedA,
-                UnmatchedB = result.UnmatchedB,
-                UnreadableA = result.UnreadableA,
-                UnreadableB = result.UnreadableB,
-                ScansA = result.ScansA,
-                ScansB = result.ScansB,
-                FilesA = result.FilesA,
-                FilesB = result.FilesB,
-                Elapsed = result.Elapsed,
-                UnusedFixesA = result.UnusedFixesA,
-                UnusedFixesB = result.UnusedFixesB,
-            };
+            return result with { Rows = ScanSetBatch.Recount(ignored[false], ignored[true]), Ignored = ignored[true].ToArray() };
         }
 
         /// <summary>"ignored; it had failed": what an unpaired list says of an ignored pair.</summary>

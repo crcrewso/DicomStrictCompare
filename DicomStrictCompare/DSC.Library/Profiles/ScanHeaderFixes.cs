@@ -28,6 +28,7 @@ namespace DSC.Library.Profiles
     /// <param name="FieldCentreInplaneMm">The field's centre from the axis, at the isocentre, on the tank's axis as the
     /// file has it: a mirror turns it. -75 for a 30 cm field with one half blocked.</param>
     /// <param name="FieldCentreCrossplaneMm">The same for the crossplane axis.</param>
+    /// <param name="Suffix">Which of a merged file's scans of one number, "b" for scan 1b (<see cref="ScanRef.Suffix"/>).</param>
     public sealed record ScanHeaderFix(
         string File,
         int? Scan = null,
@@ -45,8 +46,12 @@ namespace DSC.Library.Profiles
         double? SsdMm = null,
         double? DepthMm = null,
         double? FieldCentreInplaneMm = null,
-        double? FieldCentreCrossplaneMm = null)
+        double? FieldCentreCrossplaneMm = null,
+        string? Suffix = null)
     {
+        /// <summary>"3", "1b", or null for every scan in the file.</summary>
+        [JsonIgnore] public string? Number => Scan is { } n ? n.ToString(CultureInfo.InvariantCulture) + Suffix : null;
+
         /// <summary>What it sets, in a line: "energy 10, field 200 x 200 mm, wedge 15 OUT".</summary>
         public string Describe()
         {
@@ -154,31 +159,33 @@ namespace DSC.Library.Profiles
             var file = new FixesFile(
                 "Header fixes for the water-tank scans in this folder, made in DicomStrictCompare. Each replaces the named values of "
                 + "a scan's header (scan null: every scan in the file); the scan files themselves are unchanged.",
-                _fixes.OrderBy(f => f.File, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Scan ?? 0).ToList());
+                _fixes.OrderBy(f => f.File, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Number ?? "", NaturalOrder.Comparer).ToList());
             File.WriteAllText(path, JsonSerializer.Serialize(file, Json));
             SourcePath = path;
         }
 
-        /// <summary>Adds a fix, replacing any for the same file and scan number.</summary>
+        /// <summary>Adds a fix, replacing any for the same file and scan.</summary>
         public void Set(ScanHeaderFix fix)
         {
             if (fix is null) throw new ArgumentNullException(nameof(fix));
             if (fix.Refusal() is { } why) throw new ArgumentException(why, nameof(fix));
             fix = fix with { File = fix.File.Replace('\\', '/') };
-            Remove(fix.File, fix.Scan);
+            Remove(fix.File, fix.Scan, fix.Suffix);
+            if (!string.IsNullOrEmpty(fix.Suffix)) Remove(fix.File, fix.Scan);   // from before the suffixes: it names no one scan
             _fixes.Add(fix);
         }
 
         /// <summary>Removes the fix for exactly this file and scan number (null: the whole-file fix); true when there was one.</summary>
-        public bool Remove(string file, int? scan) =>
-            _fixes.RemoveAll(f => string.Equals(f.File, file.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase) && f.Scan == scan) > 0;
+        public bool Remove(string file, int? scan, string? suffix = null) =>
+            _fixes.RemoveAll(f => string.Equals(f.File, file.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)
+                && f.Scan == scan && (f.Suffix ?? "") == (suffix ?? "")) > 0;
 
         /// <summary>The fix for a scan: its own if there is one, else its file's, else null.</summary>
-        public ScanHeaderFix? For(string file, int scan)
+        public ScanHeaderFix? For(string file, int scan, string? suffix = null)
         {
             file = file.Replace('\\', '/');
             var mine = _fixes.Where(f => string.Equals(f.File, file, StringComparison.OrdinalIgnoreCase)).ToList();
-            return mine.FirstOrDefault(f => f.Scan == scan) ?? mine.FirstOrDefault(f => f.Scan is null);
+            return mine.FirstOrDefault(f => f.Scan == scan && (f.Suffix ?? "") == (suffix ?? "")) ?? mine.FirstOrDefault(f => f.Scan is null);
         }
 
         /// <summary>
@@ -188,17 +195,22 @@ namespace DSC.Library.Profiles
         public IReadOnlyList<(string Fix, string Reason)> Unused(string scansFolder, IEnumerable<ScanRef> scans)
         {
             if (scans is null) throw new ArgumentNullException(nameof(scans));
-            var read = scans.ToLookup(s => KeyOf(scansFolder, s.File), s => s.ScanNumber, StringComparer.OrdinalIgnoreCase);
+            var read = scans.ToLookup(s => KeyOf(scansFolder, s.File), s => s, StringComparer.OrdinalIgnoreCase);
             var unused = new List<(string, string)>();
             foreach (var f in _fixes)
             {
-                string name = f.File + (f.Scan is { } n ? $" scan {n}" : "");
+                string name = f.File + (f.Number is { } n ? $" scan {n}" : "");
                 if (!read.Contains(f.File))
                 {
                     if (!File.Exists(Path.Combine(scansFolder, f.File))) unused.Add((name, "the file isn't in the scans folder"));
                 }
-                else if (f.Scan is { } number && !read[f.File].Contains(number))
-                    unused.Add((name, $"no scan {number} could be read from the file"));
+                else if (f.Number is { } number && read[f.File].All(s => s.Number != number))
+                {
+                    var same = read[f.File].Where(s => s.ScanNumber == f.Scan).ToArray();
+                    unused.Add((name, same.Length > 1 && string.IsNullOrEmpty(f.Suffix)
+                        ? $"the file has {same.Length} scans of that number, now {same[0].Number} to {same[^1].Number}: fix the one it was for"
+                        : $"no scan {number} could be read from the file"));
+                }
             }
             return unused;
         }

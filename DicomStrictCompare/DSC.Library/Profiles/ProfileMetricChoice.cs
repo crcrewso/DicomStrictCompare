@@ -75,13 +75,14 @@ namespace DSC.Library.Profiles
         /// <summary><see cref="Current"/> changed: a window draws its figures again.</summary>
         public static event Action? Changed;
 
-        public ProfileMetricChoice(IEnumerable<ProfileMetric> shown, IecBanding banding, bool aboutSessionCentre = false)
+        public ProfileMetricChoice(IEnumerable<ProfileMetric> shown, IecBanding banding, bool aboutSessionCentre = false, bool detector = false)
         {
             ArgumentNullException.ThrowIfNull(shown);
             var set = shown.ToHashSet();
             Shown = Metrics.Select(m => m.Metric).Where(set.Contains).ToArray();
             Banding = banding;
             AboutSessionCentre = aboutSessionCentre;
+            Detector = detector;
         }
 
         /// <summary>
@@ -89,6 +90,9 @@ namespace DSC.Library.Profiles
         /// instead of the nominal CAX; off by default. Both are always taken, so this applies without running again.
         /// </summary>
         public bool AboutSessionCentre { get; }
+
+        /// <summary>The figure's metrics box also names the detector (crcrewso, 2026-12-30); off by default. The exports always do.</summary>
+        public bool Detector { get; }
 
         /// <summary>The chosen metrics, in the Settings tab's order.</summary>
         public IReadOnlyList<ProfileMetric> Shown { get; }
@@ -160,7 +164,7 @@ namespace DSC.Library.Profiles
             + (Shown.Any(m => m is ProfileMetric.FlatnessIec or ProfileMetric.SymmetryIec)
                 ? "; IEC banding " + (Banding == IecBanding.HalfField ? "half-field (FauxPID's code)" : "full field (FauxPID's documentation)") : "");
 
-        public override bool Equals(object? obj) => obj is ProfileMetricChoice o && o.Banding == Banding && o.AboutSessionCentre == AboutSessionCentre && o.Shown.SequenceEqual(Shown);
+        public override bool Equals(object? obj) => obj is ProfileMetricChoice o && o.Banding == Banding && o.AboutSessionCentre == AboutSessionCentre && o.Detector == Detector && o.Shown.SequenceEqual(Shown);
         public override int GetHashCode() => HashCode.Combine(Banding, Shown.Count);
     }
 }

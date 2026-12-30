@@ -78,7 +78,7 @@ public static class ProfilePlotExport
                 ProfilePlot.Save(job.Pair.Result!, LabelsFor(job.Pair, scansFolder).With(sides), Path.Combine(folder, name), width, height);
                 written[job.Row] = name;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 say?.Invoke($"row {job.Row}: the plot couldn't be written: {ex.Message}");
             }
@@ -96,7 +96,7 @@ public static class ProfilePlotExport
     public static ProfilePlotLabels LabelsFor(ProfilePairRow pair, string scansFolder)
     {
         ArgumentNullException.ThrowIfNull(pair);
-        return ProfilePlot.LabelsFor(pair.Scan.Profile, $"{Path.GetRelativePath(scansFolder, pair.Scan.File)} scan {pair.Scan.ScanNumber}", pair.Dose);
+        return ProfilePlot.LabelsFor(pair.Scan.Profile, $"{Path.GetRelativePath(scansFolder, pair.Scan.File)} scan {pair.Scan.Number}", pair.Dose);
     }
 
     /// <summary>"0012 X06 OPEN 10X10 s3 crossplane 100mm - RD.QAtpsPTW.6x 10x10.png": the row, then the pair's own name.</summary>
@@ -104,6 +104,6 @@ public static class ProfilePlotExport
     {
         ArgumentNullException.ThrowIfNull(pair);
         return row.ToString("0000", CultureInfo.InvariantCulture) + " "
-            + ProfilePlot.FileName(pair.Scan.File, pair.Scan.ScanNumber, pair.Scan.Profile.Scan, pair.Dose.Dose.SourcePath, format);
+            + ProfilePlot.FileName(pair.Scan.File, pair.Scan.Number, pair.Scan.Profile.Scan, pair.Dose.Dose.SourcePath, format);
     }
 }

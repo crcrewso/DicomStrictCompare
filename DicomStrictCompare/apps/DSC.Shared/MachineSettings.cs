@@ -95,6 +95,9 @@ public sealed record MachineSettings
     /// <summary>PM2: measured profiles' metrics about their session's field centre, not the nominal CAX.</summary>
     public bool MetricsAboutSessionCentre { get; init; }
 
+    /// <summary>The profile figures' metrics box also names the detector.</summary>
+    public bool MetricsDetector { get; init; }
+
     /// <summary>The profile figures' legend of file names and colours, shown (the default) or hidden (UX25).</summary>
     public bool ProfileLegend { get; init; } = true;
 
@@ -110,13 +113,15 @@ public sealed record MachineSettings
     public LastDosesVsScans? LastDosesVsScans { get; init; }
     public LastScansVsScans? LastScansVsScans { get; init; }
     public LastWindow? LastWindow { get; init; }
+    /// <summary>Where each Browse and Save dialog was last used (<see cref="Shared.LastFolders"/>).</summary>
+    public SortedDictionary<string, string>? LastFolders { get; init; }
 
     /// <summary>The metric choice these settings name; names it doesn't know are dropped.</summary>
     public DSC.Library.Profiles.ProfileMetricChoice MetricChoice() => new(
         ProfileMetrics is null ? DSC.Library.Profiles.ProfileMetricChoice.DefaultSet
             : ProfileMetrics.Select(n => Enum.TryParse<DSC.Library.Profiles.ProfileMetric>(n, out var m) ? m : (DSC.Library.Profiles.ProfileMetric?)null)
                 .OfType<DSC.Library.Profiles.ProfileMetric>(),
-        IecBanding, MetricsAboutSessionCentre);
+        IecBanding, MetricsAboutSessionCentre, MetricsDetector);
 
     /// <summary>The names to save: null when they are the default set, so a later default reaches users who never changed it.</summary>
     public static string[]? MetricsToSave(IEnumerable<DSC.Library.Profiles.ProfileMetric> shown)

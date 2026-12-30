@@ -90,7 +90,7 @@ public static class CsvReport
 
         var written = new List<string>();
         string results = Path.Combine(directory, stem + ".csv");
-        File.WriteAllText(results, ResultsText(session, plots), DSC.Library.CsvFile.Encoding);
+        DSC.Library.CsvFile.Write(results, ResultsText(session, plots));
         written.Add(results);
 
         if (session.Unmatched.Any() || session.Match.AmbiguousKeys.Count > 0)

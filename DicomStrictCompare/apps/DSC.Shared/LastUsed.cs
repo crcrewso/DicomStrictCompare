@@ -35,6 +35,7 @@ public sealed record LastDoses
 public abstract record LastScansTab
 {
     public string? ExcludeFolders { get; init; }
+    public bool? NewestOnly { get; init; }
     public double? DosePercent { get; init; }
     public double? DistanceMm { get; init; }
     public ProfileTest? Test { get; init; }
