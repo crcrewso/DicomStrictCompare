@@ -44,8 +44,9 @@ namespace DSC.Library.Regions
     /// </summary>
     /// <param name="InnerFieldFraction">High dose: this share of the field width, about the field centre (TG-53's central 80%).</param>
     /// <param name="PenumbraLowFraction">The penumbra runs out to where the reference falls to this share of its central-axis value (20%).</param>
-    /// <param name="PenumbraBeyondEdgeMm">...and at least this far outside the 50% edge, whichever is farther. 0 in the MPPG
-    /// presets, so the penumbra is 80% to 20% and nothing else; TG-53's other definition would be 5.</param>
+    /// <param name="PenumbraHalfWidthMm">...and no farther than this from the 50% edge, inward or outward: TG-53's other
+    /// definition, 0.5 cm inside and outside each edge. Without it the 20% point of a large field at depth lies far out in
+    /// the scatter, and the "penumbra" becomes a long gentle slope (crcrewso, 2026-12-30: "Cap the penumbra").</param>
     /// <param name="TailBeyondEdgeMm">The low-dose tail ends this far outside the 50% edge (MPPG's "up to 5 cm from field edge").</param>
     /// <param name="HighDoseLocalPercent">High dose: the difference as a percentage of the local reference dose.</param>
     /// <param name="PenumbraDistanceMm">Penumbra: the distance to agreement, in mm.</param>
@@ -58,7 +59,7 @@ namespace DSC.Library.Regions
         string Boundaries,
         double InnerFieldFraction,
         double PenumbraLowFraction,
-        double PenumbraBeyondEdgeMm,
+        double PenumbraHalfWidthMm,
         double TailBeyondEdgeMm,
         RegionLimit HighDoseLocalPercent,
         RegionLimit PenumbraDistanceMm,
@@ -108,8 +109,8 @@ namespace DSC.Library.Regions
             if (string.IsNullOrWhiteSpace(Name)) throw new InvalidDataException("A region preset needs a name.");
             if (!(InnerFieldFraction > 0 && InnerFieldFraction < 1)) throw new InvalidDataException("innerFieldFraction must be between 0 and 1");
             if (!(PenumbraLowFraction > 0 && PenumbraLowFraction < 0.5)) throw new InvalidDataException("penumbraLowFraction must be between 0 and 0.5");
-            if (!(PenumbraBeyondEdgeMm >= 0)) throw new InvalidDataException("penumbraBeyondEdgeMm must be 0 or more");
-            if (!(TailBeyondEdgeMm > PenumbraBeyondEdgeMm)) throw new InvalidDataException("tailBeyondEdgeMm must be beyond penumbraBeyondEdgeMm");
+            if (!(PenumbraHalfWidthMm > 0)) throw new InvalidDataException("penumbraHalfWidthMm must be positive");
+            if (!(TailBeyondEdgeMm > PenumbraHalfWidthMm)) throw new InvalidDataException("tailBeyondEdgeMm must be beyond penumbraHalfWidthMm");
             if (HighDoseLocalPercent is null || PenumbraDistanceMm is null || TailPercentOfMaximum is null)
                 throw new InvalidDataException("A region preset needs highDoseLocalPercent, penumbraDistanceMm and tailPercentOfMaximum.");
             HighDoseLocalPercent.Validate("highDoseLocalPercent");

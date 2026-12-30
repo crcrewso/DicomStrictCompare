@@ -106,20 +106,23 @@ judges each region against [MPPG 5.b](references.md)'s Table 6:
 | Region | Where | Judged by | MPPG 5.b |
 |---|---|---|---|
 | **High dose** | the central 80% of the width between the reference's 50% points; on a depth dose, from the depth of maximum on | the difference as a % of the local reference dose | 2%; 5% is shown as the hard limit |
-| **Shoulder** | from there out to where the reference falls to 80% of its central-axis value | the same | reported, not judged |
-| **Penumbra** | from 80% down to 20% | the distance, along the scan, to where the other curve has the same dose | 2 mm |
-| **Low-dose tail** | from the 20% point to 5 cm beyond the 50% edge | the difference as a % of the reference's maximum | 3% |
+| **Shoulder** | between the central part and the penumbra | the same | reported, not judged |
+| **Penumbra** | from 80% of the central-axis value down to 20%, and no farther than 5 mm either side of the 50% edge | the distance, along the scan, to where the other curve has the same dose | 2 mm |
+| **Low-dose tail** | from the penumbra's outer end to 5 cm beyond the 50% edge | the difference as a % of the reference's maximum | 3% |
 | **Beyond the tail** | farther out | the same | reported, not judged |
 | **Build-up** | a depth dose from the surface to the depth of maximum | the distance, as the penumbra | reported, not judged: MPPG gives it no tolerance |
 
 - **The boundaries are DSC's, not MPPG's.** MPPG names the three regions and their tolerances without saying where one
-  ends and the next begins. The central 80% and the 80% to 20% penumbra are [TG-53](references.md)'s.
+  ends and the next begins. The central 80%, the 80% to 20% penumbra and its 5 mm either side of the edge are all
+  [TG-53](references.md)'s.
 - **The 2% and 5%:** MPPG's 2% is for a field with one parameter changed from reference conditions, and its 5% for several
   (off axis under a wedge, say). DSC judges against 2% and counts the points over 5%.
 - **The detector is in the penumbra's number.** A scanning chamber widens a measured penumbra by an amount comparable with
   the 2 mm tolerance. Read a penumbra result with the *Detector* column beside it.
-- **At depth the penumbra is wide.** Scatter lifts the dose outside a large field, so the 20% point moves outward: on a
-  30 × 30 cm field at 6 MV the 80% to 20% width is about 6 mm at 1.6 cm deep and about 32 mm at 30 cm.
+- **Why the 5 mm.** Scatter lifts the dose outside a large field, so at depth the 20% point moves far outward: on one
+  measured 30 × 30 cm field at 6 MV the 80% to 20% width is about 6 mm at 1.6 cm deep and about 32 mm at 30 cm. A distance
+  in mm suits the steep edge, not that long slope, so the penumbra is held to a band at the edge and the rest is judged as
+  tail or reported as shoulder.
 - **A field with no flat part** (FFF, wedged) is sorted by the same rule. "High dose" is MPPG's name for the region, not a
   claim that it is flat.
 - **Left on the pass rate alone:** electron beams, for which MPPG gives one 3%/3 mm line and no regions.
