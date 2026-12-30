@@ -13,7 +13,7 @@ namespace DSC.Library.Maps
     {
         /// <summary>
         /// The cylinder's radius and length, those of the Sun Nuclear ArcCHECK's diodes: 104 mm (a 266 mm phantom with the
-        /// diodes 29 mm deep; the "21 cm" array diameter in its data sheet is rounded) by 210 mm.
+        /// diodes 29 mm deep) by 210 mm. Its data sheet's array diameter gives 105 mm: see design/arc-plots.md.
         /// </summary>
         public const double CylinderRadiusMm = 104, CylinderLengthMm = 210;
 
