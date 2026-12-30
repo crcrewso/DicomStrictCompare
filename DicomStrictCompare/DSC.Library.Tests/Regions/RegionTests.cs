@@ -47,6 +47,7 @@ namespace DSC.Library.Tests.Regions
             Assert.IsNull(b.BuildupDistanceMm, "MPPG gives the build-up no tolerance");
             Assert.AreEqual(0.8, b.InnerFieldFraction);
             Assert.AreEqual(0.2, b.PenumbraLowFraction);
+            Assert.AreEqual(5, b.PenumbraHalfWidthMm, "TG-53's 0.5 cm inside and outside each edge");
 
             var a = RegionPreset.Mppg5a;
             Assert.AreEqual("MPPG 5.a", a.Name);
@@ -65,7 +66,7 @@ namespace DSC.Library.Tests.Regions
             Assert.ThrowsExactly<InvalidDataException>(() => RegionPreset.Parse("{ not json"));
             // A preset with no tolerances can't judge anything.
             Assert.ThrowsExactly<InvalidDataException>(() => RegionPreset.Parse(
-                "{\"name\":\"x\",\"version\":1,\"source\":\"\",\"boundaries\":\"\",\"innerFieldFraction\":0.8,\"penumbraLowFraction\":0.2,\"penumbraBeyondEdgeMm\":0,\"tailBeyondEdgeMm\":50}"));
+                "{\"name\":\"x\",\"version\":1,\"source\":\"\",\"boundaries\":\"\",\"innerFieldFraction\":0.8,\"penumbraLowFraction\":0.2,\"penumbraHalfWidthMm\":5,\"tailBeyondEdgeMm\":50}"));
         }
 
         [TestMethod]
@@ -134,18 +135,68 @@ namespace DSC.Library.Tests.Regions
         }
 
         [TestMethod]
-        public void AFieldWithNoFlatPartHasNoShoulder()
+        public void AFieldWithNoFlatPartKeepsItsPenumbraAtTheEdge()
         {
             // An FFF-like peak: 100 on the axis falling 0.8 per mm to 64 at 45 mm, then straight to 0 at 55. It is under
-            // 80% (at 25 mm) well inside the central 80% of its width, so nothing lies between the two.
+            // 80% (at 25 mm) well inside the central 80% of its width, so the 80% point can't start the penumbra: the cap
+            // does, 5 mm inside the edge, and what lies between is shoulder.
             static double Peak(double x) => Math.Abs(x) <= 45 ? 100 - 0.8 * Math.Abs(x) : Math.Max(0, 64 * (55 - Math.Abs(x)) / 10);
             var map = CurveRegions.OfProfile(Curve(Peak), Preset);
             // 50% of 100 on a 6.4 per mm slope from 64 at 45: 45 + 14 / 6.4.
             Assert.AreEqual(45 + 14 / 6.4, map.Right.Edge, 1e-9);
             Assert.AreEqual(25, map.Right.High!.Value, 1e-9);
             Assert.IsTrue(map.Right.High < map.Right.Inner);
-            Assert.AreEqual(0, map.Count(CurveRegion.Shoulder));
-            Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 40], "past the central part, the slope is judged as penumbra");
+            double edge = 45 + 14 / 6.4;                      // 47.19
+            Assert.AreEqual(0.8 * edge, map.Right.Inner, 1e-9);   // 37.75
+            Assert.AreEqual(edge - 5, map.Right.PenumbraStart, 1e-9, "the cap, not the 80% point");   // 42.19
+            // 20% of 100 is at 55 - 20 / 6.4 = 51.875, nearer the edge than the cap's 52.19.
+            Assert.AreEqual(55 - 20 / 6.4, map.Right.PenumbraEnd, 1e-9);
+            Assert.AreEqual(CurveRegion.HighDose, map.Regions[150 + 37]);
+            Assert.AreEqual(CurveRegion.Shoulder, map.Regions[150 + 38]);
+            Assert.AreEqual(CurveRegion.Shoulder, map.Regions[150 + 42]);
+            Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 43]);
+            Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 51]);
+            Assert.AreEqual(CurveRegion.LowDoseTail, map.Regions[150 + 52]);
+            Assert.AreEqual(10, map.Count(CurveRegion.Shoulder), "38 to 42 mm on each side");
+        }
+
+        [TestMethod]
+        public void ALongSlopeIsNotAllPenumbra()
+        {
+            // As a large field looks at depth, where scatter carries the 20% point far out: flat to 90 mm, then falling
+            // only 2.5 per mm to 0 at 130. Its 50% edge is at 110, its 80% point at 98 and its 20% point at 122: 24 mm
+            // apart. The penumbra is held to 5 mm either side of the edge, 105 to 115, and the rest goes where it belongs.
+            static double Slope(double x) => 100 * Math.Clamp((130 - Math.Abs(x)) / 40, 0, 1);
+            var reference = Curve(Slope, from: -200, to: 200);
+            var map = CurveRegions.OfProfile(reference, Preset);
+            Assert.AreEqual(110, map.Right.Edge, 1e-9);
+            Assert.AreEqual(98, map.Right.High!.Value, 1e-9);
+            Assert.AreEqual(122, map.Right.Low!.Value, 1e-9);
+            Assert.AreEqual(24, map.Right.Width8020!.Value, 1e-9, "the width is still reported as it is");
+            Assert.AreEqual(88, map.Right.Inner, 1e-9, "the central 80% of a 220 mm field");
+            Assert.AreEqual(105, map.Right.PenumbraStart, 1e-9);
+            Assert.AreEqual(115, map.Right.PenumbraEnd, 1e-9);
+            CurveRegion At(double x) => map.Regions[(int)Math.Round(x + 200)];
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                Assert.AreEqual(CurveRegion.HighDose, At(side * 88));
+                Assert.AreEqual(CurveRegion.Shoulder, At(side * 89));
+                Assert.AreEqual(CurveRegion.Shoulder, At(side * 104));
+                Assert.AreEqual(CurveRegion.Penumbra, At(side * 105));
+                Assert.AreEqual(CurveRegion.Penumbra, At(side * 115));
+                Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 116));
+                Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 160));
+                Assert.AreEqual(CurveRegion.BeyondTail, At(side * 161));
+            }
+            Assert.AreEqual(22, map.Count(CurveRegion.Penumbra), "11 on each side, not the 25 between 80% and 20%");
+
+            // Shifted 1 mm: nothing in the flat part (both curves are flat to 89 mm), 1 mm in the penumbra, and in the tail 2.5 per mm is 2.5% of the
+            // maximum, inside its 3%.
+            var report = RegionJudge.Profile(reference, Curve(x => Slope(x - 1), from: -200, to: 200), Preset);
+            Assert.AreEqual(0, report[CurveRegion.HighDose]!.Worst!.Value, 1e-12);
+            Assert.AreEqual(1.0, report[CurveRegion.Penumbra]!.Worst!.Value, 1e-9);
+            Assert.AreEqual(2.5, Math.Abs(report[CurveRegion.LowDoseTail]!.Worst!.Value), 1e-9);
+            Assert.AreEqual(RegionVerdict.Pass, report.Verdict);
         }
 
         [TestMethod]

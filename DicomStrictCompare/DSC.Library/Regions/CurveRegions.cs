@@ -17,7 +17,7 @@ namespace DSC.Library.Regions
         /// never judged (crcrewso, 2026-12-30: "ignore the shoulder, and analyze only the penumbra and the flat for now").
         /// </summary>
         Shoulder,
-        /// <summary>The field edge, from 80% of the level down to the preset's low level (20%).</summary>
+        /// <summary>The field edge: from 80% of the level down to the preset's low level (20%), and no farther from the 50% edge than the preset allows.</summary>
         Penumbra,
         /// <summary>Outside the penumbra, as far as the preset's distance from the field edge.</summary>
         LowDoseTail,
@@ -32,9 +32,10 @@ namespace DSC.Library.Regions
     /// <param name="Inner">The end of the high-dose region on this side.</param>
     /// <param name="High">Where the curve crosses 80% of the level; null when it never does.</param>
     /// <param name="Low">Where it falls to the preset's low level (20%); null when the curve ends first.</param>
-    /// <param name="PenumbraEnd">The outer end of the penumbra: the farther of <paramref name="Low"/> and the preset's distance past the edge.</param>
+    /// <param name="PenumbraStart">The inner end of the penumbra: <paramref name="High"/>, or the preset's distance inside the edge when that is nearer the edge.</param>
+    /// <param name="PenumbraEnd">The outer end of the penumbra: <paramref name="Low"/>, or the preset's distance past the edge when that is nearer.</param>
     /// <param name="TailEnd">The outer end of the low-dose tail.</param>
-    public sealed record FieldSide(double Edge, double Inner, double? High, double? Low, double PenumbraEnd, double TailEnd)
+    public sealed record FieldSide(double Edge, double Inner, double? High, double? Low, double PenumbraStart, double PenumbraEnd, double TailEnd)
     {
         /// <summary>The 80% to 20% width, in mm; null when either level isn't crossed.</summary>
         public double? Width8020 => High is { } h && Low is { } l ? Math.Abs(l - h) : null;
@@ -56,12 +57,11 @@ namespace DSC.Library.Regions
     /// see <see cref="RegionJudge"/>.
     /// <para>
     /// A profile, by the reference's own field: <b>high dose</b> within the central <see cref="RegionPreset.InnerFieldFraction"/>
-    /// of the width between its 50% points; <b>shoulder</b> from there out to where it falls to 80% of the level;
-    /// <b>penumbra</b> from 80% down to <see cref="RegionPreset.PenumbraLowFraction"/> of the level (and at least
-    /// <see cref="RegionPreset.PenumbraBeyondEdgeMm"/> past the edge, 0 in the presets); <b>low-dose tail</b> from there to
-    /// <see cref="RegionPreset.TailBeyondEdgeMm"/> past the edge; the rest <b>beyond the tail</b>. Every point gets exactly
-    /// one region. Where the curve is already under 80% at the end of the central part (an FFF or wedged field), there is
-    /// no shoulder on that side.
+    /// of the width between its 50% points; <b>penumbra</b> from where it falls to 80% of the level down to
+    /// <see cref="RegionPreset.PenumbraLowFraction"/> of it, but no farther than <see cref="RegionPreset.PenumbraHalfWidthMm"/>
+    /// from the 50% edge either way; <b>shoulder</b> whatever lies between those two; <b>low-dose tail</b> from the
+    /// penumbra's outer end to <see cref="RegionPreset.TailBeyondEdgeMm"/> past the edge; the rest <b>beyond the tail</b>.
+    /// Every point gets exactly one region.
     /// </para>
     /// </summary>
     public static class CurveRegions
@@ -91,12 +91,14 @@ namespace DSC.Library.Regions
                 double inner = centre + direction * preset.InnerFieldFraction * half;
                 double? low = CrossOutward(reference, edgeSample, direction, preset.PenumbraLowFraction * level);
                 double? high = CrossInward(reference, edgeSample, direction, 0.8 * level);
-                double floor = edge + direction * preset.PenumbraBeyondEdgeMm;
-                double end = low is { } p ? (direction > 0 ? Math.Max(p, floor) : Math.Min(p, floor))
-                    : direction > 0 ? double.PositiveInfinity : double.NegativeInfinity;
-                if (low is null)
+                // Each end of the penumbra is its dose level or the cap, whichever is nearer the edge.
+                static double Nearer(double? level, double cap, double edge) => level is { } p && Math.Abs(p - edge) < Math.Abs(cap - edge) ? p : cap;
+                double start = Nearer(high, edge - direction * preset.PenumbraHalfWidthMm, edge);
+                double end = Nearer(low, edge + direction * preset.PenumbraHalfWidthMm, edge);
+                double last = direction > 0 ? reference.Positions[^1] : reference.Positions[0];
+                if (low is null && (direction > 0 ? last < end : last > end))
                     notes.Add($"the curve ends before it falls to {preset.PenumbraLowFraction * 100:0.#}% on the {(direction > 0 ? "high" : "low")}-position side, so the penumbra runs to its end");
-                return new FieldSide(edge, inner, high, low, end, edge + direction * preset.TailBeyondEdgeMm);
+                return new FieldSide(edge, inner, high, low, start, end, edge + direction * preset.TailBeyondEdgeMm);
             }
             var left = Side(l, -1, leftEdge);
             var right = Side(r, +1, rightEdge);
@@ -106,7 +108,7 @@ namespace DSC.Library.Regions
             {
                 double x = reference.Positions[i];
                 regions[i] = x >= left.Inner - Slack && x <= right.Inner + Slack ? CurveRegion.HighDose
-                    : (left.High is { } lh && x < left.Inner && x > lh + Slack) || (right.High is { } rh && x > right.Inner && x < rh - Slack) ? CurveRegion.Shoulder
+                    : (x < left.Inner && x > left.PenumbraStart + Slack) || (x > right.Inner && x < right.PenumbraStart - Slack) ? CurveRegion.Shoulder
                     : x >= left.PenumbraEnd - Slack && x <= right.PenumbraEnd + Slack ? CurveRegion.Penumbra
                     : x >= left.TailEnd - Slack && x <= right.TailEnd + Slack ? CurveRegion.LowDoseTail
                     : CurveRegion.BeyondTail;
