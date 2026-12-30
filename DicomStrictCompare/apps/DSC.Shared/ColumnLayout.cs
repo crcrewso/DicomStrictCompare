@@ -18,13 +18,13 @@ public sealed class ColumnLayout
     public static ColumnLayout ScanPairs { get; } = new("Row", new[]
     {
         // As Scans vs scans: the beam and the result first, the file names last (UX15 C5).
-        "Row", "Energy", "Field", "Curve", "Depth mm", "Scan direction", "Detector", "Pass %", "Points", "Max γ", "Outcome", "Header", "Scan", "Dose",
+        "Row", "Energy", "Field", "Curve", "Depth mm", "Scan direction", "Detector", "Pass %", "Points", "Max γ", "Outcome", "Regions", "Header", "Scan", "Dose",
     });
 
     /// <summary>Scans vs scans Pairs.</summary>
     public static ColumnLayout ScanSetPairs { get; } = new("Row", new[]
     {
-        "Row", "Energy", "Field", "Curve", "Depth mm", "Scan direction", "Detector", "Pass %", "Points", "Max γ", "Constancy %", "Outcome",
+        "Row", "Energy", "Field", "Curve", "Depth mm", "Scan direction", "Detector", "Pass %", "Points", "Max γ", "Constancy %", "Outcome", "Regions",
         "Ambiguous", "Header", "Reference scan", "Evaluated scan",
     });
 

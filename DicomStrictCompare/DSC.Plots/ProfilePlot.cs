@@ -676,6 +676,10 @@ public static class ProfilePlot
         double[] mx = Positions(r.Measured), my = Percent(r.Measured);
         double[] cx = Positions(r.Calculated), cy = Percent(r.Calculated);
 
+        // D54 (a preview): the regions the reference curve is sorted into, drawn first so the curves lie over them.
+        var regions = r.Regions(null, out _);
+        ShadeRegions(plot, r);
+
         var measured = plot.Add.Scatter(mx, my);
         measured.LegendText = labels.MeasuredSide + ": " + labels.MeasuredName;
         measured.Color = MeasuredColour;
@@ -700,6 +704,8 @@ public static class ProfilePlot
         // lines, which the axis title and the row's details give, at font 9: Above at 1267 x 833 cut it (RL32).
         var lines = Summary(r, labels);
         if (!legend) lines = ShortSummary(lines, r, labels);
+        // The pair by region, where there is room: a short figure's three lines stay as they are.
+        else lines = lines.Concat(DSC.Library.Regions.RegionColumns.BoxLines(regions)).ToList();
         var box = plot.Add.Annotation(string.Join("\n", lines), pdd ? Alignment.UpperRight : Alignment.LowerCenter);
         box.LabelFontSize = legend ? 10 : 8;   // 4-5 lines in a medium window's curves plot (RL25)
         box.LabelBackgroundColor = Colors.White.WithAlpha(0.85);
@@ -730,6 +736,42 @@ public static class ProfilePlot
         plot.Legend.Margin = new PixelPadding(2);
         plot.Axes.AutoScaleY();
     }
+
+    /// <summary>
+    /// The reference curve's regions behind the curves (D54, a preview): each penumbra as a band, the low-dose tail as a
+    /// fainter one, and a dotted line at each end of the central part, so the shoulder is what lies between a line and a
+    /// band. A depth dose gets one dotted line at its depth of maximum, where the build-up ends. Nothing is drawn for a
+    /// pair the regions leave alone.
+    /// </summary>
+    private static void ShadeRegions(Plot plot, ProfileComparisonResult r)
+    {
+        var reference = r.Options.Reference == ProfileReference.Measured ? r.Measured : r.Calculated;
+        if (reference.Beam.Modality == Modality.Electron || reference.Scan.CurveType == CurveType.Unknown) return;
+        try
+        {
+            var line = ProfileLine.From(reference);
+            var boundary = Colors.Gray.WithAlpha(0.6);
+            if (reference.Scan.CurveType == CurveType.Pdd)
+            {
+                plot.Add.VerticalLine(DSC.Library.Regions.CurveRegions.OfDepthDose(line).DmaxMm, 1, boundary, LinePattern.Dotted);
+                return;
+            }
+            var map = DSC.Library.Regions.CurveRegions.OfProfile(line, DSC.Library.Regions.RegionPreset.Default);
+            double first = line.Positions[0], last = line.Positions[^1];
+            foreach (var side in new[] { map.Left, map.Right })
+            {
+                double a = Math.Clamp(Math.Min(side.PenumbraStart, side.PenumbraEnd), first, last), b = Math.Clamp(Math.Max(side.PenumbraStart, side.PenumbraEnd), first, last);
+                if (b > a) plot.Add.HorizontalSpan(a, b, PenumbraShade);
+                double t0 = Math.Clamp(Math.Min(side.PenumbraEnd, side.TailEnd), first, last), t1 = Math.Clamp(Math.Max(side.PenumbraEnd, side.TailEnd), first, last);
+                if (t1 > t0) plot.Add.HorizontalSpan(t0, t1, TailShade);
+                plot.Add.VerticalLine(side.Inner, 1, boundary, LinePattern.Dotted);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }   // a curve the rules can't sort
+    }
+
+    private static Color PenumbraShade => Palette.GetColor(1).WithAlpha(0.16);
+    private static Color TailShade => Colors.Gray.WithAlpha(0.08);
 
     private static void DrawPoints(Plot plot, ProfileComparisonResult r, ProfilePlotLabels labels, bool legend = true)
     {

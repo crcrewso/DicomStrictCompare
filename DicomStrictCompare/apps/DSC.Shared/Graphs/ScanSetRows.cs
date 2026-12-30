@@ -66,6 +66,9 @@ public sealed class ScanSetRow
     public double? MaxGammaValue => Pair.Result?.MaxGammaFound is { } g && double.IsFinite(g) ? g : null;
     public double? DepthValue => double.TryParse(Depth, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
     public double? ConstancyValue => Pair.Result?.ConstancyPercent;
+    /// <summary>The pair by region (D54, a preview), as on Doses vs scans: the reference set's points judged.</summary>
+    public string Regions => _regions ??= DSC.Library.Regions.RegionColumns.Summary(Pair.Result?.Regions(null, out _));
+    private string? _regions;
     // Energy and field as the filter lists order them (ScanRows.EnergyKey), a 3 x 3 field before a 10 x 10.
     public double EnergyOrder => ScanRows.EnergyKey(EnergyValue, IsElectron, IsFff);
     public string FieldOrder => ScanRows.NaturalKey(Field);   // as if zero-padded (crcrewso, 2026-12-02)

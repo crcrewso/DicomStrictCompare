@@ -19,6 +19,9 @@ public class ScanSetExportTests
         var result = ScanSetBatch.Run(scans, scans, new ScanSetOptions(options));
         var rows = ScanSetRows.Build(result, scans, scans);
         Assert.IsTrue(rows.Count > 0, "the scan pairs with itself");
+        Assert.IsTrue(rows.All(r => r.Regions == "pass"), "D54: against itself every judged region passes, and the table says so");
+        CollectionAssert.Contains(ColumnLayout.ScanSetPairs.Default.ToList(), "Regions");
+        CollectionAssert.Contains(ColumnLayout.ScanPairs.Default.ToList(), "Regions");
 
         string outDir = Path.Combine(Path.GetTempPath(), "dsc-scanset-" + Guid.NewGuid().ToString("N"));
         try

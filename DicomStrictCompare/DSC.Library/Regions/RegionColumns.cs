@@ -64,6 +64,50 @@ namespace DSC.Library.Regions
             };
         }
 
+        /// <summary>
+        /// A pair's regions in a few words, for a table cell: "pass"; "fail: penumbra +2.60 mm, tail -3.40% of max", naming
+        /// each failing region with its worst value; "not judged" when nothing could be; blank when the regions leave the
+        /// pair alone (an electron beam, a pair that wasn't compared).
+        /// </summary>
+        public static string Summary(RegionReport? report)
+        {
+            if (report is null) return "";
+            if (report.Verdict != RegionVerdict.Fail) return Word(report.Verdict);
+            return "fail: " + string.Join(", ", report.Regions.Where(r => r.Verdict == RegionVerdict.Fail).Select(Short));
+        }
+
+        /// <summary>One region's worst value with its name and unit: "penumbra +2.60 mm", "high dose -3.10%".</summary>
+        public static string Short(RegionResult region)
+        {
+            ArgumentNullException.ThrowIfNull(region);
+            string value = region.Worst is { } w ? w.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) : "-";
+            return region.Region switch
+            {
+                CurveRegion.HighDose => $"high dose {value}%",
+                CurveRegion.Shoulder => $"shoulder {value}%",
+                CurveRegion.Penumbra => $"penumbra {value} mm",
+                CurveRegion.LowDoseTail => $"tail {value}% of max",
+                CurveRegion.BeyondTail => $"beyond the tail {value}% of max",
+                CurveRegion.Buildup => $"build-up {value} mm",
+                _ => value,
+            };
+        }
+
+        /// <summary>
+        /// The lines a figure's box gives a pair's regions: the report and its verdict, then each region that has points,
+        /// with the limit it is judged against or "not judged".
+        /// </summary>
+        public static IReadOnlyList<string> BoxLines(RegionReport? report)
+        {
+            if (report is null) return Array.Empty<string>();
+            var lines = new List<string> { $"by region ({report.Preset.Name}): {Word(report.Verdict)}" };
+            foreach (var r in report.Regions.Where(r => r.Points > 0 && r.Region != CurveRegion.BeyondTail))
+                lines.Add("  " + Short(r) + (r.Limit is { } l
+                    ? " (limit " + l.Judged.ToString("0.##", CultureInfo.InvariantCulture) + (r.Verdict == RegionVerdict.Fail ? ": fail)" : ")")
+                    : " (not judged)"));
+            return lines;
+        }
+
         /// <summary>"pass", "fail" or "not judged".</summary>
         public static string Word(RegionVerdict verdict) => verdict switch
         {

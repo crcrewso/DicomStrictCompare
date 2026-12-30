@@ -263,6 +263,13 @@ public static class HelpText
     public const string ScanMaxGamma = "The largest gamma index found (gamma test only).";
     public const string ScanOutcome =
         "pass: at least Pass rate limit % of the evaluated points passed. fail: fewer did, or none could be evaluated. not compared: and why.";
+    public const string ScanRegions =
+        "A preview. The pair by region, beside the outcome and without changing it: the reference curve's points sorted into "
+        + "high dose (the central 80% of the field), penumbra (80% to 20%, at most 5 mm either side of the 50% edge) and "
+        + "low-dose tail (to 5 cm past the edge), each judged against MPPG 5.b: 2% of local dose, 2 mm, 3% of the maximum. "
+        + "\"fail\" names each region that fails with its worst value. The shoulder between the flat part and the penumbra, "
+        + "and a depth dose's build-up, are reported in the export and not judged. Blank for electron beams. "
+        + "MPPG names the regions; where each begins and ends is DSC's choice, from TG-53.";
     public const string ScanFind =
         "Lists only the pairs that contain every word you type, anywhere in the scan's folder and file name, detector, energy, field, "
         + "curve, depth, dose file, plan, beam or outcome. Case and spaces are ignored: \"10FFF 6x6\" keeps the 10FFF folder's "
