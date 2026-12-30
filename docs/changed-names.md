@@ -91,6 +91,10 @@ These break nothing, but a guide or a habit may use the old words.
 | The AAPM-style metric set | The default set (only its flatness is an AAPM formula, TG-45's) |
 | *Field size (FauxPID, to the sample)*, *Field width (interpolated)* | *Field width, to the sample (FauxPID)*, *Field width (FWHM)* |
 | A figure's "Dose (% of max)" axis with *Scale by session PDD* | "Dose (% of PDD max)": 100% is the session's PDD at dmax |
+| Engine: *Reference: every point, one thread* | *Hand-written original (slow, for checking)* |
+| Engine: *CPU, one thread* | *Processor, one thread per pair* |
+| Engine: *CPU, several threads* | *Processor, several threads per pair* |
+| Engine: *Graphics card (OpenCL)* | *Graphics card* (settings.json keeps `HandWritten`, `SingleThread`, `MultiThread` and `OpenCl`) |
 | *Failure* column | *Error* (a pair that couldn't be compared; *Failed* counts points) |
 | *Applies to: Both*, *Photon*, *Electron* | *Photons and electrons*, *Photons*, *Electrons* |
 | Field sizes and Graphs depths in cm (*10 x 10 cm*, *5 cm*) | mm (*100 x 100 mm*, *50 mm*), as everywhere else |

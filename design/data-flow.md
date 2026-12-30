@@ -140,7 +140,7 @@ flowchart TD
 ```mermaid
 flowchart LR
     settings["ComparerSettings<br/>Kind, Threads, Precision, UseThresholdBox, Device"] --> create["DoseComparers.Create"]
-    create --> hw["HandWritten<br/>every point, one thread: the reference"]
+    create --> hw["HandWritten<br/>every point, one thread: the original"]
     create --> st["SingleThread<br/>threshold box, one thread"]
     create --> mt["MultiThread<br/>threshold box, Threads lines at once<br/>scheduled by the OS"]
     create --> gpu["OpenCL<br/>GpuUpload: the box only, once per pair<br/>double by default"]

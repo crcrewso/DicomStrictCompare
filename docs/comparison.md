@@ -138,9 +138,9 @@ done for speed. You can read it in one file,
 - **The faster engines are held to it.** Each must give its counts exactly, on 9 pairs of real doses at 4 criteria and on
   200 random cases. They skip points that can't reach the threshold. The scans tabs' strict test is held to it too, along
   a line.
-- **You can always go back to it.** It's the *Reference: every point, one thread* engine under *Settings*, and the one a new
+- **You can always go back to it.** It's the *Hand-written original* engine under *Settings*, and the one a new
   installation starts with. To check any result, run the same doses with it.
-- **DSC never changes engine for you.** If the graphics card can't be used, a strict test says so instead of switching.
+- **A strict test never changes engine on its own.** If the graphics card can't be used, the run stops and says so.
 - **Gamma traces back to pymedphys** instead, as above. The plain search ported from it is kept as well, and the faster ones
   are held to that.
 

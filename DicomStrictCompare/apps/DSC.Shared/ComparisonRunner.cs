@@ -430,7 +430,7 @@ public static class ComparisonRunner
         string noCard = "";
         bool cardWanted = request.Comparer?.Kind == ComparerKind.OpenCl && request.Dtas.Any(d => d.Gamma);
         using var gammaCard = cardWanted ? OpenClGamma.TryCreate(out noCard, keepArrays: true) : null;
-        progress?.Report($"Engine: {engine.Description}");
+        progress?.Report("Engine: " + EngineChoice.Line(request.Comparer?.Kind ?? ComparerKind.HandWritten, engine));
         // Each pair's header checks, from the headers and plans already read; once per pair, shared by its criteria.
         var headers = source.Doses.Concat(target.Doses).GroupBy(d => d.Dose.SourcePath).ToDictionary(g => g.Key, g => g.First());
         // A byte-identical pair's findings are all notes: nothing in its headers changed the dose (crcrewso, 2026-11-30).

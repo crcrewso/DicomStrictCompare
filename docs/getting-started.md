@@ -286,12 +286,12 @@ always starts afresh, so a script gives the same rows for everyone.
 
 | Setting | What it does |
 |---|---|
-| **Engine** | How doses are compared: *Reference: every point, one thread*, *CPU, one thread*, *CPU, several threads*, or *Graphics card (OpenCL)*. Every engine gives the reference's counts; they differ in speed and in the hardware they use. |
+| **Engine** | How doses are compared: *Hand-written original (slow, for checking)*, *Processor, one thread per pair*, *Processor, several threads per pair*, or *Graphics card*. Every engine gives the original's counts; they differ in speed and in the hardware they use. |
 | **Threads** | CPU threads. The recommended count is one per full-speed core, leaving out hyper-threads and low-power cores. |
 | **Pairs at once** | Pairs compared at the same time; 0 chooses from free memory. |
 | **Evaluated box only** | Reads each evaluated dose only where the comparison looks, saving memory and time. A gamma criterion reads it whole. |
 | **Readers** and **Held** | Dose files read ahead while others are compared, and how many read pairs may wait. 0 readers has each comparison read its own pair. |
-| **Graphics-card precision** | Float on the graphics card, much faster on many cards, may differ from the reference on a few points in millions; unticked, double matches it exactly. |
+| **Graphics-card precision** | Float on the graphics card, much faster on many cards, may differ from the original on a few points in millions; unticked, double matches it exactly. |
 
 **How it looks.**
 

@@ -110,8 +110,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   or, for scans, by energy.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame. Its gamma runs on the
   graphics card where there is one, with the same counts; its map files are deleted when DSC closes.
-- **Engines:** the reference, the CPU on one or several threads, and the graphics card through OpenCL. Each gives the
-  reference's counts, except the graphics card in float, which may differ on a few points in millions.
+- **Engines:** the hand-written original, the processor with one or several threads per pair, and the graphics card. Each
+  gives the original's counts, except the graphics card in float, which may differ on a few points in millions.
 - **Gamma** criteria that share a distance are searched together, and run on the graphics card with that engine. When
   the card can't be used, the processor does it, with the same counts, and the line under the results says why.
 - **Settings** saved in the user's own folder: theme, engine, threads and reading, with *Reset all settings to

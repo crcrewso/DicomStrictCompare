@@ -10,25 +10,33 @@ public sealed record EngineChoice(ComparerKind Kind, string Label, string Descri
 {
     public override string ToString() => Label;
 
-    /// <summary>Every engine, in the list's order: the reference first.</summary>
+    /// <summary>Every engine, in the list's order: the hand-written original first.</summary>
     public static IReadOnlyList<EngineChoice> All { get; } = new[]
     {
-        new EngineChoice(ComparerKind.HandWritten, "Reference: every point, one thread",
+        new EngineChoice(ComparerKind.HandWritten, "Hand-written original (slow, for checking)",
             "The original comparison, written and validated by hand, and kept easy to understand: it tests every point of the grid, "
             + "one after another, on one CPU thread. The slowest engine, and the one every other engine is tested against, so use it "
             + "to check a result. Several pairs can still run at once (Threads)."),
-        new EngineChoice(ComparerKind.SingleThread, "CPU, one thread",
-            "The reference engine's rules on one CPU thread, skipping the points that can't reach the threshold: only the box "
-            + "around the reference dose above it is visited. Gives the reference engine's counts exactly."),
-        new EngineChoice(ComparerKind.MultiThread, "CPU, several threads",
-            "As CPU, one thread, with each pair split across several CPU threads (Threads). Gives the reference's counts exactly."),
-        new EngineChoice(ComparerKind.OpenCl, "Graphics card (OpenCL)",
-            "The reference's rules on the graphics card, written directly in OpenCL, the programming interface most graphics "
-            + "cards' drivers provide. Gives the reference's counts exactly in double; GPU float may differ on a few points "
+        new EngineChoice(ComparerKind.SingleThread, "Processor, one thread per pair",
+            "The original's rules, one CPU thread for each pair, skipping the points that can't reach the threshold: only the box "
+            + "around the reference dose above it is visited. Several pairs run at once (Threads). Gives the original's counts exactly."),
+        new EngineChoice(ComparerKind.MultiThread, "Processor, several threads per pair",
+            "The same, with each pair split across several CPU threads (Threads). Gives the original's counts exactly."),
+        new EngineChoice(ComparerKind.OpenCl, "Graphics card",
+            "The original's rules on the graphics card, written directly in OpenCL, the programming interface most graphics "
+            + "cards' drivers provide. Gives the original's counts exactly in double; GPU float may differ on a few points "
             + "in millions."),
     };
 
     public static EngineChoice For(ComparerKind kind) => All.First(c => c.Kind == kind);
+
+    /// <summary>The engine a run used, by its name in the list, with its threads or its card.</summary>
+    public static string Line(ComparerKind kind, DoseComparer engine) => For(kind).Label + engine switch
+    {
+        MultiThreadComparer m => $": {m.Threads} threads",
+        DSC.Library.Comparing.Gpu.OpenClComparer c => $": {c.DeviceName}, {c.Precision.ToString().ToLowerInvariant()}",
+        _ => "",
+    };
 }
 
 /// <summary>
@@ -65,13 +73,13 @@ public static class HelpText
         + "maximum; the central-axis maximum of an open field is one. Each result row says which was used.";
     public const string GpuFloat =
         "For the graphics-card engine only (Engine, above). Many graphics cards run double precision far slower than "
-        + "float, for example NVIDIA GeForce RTX 20 and 30 series. Float may differ from the reference on a few points in "
+        + "float, for example NVIDIA GeForce RTX 20 and 30 series. Float may differ from the original on a few points in "
         + "millions; double matches it exactly.";
     /// <summary>The check box's text on the Settings tab, where GPU float has been since 2026-11-17.</summary>
     public const string GpuFloatLabel = "Float on the graphics card (unticked: double)";
     /// <summary>The Settings tab's note above it: unlike the machine settings, it can change counts.</summary>
     public const string GpuFloatSection =
-        "For the graphics-card engine only. Float is much faster on many cards but may differ from the reference on a "
+        "For the graphics-card engine only. Float is much faster on many cards but may differ from the original on a "
         + "few points in millions, so it can change counts. It is kept with this tab's other settings.";
 
     // ---- dose versus dose results ----
@@ -226,14 +234,14 @@ public static class HelpText
 
     // ---- settings ----
     public const string Engine =
-        "How the comparison is computed. Every engine applies the same rules and gives the reference's counts; they differ "
+        "How the comparison is computed. Every engine applies the same rules and gives the hand-written original's counts; they differ "
         + "in speed and in the hardware they use. The line below describes the one chosen.";
     public const string Threads =
-        "CPU threads. The CPU, several threads engine splits each pair across them. The reference and CPU, one thread "
-        + "engines compare up to that many pairs at once, the graphics card up to 2. The recommended count is one per full-speed core, leaving out hyper-threads (SMT) and low-power E-cores.";
+        "CPU threads. Processor, several threads per pair, splits each pair across them. The original and Processor, one thread "
+        + "per pair, compare up to that many pairs at once, the graphics card up to 2. The recommended count is one per full-speed core, leaving out hyper-threads (SMT) and low-power E-cores.";
     public const string PairsAtOnce =
         "Pairs compared at the same time. 0 chooses from free memory: as many as half of it holds, leaving room for one reader "
-        + "and the held pairs, up to the thread count (2 for the CPU, several threads engine and the graphics card).";
+        + "and the held pairs, up to the thread count (2 for several threads per pair and for the graphics card).";
     public const string TargetBoxOnly =
         "Read each evaluated dose only where the comparison and the field-edge check look, not the whole grid. A pair with a "
         + "gamma criterion is read whole. The counts are the same either way; it saves memory and time.";

@@ -16,7 +16,15 @@ public class EngineChoiceTests
         Assert.IsTrue(EngineChoice.All.All(e => e.Label.Length > 0 && e.Description.Length > 40), "every engine is named and described");
         Assert.AreEqual(EngineChoice.All.Count, EngineChoice.All.Select(e => e.Label).Distinct().Count());
         Assert.IsTrue(EngineChoice.For(ComparerKind.OpenCl).Label.Contains("Graphics card"));
-        Assert.IsTrue(EngineChoice.For(ComparerKind.HandWritten).Label.StartsWith("Reference"));
+        Assert.IsTrue(EngineChoice.For(ComparerKind.HandWritten).Label.StartsWith("Hand-written original"));
+    }
+
+    [TestMethod]
+    public void ARunNamesItsEngineAsTheListDoes()
+    {
+        Assert.AreEqual("Hand-written original (slow, for checking)", EngineChoice.Line(ComparerKind.HandWritten, new HandWrittenComparer()));
+        Assert.AreEqual("Processor, one thread per pair", EngineChoice.Line(ComparerKind.SingleThread, new SingleThreadComparer()));
+        Assert.AreEqual("Processor, several threads per pair: 4 threads", EngineChoice.Line(ComparerKind.MultiThread, new MultiThreadComparer { Threads = 4 }));
     }
 
     [TestMethod]
