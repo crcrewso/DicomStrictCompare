@@ -207,8 +207,8 @@ namespace DSC.Library.Tests
             var key = DoseMatchKey.For(source, DoseMatchStrategy.PlanUidAndBeamNumber)!;
             var pairings = new[] { new MatchedDosePair(key, source, source) { Candidates = 2 }, new MatchedDosePair(key, source, source) { Candidates = 2 } };
             int calls = 0;
-            // The second load of the target throws, so one pairing fails outright.
-            var comparer = new BatchComparer(p => Interlocked.Increment(ref calls) == 4 ? throw new IOException("unreadable") : DoseGridReader.Read(p)) { SkipIdenticalPairs = false };
+            // The reference is read once, then each target: the third load is the second target, so one pairing fails outright.
+            var comparer = new BatchComparer(p => Interlocked.Increment(ref calls) == 3 ? throw new IOException("unreadable") : DoseGridReader.Read(p)) { SkipIdenticalPairs = false };
             var result = comparer.CompareMany(pairings, new[] { new Criterion(Criteria[2].Dta, true) }, degreeOfParallelism: 1);
             Assert.AreEqual(1, result.Outcomes.Count);
             Assert.IsNotNull(result.Outcomes[0].Failure, "the failed pairing is kept, not hidden behind the one that worked");

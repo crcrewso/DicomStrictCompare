@@ -59,6 +59,43 @@ namespace DSC.Library.Tests
                 Assert.AreEqual(expected, Rows(new BatchComparer(DoseGridReader.Read, engine) { SkipIdenticalPairs = false, Queue = new(2, 2) }.CompareMany(pairs, Criteria)), engine.Description);
         }
 
+        /// <summary>A reference with several evaluated doses is read once (FX36), and its pairs come out as they did when each read its own.</summary>
+        [TestMethod]
+        public void AReferenceWithSeveralEvaluatedDosesIsReadOnce()
+        {
+            var photon = Pairs().Where(p => p.Source.Dose.SourcePath.Contains("X-100A")).ToArray();
+            var electron = Pairs().First(p => p.Source.Dose.SourcePath.Contains("e-100A"));
+            string shared = photon[0].Source.Dose.SourcePath;
+            // Apart in the batch, so they have to be brought together.
+            var pairs = new[] { photon[0], electron, photon[1] with { Source = photon[0].Source }, photon[2] with { Source = photon[0].Source } };
+            string alone = string.Join("\n", pairs.Select(p => Rows(new BatchComparer(DoseGridReader.Read, new SingleThreadComparer()) { SkipIdenticalPairs = false }.CompareMany(new[] { p }, Criteria, 1)))
+                .SelectMany(r => r.Split('\n')).OrderBy(r => r, StringComparer.Ordinal));
+            foreach (var (queue, workers) in new (BatchComparer.ReadQueue?, int)[] { (null, 1), (null, 4), (new(1, 1), 1), (new(3, 2), 3) })
+            {
+                var reads = new System.Collections.Concurrent.ConcurrentBag<string>();
+                var batch = new BatchComparer((string path, Func<int, double[]> rent) => { reads.Add(path); return DoseGridReader.ReadRented(path, rent); }, new SingleThreadComparer())
+                    { SkipIdenticalPairs = false, Queue = queue };
+                string together = string.Join("\n", Rows(batch.CompareMany(pairs, Criteria, workers)).Split('\n').OrderBy(r => r, StringComparer.Ordinal));
+                Assert.AreEqual(alone, together, $"{queue}, {workers} workers");
+                // Its own pair compares it with itself, so it's also read once as an evaluated dose.
+                Assert.AreEqual(2, reads.Count(r => r == shared), $"{queue}, {workers} workers");
+                Assert.AreEqual(0, batch.Pool!.Lent, "every grid handed back once");
+            }
+        }
+
+        [TestMethod]
+        public void ASharedReferenceThatWontLoadFailsEachOfItsPairs()
+        {
+            var pairs = Pairs();
+            var bad = pairs.Select(p => p with { Source = pairs[0].Source }).ToArray();
+            int asked = 0;
+            DoseMatrixOptimal Load(string path) => path == pairs[0].Source.Dose.SourcePath && Interlocked.Increment(ref asked) > 0 ? throw new IOException("unreadable") : DoseGridReader.Read(path);
+            var result = new BatchComparer(Load, new SingleThreadComparer()) { SkipIdenticalPairs = false, Queue = new(2, 1) }.CompareMany(bad, Criteria, 2);
+            Assert.AreEqual(pairs.Length, result.Outcomes.Select(o => o.TargetPath).Distinct().Count());
+            Assert.IsTrue(result.Outcomes.All(o => o.Failure == "IOException: unreadable"));
+            Assert.AreEqual(1, asked, "asked for once");
+        }
+
         [TestMethod]
         public void AFileThatWontLoadIsAFailedRowNotALostBatch()
         {

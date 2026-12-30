@@ -433,7 +433,8 @@ namespace DSC.Library.Comparing
             if (criteria is null) throw new ArgumentNullException(nameof(criteria));
             foreach (var c in criteria) c.Gamma?.Validate();
 
-            var work = pairs.ToArray();
+            // Pairs that share a reference stand together, so it's read once and kept only while they last (FX36).
+            var work = pairs.GroupBy(p => p.Source.Dose.SourcePath, StringComparer.Ordinal).SelectMany(g => g).ToArray();
             bool anyDta = criteria.Any(c => c.Gamma is null), anyGamma = !criteria.All(c => c.Gamma is null);
             int threadBudget = Math.Max(1, Threads ?? CpuTopology.PhysicalCores);
             long free = FreeMemory.Bytes();
@@ -447,6 +448,8 @@ namespace DSC.Library.Comparing
             long largestPair = work.Length == 0 ? 0 : work.Max(p => PairBytes(p, gamma: false));
             var pool = Pool = _pooledLoad is null ? null
                 : new GridPool(largestPair * (parallelism + (queueUsed is { } shape ? shape.PairsHeld + shape.Readers : 0)));
+
+            var references = new SharedReferences(work, pool);
 
             // Dedicated threads rather than the pool, so a worker can be pinned. A comparer that runs on one thread
             // gets one worker per core; pinned only if CpuTopology.PinByDefault says so (by default the OS places them).
@@ -490,7 +493,7 @@ namespace DSC.Library.Comparing
                 finally
                 {
                     // Nothing in a pair's outcomes refers to its grids, so they can be reused.
-                    pool?.Return(loaded.Source?.DoseValues);
+                    references.Done(loaded.Pair);
                     pool?.Return(loaded.Target?.DoseValues);
                 }
             }
@@ -506,7 +509,7 @@ namespace DSC.Library.Comparing
                     {
                         if (pin) CpuTopology.PinCurrentThread(cores[worker]);
                         for (int i; (i = Interlocked.Increment(ref next)) < work.Length && !token.IsCancellationRequested;)
-                            Finish(Load(work[i], criteria, maximum, pool, token));
+                            Finish(Load(work[i], criteria, maximum, references, pool, token));
                     });
                 }
             }
@@ -521,7 +524,7 @@ namespace DSC.Library.Comparing
                         try
                         {
                             for (int i; (i = Interlocked.Increment(ref next)) < work.Length && !token.IsCancellationRequested;)
-                                queue.Writer.WriteAsync(Load(work[i], criteria, maximum, pool, token), token).AsTask().GetAwaiter().GetResult();
+                                queue.Writer.WriteAsync(Load(work[i], criteria, maximum, references, pool, token), token).AsTask().GetAwaiter().GetResult();
                         }
                         finally { if (Interlocked.Decrement(ref readersLeft) == 0) queue.Writer.TryComplete(); }
                     });
@@ -636,18 +639,17 @@ namespace DSC.Library.Comparing
             ReferenceMaximum? Reference, ComparisonRun[] Runs, int[] Dta, double? FractionRead, TimeSpan Elapsed, string? Failure,
             bool Identical = false);
 
-        private Loaded Load(MatchedDosePair pair, IReadOnlyList<Criterion> criteria, MaximumKind maximum, GridPool? pool, CancellationToken cancellation)
+        private Loaded Load(MatchedDosePair pair, IReadOnlyList<Criterion> criteria, MaximumKind maximum, SharedReferences references, GridPool? pool, CancellationToken cancellation)
         {
             int[] applicable = Enumerable.Range(0, criteria.Count).Where(n => criteria[n].AppliesToBeam(pair.Source.Beam)).ToArray();
             int[] dta = applicable.Where(n => criteria[n].Gamma is null).ToArray();
             if (applicable.Length == 0) return new Loaded(pair, applicable, null, null, null, Array.Empty<ComparisonRun>(), dta, null, TimeSpan.Zero, null);
             var timer = Stopwatch.StartNew();
-            DoseMatrixOptimal? source = null;
             try
             {
                 cancellation.ThrowIfCancellationRequested();
                 Func<string, DoseMatrixOptimal> load = pool is null ? _load : path => _pooledLoad!(path, pool.Rent);
-                source = load(pair.Source.Dose.SourcePath);
+                var source = references.Get(pair, load);
                 var reference = ReferenceMaximum.For(source, pair.Source.Beam, maximum);
                 var runs = dta.Select(n => new ComparisonRun(criteria[n].Dta, criteria[n].Global, reference.Dose)).ToArray();
 
@@ -672,7 +674,6 @@ namespace DSC.Library.Comparing
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
-                pool?.Return(source?.DoseValues);
                 return new Loaded(pair, applicable, null, null, null, Array.Empty<ComparisonRun>(), dta, null, timer.Elapsed, $"{ex.GetType().Name}: {ex.Message}");
             }
         }
