@@ -38,16 +38,18 @@ namespace DSC.Library.Regions
     /// 2026-11-20, "a preset is a named, versioned data file"). The presets are the JSON files in Regions/Presets.
     /// <para>
     /// MPPG 5.a and 5.b name three regions (high dose, penumbra, low-dose tail) and give each a tolerance, but neither says
-    /// where one region ends and the next begins. The boundaries are therefore DSC's choice, taken from TG-53, and each
-    /// preset says so in <see cref="Boundaries"/>.
+    /// where one region ends and the next begins. The boundaries are therefore DSC's choice, from TG-53 and from measured
+    /// scans, and each preset says so in <see cref="Boundaries"/>.
     /// </para>
     /// </summary>
     /// <param name="InnerFieldFraction">High dose: this share of the field width, about the field centre (TG-53's central 80%).</param>
-    /// <param name="PenumbraLowFraction">The penumbra runs out to where the reference falls to this share of its central-axis value (20%).</param>
-    /// <param name="PenumbraHalfWidthMm">...and no farther than this from the 50% edge, inward or outward: TG-53's other
-    /// definition, 0.5 cm inside and outside each edge. Without it the 20% point of a large field at depth lies far out in
-    /// the scatter, and the "penumbra" becomes a long gentle slope (crcrewso, 2026-12-30: "Cap the penumbra").</param>
+    /// <param name="HighDoseInsideEdgeMm">...and no nearer the 50% edge than this. In a small field 80% of the width reaches
+    /// into the penumbra (crcrewso, 2026-12-30).</param>
+    /// <param name="PenumbraInsideMm">The penumbra starts at the 80% point, and no farther inside the 50% edge than this (TG-53's 0.5 cm).</param>
+    /// <param name="PenumbraOutsideMm">The penumbra ends, and the tail begins, this far past the 50% edge. Nearer, the dose still falls
+    /// about 5% of the maximum per mm, so a small shift failed the tail's 3% (crcrewso, 2026-12-30).</param>
     /// <param name="TailBeyondEdgeMm">The low-dose tail ends this far outside the 50% edge (MPPG's "up to 5 cm from field edge").</param>
+    /// <param name="DepthDoseEndMm">A depth dose isn't judged this near the calculated dose's deep end, where it drops off (crcrewso, 2026-12-30).</param>
     /// <param name="HighDoseLocalPercent">High dose: the difference as a percentage of the local reference dose.</param>
     /// <param name="PenumbraDistanceMm">Penumbra: the distance to agreement, in mm.</param>
     /// <param name="TailPercentOfMaximum">Low-dose tail: the difference as a percentage of the field's maximum dose.</param>
@@ -58,9 +60,11 @@ namespace DSC.Library.Regions
         string Source,
         string Boundaries,
         double InnerFieldFraction,
-        double PenumbraLowFraction,
-        double PenumbraHalfWidthMm,
+        double HighDoseInsideEdgeMm,
+        double PenumbraInsideMm,
+        double PenumbraOutsideMm,
         double TailBeyondEdgeMm,
+        double DepthDoseEndMm,
         RegionLimit HighDoseLocalPercent,
         RegionLimit PenumbraDistanceMm,
         RegionLimit TailPercentOfMaximum,
@@ -108,9 +112,11 @@ namespace DSC.Library.Regions
         {
             if (string.IsNullOrWhiteSpace(Name)) throw new InvalidDataException("A region preset needs a name.");
             if (!(InnerFieldFraction > 0 && InnerFieldFraction < 1)) throw new InvalidDataException("innerFieldFraction must be between 0 and 1");
-            if (!(PenumbraLowFraction > 0 && PenumbraLowFraction < 0.5)) throw new InvalidDataException("penumbraLowFraction must be between 0 and 0.5");
-            if (!(PenumbraHalfWidthMm > 0)) throw new InvalidDataException("penumbraHalfWidthMm must be positive");
-            if (!(TailBeyondEdgeMm > PenumbraHalfWidthMm)) throw new InvalidDataException("tailBeyondEdgeMm must be beyond penumbraHalfWidthMm");
+            if (!(HighDoseInsideEdgeMm >= 0)) throw new InvalidDataException("highDoseInsideEdgeMm can't be negative");
+            if (!(PenumbraInsideMm > 0)) throw new InvalidDataException("penumbraInsideMm must be positive");
+            if (!(PenumbraOutsideMm > 0)) throw new InvalidDataException("penumbraOutsideMm must be positive");
+            if (!(TailBeyondEdgeMm > PenumbraOutsideMm)) throw new InvalidDataException("tailBeyondEdgeMm must be beyond penumbraOutsideMm");
+            if (!(DepthDoseEndMm >= 0)) throw new InvalidDataException("depthDoseEndMm can't be negative");
             if (HighDoseLocalPercent is null || PenumbraDistanceMm is null || TailPercentOfMaximum is null)
                 throw new InvalidDataException("A region preset needs highDoseLocalPercent, penumbraDistanceMm and tailPercentOfMaximum.");
             HighDoseLocalPercent.Validate("highDoseLocalPercent");

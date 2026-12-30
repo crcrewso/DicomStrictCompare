@@ -349,8 +349,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
   distance in a depth dose's build-up.
 
 `region_notes`
-: What the regions need a reader to know: a scan that ends inside the penumbra, a field off the axis, a penumbra dose the
-  other curve never reaches.
+: What the regions need a reader to know: a scan that ends inside the penumbra, a field off the axis, a field too small for a
+  high-dose region, a penumbra dose the other curve never reaches, points at the end of the calculated dose.
 
 `notes`
 : Metrics that couldn't be taken, and fallbacks. For a wedged profile, how its angle was found, beside the header's.

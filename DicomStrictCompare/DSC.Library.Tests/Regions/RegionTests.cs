@@ -46,8 +46,11 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual(50, b.TailBeyondEdgeMm);
             Assert.IsNull(b.BuildupDistanceMm, "MPPG gives the build-up no tolerance");
             Assert.AreEqual(0.8, b.InnerFieldFraction);
-            Assert.AreEqual(0.2, b.PenumbraLowFraction);
-            Assert.AreEqual(5, b.PenumbraHalfWidthMm, "TG-53's 0.5 cm inside and outside each edge");
+            Assert.AreEqual(5, b.PenumbraInsideMm, "TG-53's 0.5 cm inside the edge");
+            // From measured scans (crcrewso, 2026-12-30: "Yes, all four").
+            Assert.AreEqual(8, b.PenumbraOutsideMm);
+            Assert.AreEqual(5, b.HighDoseInsideEdgeMm);
+            Assert.AreEqual(5, b.DepthDoseEndMm);
 
             var a = RegionPreset.Mppg5a;
             Assert.AreEqual("MPPG 5.a", a.Name);
@@ -66,7 +69,7 @@ namespace DSC.Library.Tests.Regions
             Assert.ThrowsExactly<InvalidDataException>(() => RegionPreset.Parse("{ not json"));
             // A preset with no tolerances can't judge anything.
             Assert.ThrowsExactly<InvalidDataException>(() => RegionPreset.Parse(
-                "{\"name\":\"x\",\"version\":1,\"source\":\"\",\"boundaries\":\"\",\"innerFieldFraction\":0.8,\"penumbraLowFraction\":0.2,\"penumbraHalfWidthMm\":5,\"tailBeyondEdgeMm\":50}"));
+                "{\"name\":\"x\",\"version\":1,\"source\":\"\",\"boundaries\":\"\",\"innerFieldFraction\":0.8,\"highDoseInsideEdgeMm\":5,\"penumbraInsideMm\":5,\"penumbraOutsideMm\":8,\"tailBeyondEdgeMm\":50,\"depthDoseEndMm\":5}"));
         }
 
         [TestMethod]
@@ -107,16 +110,16 @@ namespace DSC.Library.Tests.Regions
                 Assert.AreEqual(CurveRegion.Shoulder, At(side * 41));
                 Assert.AreEqual(CurveRegion.Shoulder, At(side * 46));
                 Assert.AreEqual(CurveRegion.Penumbra, At(side * 47), "the 80% point is in the penumbra");
-                Assert.AreEqual(CurveRegion.Penumbra, At(side * 53), "and so is the 20% point");
-                Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 54));
+                Assert.AreEqual(CurveRegion.Penumbra, At(side * 58), "to 8 mm past the edge");
+                Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 59));
                 Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 100));
                 Assert.AreEqual(CurveRegion.BeyondTail, At(side * 101));
             }
-            // Every point has exactly one region: 81 + 12 + 14 + 94 + 100 = 301.
+            // Every point has exactly one region: 81 + 12 + 24 + 84 + 100 = 301.
             Assert.AreEqual(81, map.Count(CurveRegion.HighDose));
             Assert.AreEqual(12, map.Count(CurveRegion.Shoulder));
-            Assert.AreEqual(14, map.Count(CurveRegion.Penumbra));
-            Assert.AreEqual(94, map.Count(CurveRegion.LowDoseTail));
+            Assert.AreEqual(24, map.Count(CurveRegion.Penumbra));
+            Assert.AreEqual(84, map.Count(CurveRegion.LowDoseTail));
             Assert.AreEqual(100, map.Count(CurveRegion.BeyondTail));
             Assert.AreEqual(0, map.Count(CurveRegion.Unclassified));
             Assert.AreEqual(0, map.Notes.Count);
@@ -149,14 +152,13 @@ namespace DSC.Library.Tests.Regions
             double edge = 45 + 14 / 6.4;                      // 47.19
             Assert.AreEqual(0.8 * edge, map.Right.Inner, 1e-9);   // 37.75
             Assert.AreEqual(edge - 5, map.Right.PenumbraStart, 1e-9, "the cap, not the 80% point");   // 42.19
-            // 20% of 100 is at 55 - 20 / 6.4 = 51.875, nearer the edge than the cap's 52.19.
-            Assert.AreEqual(55 - 20 / 6.4, map.Right.PenumbraEnd, 1e-9);
+            Assert.AreEqual(edge + 8, map.Right.PenumbraEnd, 1e-9);   // 55.19
             Assert.AreEqual(CurveRegion.HighDose, map.Regions[150 + 37]);
             Assert.AreEqual(CurveRegion.Shoulder, map.Regions[150 + 38]);
             Assert.AreEqual(CurveRegion.Shoulder, map.Regions[150 + 42]);
             Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 43]);
-            Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 51]);
-            Assert.AreEqual(CurveRegion.LowDoseTail, map.Regions[150 + 52]);
+            Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 55]);
+            Assert.AreEqual(CurveRegion.LowDoseTail, map.Regions[150 + 56]);
             Assert.AreEqual(10, map.Count(CurveRegion.Shoulder), "38 to 42 mm on each side");
         }
 
@@ -165,7 +167,7 @@ namespace DSC.Library.Tests.Regions
         {
             // As a large field looks at depth, where scatter carries the 20% point far out: flat to 90 mm, then falling
             // only 2.5 per mm to 0 at 130. Its 50% edge is at 110, its 80% point at 98 and its 20% point at 122: 24 mm
-            // apart. The penumbra is held to 5 mm either side of the edge, 105 to 115, and the rest goes where it belongs.
+            // apart. The penumbra is held to 105 to 118, and the rest goes where it belongs.
             static double Slope(double x) => 100 * Math.Clamp((130 - Math.Abs(x)) / 40, 0, 1);
             var reference = Curve(Slope, from: -200, to: 200);
             var map = CurveRegions.OfProfile(reference, Preset);
@@ -175,7 +177,7 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual(24, map.Right.Width8020!.Value, 1e-9, "the width is still reported as it is");
             Assert.AreEqual(88, map.Right.Inner, 1e-9, "the central 80% of a 220 mm field");
             Assert.AreEqual(105, map.Right.PenumbraStart, 1e-9);
-            Assert.AreEqual(115, map.Right.PenumbraEnd, 1e-9);
+            Assert.AreEqual(118, map.Right.PenumbraEnd, 1e-9);
             CurveRegion At(double x) => map.Regions[(int)Math.Round(x + 200)];
             foreach (double side in new[] { -1.0, 1.0 })
             {
@@ -183,12 +185,12 @@ namespace DSC.Library.Tests.Regions
                 Assert.AreEqual(CurveRegion.Shoulder, At(side * 89));
                 Assert.AreEqual(CurveRegion.Shoulder, At(side * 104));
                 Assert.AreEqual(CurveRegion.Penumbra, At(side * 105));
-                Assert.AreEqual(CurveRegion.Penumbra, At(side * 115));
-                Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 116));
+                Assert.AreEqual(CurveRegion.Penumbra, At(side * 118));
+                Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 119));
                 Assert.AreEqual(CurveRegion.LowDoseTail, At(side * 160));
                 Assert.AreEqual(CurveRegion.BeyondTail, At(side * 161));
             }
-            Assert.AreEqual(22, map.Count(CurveRegion.Penumbra), "11 on each side, not the 25 between 80% and 20%");
+            Assert.AreEqual(28, map.Count(CurveRegion.Penumbra), "14 on each side, not the 25 between 80% and 20%");
 
             // Shifted 1 mm: nothing in the flat part (both curves are flat to 89 mm), 1 mm in the penumbra, and in the tail 2.5 per mm is 2.5% of the
             // maximum, inside its 3%.
@@ -236,8 +238,8 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual(RegionVerdict.Pass, high.Verdict);
 
             var penumbra = report[CurveRegion.Penumbra]!;
-            Assert.AreEqual(14, penumbra.Points);
-            Assert.AreEqual(1.0, penumbra.Worst!.Value, 1e-9, "every penumbra point finds its dose 1 mm toward higher positions");
+            Assert.AreEqual(24, penumbra.Points);
+            Assert.AreEqual(1.0, penumbra.Worst!.Value, 1e-9, "each point on the slope finds its dose 1 mm toward higher positions");
             Assert.AreEqual(0, penumbra.OverRecommended);
             Assert.AreEqual(RegionVerdict.Pass, penumbra.Verdict, "1 mm against MPPG 5.b's 2 mm");
 
@@ -259,17 +261,40 @@ namespace DSC.Library.Tests.Regions
         }
 
         [TestMethod]
-        public void TheFootOfTheEdgeIsInTheTail_SoAShiftShowsThereAsAPercentageOfTheMaximum()
+        public void TheFootOfTheEdgeIsPenumbra_SoAShiftInsideItsLimitDoesNotFailTheTail()
         {
-            // What the 80%-to-20% penumbra leaves to the tail: this trapezoid is still falling 10 per mm at its 20% point.
-            // Shifted 1 mm, the reference's 10 at 54 mm meets the other curve's 20: +10% of the maximum, over the tail's 3%.
-            // A real beam's foot is far gentler, but this is the rule's behaviour and RB-Q10 in the design note.
+            // Shifted 1 mm, the reference's 10 at 54 mm meets the other curve's 20: 10% of the maximum. Judged as tail it
+            // failed the 3%, on a shift the penumbra's 2 mm allows (crcrewso, 2026-12-30).
             var report = RegionJudge.Profile(Curve(Trapezoid), Curve(x => Trapezoid(x - 1)), Preset);
-            var tail = report[CurveRegion.LowDoseTail]!;
-            Assert.AreEqual(10.0, tail.Worst!.Value, 1e-9);
-            Assert.AreEqual(54, tail.WorstAtMm!.Value, 1e-9);
-            Assert.AreEqual(RegionVerdict.Fail, tail.Verdict);
-            Assert.AreEqual(RegionVerdict.Fail, report.Verdict, "the row's verdict is the worst judged region's");
+            Assert.AreEqual(0, report[CurveRegion.LowDoseTail]!.Worst!.Value, 1e-12);
+            Assert.AreEqual(RegionVerdict.Pass, report.Verdict);
+        }
+
+        [TestMethod]
+        public void TheHighDoseRegionStaysFiveMillimetresInsideTheEdge()
+        {
+            // The same slope on a 40 mm field: edges at 20, 80% points at 17. 80% of the half width is 16; the rule stops at 15.
+            static double Small(double x) => Math.Max(2, 100 * Math.Clamp((25 - Math.Abs(x)) / 10, 0, 1));
+            var map = CurveRegions.OfProfile(Curve(Small), Preset);
+            Assert.AreEqual(15, map.Right.Inner, 1e-9);
+            Assert.AreEqual(-15, map.Left.Inner, 1e-9);
+            Assert.AreEqual(31, map.Count(CurveRegion.HighDose));
+            Assert.AreEqual(CurveRegion.Shoulder, map.Regions[150 + 16]);
+            Assert.AreEqual(CurveRegion.Penumbra, map.Regions[150 + 17]);
+        }
+
+        [TestMethod]
+        public void AFieldTooSmallForAHighDoseRegionSaysSo()
+        {
+            // Edges at 4 mm: 5 mm inside them is past the centre. The penumbra and the tail are still judged.
+            static double Tiny(double x) => 100 * Math.Clamp((6 - Math.Abs(x)) / 4, 0, 1);
+            var line = Curve(Tiny, 0.5);
+            var report = RegionJudge.Profile(line, line, Preset);
+            Assert.AreEqual(0, report[CurveRegion.HighDose]!.Points);
+            Assert.AreEqual(RegionVerdict.NotJudged, report[CurveRegion.HighDose]!.Verdict);
+            Assert.AreEqual(1, report.Notes.Count(n => n.Contains("too small")));
+            Assert.IsTrue(report[CurveRegion.Penumbra]!.Points > 0);
+            Assert.AreEqual(RegionVerdict.Pass, report.Verdict);
         }
 
         [TestMethod]
@@ -281,7 +306,7 @@ namespace DSC.Library.Tests.Regions
             var b = RegionJudge.Profile(reference, shifted, RegionPreset.Mppg5b)[CurveRegion.Penumbra]!;
             Assert.AreEqual(2.5, b.Worst!.Value, 1e-9);
             Assert.AreEqual(RegionVerdict.Fail, b.Verdict);
-            Assert.AreEqual(b.Points, b.OverRecommended, "every point is 2.5 mm out");
+            Assert.AreEqual(33, b.OverRecommended, "every point on the slopes is 2.5 mm out: 47 to 55 on the right, -47 to -54.5 on the left");
             var a = RegionJudge.Profile(reference, shifted, RegionPreset.Mppg5a)[CurveRegion.Penumbra]!;
             Assert.AreEqual(2.5, a.Worst!.Value, 1e-9);
             Assert.AreEqual(RegionVerdict.Pass, a.Verdict);
@@ -343,7 +368,7 @@ namespace DSC.Library.Tests.Regions
             var tail = Raised(1.5)[CurveRegion.LowDoseTail]!;
             Assert.AreEqual(1.5, tail.Worst!.Value, 1e-9);
             Assert.AreEqual(RegionVerdict.Pass, tail.Verdict);
-            Assert.AreEqual(1.5 * 90 / 94, tail.Mean!.Value, 1e-9, "90 of the tail's 94 points are raised");
+            Assert.AreEqual(1.5, tail.Mean!.Value, 1e-9);
 
             Assert.AreEqual(RegionVerdict.Fail, Raised(3.5)[CurveRegion.LowDoseTail]!.Verdict, "over 3% of the maximum");
             // Past 5 cm from the edge the same difference is reported and not judged.
@@ -358,7 +383,7 @@ namespace DSC.Library.Tests.Regions
             // The evaluated curve stops at +-60 mm: the reference's 180 points beyond have nothing to be compared with.
             var report = RegionJudge.Profile(Curve(Trapezoid), Curve(Trapezoid, from: -60, to: 60), Preset);
             Assert.AreEqual(180, report.NotCompared);
-            Assert.AreEqual(7 * 2, report[CurveRegion.LowDoseTail]!.Points, "54 to 60 mm on each side");
+            Assert.AreEqual(2 * 2, report[CurveRegion.LowDoseTail]!.Points, "59 and 60 mm on each side");
             Assert.AreEqual(0, report[CurveRegion.BeyondTail]!.Points);
             Assert.AreEqual(RegionVerdict.Pass, report.Verdict);
         }
@@ -369,7 +394,7 @@ namespace DSC.Library.Tests.Regions
             // The evaluated curve peaks at 70: the reference's 80% point has no match on it.
             var report = RegionJudge.Profile(Curve(Trapezoid), Curve(x => 0.7 * Trapezoid(x)), Preset);
             var penumbra = report[CurveRegion.Penumbra]!;
-            Assert.AreEqual(12, penumbra.Points, "the two 80-dose points are left out");
+            Assert.AreEqual(22, penumbra.Points, "the two 80-dose points are left out");
             Assert.AreEqual(1, report.Notes.Count(n => n.Contains("never takes")));
             Assert.AreEqual(RegionVerdict.Fail, report[CurveRegion.HighDose]!.Verdict, "30% low is caught where it belongs");
         }
@@ -448,12 +473,13 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual("region_notes", RegionColumns.Snake[^1]);
             Assert.IsTrue(RegionColumns.Snake.All(n => n == n.ToLowerInvariant() && !n.Contains(' ')), "snake case for the Doses vs scans file");
 
-            var report = RegionJudge.Profile(Curve(Trapezoid), Curve(x => Trapezoid(x - 1)), Preset);
+            // 1 mm on, and 10 higher in the tail.
+            var report = RegionJudge.Profile(Curve(Trapezoid), Curve(x => Trapezoid(x - 1) + (Math.Abs(x) > 58 ? 10 : 0)), Preset);
             var cells = RegionColumns.Cells(report, null);
             Assert.AreEqual(RegionColumns.Snake.Count, cells.Count);
             string Cell(string name) => cells[RegionColumns.Snake.ToList().IndexOf(name)];
             Assert.AreEqual("MPPG 5.b", Cell("region_preset"));
-            Assert.AreEqual("fail", Cell("region_verdict"), "the tail's first points, as the test above");
+            Assert.AreEqual("fail", Cell("region_verdict"), "the worst judged region's");
             Assert.AreEqual("0.00", Cell("high_dose_max_percent"));
             Assert.AreEqual("pass", Cell("high_dose_verdict"));
             Assert.AreEqual("1.00", Cell("penumbra_max_mm"));
@@ -552,6 +578,21 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual(0, high.OverHard, "exactly on the 5% hard limit");
             Assert.AreEqual(RegionVerdict.NotJudged, report[CurveRegion.Buildup]!.Verdict);
             Assert.AreEqual(RegionVerdict.Fail, report.Verdict);
+        }
+
+        [TestMethod]
+        public void TheLastFiveMillimetresOfACalculatedDepthDoseAreNotJudged()
+        {
+            // The calculated dose drops off at the phantom's end: 40% low from 298 mm on, in a grid that ends at 300.
+            var reference = Curve(DepthDose, from: 0, to: 300);
+            var evaluated = Curve(d => d >= 298 ? 0.6 * DepthDose(d) : DepthDose(d), from: 0, to: 300);
+            var report = RegionJudge.DepthDose(reference, evaluated, Preset, doseEndMm: 300);
+            Assert.AreEqual(0, report[CurveRegion.HighDose]!.Worst!.Value, 1e-12);
+            Assert.AreEqual(282, report[CurveRegion.HighDose]!.Points, "14 to 295 mm");
+            Assert.AreEqual(5, report.NotCompared);
+            Assert.AreEqual(1, report.Notes.Count(n => n.Contains("5 point(s) in the last 5 mm")));
+            // Between two scans there is no calculated end, and every point is judged.
+            Assert.AreEqual(-40, RegionJudge.DepthDose(reference, evaluated, Preset)[CurveRegion.HighDose]!.Worst!.Value, 1e-9);
         }
     }
 }

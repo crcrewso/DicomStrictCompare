@@ -764,7 +764,7 @@ public static class ProfilePlot
                 if (b > a) plot.Add.HorizontalSpan(a, b, PenumbraShade);
                 double t0 = Math.Clamp(Math.Min(side.PenumbraEnd, side.TailEnd), first, last), t1 = Math.Clamp(Math.Max(side.PenumbraEnd, side.TailEnd), first, last);
                 if (t1 > t0) plot.Add.HorizontalSpan(t0, t1, TailShade);
-                plot.Add.VerticalLine(side.Inner, 1, boundary, LinePattern.Dotted);
+                if (side.Inner != map.Centre) plot.Add.VerticalLine(side.Inner, 1, boundary, LinePattern.Dotted);   // none in a field too small for one
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }   // a curve the rules can't sort

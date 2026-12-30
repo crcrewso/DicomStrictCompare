@@ -62,7 +62,8 @@ namespace DSC.Library.Regions
         /// beam, at the scan's own positions. Null, with the reason, for what stage 1 leaves on the pass rate alone:
         /// electron beams (MPPG gives them one 3%/3 mm line and no regions) and curves of unknown kind.
         /// </summary>
-        public static RegionReport? Of(Profile measured, Profile calculated, ProfileReference referenceSide, RegionPreset preset, out string? notJudged)
+        /// <param name="doseEndMm">A depth dose: the deepest position the calculated dose reaches; null when neither side is one.</param>
+        public static RegionReport? Of(Profile measured, Profile calculated, ProfileReference referenceSide, RegionPreset preset, out string? notJudged, double? doseEndMm = null)
         {
             if (measured is null) throw new ArgumentNullException(nameof(measured));
             if (calculated is null) throw new ArgumentNullException(nameof(calculated));
@@ -75,7 +76,7 @@ namespace DSC.Library.Regions
             try
             {
                 var (r, e) = (ProfileLine.From(reference), ProfileLine.From(evaluated));
-                return measured.Scan.CurveType == CurveType.Pdd ? DepthDose(r, e, preset) : Profile(r, e, preset);
+                return measured.Scan.CurveType == CurveType.Pdd ? DepthDose(r, e, preset, doseEndMm) : Profile(r, e, preset);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
@@ -141,9 +142,10 @@ namespace DSC.Library.Regions
 
         /// <summary>
         /// A depth dose: the build-up by distance, and everything from the depth of maximum on as a percentage of the local
-        /// dose. MPPG gives the build-up no tolerance, so under its presets that region is reported and not judged.
+        /// dose. MPPG gives the build-up no tolerance, so under its presets that region is reported and not judged. Points
+        /// within the preset's distance of <paramref name="doseEndMm"/>, where a calculated dose drops off, are left out.
         /// </summary>
-        public static RegionReport DepthDose(ProfileLine reference, ProfileLine evaluated, RegionPreset preset)
+        public static RegionReport DepthDose(ProfileLine reference, ProfileLine evaluated, RegionPreset preset, double? doseEndMm = null)
         {
             if (evaluated is null) throw new ArgumentNullException(nameof(evaluated));
             if (preset is null) throw new ArgumentNullException(nameof(preset));
@@ -155,12 +157,13 @@ namespace DSC.Library.Regions
             // The evaluated curve's own rise: a build-up point is matched on the rising side only.
             int eMax = 0;
             for (int i = 1; i < evaluated.Count; i++) if (evaluated.Values[i] > evaluated.Values[eMax]) eMax = i;
-            int notCompared = 0, unreached = 0;
+            int notCompared = 0, unreached = 0, nearEnd = 0;
 
             for (int i = 0; i < reference.Count; i++)
             {
                 double x = reference.Positions[i], r = reference.Values[i];
                 if (x < evaluated.Positions[0] || x > evaluated.Positions[^1]) { notCompared++; continue; }
+                if (doseEndMm is { } doseEnd && x > doseEnd - preset.DepthDoseEndMm + CurveRegions.Slack) { nearEnd++; notCompared++; continue; }
                 if (map.Regions[i] == CurveRegion.Buildup)
                 {
                     double? d = SignedDistance(evaluated, x, r, double.NegativeInfinity, evaluated.Positions[eMax]);
@@ -170,6 +173,7 @@ namespace DSC.Library.Regions
                 else notCompared++;
             }
             if (unreached > 0) notes.Add($"{unreached} build-up point(s) have a dose the evaluated curve never takes before its maximum: not counted");
+            if (nearEnd > 0) notes.Add(FormattableString.Invariant($"{nearEnd} point(s) in the last {preset.DepthDoseEndMm:0.#} mm of the calculated dose: not judged"));
             if (preset.BuildupDistanceMm is null) notes.Add($"{preset.Name} gives the build-up no tolerance: reported, not judged");
 
             return new RegionReport(preset, new[] { buildup.Result(), high.Result() }, Array.Empty<EdgeComparison>(), notCompared, notes);
