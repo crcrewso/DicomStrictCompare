@@ -98,7 +98,7 @@ line says how many and why.
 
 `GlobalReferenceDoseUsed`, `GlobalReferenceDose`
 : The global reference dose the threshold and a global dose difference are percentages of, and why (*Global ref. dose* in
-  the table). For example `CAX maximum, 3 × 3 average`, or `CAX not used (no plan); volume maximum`. `GlobalReferenceDose`
+  the table). `CAX maximum`, `Isocentre (arc)`, `Volume maximum`, or `Volume maximum: no plan` and other reasons. `GlobalReferenceDose`
   is its value, in the dose files' units (usually Gy).
 
 ### Before any dose is compared

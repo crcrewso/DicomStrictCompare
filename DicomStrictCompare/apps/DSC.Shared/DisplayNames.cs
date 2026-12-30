@@ -9,7 +9,7 @@ public static class DisplayNames
     public static string Of(MaximumKind kind) => kind switch
     {
         MaximumKind.GlobalMax => "Volume maximum",
-        MaximumKind.CaxMax => "Central-axis maximum (3 × 3 mean)",
+        MaximumKind.CaxMax => "CAX maximum (arcs: isocentre)",
         _ => kind.ToString(),
     };
 

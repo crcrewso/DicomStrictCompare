@@ -26,7 +26,7 @@ namespace DSC.Library.Tests
         {
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { -30.0, 70.0 }, new[] { -50.0, 50.0 }), "X jaws");
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { -50.0, 50.0 }, new[] { -20.0, 80.0 }), "Y jaws");
-            StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { 10.0, 60.0 }, new[] { -50.0, 50.0 }), "do not contain the CAX");
+            StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { 10.0, 60.0 }, new[] { -50.0, 50.0 }), "miss the CAX");
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(null, new[] { -50.0, 50.0 }), "no X or Y jaw");
         }
 
@@ -86,7 +86,50 @@ namespace DSC.Library.Tests
             var g = Grid(out _, out _);
             var m = ReferenceMaximum.For(g, null, MaximumKind.CaxMax);
             Assert.AreEqual(MaximumKind.GlobalMax, m.Used);
-            StringAssert.Contains(m.Note, "no plan");
+            Assert.AreEqual("Volume maximum: no plan", m.Note);
+            Assert.IsTrue(m.FellBack);
+            var asked = ReferenceMaximum.For(g, null, MaximumKind.GlobalMax);
+            Assert.AreEqual(("Volume maximum", false), (asked.Note, asked.FellBack));
+        }
+
+        [TestMethod]
+        public void AnArcUsesTheIsocentreAndSaysSo()
+        {
+            var g = Grid(out double cax, out double iso);
+            ReferenceMaximum For(string direction, double gantry, double x1, double isoX) =>
+                ReferenceMaximum.For(g, Beam(direction, gantry, x1, isoX), MaximumKind.CaxMax);
+            var arc = For("CW", 181, -50, 0);
+            Assert.AreEqual(("Isocentre (arc)", MaximumKind.CaxMax, false), (arc.Note, arc.Used, arc.FellBack));
+            Assert.AreEqual(iso, arc.Dose, 1e-12);
+            var still = For("NONE", 0, -50, 0);
+            Assert.AreEqual("CAX maximum", still.Note);
+            Assert.AreEqual(cax, still.Dose, 1e-12);
+            foreach (var (m, note) in new[]
+            {
+                (For("CW", 181, -50, 40), "Volume maximum: isocentre outside the grid"),
+                (For("NONE", 0, -50, 40), "Volume maximum: CAX outside the grid"),
+                (For("NONE", 90, -50, 0), "Volume maximum: gantry 90, not 0"),
+                (For("CW", 181, -20, 0), "Volume maximum: X jaws -20, 50 mm off centre"),
+            })
+            {
+                Assert.AreEqual((note, MaximumKind.GlobalMax, true), (m.Note, m.Used, m.FellBack));
+                Assert.AreEqual(1000, m.Dose);
+            }
+        }
+
+        private static RTPlanBeam Beam(string direction, double gantry, double x1, double isoX)
+        {
+            static DicomDataset Set(params (DicomTag Tag, string Text)[] values) =>
+                new(values.ToDictionary(v => v.Tag, v => new DicomElement(v.Tag, System.Text.Encoding.ASCII.GetBytes(v.Text))));
+            static DicomDataset With(DicomDataset set, DicomTag tag, params DicomDataset[] items) =>
+                new(set.Tags.Select(t => set.Element(t)!).Append(new DicomElement(tag, default, items)).ToDictionary(e => e.Tag));
+            string N(double v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            DicomDataset Jaws(string type, double from) =>
+                Set((DicomTags.RTBeamLimitingDeviceType, type), (DicomTags.LeafJawPositions, $"{N(from)}\\50"));
+            var point = With(Set((DicomTags.GantryAngle, N(gantry)), (DicomTags.GantryRotationDirection, direction),
+                (DicomTags.PatientSupportAngle, "0"), (DicomTags.IsocenterPosition, $"{N(isoX)}\\0\\0")),
+                DicomTags.BeamLimitingDevicePositionSequence, Jaws("ASYMX", x1), Jaws("ASYMY", -50));
+            return new RTPlanBeam(With(Set((DicomTags.RadiationType, "PHOTON")), DicomTags.ControlPointSequence, point));
         }
 
         [TestMethod]
@@ -98,7 +141,7 @@ namespace DSC.Library.Tests
             Assert.IsNull(ReferenceMaximum.WhyNotCax(dose.Beam!), ReferenceMaximum.WhyNotCax(dose.Beam!));
             var grid = DoseGridReader.Read(dose.Dose.SourcePath);
             var m = ReferenceMaximum.For(grid, dose.Beam, MaximumKind.CaxMax);
-            Assert.AreEqual(MaximumKind.CaxMax, m.Used, m.Note);
+            Assert.AreEqual((MaximumKind.CaxMax, "CAX maximum", false), (m.Used, m.Note, m.FellBack));
             Assert.IsTrue(m.Dose > 0.8 * grid.MaxPointDose.Dose && m.Dose <= grid.MaxPointDose.Dose,
                 $"CAX {m.Dose} against volume maximum {grid.MaxPointDose.Dose}");
         }

@@ -112,7 +112,7 @@ relying on a result:
 
    *Strict* is a dose difference or a distance, whichever passes. Its distance test looks only along the three axes, so
    it can fail a point that a full search would pass, never the reverse. **Global reference dose,** below the list, is
-   what the threshold and a global percentage are of: the central-axis maximum, or the volume maximum where that can't be used.
+   what the threshold and a global percentage are of: the CAX maximum (for an arc, the isocentre dose), or the volume maximum where that can't be used.
    {doc}`comparison` explains each test.
 
    Choose a line to change it; *Add* and *Remove* change the list, and *↑* and *↓* move the chosen line. The next run uses the criteria in the list's order.

@@ -66,7 +66,7 @@ public sealed partial class ViewerViewModel : ObservableObject, IDisposable
         Global = c.Global;
         // The Max asked for: a CAX request that fell back to the volume maximum says so in its note, and falls back
         // the same way here, with the same reason.
-        if (row.Maximum is { } m) Maximum = m.Note.StartsWith("CAX not used", StringComparison.Ordinal) ? MaximumKind.CaxMax : m.Used;
+        if (row.Maximum is { } m) Maximum = m.FellBack ? MaximumKind.CaxMax : m.Used;
         _targetScale = row.DoseScale;
         _sides = (reference, evaluated);
         return ComputeAsync();

@@ -22,10 +22,13 @@ namespace DSC.Library.Comparing
     /// </summary>
     public sealed record ReferenceMaximum(double Dose, MaximumKind Used, string Note)
     {
+        /// <summary>The CAX or isocentre was asked for and couldn't be used; <see cref="Note"/> says why.</summary>
+        public bool FellBack { get; init; }
+
         /// <summary>Field edges further apart than this from the CAX, on either axis, make a field off axis.</summary>
         public const double OffAxisToleranceMm = 10.0;
 
-        public static ReferenceMaximum Global(DoseMatrixOptimal source, string note = "volume maximum") =>
+        public static ReferenceMaximum Global(DoseMatrixOptimal source, string note = "Volume maximum") =>
             new(source.MaxPointDose.Dose, MaximumKind.GlobalMax, note);
 
         /// <summary>The maximum to use for <paramref name="source"/>, whose plan beam is <paramref name="beam"/> if known.</summary>
@@ -35,16 +38,18 @@ namespace DSC.Library.Comparing
             if (wanted == MaximumKind.GlobalMax) return Global(source);
 
             string? why = beam is null ? "no plan" : WhyNotCax(beam);
-            if (why is not null) return Global(source, $"CAX not used ({why}); volume maximum");
+            if (why is not null) return Instead(why);
 
             var iso = beam!.IsocenterPosition;
             var at = new Position3(iso[0], iso[1], iso[2]);
             // An arc's axis turns about the isocentre, so it is normalized there (crcrewso, 2026-11-15).
             var value = beam.IsArc ? IsocentreAverage(source, at) : CaxMaximum(source, at);
             if (value is null)
-                return Global(source, $"CAX not used (the {(beam.IsArc ? "isocentre" : "central axis")} is not inside the grid); volume maximum");
+                return Instead($"{(beam.IsArc ? "isocentre" : "CAX")} outside the grid");
             return new ReferenceMaximum(value.Value, MaximumKind.CaxMax,
-                beam.IsArc ? "arc: 3 × 3 average about the isocentre" : "CAX maximum, 3 × 3 average");
+                beam.IsArc ? "Isocentre (arc)" : "CAX maximum");
+
+            ReferenceMaximum Instead(string why) => Global(source, "Volume maximum: " + why) with { FellBack = true };
         }
 
         /// <summary>Why a beam's CAX cannot be used, or null when it can. The jaws alone decide on- or off-axis.</summary>
@@ -54,8 +59,8 @@ namespace DSC.Library.Comparing
             if (!beam.IsArc)
             {
                 // A static beam's CAX column runs along +y only at gantry 0 and couch 0.
-                if (!NearZero(beam.GantryAngle)) return $"gantry {beam.GantryAngle}: only 0 is supported";
-                if (!NearZero(beam.PatientSupportAngle)) return $"couch {beam.PatientSupportAngle}: only 0 is supported";
+                if (!NearZero(beam.GantryAngle)) return $"gantry {beam.GantryAngle}, not 0";
+                if (!NearZero(beam.PatientSupportAngle)) return $"couch {beam.PatientSupportAngle}, not 0";
             }
             var jaws = beam.LeafJawPositions;
             return JawsOffAxis(Pair(jaws, "ASYMX") ?? Pair(jaws, "X"), Pair(jaws, "ASYMY") ?? Pair(jaws, "Y"));
@@ -73,15 +78,15 @@ namespace DSC.Library.Comparing
         /// </summary>
         public static string? JawsOffAxis(IReadOnlyList<double>? x, IReadOnlyList<double>? y)
         {
-            if (x is null || y is null) return "no X or Y jaw positions in the plan";
+            if (x is null || y is null) return "no X or Y jaws in the plan";
             return Check("X", x) ?? Check("Y", y);
 
             static string? Check(string axis, IReadOnlyList<double> p)
             {
                 double near = -p[0], far = p[1];   // distances from the CAX to each edge
-                if (near < 0 || far < 0) return $"{axis} jaws {p[0]}, {p[1]} mm do not contain the CAX";
+                if (near < 0 || far < 0) return $"{axis} jaws {p[0]}, {p[1]} mm miss the CAX";
                 if (Math.Abs(near - far) > OffAxisToleranceMm)
-                    return $"{axis} jaws {p[0]}, {p[1]} mm are off axis by more than {OffAxisToleranceMm} mm";
+                    return $"{axis} jaws {p[0]}, {p[1]} mm off centre";
                 return null;
             }
         }

@@ -35,7 +35,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   the same length at each edge.
 - **The window starts with three criteria:** 0.1%/0 mm global for photon beams only, 3%/2 mm local for electron beams
   only, and 3%/2 mm global gamma for both, each with a 10% threshold, and the *global reference dose* set to
-  the central-axis maximum.
+  the CAX maximum.
 
 ### New
 
@@ -45,7 +45,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **The criteria list can be reordered** with *↑* and *↓*; the next run uses the criteria in the list's order.
 - **Applies to:** a criterion can compare photon beams only, electron beams only, or both. When every criterion
   applies to one, the other's doses aren't paired at all, and the summary counts them.
-- **Global reference dose:** the threshold and a global dose difference can be a percentage of the central-axis maximum, not only the volume
+- **Global reference dose:** the threshold and a global dose difference can be a percentage of the central-axis (CAX) maximum, not only the volume
   maximum. Every row says which was used and why.
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
   coloured, and plan-level findings are listed once on the *Plans* tab.

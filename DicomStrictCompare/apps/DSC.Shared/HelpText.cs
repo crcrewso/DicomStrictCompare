@@ -64,13 +64,12 @@ public static class HelpText
         "Which beams this criterion compares (photons, electrons, or both), by the reference plan's radiation type. A pair with no reference plan is compared only by Photons and electrons. "
         + "When every criterion applies to one modality, the other's doses are left out before pairing: not paired, checked or listed as unpaired, and the summary counts them.";
     public const string Maximum =
-        "The global reference dose: what the threshold and a global dose difference are percentages of. Nothing is "
-        + "rescaled; it only sets what 100% is. Volume maximum: the highest dose in the "
-        + "reference grid. Central-axis maximum: the highest dose on the central axis (for an arc, the dose about the "
-        + "isocentre), averaged over 3 × 3 "
-        + "voxels; used only when the reference plan's jaws put the central axis inside a roughly centred field, and a static "
-        + "beam is at gantry and couch 0, otherwise the volume maximum. TG-218 recommends a point in a low-gradient region near the "
-        + "maximum; the central-axis maximum of an open field is one. Each result row says which was used.";
+        "What the threshold and a global dose difference are percentages of. Nothing is rescaled.\n"
+        + "Volume maximum: the reference grid's highest dose.\n"
+        + "CAX maximum: the highest dose on the central axis or, for an arc, the dose at the isocentre; either is the mean of "
+        + "3 × 3 voxels. The volume maximum is used instead when there's no plan, the jaws are over 10 mm off centre, or a static "
+        + "beam isn't at gantry and couch 0.\n"
+        + "Each result row says which was used.";
     public const string GpuFloat =
         "For the graphics-card engine only (Engine, above). Many graphics cards run double precision far slower than "
         + "float, for example NVIDIA GeForce RTX 20 and 30 series. Float may differ from the original on a few points in "
@@ -88,7 +87,7 @@ public static class HelpText
     public const string Ambiguous =
         "\"worst of N\" when N doses on the other side matched this key: every pairing was compared and this row is the "
         + "worst (a pairing that couldn't be compared first, then the lowest pass rate).";
-    public const string MaximumUsed = "Global reference dose used: the volume maximum, or the central-axis maximum and why.";
+    public const string MaximumUsed = "The global reference dose used: the CAX maximum, the isocentre dose for an arc, or the volume maximum and why.";
     public const string EdgeCheck =
         "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50% points, or the steepest fall of an "
         + "FFF beam, should lie within 2 mm of the jaws. Checked only for static open photon fields at gantry and couch 0, not wedged or MLC-shaped.";

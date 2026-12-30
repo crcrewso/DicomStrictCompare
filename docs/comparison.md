@@ -24,8 +24,8 @@ patient, or the beam's own parameters. Doses that pair with nothing are listed o
 The threshold, and a global dose difference, are percentages of one dose: the global reference dose. It only sets what
 100% is; nothing is rescaled.
 
-- **Central-axis maximum** (the default): the highest dose on the reference's central axis, averaged over 3 × 3 voxels;
-  for an arc, about the isocentre. It's used when all of these hold; otherwise the volume maximum is, and the row says why:
+- **CAX maximum** (the default): the highest dose on the reference's central axis (CAX) or, for an arc, the dose at the
+  isocentre. Either is the mean of 3 × 3 voxels. It's used when all of these hold; otherwise the volume maximum is, and the row says why:
   - the reference dose has a plan, with an isocentre;
   - a static beam is at gantry and couch 0;
   - the jaws hold the axis between them, each pair's two edges within 10 mm of the same distance from it;

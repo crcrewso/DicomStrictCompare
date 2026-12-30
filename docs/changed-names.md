@@ -13,6 +13,7 @@ to use now.
 | Doses vs doses results CSV | `DistanceMm` | `DtaMm` |
 | Doses vs doses results CSV | `MaximumUsed` (`NormalizationDoseUsed` in 2.0 builds of 2026-12-04) | `GlobalReferenceDoseUsed` |
 | Doses vs doses results CSV | `MaximumDose` (`NormalizationDose` in 2.0 builds of 2026-12-04) | `GlobalReferenceDose` |
+| Doses vs doses results CSV | `GlobalReferenceDoseUsed` cells `CAX maximum, 3 × 3 average`, `arc: 3 × 3 average about the isocentre`, `volume maximum`, `CAX not used (reason); volume maximum` | `CAX maximum`, `Isocentre (arc)`, `Volume maximum`, `Volume maximum: reason` |
 | Doses vs doses results CSV | `SourceAlias`, `TargetAlias` | `ReferenceAlias`, `EvaluatedAlias` |
 | Doses vs doses results CSV | `SourceFile`, `TargetFile` | `ReferenceFile`, `EvaluatedFile` |
 | Doses vs doses results CSV | `SourceMU`, `TargetMU` | `ReferenceMU`, `EvaluatedMU` |
@@ -75,7 +76,7 @@ These break nothing, but a guide or a habit may use the old words.
 | Criteria written `3% / 2 mm / 10% global gamma`, `gamma 3 % / 2 mm`, `Gamma 1%/1 mm` | One form everywhere: `Gamma 3%/2 mm/10%, global`, `Strict 3%/2 mm/10%, local` |
 | A space before "%" (`3 %`) | None (`3%`) |
 | *Global* and *Local* tick boxes | *% of*: *Global reference dose* or *Each point (local)*, the same on every tab |
-| *Max*: *Global maximum*, *CAX maximum* (*Normalization dose* in 2.0 builds of 2026-12-04) | *Global reference dose*: *Volume maximum*, *Central-axis maximum (3 × 3 mean)* |
+| *Max*: *Global maximum*, *CAX maximum* (*Normalization dose* in 2.0 builds of 2026-12-04) | *Global reference dose*: *Volume maximum*, *CAX maximum (arcs: isocentre)* (*Central-axis maximum (3 × 3 mean)* in 2.0 builds to 2026-12-30) |
 | *Max used* column (*Norm. dose* in 2.0 builds of 2026-12-04) | *Global ref. dose*; nothing is rescaled, it only sets what 100% is |
 | *Source (reference)* and *Target* (folders, viewer doses, aliases) | *Reference* and *Evaluated*, TG-218's words |
 | *Flatness by ratio (IEC 60976)*, *Symmetry by point ratio (IEC 60976)* | *… (IEC)*: taken from FauxPID, not from the standard |
