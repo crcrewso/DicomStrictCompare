@@ -2,7 +2,7 @@ using DSC.Library.Results.DICOM;
 
 namespace DSC.Library.Checks
 {
-    /// <summary>One field edge: where the plan's jaw puts it at the check depth, and where the dose's 50% point is.</summary>
+    /// <summary>One field edge: where the plan's jaw puts it at the check depth, and where the dose's edge is.</summary>
     public sealed record FieldEdge(string Jaw, double ExpectedMm, double DoseEdgeMm)
     {
         public double DifferenceMm => DoseEdgeMm - ExpectedMm;
@@ -11,12 +11,15 @@ namespace DSC.Library.Checks
     /// <summary>The result of <see cref="JawEdgeCheck"/>; a warning, never a refusal.</summary>
     public sealed record JawEdgeResult(bool Checked, IReadOnlyList<FieldEdge> Edges, string? NotCheckedReason = null, string Note = "")
     {
+        /// <summary>What the dose's edges are, in a message: the 50% point, or an FFF beam's steepest fall.</summary>
+        public string EdgeName { get; init; } = "50% edge";
+
         public IEnumerable<FieldEdge> Disagreeing => Edges.Where(e => Math.Abs(e.DifferenceMm) > JawEdgeCheck.ToleranceMm);
         public bool Agrees => Checked && !Disagreeing.Any();
 
         public string Summary => !Checked ? $"not checked: {NotCheckedReason}"
-            : Agrees ? "jaws and 50% edges agree"
-            : string.Join("; ", Disagreeing.Select(e => $"{e.Jaw} jaw {e.ExpectedMm:0.0} mm, 50% edge {e.DoseEdgeMm:0.0} mm"));
+            : Agrees ? $"jaws and {EdgeName}s agree"
+            : string.Join("; ", Disagreeing.Select(e => $"{e.Jaw} jaw {e.ExpectedMm:0.0} mm, {EdgeName} {e.DoseEdgeMm:0.0} mm"));
     }
 
     /// <summary>
@@ -30,6 +33,16 @@ namespace DSC.Library.Checks
     /// (SSD + 100 mm) / SAD.
     /// </para>
     /// <para>
+    /// <b>FFF beams</b> (crcrewso, 2026-12-30) take each edge as the steepest fall of the dose instead. Their dose falls from
+    /// the centre all the way out, so half the centre's dose is reached inside the field: about 8 mm inside a 20 to 30 cm
+    /// 10 FFF field and 50 mm inside a 40 cm one. The jaw's shadow is where the dose falls fastest, whatever the beam's shape.
+    /// </para>
+    /// <para>
+    /// <b>FFF limit: calculated doses in Doses vs doses only.</b> Don't reuse it for scans or for profile metrics as it is:
+    /// a scan's noise and detector size move or blur its steepest point, a scan has no jaw position to check against, and
+    /// field width, penumbra and the regions would change results people already have. See design/fff-edges.md.
+    /// </para>
+    /// <para>
     /// <b>The surface</b> is the plan's SurfaceEntryPoint, else its SSD, else, as in isocentric phantom plans that
     /// state neither, the first voxel on the CAX column with dose above 1% of that column's maximum. A voxel's error
     /// there moves the plane about 1 mm and the scaling by about 0.1%.
@@ -38,8 +51,7 @@ namespace DSC.Library.Checks
     /// <b>Axes</b> (head-first supine, gantry 0): at collimator 0 the X jaws lie along +DICOM x and the Y
     /// jaws along +z. A collimator angle turns both by that angle about the beam, as seen from the source. Only
     /// multiples of 45 degrees are checked; 90 is common on older Varian machines because of the EPID's geometry. Only static photon beams at gantry and couch 0 are checked: electrons are
-    /// not, because the applicator defines the field; nor wedged fields, whose profile is tilted; nor FFF fields, for
-    /// now; nor fields the MLC shapes.
+    /// not, because the applicator defines the field; nor wedged fields, whose profile is tilted; nor fields the MLC shapes.
     /// </para>
     /// </summary>
     public static class JawEdgeCheck
@@ -65,9 +77,6 @@ namespace DSC.Library.Checks
             if (beam is null) return (null, "no plan");
             if (string.Equals(beam.RadiationType, "ELECTRON", StringComparison.OrdinalIgnoreCase)) return (null, "electron: the applicator defines the field");
             if (beam.WedgeIDs.Count > 0) return (null, "wedged field");
-            // FFF field size is quoted as if the beam had been flattened, so neither the plain 50% point nor the
-            // jaw is directly comparable. Left out for now (crcrewso, 2026-11-15); see design/withdrawn/comparison-studies.md, F10.
-            if (beam.IsFluenceModeFff == true) return (null, "FFF");
             if (beam.IsArc) return (null, "arc");
             if (!Zero(beam.GantryAngle) || !Zero(beam.PatientSupportAngle)) return (null, "gantry and couch must be 0");
             // Realistic collimator angles are 0, 90 and 270, rarely 45 or 315 (crcrewso, 2026-11-15).
@@ -146,9 +155,14 @@ namespace DSC.Library.Checks
             if (!(centre > 0)) return NotChecked("no dose at the field centre at that depth");
 
             double step = Math.Min(dose.XRes, dose.ZRes);
-            var (x1, x2) = Edges(dose, centre / 2, centreX, plane, centreZ, xAxis, step);
-            var (y1, y2) = Edges(dose, centre / 2, centreX, plane, centreZ, yAxis, step);
-            if (x1 is null || x2 is null || y1 is null || y2 is null) return NotChecked("a 50% edge is outside the grid");
+            bool fff = f.Beam.IsFluenceModeFff == true;
+            string edge = fff ? "steepest fall" : "50% edge";
+            (double? Low, double? High) Along((double X, double Z) axis) => fff
+                ? SteepestFalls(dose, centreX, plane, centreZ, axis, Math.Max(step, FallStepMm))
+                : Edges(dose, centre / 2, centreX, plane, centreZ, axis, step);
+            var (x1, x2) = Along(xAxis);
+            var (y1, y2) = Along(yAxis);
+            if (x1 is null || x2 is null || y1 is null || y2 is null) return NotChecked(fff ? "no clear edge inside the grid" : "a 50% edge is outside the grid");
             // Edges are distances along each axis from the field centre; expected ones from the jaws, the same way.
             var edges = new[]
             {
@@ -157,7 +171,7 @@ namespace DSC.Library.Checks
                 new FieldEdge("Y1", yj[0] * scale, cv + y1.Value),
                 new FieldEdge("Y2", yj[1] * scale, cv + y2.Value),
             };
-            return new JawEdgeResult(true, edges, null, note);
+            return new JawEdgeResult(true, edges, null, note) { EdgeName = edge };
 
             static JawEdgeResult NotChecked(string why) => new(false, Array.Empty<FieldEdge>(), why);
         }
@@ -213,6 +227,44 @@ namespace DSC.Library.Checks
             double Dose(double u) => g.GetPointDose(cx + u * axis.X, y, cz + u * axis.Z).Dose;
             return (Walk(-1), Walk(+1));
         }
+
+        /// <summary>
+        /// An FFF field's edges either side of the centre along one axis: where the dose falls fastest, taken as the top of
+        /// the parabola through the largest fall between samples and its two neighbours, so the window is three steps: 6 mm,
+        /// or three voxels where they are larger than <see cref="FallStepMm"/>. Null where the grid ends before the edge: across a real one the dose more than halves within <see cref="AcrossEdgeMm"/> each side, which an FFF
+        /// beam's slope inside the field never does.
+        /// </summary>
+        private static (double? Low, double? High) SteepestFalls(DoseMatrixOptimal g, double cx, double y, double cz, (double X, double Z) axis, double step)
+        {
+            double? Find(int direction)
+            {
+                var dose = new List<double>();
+                for (int k = 0; ; k++)
+                {
+                    double x = cx + direction * k * step * axis.X, z = cz + direction * k * step * axis.Z;
+                    if (!Inside(g, x, y, z)) break;
+                    dose.Add(g.GetPointDose(x, y, z).Dose);
+                }
+                if (dose.Count < 3) return null;
+                double Fall(int i) => i < 0 ? 0 : dose[i] - dose[i + 1];   // between samples i and i + 1; level across the centre
+                int at = 0;
+                for (int i = 1; i + 1 < dose.Count; i++) if (Fall(i) > Fall(at)) at = i;
+                if (at + 2 >= dose.Count) return null;   // still steepening at the grid's end
+                int reach = (int)Math.Ceiling(AcrossEdgeMm / step);
+                if (!(dose[Math.Min(dose.Count - 1, at + 1 + reach)] < dose[Math.Max(0, at - reach)] / 2)) return null;
+                double before = Fall(at - 1), top = Fall(at), after = Fall(at + 1), bend = before - 2 * top + after;
+                double shift = bend < 0 ? (before - after) / (2 * bend) : 0;
+                return direction * (at + 0.5 + shift) * step;
+            }
+            return (Find(-1), Find(+1));
+        }
+
+        /// <summary>The least step between the samples of an FFF edge. A finer grid's own spacing lets noise pick the steepest
+        /// point; a wider window rounds off small fields. 2 mm did best of the widths tried (design/fff-edges.md).</summary>
+        private const double FallStepMm = 2;
+
+        /// <summary>How far each side of an FFF edge the dose is read to see that it is one.</summary>
+        private const double AcrossEdgeMm = 10;
 
         private static bool Inside(DoseMatrixOptimal g, double x, double y, double z) =>
             x >= g.X0 && x <= g.XMax && y >= g.Y0 && y <= g.YMax && z >= g.Z0 && z <= g.ZMax;

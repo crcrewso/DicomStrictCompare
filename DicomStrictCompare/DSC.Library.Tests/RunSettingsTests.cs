@@ -31,6 +31,71 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
+        [DataRow("P1Ref.F-100A-10.0-1", 0.3)]
+        [DataRow("P1 2 mm.F-100A-10.0-0.2", 0.3)]
+        [DataRow("P1 Acuros.F-100X-10.0-1", 0.5)]
+        [DataRow("P1 5 mm.F-100A-10.0-5", JawEdgeCheck.ToleranceMm)]
+        public void AnFffFieldsSteepestFallsMatchItsJaws(string stem, double withinMm)
+        {
+            var d = Dose(stem);
+            Assert.AreEqual(true, d.Beam!.IsFluenceModeFff);
+            var r = JawEdgeCheck.For(DoseGridReader.Read(d.Dose.SourcePath), d.Beam);
+            Assert.AreEqual("jaws and steepest falls agree", r.Summary);
+            foreach (var e in r.Edges) Assert.AreEqual(e.ExpectedMm, e.DoseEdgeMm, withinMm, e.Jaw);
+        }
+
+        /// <summary>A dose peaked like a large FFF field's: half the centre's dose is well inside the jaws, the steepest fall isn't.</summary>
+        [TestMethod]
+        public void OnlyFffBeamsTakeTheSteepestFall()
+        {
+            var (fff, flat) = (Dose("P1Ref.F-100A-10.0-1"), Dose("P1Ref.X-100A-10.0-1"));
+            double axis = fff.Beam!.IsocenterPosition[0];
+            var peaked = Changed(DoseGridReader.Read(fff.Dose.SourcePath), (dose, x) => dose * Math.Max(0, 1 - 0.011 * Math.Abs(x - axis)));
+            var steepest = JawEdgeCheck.For(peaked, fff.Beam);
+            Assert.IsTrue(steepest.Agrees, steepest.Summary);
+            var half = JawEdgeCheck.For(peaked, flat.Beam);
+            StringAssert.Contains(half.Summary, "50% edge");
+            CollectionAssert.AreEqual(new[] { "X1", "X2" }, half.Disagreeing.Select(e => e.Jaw).ToArray());
+        }
+
+        [TestMethod]
+        public void AShiftedFffDoseDisagreesAndACutOneIsNotChecked()
+        {
+            var d = Dose("P1Ref.F-100A-10.0-1");
+            var grid = DoseGridReader.Read(d.Dose.SourcePath);
+            var shifted = JawEdgeCheck.For(Changed(grid, (dose, _) => dose, shiftX: 3), d.Beam);
+            CollectionAssert.AreEqual(new[] { "X1", "X2" }, shifted.Disagreeing.Select(e => e.Jaw).ToArray());
+            StringAssert.Contains(shifted.Summary, "steepest fall");
+            // The grid ends 20 mm inside the X2 edge, so the steepest fall left there is the beam's own slope.
+            double iso = d.Beam!.IsocenterPosition[0];
+            Assert.AreEqual("no clear edge inside the grid", JawEdgeCheck.For(Changed(grid, (dose, _) => dose, endX: iso + 30), d.Beam).NotCheckedReason);
+        }
+
+        /// <summary>A 3 mm window on a 1 mm grid let noise move the edge; 6 mm holds (design/fff-edges.md).</summary>
+        [TestMethod]
+        public void NoiseDoesNotMoveAnFffEdge()
+        {
+            var d = Dose("P1Ref.F-100A-10.0-1");
+            var random = new Random(1);
+            var noisy = Changed(DoseGridReader.Read(d.Dose.SourcePath), (dose, _) => dose * (1 + 0.02 * (2 * random.NextDouble() - 1)));
+            var r = JawEdgeCheck.For(noisy, d.Beam);
+            Assert.IsTrue(r.Checked, r.NotCheckedReason);
+            foreach (var e in r.Edges) Assert.AreEqual(e.ExpectedMm, e.DoseEdgeMm, 1.0, e.Jaw);
+        }
+
+        private static DoseMatrixOptimal Changed(DoseMatrixOptimal g, Func<double, double, double> dose, double shiftX = 0, double endX = double.MaxValue)
+        {
+            int nx = Enumerable.Range(0, g.DimensionX).Count(i => g.X0 + i * g.XRes <= endX);
+            var values = new double[nx * g.DimensionY * g.DimensionZ];
+            for (int i = 0; i < values.Length; i++)
+            {
+                int x = i % nx, row = i / nx;
+                values[i] = dose(g.DoseValues[row * g.DimensionX + x], g.X0 + x * g.XRes);
+            }
+            return new DoseMatrixOptimal(nx, g.DimensionY, g.DimensionZ, g.X0 + shiftX, g.Y0, g.Z0, g.XRes, g.YRes, g.ZRes, values);
+        }
+
+        [TestMethod]
         public void ElectronsAndMissingPlansAreNotChecked()
         {
             var e = Dose("P1Ref.e-100A-10.0-1-13");

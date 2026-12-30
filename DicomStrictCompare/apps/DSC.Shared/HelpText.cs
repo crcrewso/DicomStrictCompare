@@ -90,8 +90,8 @@ public static class HelpText
         + "worst (a pairing that couldn't be compared first, then the lowest pass rate).";
     public const string MaximumUsed = "Global reference dose used: the volume maximum, or the central-axis maximum and why.";
     public const string EdgeCheck =
-        "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50% points should lie within 2 mm of "
-        + "the jaws. Checked only for static open photon fields at gantry and couch 0, not FFF, wedged or MLC-shaped.";
+        "Whether the dose's field agrees with its plan's jaws: at 10 cm depth the 50% points, or the steepest fall of an "
+        + "FFF beam, should lie within 2 mm of the jaws. Checked only for static open photon fields at gantry and couch 0, not wedged or MLC-shaped.";
     public const string Checks =
         "What the two sides' headers and plans disagree on, before any dose is compared, led by \"identical, byte for "
         + "byte\" when the two grids are. Marked \u26A0 and coloured by kind: "

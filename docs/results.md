@@ -104,9 +104,9 @@ line says how many and why.
 ### Before any dose is compared
 
 `EdgeCheck`
-: Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50% points within 2 mm of the jaws.
+: Whether each dose's field agrees with its plan's jaws: at 10 cm depth, the 50% points, or the steepest fall of an FFF beam, within 2 mm of the jaws.
   `agree`; `reference:` or `evaluated:` with each jaw that disagrees; or `not checked` and why. Only static open photon
-  fields at gantry and couch 0 are checked, not FFF, wedged or MLC-shaped ones. It's a warning; the pair is still
+  fields at gantry and couch 0 are checked, not wedged or MLC-shaped ones. It's a warning; the pair is still
   compared. [TRS-430](references.md) gives 2 mm for the field width at 50% (RW50); [CPQR](references.md) has 1 mm tolerance and 2 mm action for jaw
   position (Linear Accelerators, ML14).
 
@@ -304,6 +304,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
   IEC metrics are as FauxPID gives them; they weren't checked against [the standard](references.md#standards-not-consulted).
   They are ratios: 100 is perfect, larger is worse. Sizes are projected to the nominal plane (100 cm from the
   source), and the 50% level is of the central-axis (CAX) dose, which for FFF and wedged fields isn't half the maximum.
+  In a large FFF field that level is reached inside the real edge, so its width and penumbra are misplaced; the
+  [edge check](comparison.md) of calculated doses finds FFF edges another way.
 
 | Metric | Column stem | Meaning |
 |---|---|---|

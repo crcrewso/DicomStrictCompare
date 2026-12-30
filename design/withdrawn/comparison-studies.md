@@ -99,6 +99,7 @@ source's volume maximum. Two settings are wanted:
   (crcrewso: "ignoring FFFs is a perfectly reasonable solution for now").
   - FFF field size is quoted as if the beam were flattened. Measured on QAtpsPTW: the inflection point agreed on
     every FFF field above 15 cm, and 50% of the centre on every one below. That's a starting point for later.
+  - *Later, 2026-12-30:* FFF fields are now checked; see `design/fff-edges.md`.
 - **On real data:** every checked field agreed within 0.62 mm. That's 78 fields: 24 QAtpsPTW AXB, 18
   SquareFieldsL, 6 OtherFields and 30 QAEclipseDcf.
 - **Still open:** arcs, plan sums and doses without a plan (today's answer would be the volume maximum).

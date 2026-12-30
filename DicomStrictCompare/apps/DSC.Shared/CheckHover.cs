@@ -41,11 +41,11 @@ public static class CheckHover
     public static string? ForEdges(string edgeCheck)
     {
         if (string.IsNullOrEmpty(edgeCheck)) return null;
-        if (edgeCheck == "agree") return "In both doses, the 50% points at 10 cm deep lie within 2 mm of the plan's jaws.";
+        if (edgeCheck == "agree") return "In both doses, the field edges at 10 cm deep lie within 2 mm of the plan's jaws.";
         const string which = "Only static open photon fields at gantry and couch 0 are checked. The comparison itself is not affected.";
         if (edgeCheck.StartsWith("not checked", StringComparison.Ordinal)) return char.ToUpperInvariant(edgeCheck[0]) + edgeCheck[1..] + "." + Environment.NewLine + which;
         return edgeCheck.Replace("; ", Environment.NewLine, StringComparison.Ordinal) + Environment.NewLine
-            + "Over 2 mm between a jaw, projected to 10 cm deep, and the dose's 50% point there. The dose may not belong to this plan.";
+            + "Over 2 mm between a jaw, projected to 10 cm deep, and the dose's edge there: its 50% point, or the steepest fall of an FFF beam. The dose may not belong to this plan.";
     }
 
     /// <summary>A scan's Header cell: what its curve and its header disagree on; null when they agree.</summary>

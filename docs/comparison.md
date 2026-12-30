@@ -139,8 +139,14 @@ voxel counts as compared and passing, and *Checks* begins "identical, byte for b
   (⚠) for what changes the numbers' meaning: grid spacing 1.5 times apart or more, dose units, type or summation, or any
   beam setting. The full list is under {doc}`results`. Eclipse's heterogeneity tag records an HU override
   but not a material one, so it neither shows nor rules out a difference.
-- **Edge check:** for static, open, flattened photon fields, each dose's 50% edges at 10 cm deep against its own plan's
-  jaws; over 2 mm is reported. Wedged, MLC-shaped, FFF and electron fields aren't checked.
+- **Edge check:** for static, open photon fields, each dose's edges at 10 cm deep against its own plan's jaws; over 2 mm is
+  reported. Wedged, MLC-shaped and electron fields aren't checked.
+  - **Flattened beams:** the edge is the 50% point, half the dose at the field centre.
+  - **FFF beams:** the edge is where the dose falls fastest, read over 6 mm, or three voxels where they are larger than 2 mm. An FFF
+    beam's dose falls all the way out from the centre, so in a large field its 50% point is well inside the real edge.
+  - **The FFF edge is for calculated doses only,** here in *Doses vs doses*. It isn't used for scans, whose noise and detector size
+    move the steepest point, and which have no jaw position to check against. Field width, penumbra and the
+    [regions](scan-comparison.md) still use 50% of the central axis for every beam, so read them with care for large FFF fields.
 
 ## Engines
 

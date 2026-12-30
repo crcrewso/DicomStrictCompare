@@ -49,7 +49,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   maximum. Every row says which was used and why.
 - **Header checks before any dose is compared:** grids, dose units and every beam setting. Flagged rows are
   coloured, and plan-level findings are listed once on the *Plans* tab.
-- **A field-edge check** of each dose against its plan's jaws.
+- **A field-edge check** of each dose against its plan's jaws, FFF beams included. Calculated doses only: scans' FFF edges aren't checked.
 - **One unreadable scan no longer stops a folder.** A file that isn't a scan, a scan whose positions repeat, or one that a
   check can't use, is listed as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does
   a sub-folder you may not open: it's named on Doses vs doses' *Log* tab, and among the unpaired scans on the scans tabs.
