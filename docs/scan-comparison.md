@@ -99,8 +99,14 @@ on its own.
 (by-region)=
 ## By region (preview)
 
-A preview: the exports carry it, and the tables and figures don't yet. It has been tested on curves made by hand and
-on one measured scan against itself, not against calculated doses. **It adds to the pass rate above and changes none of
+A preview. It has been tested on curves made by hand and on one measured scan against itself, not against calculated
+doses, and its window parts were written without a window to look at.
+
+- **In the table:** *Regions* says "pass", "fail" with each failing region and its worst value ("fail: penumbra +2.60 mm"),
+  or "not judged".
+- **In the figure:** each penumbra is a shaded band, the low-dose tail a fainter one, and a dotted line marks each end of
+  the central part; on a depth dose, a dotted line marks the depth of maximum. The box lists each region's worst value.
+- **In the export:** a column for each number ({doc}`results`). **It adds to the pass rate above and changes none of
 it.**
 
 A commissioning report doesn't judge a whole curve by one number. It sorts the points into regions and gives each its own

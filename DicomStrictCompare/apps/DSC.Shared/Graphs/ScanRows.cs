@@ -46,6 +46,10 @@ public sealed class ScanPairRow
     };
     public string? HeaderHover => CheckHover.ForScan(Pair.HeaderCheck, Pair.Scan.HeaderFixNote);
     public bool IsHeaderFixed => Pair.Scan.HeaderFix is not null;
+    /// <summary>The pair by region (D54, a preview): "pass", "fail: penumbra +2.60 mm", "not judged", or blank where the
+    /// regions leave the pair alone. Beside the outcome, which it doesn't change.</summary>
+    public string Regions => _regions ??= DSC.Library.Regions.RegionColumns.Summary(Pair.Result?.Regions(null, out _));
+    private string? _regions;
     /// <summary>A depth dose's scan direction: "depth up", "surface down", or blank (UX7).</summary>
     public string Scanned => ScanRows.Scanned(Pair.Scan.Profile);
     /// <summary>The scan's detector, as its header names it (crcrewso, 2026-12-03: "'chamber' columns and filters").</summary>

@@ -465,6 +465,20 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual("-11.11", Cell("shoulder_max_percent"));
             Assert.AreEqual("", Cell("buildup_max_mm"), "a profile has no build-up");
 
+            // The same pair in a table cell and in a figure's box.
+            Assert.AreEqual("fail: tail +10.00% of max", RegionColumns.Summary(report));
+            Assert.AreEqual("pass", RegionColumns.Summary(RegionJudge.Profile(Curve(Trapezoid), Curve(Trapezoid), Preset)));
+            Assert.AreEqual("", RegionColumns.Summary(null), "blank where the regions leave the pair alone");
+            CollectionAssert.AreEqual(new[]
+            {
+                "by region (MPPG 5.b): fail",
+                "  high dose 0.00% (limit 2)",
+                "  shoulder -11.11% (not judged)",
+                "  penumbra +1.00 mm (limit 2)",
+                "  tail +10.00% of max (limit 3: fail)",
+            }, RegionColumns.BoxLines(report).ToArray());
+            Assert.AreEqual(0, RegionColumns.BoxLines(null).Count);
+
             // A pair the regions leave alone: every cell empty but the reason.
             var none = RegionColumns.Cells(null, "electron beam: the report gives no regions for it");
             Assert.AreEqual(RegionColumns.Snake.Count, none.Count);
