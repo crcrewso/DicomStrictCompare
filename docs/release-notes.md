@@ -53,13 +53,15 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **One unreadable scan no longer stops a folder.** A file that isn't a scan, a scan whose positions repeat, or one that a
   check can't use, is listed as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does
   a sub-folder you may not open: it's named on Doses vs doses' *Log* tab, and among the unpaired scans on the scans tabs.
+- **An empty or random `.dcm` file is listed as not read,** instead of being passed over in silence.
+- **A reference dose paired with several evaluated ones is read once,** not once for each.
 - **A compact view,** on by default: slightly smaller text and less white space, so more rows fit on a smaller monitor.
   Untick *Compact view* on the Settings tab for the standard one.
   The standard view needs a window of at least 1200 × 780; a smaller one uses the compact view until it is larger again.
 - **Small windows:** a scan figure keeps room for its points, and its lower title gives the result alone. The 3D viewer puts its
   views side by side, with the comparison's details in its title's hover text.
 - **The window opens wholly on the screen,** even when it was left larger or on another one.
-- **A network folder that has gone** no longer freezes the window. *Cancel* stops a run that is waiting for one.
+- **A network folder that has gone** no longer freezes the window, on the 3D viewer's *Browse* either. *Cancel* stops a run that is waiting for one.
 - **The mouse wheel no longer changes a list box** that was just used; the page scrolls instead.
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.
