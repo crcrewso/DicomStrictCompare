@@ -50,6 +50,8 @@ TG-218's composite test, with a quick stand-in for the distance search. A point 
 2. **Distance:** with *DTA mm* above 0, the evaluated dose lies between the lowest and highest of the reference doses
    that distance away along ±x, ±y and ±z.
 
+![Left: a point and the six places, DTA mm away along each axis, where the reference dose is read. Right: along one axis, an evaluated dose passes within the dose difference or between the lowest and highest of those reference doses, and fails outside both](images/strict-test.svg)
+
 In symbols, $D_r$ and $D_e$ are the reference and evaluated doses at a point $\mathbf{r}$, $D_g$ is the global reference
 dose, $p$ is *Dose difference %* and $\Delta d$ is *DTA mm*. The dose difference allowed at that point is
 
@@ -69,7 +71,7 @@ $$
 \min_{\mathbf{u}} D_r(\mathbf{r} + \Delta d\,\mathbf{u}) \;\le\; D_e(\mathbf{r}) \;\le\; \max_{\mathbf{u}} D_r(\mathbf{r} + \Delta d\,\mathbf{u})
 $$
 
-where $\mathbf{u}$ is each of the six directions, ±x, ±y and ±z, that stays inside the reference grid.
+where $\mathbf{u}$ is each of the six directions, ±x, ±y and ±z, that stays inside both grids.
 
 That stands in for the distance to agreement itself, the distance to the nearest place where the reference has the
 evaluated dose, which a full search would find:
@@ -93,6 +95,11 @@ $$
 
 The symbols are the strict test's, and $\mathbf{s}$ is any place in the evaluated dose, read between its voxels in steps of
 at most a tenth of *DTA mm*. **A point passes when $\gamma \le 1$.** On the scans tabs both tests search along the scan only.
+
+![Gamma, along one direction. The reference point is at the centre of a circle whose radius is DTA mm sideways and the allowed dose difference upwards. Where the evaluated dose comes inside the circle the point passes; where it stays outside, it fails](images/gamma.svg)
+
+Drawn with *DTA mm* and $\Delta D$ the same length, $\gamma$ is the shortest distance from the reference point to the
+evaluated dose, and the circle is $\gamma = 1$.
 
 It's a port of pymedphys' gamma. On 7 pairs of the test doses at 10 criteria (0.1%/0.1 mm to 10%/10 mm, global and local), it
 gave pymedphys 0.41.0's counts exactly in all 70 cases. The scripts to repeat this are in

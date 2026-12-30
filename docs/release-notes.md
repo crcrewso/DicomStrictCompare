@@ -60,7 +60,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.
 - **Apply in the Fix scan header form:** saves and recalculates without closing it.
-- **The formulas for the strict test and gamma** are in the guide, under {doc}`comparison`.
+- **The formulas for the strict test and gamma,** and a diagram of each, are in the guide, under {doc}`comparison`.
 - **A header fix can also set** a scan's SSD, a profile's depth, and how far the field's centre is from the axis.
 - **Header fixes read from the scans folder are marked:** "fixed" in the *Header* column, with what changed in its hover
   text, a *Header fixed* choice under *Show*, and a count in the status line. A fix that names no scan is listed under *Unpaired*.
