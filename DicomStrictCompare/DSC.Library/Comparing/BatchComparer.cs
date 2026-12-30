@@ -276,8 +276,8 @@ namespace DSC.Library.Comparing
         /// <summary>
         /// Opens a target and reads the rows that matter, the lowest useful region (crcrewso, 2026-11-15): every
         /// criterion's reads, from its threshold box and the source (<see cref="Gpu.GpuTables.Reads"/>), and the rows
-        /// <see cref="Checks.JawEdgeCheck"/> reads for the target's beam. A criterion that reads past a grid edge (the
-        /// engine's rounding quirk) has the target read whole.
+        /// <see cref="Checks.JawEdgeCheck"/> reads for the target's beam. Should a criterion
+        /// ever read past a grid's edge, the target is read whole.
         /// </summary>
         public static DSC.Library.Results.DICOM.DoseGridReader.PartialDoseGrid OpenTarget(string path, DoseMatrixOptimal source,
             IEnumerable<ComparisonRun> runs, Results.DICOM.RTPlanBeam? targetBeam, Func<int, double[]>? rent = null)

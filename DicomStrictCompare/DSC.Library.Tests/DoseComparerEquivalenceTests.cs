@@ -170,6 +170,68 @@ namespace DSC.Library.Tests
             Assert.AreEqual(Run(Reference, source, source, dta, true).TotalCount, Run(new SingleThreadComparer(), source, source, dta, true).TotalCount);
         }
 
+        /// <summary>
+        /// FX45: two versions' electron grids started 0.0000001 mm apart, so the last shared row lay that far past one
+        /// grid's last row, and the row after it was read. On every axis, both ways round, with dose up to the edge and not.
+        /// </summary>
+        [TestMethod]
+        public void GridsThatStartARoundingApartCompareAsIfTheyStartedTogether()
+        {
+            const int nx = 12, ny = 10, nz = 8;
+            const double step = 2.5, rounding = 1e-7;
+            static DoseMatrixOptimal Grid(double x0, double y0, double z0, bool lowEdge, double scale)
+            {
+                var v = new double[nx * ny * nz];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    int x = i % nx, y = i / nx % ny, z = i / (nx * ny);
+                    bool edge = x < 3 || y < 3 || z < 3 || x >= nx - 3 || y >= ny - 3 || z >= nz - 3;
+                    // The last voxels differ most from the first ones, which a read past the end would find.
+                    v[i] = lowEdge && edge ? 1 : (50 + 2 * x + 3 * y + 4 * z) * ((x + y + z) % 5 == 0 ? scale : 1);
+                }
+                return new DoseMatrixOptimal(nx, ny, nz, x0, y0, z0, step, step, step, v);
+            }
+
+            var comparers = Comparers().Prepend(Reference).ToArray();
+            var criteria = new[] { new Dta(true, 0.10, 0.02, 0, relative: true), new Dta(true, 0.10, 0.02, 2, relative: true) };
+            var failures = new List<string>();
+            int failing = 0;
+            foreach (bool lowEdge in new[] { false, true })
+                foreach (var dta in criteria)
+                {
+                    var source = Grid(0, 0, 0, lowEdge, 1);
+                    var expected = Run(Reference, source, Grid(0, 0, 0, lowEdge, 1.1), dta, true);
+                    failing += expected.TotalFailed;
+                    foreach (double by in new[] { rounding, -rounding })
+                        foreach (var (x, y, z) in new[] { (by, 0.0, 0.0), (0.0, by, 0.0), (0.0, 0.0, by), (by, by, by) })
+                            foreach (var c in comparers)
+                            {
+                                string got;
+                                try { got = Text(Run(c, source, Grid(x, y, z, lowEdge, 1.1), dta, true)); }
+                                catch (Exception ex) { got = ex.GetType().Name; }
+                                if (got != Text(expected)) failures.Add($"{c.Description}, starts ({x}, {y}, {z}), low edge {lowEdge}, {dta.ShortToString()}: {got}, expected {Text(expected)}");
+                            }
+                }
+            Assert.IsTrue(failing > 0, "some points must fail, or a wrong dose would not show");
+            Assert.AreEqual(0, failures.Count, $"{failures.Count}:{Environment.NewLine}" + string.Join(Environment.NewLine, failures.Take(20)));
+        }
+
+        /// <summary>FX45: a dose a rounding past the grid's last voxel is the last voxel's; between voxels it is still interpolated.</summary>
+        [TestMethod]
+        public void APointARoundingPastTheLastVoxelReadsTheLastVoxel()
+        {
+            var v = Enumerable.Range(0, 27).Select(i => i == 26 ? 1000.0 : i).ToArray();
+            var g = new DoseMatrixOptimal(3, 3, 3, 0, 0, 0, 2, 2, 2, v);
+            foreach (double past in new[] { 0, 1e-7 })
+            {
+                Assert.AreEqual(1000, g.GetPointDose(4 + past, 4 + past, 4 + past).Dose);
+                Assert.AreEqual(2, g.GetPointDose(4 + past, 0, 0).Dose);    // the voxel after it in the array is 3, a row on
+                Assert.AreEqual(6, g.GetPointDose(0, 4 + past, 0).Dose);    // and after this one 9, a plane on
+            }
+            Assert.AreEqual(1.5, g.GetPointDose(3, 0, 0).Dose);
+            Assert.AreEqual((25 + 1000) / 2.0, g.GetPointDose(3, 4, 4).Dose);
+        }
+
         // A small smooth field (a blob or two plus noise), with the features the box must survive chosen per case.
         private static (DoseMatrixOptimal, DoseMatrixOptimal, Dta, bool, string) RandomCase(Random r, int n)
         {

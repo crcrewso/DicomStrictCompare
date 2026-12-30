@@ -113,9 +113,7 @@ namespace DSC.Library.Comparing.Gpu
 
         private GpuUpload(DoseMatrixOptimal source, DoseMatrixOptimal target, Index3 sLo, Index3 sHi, Index3 tLo, Index3 tHi)
         {
-            // A sample a rounding error past a grid's last node is "interpolated" and reads the voxel after the
-            // last column or row: in the flat array, the next row's first voxel, weighted about 1e-15. The
-            // hand-written engine does this, so to match it exactly such a grid is uploaded whole.
+            // No sample should read past a grid's edge (FX45); if one ever did, the whole grid is sent.
             (SourceLo, SourceHi) = WholeIfPastEdge(source, sLo, sHi);
             (TargetLo, TargetHi) = WholeIfPastEdge(target, tLo, tHi);
             Source = Crop(source, SourceLo, SourceHi);

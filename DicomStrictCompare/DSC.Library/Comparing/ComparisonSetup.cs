@@ -20,14 +20,14 @@ namespace DSC.Library.Comparing
 
         public static readonly AxisTable Empty = new(0);
 
-        public static AxisTable For(double[] coords, double origin, double res)
+        public static AxisTable For(double[] coords, double origin, double res, int size)
         {
             var t = new AxisTable(coords.Length);
             for (int i = 0; i < coords.Length; i++)
             {
                 double v = coords[i];
-                bool interp = (v - origin) / res % 1 != 0.0;
                 int steps = (int)((v - origin) / res);
+                bool interp = (v - origin) / res % 1 != 0.0 && steps != size - 1;
                 double low = origin + steps * res;
                 double high = origin + (steps + 1) * res;
                 t.Cell[i] = steps;
@@ -123,7 +123,8 @@ namespace DSC.Library.Comparing
             double d = dta.Distance;
 
             Tables3 For(DoseMatrixOptimal g, double dx, double dy, double dz) => new(
-                AxisTable.For(Shift(xs, dx), g.X0, g.XRes), AxisTable.For(Shift(ys, dy), g.Y0, g.YRes), AxisTable.For(Shift(zs, dz), g.Z0, g.ZRes));
+                AxisTable.For(Shift(xs, dx), g.X0, g.XRes, g.DimensionX), AxisTable.For(Shift(ys, dy), g.Y0, g.YRes, g.DimensionY),
+                AxisTable.For(Shift(zs, dz), g.Z0, g.ZRes, g.DimensionZ));
 
             var setup = new ComparisonSetup
             {

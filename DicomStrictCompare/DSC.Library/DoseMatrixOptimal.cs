@@ -145,16 +145,17 @@ namespace DSC.Library
         public DoseValue GetPointDose(double x, double y, double z)
         {
             //From method at http://en.wikipedia.org/wiki/Trilinear_interpolation
-            bool interpX = (x - X0) / XRes % 1 != 0.0; // Interpolate X?
+            //A point a rounding past the last voxel is the last voxel's: there is no next one to interpolate with (FX45).
             int xSteps = (int)((x - X0) / XRes);
+            bool interpX = (x - X0) / XRes % 1 != 0.0 && xSteps != DimensionX - 1; // Interpolate X?
             double lowX = X0 + xSteps * XRes;
             double highX = X0 + (xSteps + 1) * XRes;
-            bool interpY = (y - Y0) / YRes % 1 != 0; // Interpolate Y?
             int ySteps = (int)((y - Y0) / YRes);
+            bool interpY = (y - Y0) / YRes % 1 != 0 && ySteps != DimensionY - 1; // Interpolate Y?
             double lowY = Y0 + ySteps * YRes;
             double highY = Y0 + (ySteps + 1) * YRes;
-            bool interpZ = (z - Z0) / ZRes % 1 != 0; // Interpolate Z?
             int zSteps = (int)((z - Z0) / ZRes);
+            bool interpZ = (z - Z0) / ZRes % 1 != 0 && zSteps != DimensionZ - 1; // Interpolate Z?
             double lowZ = Z0 + zSteps * ZRes;
             double highZ = Z0 + (zSteps + 1) * ZRes;
 
