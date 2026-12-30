@@ -130,8 +130,19 @@ voxel counts as compared and passing, and *Checks* begins "identical, byte for b
 
 ## Engines
 
-Every engine gives the reference's counts. The tests check each one against the original, one-thread comparison on every
-reference file and on random edge cases. The faster ones skip points that can't reach the threshold.
+**Every strict test traces back to one comparison, written and validated by hand.** It came first, and it's kept to be easy
+to understand before anything else: it visits each point in turn and applies the rules above in order, with nothing
+done for speed. You can read it in one file,
+[`HandWrittenComparer.cs`](https://github.com/crcrewso/DicomStrictCompare/blob/main/DicomStrictCompare/DSC.Library/Comparing/HandWrittenComparer.cs).
+
+- **The faster engines are held to it.** Each must give its counts exactly, on 9 pairs of real doses at 4 criteria and on
+  200 random cases. They skip points that can't reach the threshold. The scans tabs' strict test is held to it too, along
+  a line.
+- **You can always go back to it.** It's the *Reference: every point, one thread* engine under *Settings*, and the one a new
+  installation starts with. To check any result, run the same doses with it.
+- **DSC never changes engine for you.** If the graphics card can't be used, a strict test says so instead of switching.
+- **Gamma traces back to pymedphys** instead, as above. The plain search ported from it is kept as well, and the faster ones
+  are held to that.
 
 **Float on the graphics card is the exception,** and is off by default. Many consumer cards run double precision far
 slower than float; in float, a point within rounding of a limit may go the other way, a few in millions.

@@ -14,9 +14,9 @@ public sealed record EngineChoice(ComparerKind Kind, string Label, string Descri
     public static IReadOnlyList<EngineChoice> All { get; } = new[]
     {
         new EngineChoice(ComparerKind.HandWritten, "Reference: every point, one thread",
-            "The original comparison, kept exactly as written: it tests every point of the grid, one after another, on one "
-            + "CPU thread. The slowest engine, and the one every other engine is tested against. Several pairs can still run "
-            + "at once (Threads)."),
+            "The original comparison, written and validated by hand, and kept easy to understand: it tests every point of the grid, "
+            + "one after another, on one CPU thread. The slowest engine, and the one every other engine is tested against, so use it "
+            + "to check a result. Several pairs can still run at once (Threads)."),
         new EngineChoice(ComparerKind.SingleThread, "CPU, one thread",
             "The reference engine's rules on one CPU thread, skipping the points that can't reach the threshold: only the box "
             + "around the reference dose above it is visited. Gives the reference engine's counts exactly."),

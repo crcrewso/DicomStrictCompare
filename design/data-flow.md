@@ -149,6 +149,10 @@ flowchart LR
     hw === rule["Every engine must give HandWritten's counts exactly in double<br/>(DoseComparerEquivalenceTests)"]
 ```
 
+**HandWritten is the original, validated by hand and kept easy to understand first.** Every strict test traces back to it: the
+other engines through `DoseComparerEquivalenceTests`, the scans' one-dimensional rule through
+`ComparisonRulesTests`. It's the default, and a user can always choose it to check a result.
+
 An engine is for the strict test. Gamma follows it only this far: OpenCL runs gamma on the card, and the other three on
 the processor (diagram 4).
 

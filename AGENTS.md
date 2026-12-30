@@ -188,8 +188,9 @@ Python idioms don't carry over automatically. Watch for:
   the PR description saying a user's numbers will change. Comparison semantics are what passes, what fails, and
   what counts.
 - **Comparers:**
-  - **`HandWrittenComparer` is the reference.** Keep it as written: don't optimize it, and don't share code with
-    the faster comparers.
+  - **`HandWrittenComparer` is the reference,** validated by hand, and the first thing it must be is easy to understand
+    (crcrewso, 2026-12-29). Keep it as written: don't optimize it, and don't share code with the faster comparers. Every
+    strict test is tested against it, and a user can always choose it. Keep its name.
   - **A new comparer** derives from `DoseComparer` and is built by `DoseComparers.Create`.
   - **It must reproduce `HandWrittenComparer`'s counts exactly** in double, in `DoseComparerEquivalenceTests`.
   - Front ends hold only a `DoseComparer`, chosen by `ComparerSettings`.

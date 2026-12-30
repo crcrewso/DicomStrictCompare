@@ -193,6 +193,46 @@ namespace DSC.Library.Tests
             Assert.AreEqual(1, result.TotalCompared);
         }
 
+        /// <summary>
+        /// The scans tabs' strict rule is its own code, along a line. On the same curves it must give the hand-written
+        /// comparison's verdict at every point, so it traces back to it too.
+        /// </summary>
+        [TestMethod]
+        public void TheScansStrictRuleGivesTheHandWrittenVerdictAtEveryPoint()
+        {
+            var random = new Random(20261229);
+            int passed = 0, failed = 0, skipped = 0;
+            for (int n = 0; n < 300; n++)
+            {
+                double[] r = Enumerable.Range(0, 40).Select(i => 100 / (1 + Math.Exp((i - 20) / 3.0)) + 4 * random.NextDouble()).ToArray();
+                double[] e = r.Select(v => v * (1 + 0.1 * (random.NextDouble() - 0.5)) + 2 * random.NextDouble()).ToArray();
+                double percent = 0.5 + 3 * random.NextDouble(), distance = n % 4 == 0 ? 0 : 0.5 * (n % 7), threshold = 10 * (n % 3);
+                bool local = n % 2 == 1;
+                var options = new Profiles.ProfileComparisonOptions(percent, distance, Profiles.ProfileTest.Strict, Local: local);
+                var (values, analyzed, _) = Profiles.ProfileComparison.Strict(
+                    Enumerable.Range(0, r.Length).Select(i => (double)i).ToArray(), r, x => At(e, x), x => At(r, x), options, threshold);
+
+                var (source, target) = (Row(r), Row(e));
+                var dta = local ? Local(percent / 100, distance, threshold / 100) : Global(percent / 100, distance, threshold / 100);
+                Assert.AreEqual(local ? mathematics.CompareLocal(source, target, dta).TotalCompared : mathematics.CompareGlobal(source, target, dta).TotalCompared, analyzed);
+                for (int i = 0; i < r.Length; i++)
+                {
+                    var one = HandWrittenComparer.CompareAtPoints(source, target, dta, new[] { ((double)i, 0.0, 0.0) });
+                    double expected = one.TotalCompared == 0 ? double.NaN : one.TotalFailed;
+                    Assert.AreEqual(expected, values[i], $"case {n}, point {i}: {options}");
+                    if (double.IsNaN(expected)) skipped++; else if (expected == 0) passed++; else failed++;
+                }
+            }
+            Assert.IsTrue(passed > 1000 && failed > 1000 && skipped > 1000, $"{passed} passed, {failed} failed, {skipped} below the threshold");
+
+            static double? At(double[] curve, double x)
+            {
+                if (x < 0 || x > curve.Length - 1) return null;
+                int i = Math.Min((int)x, curve.Length - 2);
+                return curve[i] + (x - i) * (curve[i + 1] - curve[i]);
+            }
+        }
+
         [TestMethod]
         public void SelfComparisonCountsEveryPointAndFailsNone()
         {
