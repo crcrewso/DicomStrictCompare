@@ -31,7 +31,7 @@ namespace DSC.Library.Regions
     }
 
     /// <summary>A field edge on both curves: where each crosses 50%, and each one's 80% to 20% width.</summary>
-    /// <param name="ShiftMm">Evaluated edge less reference edge, in mm.</param>
+    /// <param name="ShiftMm">Evaluated edge less reference edge, in mm; null when either curve ends before its edge.</param>
     public sealed record EdgeComparison(string Side, double ReferenceEdgeMm, double? EvaluatedEdgeMm, double? ShiftMm, double? ReferenceWidth8020Mm, double? EvaluatedWidth8020Mm);
 
     /// <summary>Every region of one pair of curves, and the worst verdict among those judged.</summary>
@@ -180,7 +180,7 @@ namespace DSC.Library.Regions
         }
 
         private static EdgeComparison Edge(string side, FieldSide reference, FieldSide? evaluated) =>
-            new(side, reference.Edge, evaluated?.Edge, evaluated is { } e ? e.Edge - reference.Edge : null, reference.Width8020, evaluated?.Width8020);
+            new(side, reference.Edge, evaluated?.Edge, evaluated is { EdgeReached: true } e && reference.EdgeReached ? e.Edge - reference.Edge : null, reference.Width8020, evaluated?.Width8020);
 
         /// <summary>
         /// From position <paramref name="x"/>, the nearest place between <paramref name="from"/> and <paramref name="to"/>

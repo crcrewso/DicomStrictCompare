@@ -339,7 +339,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 
 `edge_shift_low_side_mm`, `edge_shift_high_side_mm`
 : The evaluated curve's 50% point less the reference's, at the field edge on the low-position side and on the
-  high-position side.
+  high-position side. Blank when either scan ends before that edge.
 
 `tail_max_percent_of_max`, `tail_verdict`
 : In the low-dose tail: the largest difference as a % of the reference curve's maximum, and `pass` or `fail` against 3%.

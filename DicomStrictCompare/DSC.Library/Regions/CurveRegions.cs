@@ -28,14 +28,15 @@ namespace DSC.Library.Regions
     }
 
     /// <summary>One side of a profile's field, as the regions see it. Positions in mm, as the curve has them.</summary>
-    /// <param name="Edge">Where the curve crosses 50% of the level.</param>
+    /// <param name="Edge">Where the curve crosses 50% of the level; the curve's end when it stops before that.</param>
     /// <param name="Inner">The end of the high-dose region on this side; the field's centre when the field is too small to have one.</param>
     /// <param name="High">Where the curve crosses 80% of the level; null when it never does.</param>
     /// <param name="Low">Where it falls to 20% of the level; null when the curve ends first. For the width only: it bounds no region.</param>
     /// <param name="PenumbraStart">The inner end of the penumbra: <paramref name="High"/>, or the preset's distance inside the edge when that is nearer the edge.</param>
     /// <param name="PenumbraEnd">The outer end of the penumbra, where the tail begins: the preset's distance past the edge.</param>
     /// <param name="TailEnd">The outer end of the low-dose tail.</param>
-    public sealed record FieldSide(double Edge, double Inner, double? High, double? Low, double PenumbraStart, double PenumbraEnd, double TailEnd)
+    /// <param name="EdgeReached">False when the curve ends before it falls to 50%: that side has no edge to compare, and no penumbra.</param>
+    public sealed record FieldSide(double Edge, double Inner, double? High, double? Low, double PenumbraStart, double PenumbraEnd, double TailEnd, bool EdgeReached = true)
     {
         /// <summary>The 80% to 20% width, in mm; null when either level isn't crossed.</summary>
         public double? Width8020 => High is { } h && Low is { } l ? Math.Abs(l - h) : null;
@@ -82,16 +83,22 @@ namespace DSC.Library.Regions
             if (!(level > 0)) throw new InvalidOperationException("The reference curve has no positive level to take its field from.");
             if (!axisInField) notes.Add("the axis is outside the field, so levels are of the curve's maximum");
 
-            double leftEdge = CrossOutward(reference, l, -1, 0.5 * level) ?? reference.Positions[l];
-            double rightEdge = CrossOutward(reference, r, +1, 0.5 * level) ?? reference.Positions[r];
+            double? leftFound = CrossOutward(reference, l, -1, 0.5 * level), rightFound = CrossOutward(reference, r, +1, 0.5 * level);
+            double leftEdge = leftFound ?? reference.Positions[l], rightEdge = rightFound ?? reference.Positions[r];
             double centre = (leftEdge + rightEdge) / 2, half = (rightEdge - leftEdge) / 2;
             if (!(half > 0)) throw new InvalidOperationException("The reference curve has no field: its 50% points coincide.");
 
-            FieldSide Side(int edgeSample, int direction, double edge)
+            FieldSide Side(int edgeSample, int direction, double edge, bool reached)
             {
                 double inner = centre + direction * Math.Max(0, Math.Min(preset.InnerFieldFraction * half, half - preset.HighDoseInsideEdgeMm));
                 double? low = CrossOutward(reference, edgeSample, direction, 0.2 * level);
                 double? high = CrossInward(reference, edgeSample, direction, 0.8 * level);
+                if (!reached)
+                {
+                    // Nothing outside the high-dose region can be placed without an edge: all of it is shoulder.
+                    notes.Add($"the curve ends before the field edge on the {(direction > 0 ? "high" : "low")}-position side: that edge and its penumbra aren't judged");
+                    return new FieldSide(edge, inner, null, null, edge + direction, edge + direction, edge + direction, false);
+                }
                 double cap = edge - direction * preset.PenumbraInsideMm, end = edge + direction * preset.PenumbraOutsideMm;
                 double start = high is { } p && Math.Abs(p - edge) < Math.Abs(cap - edge) ? p : cap;
                 double last = direction > 0 ? reference.Positions[^1] : reference.Positions[0];
@@ -99,8 +106,8 @@ namespace DSC.Library.Regions
                     notes.Add($"the curve ends before the penumbra does on the {(direction > 0 ? "high" : "low")}-position side");
                 return new FieldSide(edge, inner, high, low, start, end, edge + direction * preset.TailBeyondEdgeMm);
             }
-            var left = Side(l, -1, leftEdge);
-            var right = Side(r, +1, rightEdge);
+            var left = Side(l, -1, leftEdge, leftFound is not null);
+            var right = Side(r, +1, rightEdge, rightFound is not null);
 
             bool tooSmall = half <= preset.HighDoseInsideEdgeMm;
             var regions = new CurveRegion[reference.Count];

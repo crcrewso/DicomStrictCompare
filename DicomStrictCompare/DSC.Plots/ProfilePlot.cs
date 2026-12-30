@@ -758,7 +758,7 @@ public static class ProfilePlot
             }
             var map = DSC.Library.Regions.CurveRegions.OfProfile(line, DSC.Library.Regions.RegionPreset.Default);
             double first = line.Positions[0], last = line.Positions[^1];
-            foreach (var side in new[] { map.Left, map.Right })
+            foreach (var side in new[] { map.Left, map.Right }.Where(s => s.EdgeReached))
             {
                 double a = Math.Clamp(Math.Min(side.PenumbraStart, side.PenumbraEnd), first, last), b = Math.Clamp(Math.Max(side.PenumbraStart, side.PenumbraEnd), first, last);
                 if (b > a) plot.Add.HorizontalSpan(a, b, PenumbraShade);

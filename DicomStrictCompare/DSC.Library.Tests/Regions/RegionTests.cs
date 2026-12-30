@@ -212,6 +212,25 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual(-53, map.Left.Low!.Value, 1e-9, "the other side is unaffected");
         }
 
+        [TestMethod]
+        public void AnEdgeThatWasNeverScannedIsNotJudged()
+        {
+            // crane, 2026-12-30: a scan cut off inside its edge read "pass" with a shift of 0.00 mm. The scan stops at 47 mm.
+            var cut = Curve(Trapezoid, to: 47);
+            var map = CurveRegions.OfProfile(cut, Preset);
+            Assert.IsFalse(map.Right.EdgeReached);
+            Assert.IsTrue(map.Left.EdgeReached);
+            Assert.AreEqual(CurveRegion.Shoulder, map.Regions[^1]);
+            Assert.AreEqual(1, map.Notes.Count(n => n.Contains("before the field edge on the high-position side")));
+
+            foreach (var report in new[] { RegionJudge.Profile(cut, cut, Preset), RegionJudge.Profile(cut, Curve(Trapezoid), Preset), RegionJudge.Profile(Curve(Trapezoid), cut, Preset) })
+            {
+                Assert.IsNull(report.Edges[1].ShiftMm, "no edge there to compare");
+                Assert.AreEqual(0, report.Edges[0].ShiftMm!.Value, 1e-9);
+            }
+            Assert.AreEqual(12, RegionJudge.Profile(cut, cut, Preset)[CurveRegion.Penumbra]!.Points, "-47 to -58 mm, the other side only");
+        }
+
         // ---- judging a profile ----
 
         [TestMethod]
