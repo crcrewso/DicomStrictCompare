@@ -190,6 +190,36 @@ function printName(...more) {
   return [name, ...more].join("-").replaceAll("%", "pct").replace(/[\\/:*?"<>|\s]+/g, "_");
 }
 
+// A PDF's pictures end up in other reports, so they're drawn again at twice the window's resolution (crcrewso, 2026-12-30),
+// and at least 3000 pixels across, about 300 dpi on the page, from a small window. Less where the graphics card can't.
+function sharpen(on) {
+  const screen = window.devicePixelRatio || 1, gl = nv.gl, most = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+  if (on) {
+    const { offsetWidth: w, offsetHeight: h } = $("gl");
+    for (let ratio = Math.min(Math.max(2 * screen, 3000 / w), most / w, most / h); ratio > screen; ratio *= 0.8) {
+      nv.setHighResolutionCapable(ratio);
+      // A browser short of memory gives a smaller buffer than asked for, without an error.
+      if (gl.drawingBufferWidth === $("gl").width && gl.drawingBufferHeight === $("gl").height) return;
+    }
+  }
+  nv.setHighResolutionCapable(0);
+}
+
+// The canvas over the page's own dark background, as the window shows it: its slices are partly transparent, so white
+// paper, or the report a picture is pasted into, would show through.
+function picture() {
+  const flat = document.createElement("canvas"), c = flat.getContext("2d", { alpha: false });
+  flat.width = $("gl").width; flat.height = $("gl").height;
+  c.fillStyle = getComputedStyle(document.body).backgroundColor;
+  c.fillRect(0, 0, flat.width, flat.height);
+  c.drawImage($("gl"), 0, 0);
+  // The slices' outlines are page elements, not on the canvas.
+  c.strokeStyle = "#6a707c";
+  c.lineWidth = nv.uiData.dpr || 1;
+  for (const s of nv.screenSlices) if (s.axCorSag !== niivue.SLICE_TYPE.RENDER) c.strokeRect(...s.leftTopWidthHeight);
+  return flat.toDataURL("image/png");
+}
+
 // UX8 (crcrewso, 2026-12-02: "print a pdf from the 3d dose viewer … able to show the strict failures and/or % dose
 // difference"). Each chosen overlay is drawn at the current view and angle and captured from the canvas, then the
 // browser prints those pages; its print dialog's "Save as PDF" makes the file. The page is put back as it was.
@@ -199,13 +229,14 @@ function printPdf() {
   const kept = { overlay: $("overlay").value, top: $("top").value };
   const names = { gamma: $("overlay").options[0].textContent, percent: "% difference", none: "Dose only" };
   const pages = [];
+  sharpen(true);
   for (const show of shows) {
     // Each page sets its own view: comparing with the view the person started on skipped the switch back to it, so
     // "both" from % difference printed the failures twice (crcrewso, 2026-12-02).
     if ($("overlay").value !== show) { $("overlay").value = show; $("top").value = show === kept.overlay ? kept.top : show === "percent" ? 10 : 3; }
     apply();
     nv.drawScene();
-    const shot = $("gl").toDataURL("image/png");
+    const shot = picture();
     const section = document.createElement("section");
     const line = (tag, text) => { const e = document.createElement(tag); e.textContent = text; section.append(e); };
     line("h2", `${$("title").textContent}: ${names[show]}`);
@@ -221,6 +252,7 @@ function printPdf() {
     line("p", `${$("axes").textContent} · DicomStrictCompare, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`);
     pages.push(section);
   }
+  sharpen(false);
   $("overlay").value = kept.overlay;
   $("top").value = kept.top;
   apply();

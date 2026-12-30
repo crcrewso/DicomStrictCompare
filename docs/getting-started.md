@@ -212,6 +212,7 @@ or changing the criterion, is quicker than the first look, as DSC keeps recent d
 - **Print / PDF** prints this view, the failures, the % difference, or both (*PDF of*), each on its own page with the
   pair's details. Choose *Save as PDF* in the print dialog. The suggested file name has the plan, beam,
   aliases, criterion (3%/2 mm/10% as `3pct-2mm-10pct`), what is shown and the UTC time. Printing is most reliable in the browser (*Open in browser*).
+  The pictures have twice the window's resolution, and at least 3000 pixels across, so they can be copied into other reports.
 
 The maps are computed when the pair opens. Without a graphics card, a 1 mm grid with a gamma criterion can take several minutes.
 

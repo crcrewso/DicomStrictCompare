@@ -122,6 +122,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Aliases on Doses vs scans,** as on the other tabs: Calculated and Measured unless changed. Scans vs scans' two sets are
   now *Reference* and *Evaluated*, not A and B.
 - **A PDF printed from the 3D viewer is named for its pair:** the plan, beam, aliases, criterion, what is shown and the time.
+- **The pictures in that PDF are sharper,** at twice the window's resolution or more, for use in other reports. They look as they do in the window: the slices used to let the white
+  page through, so no dose looked grey.
 - **Inplane and crossplane plots with the Doses vs doses export:** *Export results* asks which curves to draw, and at which depths.
 - **Each export makes a folder of its own,** on every tab, named by the two sides and the time, with the plots filed by plan
   or, for scans, by energy.
