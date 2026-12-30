@@ -23,7 +23,8 @@ changes a dose file.
 ## So that the numbers are comparable
 
 - **The same MU on both sides.** Doses are compared as they are, and different MU are flagged, not corrected.
-- **The same grid spacing and extent,** if you can. A pair is compared on the coarser grid, and only where the two overlap.
+- **The same grid spacing and extent,** if you can. A pair is compared only where the two overlap, and the strict test steps
+  at the coarser spacing.
 - **The same phantom and setup:** size, SSD, isocentre and any density override.
 
 *Match* pairs the doses in seconds without comparing them. Use it to check a set before a long run.

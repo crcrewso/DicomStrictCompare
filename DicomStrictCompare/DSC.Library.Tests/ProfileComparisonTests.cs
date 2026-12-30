@@ -410,7 +410,7 @@ namespace DSC.Library.Tests
             var scan = new MCCMeasurementMapper().MapScan(result.Scans[0], result);
             var (candidates, reason) = ScanDoseMatching.Match(scan, new[] { dose });
             Assert.AreEqual(0, candidates.Count);
-            StringAssert.Contains(reason, "6 MV 30 x 30 cm", $"reason: {reason}");
+            StringAssert.Contains(reason, "6 MV 300 x 300 mm", $"reason: {reason}");
             StringAssert.Contains(reason, "differ in energy", $"reason: {reason}");
         }
     }

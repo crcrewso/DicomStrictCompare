@@ -20,13 +20,13 @@ public sealed class ScanSetRow
     public required string Field { get; init; }
     public required string Curve { get; init; }
     public required string Depth { get; init; }
-    /// <summary>Each depth dose's scan direction (UX7): one word when both agree, "A …, B …" when they don't.</summary>
+    /// <summary>Each depth dose's scan direction (UX7): one word when both agree, "reference …, evaluated …" when they don't.</summary>
     public string Scanned
     {
         get
         {
             string a = ScanRows.Scanned(Pair.A.Profile), b = ScanRows.Scanned(Pair.B.Profile);
-            return a == b ? a : $"A {(a.Length > 0 ? a : "not recorded")}, B {(b.Length > 0 ? b : "not recorded")}";
+            return a == b ? a : $"reference {(a.Length > 0 ? a : "not recorded")}, evaluated {(b.Length > 0 ? b : "not recorded")}";
         }
     }
     /// <summary>Each scan's detector (<see cref="ScanRows.ChamberOf"/>): one name when both agree, "A's / B's" when they don't.</summary>

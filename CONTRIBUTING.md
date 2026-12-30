@@ -50,9 +50,9 @@ Ask in [Discussions](https://github.com/crcrewso/DicomStrictCompare/discussions)
 2. Open an issue with:
    - the DicomStrictCompare version or commit, and your operating system;
    - the TPS and version that produced the files, and how they were exported (per field or per plan);
-   - the criteria you used (dose difference, DTA, threshold, global or local, trim);
+   - the criteria you used (dose difference, DTA, threshold, global or local);
    - what happened, and what you expected;
-   - the exported CSVs (results and unmatched), if there are any.
+   - the exported CSVs (results and unpaired) and the newest log, if there are any (*Settings, About, Open log folder*).
 3. **Don't attach DICOM unless it is phantom data.** If a bug only shows on clinical data, say so, and we'll work
    out a way to reproduce it on a phantom.
 
@@ -73,7 +73,7 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
    ```bash
    dotnet test DicomStrictCompare/DSC.Library.Tests/DSC.Library.Tests.csproj
    ```
-   **Every test passes today** ([AGENTS.md](AGENTS.md#building-and-testing) has the counts), so any failure after
+   **Every test passes today,** so any failure after
    your change is one to explain. `dotnet test DicomStrictCompare/DicomStrictCompare.slnx` runs both suites.
 4. **Run a window** (any OS):
    ```bash

@@ -1,8 +1,11 @@
 # The difference viewer (prototype, 2026-11-18)
 
 crcrewso, 2026-11-18: NIfTI and NiiVue, *"since [they] are common components for other medical projects"*. This builds
-step 1 of SS8 in the withdrawn study-store note (`withdrawn/study-store.md`), and much of step 2, with NiiVue in place of ScottPlot heatmaps. Both windows have it: a Viewer tab,
-"View difference" on a result row, and `--viewer SOURCE TARGET`.
+step 1 of SS8 in the withdrawn study-store note (`withdrawn/study-store.md`), and much of step 2, with NiiVue in place of ScottPlot heatmaps. It is the *3D viewer* tab,
+*View difference* on a result row, and `--viewer REFERENCE EVALUATED`.
+
+Written before the renames of December 2026: source is now the reference, target the evaluated, cutoff the threshold, and the
+page's *Threshold* is *Hide below*.
 
 ## The frame: the axis relative to the beam
 
@@ -90,7 +93,6 @@ fall back to cpu"*, and *"if the user asks to explore a different set, the old s
 - **Hosts:**
   - Avalonia's `NativeWebView` (Avalonia.Controls.WebView 12.1.2, MIT) runs it, also on WebKitGTK. GTK must use its X11
     backend to embed, so the app sets `GDK_BACKEND=x11` on Linux at start; Avalonia itself runs on X11.
-  - Eto's GTK WebView (WebKitGTK 2.52) runs it, including on Xvfb's software renderer.
   - Headless Chrome runs it with SwiftShader.
   - The Claude desktop app's browser pane has no WebGL2.
 

@@ -445,7 +445,7 @@ public partial class MainWindow : Window
         IStorageFolder? start = Path.GetDirectoryName(current) is { Length: > 0 } dir ? await StorageProvider.TryGetFolderFromPathAsync(dir) : null;
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = source ? "Source (reference) RT Dose" : "Target RT Dose",
+            Title = source ? "Reference RT Dose" : "Evaluated RT Dose",
             AllowMultiple = false,
             SuggestedStartLocation = start,
             FileTypeFilter = new[] { new FilePickerFileType("DICOM") { Patterns = new[] { "*.dcm", "*.DCM" } }, FilePickerFileTypes.All },

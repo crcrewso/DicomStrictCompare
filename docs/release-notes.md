@@ -70,7 +70,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   text, a *Header fixed* choice under *Show*, and a count in the status line. A fix that names no scan is listed under *Unpaired*.
 - **A light and a name for each file read by itself:** the settings file, on every tab, and each scans folder's header fixes, as soon
   as the folder is chosen. Green, amber, red or grey: loaded, partly used, unreadable, or none.
-- **DSC starts where you left off:** each tab's folders, names, criteria and filters, and the window's size. *Start where I left off* on
+- **DSC starts where you left off:** each tab's folders, names, criteria, *Plan label filter* and *Skip folders*, and the window's size. *Start where I left off* on
   the Settings tab turns it off; a window opened with command-line options always starts afresh.
 - **Settings are kept between versions.** One value a version didn't know reset them all, and saving dropped the settings of a
   later version. `--gpu-float` and `--beam-match` no longer change the saved settings, and two open windows no longer

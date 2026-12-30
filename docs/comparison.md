@@ -25,16 +25,26 @@ The threshold, and a global dose difference, are percentages of one dose: the gl
 100% is; nothing is rescaled.
 
 - **Central-axis maximum** (the default): the highest dose on the reference's central axis, averaged over 3 × 3 voxels;
-  for an arc, about the isocentre. It's used only when the plan's jaws are on the axis. Otherwise the volume maximum
-  is, and the row says why.
+  for an arc, about the isocentre. It's used when all of these hold; otherwise the volume maximum is, and the row says why:
+  - the reference dose has a plan, with an isocentre;
+  - a static beam is at gantry and couch 0;
+  - the jaws hold the axis between them, each pair's two edges within 10 mm of the same distance from it;
+  - the axis (for an arc, the isocentre) is inside the grid.
 - **Volume maximum:** the reference grid's highest voxel.
 
 Every row names the one it used, under *Global ref. dose*.
 
+(which-points)=
 ## Which points are tested
 
-The two doses are compared point by point where their grids overlap: the strict test at the coarser grid's points, gamma
-at the reference grid's. A point counts when the **reference** dose there is at least *Threshold %* of the global
+The two doses are compared point by point where their grids overlap:
+
+- **The strict test** starts at the corner of the overlap and steps by the coarser spacing on each axis. When the two grids
+  are aligned, those are the coarser grid's voxels. Where a point doesn't fall on a voxel, the dose there is read
+  between voxels (trilinear interpolation).
+- **Gamma** takes the reference grid's own points.
+
+A point counts when the **reference** dose there is at least *Threshold %* of the global
 reference dose. The evaluated dose has no say in this, so one that falls far below the reference fails instead of being left out.
 
 The threshold follows the gamma convention ([TG-218](references.md) recommends 10%). [TRS-430](references.md), [TG-53](references.md) and [MPPG 5.a](references.md) give the low-dose
@@ -45,7 +55,7 @@ region its own looser criterion instead, so a DSC pass rate can't be read agains
 TG-218's composite test, with a quick stand-in for the distance search. A point passes when either holds:
 
 1. **Dose difference:** the two doses differ by no more than *Dose difference %* of the global reference dose
-   (*global*), or of the reference dose at that point (*local*). For example, 12.1 Gy against 15.0 Gy, with a 100 Gy
+   (*global*), or of the reference dose at that point (*local*). For example, a reference dose of 12.1 Gy against an evaluated 15.0 Gy, with a 100 Gy
    global reference dose and 3%, passes globally (2.9 Gy against 3 Gy) and fails locally (2.9 Gy against 0.36 Gy).
 2. **Distance:** with *DTA mm* above 0, the evaluated dose lies between the lowest and highest of the reference doses
    that distance away along ±x, ±y and ±z.
@@ -71,7 +81,8 @@ $$
 \min_{\mathbf{u}} D_r(\mathbf{r} + \Delta d\,\mathbf{u}) \;\le\; D_e(\mathbf{r}) \;\le\; \max_{\mathbf{u}} D_r(\mathbf{r} + \Delta d\,\mathbf{u})
 $$
 
-where $\mathbf{u}$ is each of the six directions, ±x, ±y and ±z, that stays inside both grids.
+where $\mathbf{u}$ is each of the six directions, ±x, ±y and ±z, that stays inside both grids. If none
+does, the point fails on distance.
 
 That stands in for the distance to agreement itself, the distance to the nearest place where the reference has the
 evaluated dose, which a full search would find:
@@ -107,8 +118,8 @@ gave pymedphys 0.41.0's counts exactly in all 70 cases. The scripts to repeat th
 
 - Gamma is slightly more forgiving than the composite test (TG-218 §2.E), so the two pass rates aren't
   interchangeable.
-- A point whose search can't reach the evaluated grid, at the edge of a phantom, is left out, not failed, as in
-  pymedphys.
+- A reference point outside the evaluated grid is tested if the search, which goes 1.1 × *DTA mm*, reaches the grid.
+  Farther out it's left out, not failed, as in pymedphys.
 
 ## The pass rate
 

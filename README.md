@@ -30,7 +30,7 @@ How it decides is in the guide: [how doses are compared](docs/comparison.md),
 - Doses are **absolute,** and calculated **head first supine.** Relative doses haven't been tested.
 - It assumes a commissioning phantom. Nothing in the method should stop it working on patient doses, but that isn't its
   tested purpose.
-- Two doses are compared only where their grids overlap, on the coarser of the two.
+- Two doses are compared only where their grids overlap: the strict test at the coarser spacing, gamma at the reference's points.
 - Scans need gantry and couch at 0, and must already be dose, not depth ionization.
 
 ## Getting it

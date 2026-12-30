@@ -98,7 +98,7 @@ line says how many and why.
 
 `GlobalReferenceDoseUsed`, `GlobalReferenceDose`
 : The global reference dose the threshold and a global dose difference are percentages of, and why (*Global ref. dose* in
-  the table). For example `CAX maximum, 3 × 3 average`, or `CAX not used (FFF); volume maximum`. `GlobalReferenceDose`
+  the table). For example `CAX maximum, 3 × 3 average`, or `CAX not used (no plan); volume maximum`. `GlobalReferenceDose`
   is its value, in the dose files' units (usually Gy).
 
 ### Before any dose is compared
@@ -130,7 +130,7 @@ line says how many and why.
 
 `Grid`, `GridSpacingRatio`, `GridFlagged`
 : How the two grids differ, in words; the largest ratio of their spacings on any axis; and `yes` at 1.5 or more. The
-  strict test compares on the coarser grid, gamma on the reference's.
+  strict test steps at the coarser spacing, gamma takes the reference's points.
 
 ### The counts
 
@@ -138,10 +138,12 @@ The reference's points are the ones tested. There is no pass or fail for a pair 
 have *Pass rate limit %*.
 
 `TotalVoxels`
-: Voxels in the region where the two grids overlap, on the coarser grid.
+: The points the test could have evaluated. Strict test: those of the region where the two grids overlap, at the coarser
+  spacing. Gamma, and an identical pair: every voxel of the reference grid.
 
 `Evaluated`
-: Points evaluated: those where the reference is at or above the threshold. For an identical pair, every voxel. (Elsewhere,
+: Points evaluated: those where the reference is at or above the threshold. For an identical pair, every voxel, so leave out rows with
+  `Identical` at `yes` before adding this column up. (Elsewhere,
   as in `EvaluatedFile`, *evaluated* is the side under test.)
 
 `Failed`, `PassRatePercent`
@@ -306,11 +308,11 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 | **Field width (FWHM)** | `field_width` | Between the 50% points, interpolated between samples |
 | **CAX offset** | `cax_offset` | The field centre's offset from the central axis; it moves in half-sample steps |
 | **Flatness by variance** | `flatness_variance` | (max − min) / (max + min) × 100 over 80% of the field |
-| Flatness by ratio (IEC) | `flatness_iec` | max / min × 100 over the IEC region: the field less 2 cm up to 10 cm, 80% of it up to 30 cm, less 6 cm above; the same length comes off each edge |
+| Flatness by ratio (IEC) | `flatness_iec` | max / min × 100 over FauxPID's IEC region: the field less 2 cm up to 10 cm, 80% of it up to 30 cm, less 6 cm above; the same length comes off each edge |
 | Flatness by CAX variance | `flatness_cax_variance` | (max − min) / CAX over the whole field. It reaches the 50% edges, so the penumbra sets most of it: about 0.5 even for a flat field |
 | Flatness by CAX ratio | `flatness_cax_ratio` | max / CAX over 90% of the field |
 | **Symmetry by CAX point difference** | `symmetry_point` | The largest (left − right) / CAX × 100 over mirrored points within 80% of the field; negative: the higher-position side is higher |
-| Symmetry by point ratio (IEC) | `symmetry_iec` | The largest mirrored-point ratio, higher / lower × 100, about the beam centre over the IEC region |
+| Symmetry by point ratio (IEC) | `symmetry_iec` | Higher / lower × 100 for the mirrored pair with the largest difference, about the beam centre over FauxPID's IEC region |
 | Symmetry by area | `symmetry_area` | (right − left) / (right + left) × 200 of the two halves' areas within 80% of the field, one value per sample (FauxPID's sum, so wrong on unevenly stepped scans) |
 | Symmetry by area, integrated | `symmetry_area_integrated` | The same, each half integrated over position between the interpolated 50% edges, so the spacing doesn't matter |
 | **Wedge angle at 10 cm deep** | `wedge_angle` | A wedged photon profile's angle as if scanned at 10 cm deep; blank for an open field ({ref}`how it's found <wedge-angle>`) |
@@ -337,7 +339,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 
 `reason`
 : Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file, or a folder you may not open, that couldn't be read;
-  or `header fix not used:` and why, for a header fix that named no scan.
+  or `header fix not used:` and why, for a header fix that named no scan. Doses are listed too: `dose not used:` for a coarser grid
+  of the same algorithm, and `skipped dose:` for an electron field with a custom cutout ({doc}`scan-comparison`).
 
 `header_check`
 : As in the results.

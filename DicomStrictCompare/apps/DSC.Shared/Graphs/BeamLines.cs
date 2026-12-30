@@ -99,8 +99,8 @@ public sealed class LoadedPair
 public static class BeamLines
 {
     public const string ConventionNote =
-        "The geometry, as on the Doses vs scans tab: head first supine at gantry and couch 0, so the beam runs along +y; "
-        + "x is crossplane and z inplane at collimator 0, through the plan's isocentre; depth is from the water surface "
+        "The geometry, as on the Doses vs scans tab: head first supine at gantry and couch 0, so the beam runs straight down; "
+        + "crossplane is left to right and inplane head to foot, through the plan's isocentre; depth is from the water surface "
         + "(the plan's surface entry point or SSD, else the dose). Where that can't be placed, depth is from the "
         + "isocentre plane, and the line above says so. Both sides are sampled at the coarser grid's nodes where the "
         + "grids overlap. Values are Gy as stored, the evaluated scaled to the reference's MU when paired without it.";

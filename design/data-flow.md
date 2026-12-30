@@ -48,9 +48,9 @@ flowchart TD
     mode -- yes --> readers["QueueThatFits: readers + held + workers within half the free memory;<br/>held trimmed before readers, no queue if fewer than 2 fit beside the workers"] --> channel["Bounded queue, M pairs held"] --> workers
     workers --> load
     subgraph load["Load, once per pair"]
-        applies["Criteria that apply to the beam<br/>(AppliesTo: Photon, Electron, Both)"] --> src["Source grid: DoseGridReader<br/>array from the batch's GridPool"]
+        applies["Criteria that apply to the beam<br/>(AppliesTo: Photon, Electron, Both)"] --> src["Reference grid: DoseGridReader<br/>array from the batch's GridPool"]
         src --> max["ReferenceMaximum<br/>GlobalMax, or CaxMax when the jaws are on axis"]
-        max --> tgt{"Target box only,<br/>and no gamma criterion?"}
+        max --> tgt{"Evaluated box only,<br/>and no gamma criterion?"}
         tgt -- yes --> part["Partial read: union of the criteria's boxes<br/>plus the edge-check rows; the rest holds 1e300"]
         tgt -- no --> whole["Whole target grid<br/>array from the GridPool, as is a partial read's"]
         part --> scale
@@ -82,20 +82,20 @@ the same order and in double, so every engine gives its counts exactly.
 
 ```mermaid
 flowchart TD
-    grids["Source and target grids"] --> region["Overlap region: the larger origin, the smaller end"]
+    grids["Reference and evaluated grids"] --> region["Overlap region: the larger origin, the smaller end"]
     region --> step["Step: the coarser spacing per axis<br/>trim (default 0) shrinks the region"]
     step --> lattice["Sample lattice over the region"]
     lattice --> box["Threshold box: source voxels at or above threshold,<br/>plus min(1 cm, 2 voxels); points outside are counted, not visited"]
     box --> point["Each sample point"]
-    point --> s["Source dose at the point (trilinear)"]
+    point --> s["Reference dose at the point (trilinear)"]
     s --> thr{"Below threshold x max?"}
     thr -- yes --> below["Not compared"]
     thr -- no --> diff{"Dose difference within tolerance?<br/>global: tolerance x max<br/>local: tolerance x source dose"}
     diff -- yes --> pass["Passed"]
     diff -- no --> usedta{"DTA distance set?"}
     usedta -- no --> fail["Failed"]
-    usedta -- yes --> nb["Source dose at +d and -d along each axis,<br/>where that stays inside the region"]
-    nb --> range{"Target dose between the lowest<br/>and highest of those?"}
+    usedta -- yes --> nb["Reference dose at +d and -d along each axis,<br/>where that stays inside the region"]
+    nb --> range{"Evaluated dose between the lowest<br/>and highest of those?"}
     range -- yes --> pass
     range -- no --> fail
 ```

@@ -64,7 +64,8 @@ namespace DSC.Library.Maps
         public static BeamFrame AtGantry(double gantryDegrees, Position3 origin, string note)
         {
             double g = gantryDegrees * Math.PI / 180, c = Clean(Math.Cos(g)), s = Clean(Math.Sin(g));
-            // In patient coordinates IEC fixed X is (1,0,0), Y is (0,0,1) and Z is (0,-1,0).
+            // IEC 61217's fixed axes, as IAEA-TECDOC-1540 restates them (the standard wasn't read), in patient coordinates:
+            // X is (1,0,0), Y is (0,0,1) and Z is (0,-1,0).
             var x = new Axis3(c, s, 0);      // cos g Xf - sin g Zf
             var z = new Axis3(s, -c, 0);     // sin g Xf + cos g Zf
             return new BeamFrame(origin, x, new Axis3(0, 0, 1), z, gantryDegrees, note);

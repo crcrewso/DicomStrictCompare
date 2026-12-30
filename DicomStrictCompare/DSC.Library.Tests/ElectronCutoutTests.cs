@@ -25,14 +25,14 @@ namespace DSC.Library.Tests
             string? why = ScanDoseMatching.CustomCutout(new[] { Rectangle("APERTURE", -40, 40, -40, 40) }, "A10", 100, 100);
             Assert.IsNotNull(why);
             StringAssert.StartsWith(why, ScanDoseMatching.CustomCutoutReason);
-            StringAssert.Contains(why, "8 x 8 cm on A10");
+            StringAssert.Contains(why, "80 x 80 mm on A10");
         }
 
         [TestMethod]
         public void ARectangularCutoutNamesBothSides()
         {
             string? why = ScanDoseMatching.CustomCutout(new[] { Rectangle("APERTURE", -40, 40, -25, 25) }, "A10X6", 100, 60);
-            StringAssert.Contains(why, "8 x 5 cm on A10X6");
+            StringAssert.Contains(why, "80 x 50 mm on A10X6");
         }
 
         [TestMethod]

@@ -31,7 +31,7 @@ namespace DSC.Library.Profiles
         {
             var ci = CultureInfo.InvariantCulture;
             string energy = Energy.ToString("0.##", ci) + (Modality == Modality.Electron ? " MeV" : " MV") + (IsFff ? " FFF" : "");
-            string field = $"{(CrossplaneMm / 10).ToString("0.##", ci)} x {(InplaneMm / 10).ToString("0.##", ci)} cm";
+            string field = $"{CrossplaneMm.ToString("0.#", ci)} x {InplaneMm.ToString("0.#", ci)} mm";
             if (Math.Abs(CentreCrossplaneMm) > 0.05 || Math.Abs(CentreInplaneMm) > 0.05)
                 field += $" centred ({CentreCrossplaneMm.ToString("0.#", ci)}, {CentreInplaneMm.ToString("0.#", ci)}) mm";
             string wedge = WedgeAngleDegrees is { } w && w > 0 ? $", wedge {w.ToString("0.#", ci)} {WedgeDirection}".TrimEnd() : "";
@@ -282,7 +282,7 @@ namespace DSC.Library.Profiles
                 && Math.Abs(ys.Min() + applicatorYMm / 2) <= t && Math.Abs(ys.Max() - applicatorYMm / 2) <= t;
             if (coneSized) return null;
             var ci = CultureInfo.InvariantCulture;
-            return $"{CustomCutoutReason} {((xs.Max() - xs.Min()) / 10).ToString("0.#", ci)} x {((ys.Max() - ys.Min()) / 10).ToString("0.#", ci)} cm "
+            return $"{CustomCutoutReason} {(xs.Max() - xs.Min()).ToString("0.#", ci)} x {(ys.Max() - ys.Min()).ToString("0.#", ci)} mm "
                 + $"on {app}: only cone-sized electron fields pair";
         }
 

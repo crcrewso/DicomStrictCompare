@@ -45,6 +45,7 @@ to use now.
 | Scans vs scans export | `scans-results.csv`, `scans-unpaired.csv` and `scans-plots/`, straight into the folder | `<reference alias>-vs-<evaluated alias>-<time>Z/`, its files named the same, plots in `plots/<energy>/` |
 | Scans vs scans results CSV | `A …`, `B …`, `B - A …` headings, with the aliases unchanged | `Reference …`, `Evaluated …`, `Evaluated - Reference …` |
 | Doses vs scans `<stem>-results.csv` | (none) | `doses_alias`, `scans_alias`, after `row` |
+| The scans tabs' unpaired CSVs | Field sizes in cm (`6 MV 30 x 30 cm`) | mm (`6 MV 300 x 300 mm`), in the figures' titles too |
 | Doses vs scans `<stem>-results.csv` | `grid_mm` cells, `5/5/5`, which Excel read as a date | `5 x 5 x 5` |
 
 ## Command line
@@ -85,7 +86,7 @@ These break nothing, but a guide or a habit may use the old words.
 | *Pass rate %*, the setting on the scans tabs | *Pass rate limit %* (the result stays *Pass %*) |
 | "tested", "analysed" points | "evaluated" points |
 | *Chamber* column and filter | *Detector* (chambers, diodes and arrays alike) |
-| *Scanned* column (the scans tabs) | *Scan direction* |
+| *Scanned* column (the scans tabs) | *Scan direction*; when two scans differ, `reference depth up, evaluated surface down` instead of `A …, B …` |
 | *D100*, *D200* in the figures' box | *PDD(10 cm)*, *PDD(20 cm)*; the settings line's D20/D10 is *PDD20,10* |
 | *Dmax* in the Graphs depth list and `--depth "Dmax"` | *dmax* (a depth, lower case as the reports write it) |
 | The AAPM-style metric set | The default set (only its flatness is an AAPM formula, TG-45's) |

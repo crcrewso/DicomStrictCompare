@@ -131,7 +131,7 @@ public static class HelpText
         + "10 cm deep.\n\n"
         + "Not ticked by default: Field width, to the sample (FauxPID's count of whole samples); Flatness by ratio and "
         + "Symmetry by point ratio (IEC), as FauxPID gives them, ratios where 100 is perfect; Flatness by CAX variance and by CAX ratio; and "
-        + "Symmetry by area. IEC region by half-field, off by default, bands the two IEC metrics as FauxPID's code does "
+        + "Symmetry by area, summed and integrated. IEC region by half-field, off by default, bands the two IEC metrics as FauxPID's code does "
         + "instead of as its documentation states.\n\n"
         + "CPQR's and TG-142's routine test is beam profile constancy (the Constancy column); flatness and symmetry are here "
         + "for those who work to them. DSC.Profiles takes --metrics default, all, or names. Reset all settings to default "
@@ -145,8 +145,8 @@ public static class HelpText
     public const string DepthOffsetsSection =
         "A fixed depth offset in mm for each detector and beam, added to every measured scan's depth as it is read, before "
         + "the scans tabs compare it: negative moves it toward the surface, as for a cylindrical chamber's effective point of "
-        + "measurement (TG-51 uses -0.6 r for photons and -0.5 r for electrons, r the cavity radius). Thimble chambers and "
-        + "diodes only, by the scan's detector; plane-parallel chambers and arrays are left as they are. Doses vs scans "
+        + "measurement (TG-51 uses -0.6 r for photons and -0.5 r for electrons, r the cavity radius). Cylindrical (thimble) "
+        + "chambers and diodes only, by the scan's detector; plane-parallel chambers and arrays are left as they are. Doses vs scans "
         + "moves depth doses and reads each profile's dose at its offset depth (listed at its nominal depth); Scans vs scans "
         + "moves depth doses only. On top of anything the tank "
         + "software already applied, so leave 0 where it did. Each moved scan says so in its notes; at most 10 mm either way.";
@@ -218,10 +218,10 @@ public static class HelpText
     public const string CompactView = "Slightly smaller text and about half the white space, so more rows fit on a smaller monitor. "
         + "On by default; saved with the other settings. A window under 1200 × 780 always uses it.";
     public const string CompactForSize = "In use now: the standard view needs a window of at least 1200 × 780.";
-    public const string StartWhereLeftOff = "Start with each tab's folders, names, criteria and filters, and the window's size, as they were at the last run or "
+    public const string StartWhereLeftOff = "Start with each tab's folders, names, criteria, Plan label filter and Skip folders, and the window's size, as they were at the last run or "
         + "when the window was closed. Unticked, they start afresh and what was kept is forgotten: the choice for a login several people share. "
         + "A window opened with command-line options always starts afresh.";
-    public const string ResetSettings = "Every setting on this tab back to its default (GPU float off), and each tab's names, criteria and filters. The folders stay. Saved at once.";
+    public const string ResetSettings = "Every setting on this tab back to its default (Float on the graphics card off), and each tab's names, criteria, Plan label filter and Skip folders. The folders stay. Saved at once.";
     public const string PassRateSetting = "The pass rate limit: a pair passes when at least this percentage of its evaluated points pass; 100 asks for every "
         + "point. TG-218 calls such a limit a tolerance limit; its 95% is for gamma 3%/2 mm/10%, global, in IMRT QA, not for this test.";
     public const string MaxGammaDoses =
@@ -274,7 +274,8 @@ public static class HelpText
         + "touches, paired and checked as fixed, and every row they give says what was fixed. Also on a row's right-click menu.";
     public const string ScanHeader =
         "\"check\" when the scan's own curve disagrees with its file's header: the field measured between the penumbrae is "
-        + "more than 15% off the header's, or a photon field the header calls open slopes more than 3% from side to side. "
+        + "more than 15% off the header's, a photon field the header calls open slopes more than 3% from side to side, "
+        + "or a wedged scan slopes the opposite way to its dose (looks mirrored). "
         + "Pairing trusts the header, so such a scan may be paired with the wrong dose; it is still compared. "
         + "The row's details say what disagrees; Show, Header disagrees lists them.\n"
         + "\"fixed\" when a header fix saved in the scans folder was applied: hover over it for what it changed. "
@@ -384,7 +385,7 @@ public static class HelpText
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
     public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
     public const string ScanShow =
-        "List all pairs, only the failing ones, those not compared, or those whose scan disagrees with its header.";
+        "List all pairs, only the failing ones, those not compared, those whose scan disagrees with its header, or those with a header fix.";
     public const string ScanRow = "The pair's row number: the same in the results CSV and in its plot's file name.";
     public const string ScanName = "The scan file, relative to the scans folder, and the scan's number within it.";
     public const string ScanCurve = "Depth dose, inplane or crossplane profile, or diagonal.";
@@ -395,7 +396,7 @@ public static class HelpText
     public const string ScanSetDirection =
         "Which way each depth dose was scanned, from its file's header: depth up (the usual way) or surface down, worth "
         + "a look since the detector passing through the surface can ripple it. One value when both scans agree, else "
-        + "each scan's, as \"A depth up, B surface down\" (\"not recorded\" for a file that doesn't say). Blank for a "
+        + "each scan's, as \"reference depth up, evaluated surface down\" (\"not recorded\" for a file that doesn't say). Blank for a "
         + "profile.";
     public const string ScanDepth = "A profile's depth in water, in mm; empty for a depth dose.";
     public const string ScanEnergy = "The beam's energy: MV, MV FFF (flattening-filter free) or MeV (electrons).";

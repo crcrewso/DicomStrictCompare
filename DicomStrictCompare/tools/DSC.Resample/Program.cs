@@ -21,6 +21,7 @@ if (args.Length == 0)
 {
     Console.Error.WriteLine("usage: DSC.Resample survey <file|dir>...");
     Console.Error.WriteLine("       DSC.Resample resample <sourceDir> <destinationDir> [--mm 5] [--parallel 3] [--overwrite]");
+    Console.Error.WriteLine("       DSC.Resample verify <sourceDir> <resampledDir> [--sample 12] [--seed 1]");
     Console.Error.WriteLine("       DSC.Resample --version");
     return 2;
 }

@@ -63,7 +63,7 @@ names its criterion, global reference dose and build, so a script can check that
 : Adds a 3%/3 mm global gamma criterion, 10% threshold, to the three the window starts with.
 
 `--gpu-float`
-: Ticks *Float on the graphics card*, for the GPU engines.
+: Ticks *Float on the graphics card*, for the graphics-card engine.
 
 `--run`
 : With `--reference` and `--evaluated`, runs the comparison as the window opens.
@@ -141,7 +141,7 @@ The dose is read along the scan's line and the two are compared. An unknown opti
 | `--max-gamma N` | inf | Where the gamma search stops (pymedphys' `max_gamma`) |
 | `--interp N` | 10 | Gamma's interpolation fraction (pymedphys' `interp_fraction`) |
 | `--session-pdd` | off | Scale each measuring session's curves (same file, detector and beam) by its PDD at dmax, not each curve on its own; with `--depth-shift`, the PDD's shift applies to its profiles ([how](#session-pdd)) |
-| `--depth-offsets cp,ce,dp,de` | none | Fixed depth offsets in mm, negative toward the surface, for cylindrical chamber photons, electrons, diode photons, electrons (`-1.65,-1.38,0,0`); added to each scan's depth as it is read, as the Settings tab's *Depth offsets* |
+| `--depth-offsets cp,ce,dp,de` | none | Fixed depth offsets in mm, at most 10 either way, negative toward the surface, for cylindrical chamber photons, electrons, diode photons, electrons (`-1.65,-1.38,0,0`); added to each scan's depth as it is read, as the Settings tab's *Depth offsets* |
 | `--depth-shift mm[,step]` | off | Search a depth-dose shift of ± mm, in steps (default 0.1 mm); the best fit by mean squared difference from 5 to 50 mm deep, over points at least 85% of the maximum |
 | `--plans REGEX` | all | Only doses whose plan label matches |
 | `--exclude REGEX` | none | Skip folders that match (the window's *Skip folders*) |

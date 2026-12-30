@@ -67,7 +67,7 @@ DicomStrictCompare/
     Comparing/              the comparers (HandWrittenComparer is the reference), their factory, and batch comparison
       Gpu/                  the Silk.NET OpenCL comparer
     Gamma/                  gamma index, ported from pymedphys
-    Matching/               pairing source and target doses by patient, plan and field
+    Matching/               pairing reference and evaluated doses by patient, plan and field
     Profiles/               profile extraction and FauxPID-style metrics
     Resampling/             grid resampling
     Results/                result types; Results/DICOM/ holds the DICOM readers and writer
@@ -96,8 +96,7 @@ dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
 dotnet run build.cs
 ```
 
-**Both suites are green.** At `0a225dd` (2026-12-01): library 436 of 436, shared 39 of 39. The ten placeholder and
-Sun Nuclear failures listed here before were fixed on 2026-11-15. The GPU tests report *inconclusive*, not failed,
+**Both suites are green.** The GPU tests report *inconclusive*, not failed,
 on a machine with no OpenCL device.
 
 So:

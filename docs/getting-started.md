@@ -2,7 +2,7 @@
 
 ## Download
 
-Each release has one file per operating system: `DSC-v2-Beta.exe` for Windows and `DSC-v2-Beta.AppImage` for Linux.
+Each [release](https://github.com/crcrewso/DicomStrictCompare/releases) has one file per operating system: `DSC-v2-Beta.exe` for Windows and `DSC-v2-Beta.AppImage` for Linux.
 Nothing is installed: put the file where you like and run it.
 
 The licences of what the programs carry are published beside them: `LICENSE.txt` (DicomStrictCompare's own, the
@@ -77,33 +77,38 @@ A light and a name show each file DSC reads by itself: `settings.json` at the to
 
 ## Limits
 
-Check these before relying on a result:
+DSC compares doses point by point: two calculated doses, a dose and water-tank scans, or two sets of scans. Check these before
+relying on a result:
 
 - **Doses are absolute, and calculated head first supine.** Relative doses haven't been tested. The 3D viewer and the
   scans tabs refuse any other position.
 - **It's made for commissioning phantoms.** Nothing in the method should stop it working on patient doses, but that isn't
   what it's tested on.
-- **The coarser grid decides.** A pair is compared only where its two grids overlap, at the coarser grid's points.
-- **Scans need gantry and couch at 0,** and must already be dose, not depth ionization.
+- **Only the overlap is compared.** Where two doses' grids differ, the strict test steps at the coarser spacing, and gamma uses
+  the reference's own points ({ref}`more <which-points>`).
+- **Scans need gantry and couch at 0,** and must already be dose, not depth ionization ({doc}`preparing-profiles`).
 
 ## A first comparison of doses
 
 1. **Export the doses from the planning system,** one RT Dose per field, with the RT Plans they came from: one folder
    for the reference calculation, one for the calculation under test. {doc}`preparing-doses` has advice.
-2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short *Alias*;
+2. **Choose the folders:** *Reference* and *Evaluated*, on the *Doses vs doses* tab. Give each a short name of your own, its *Alias*;
    it names the sides in the results and the export.
 3. **Choose how doses pair** (*Match doses by*): by plan label and beam name (the default), or with the patient too.
    *Beam parameters (preview)* ignores names and pairs beams that match:
    [Matching by beam parameters](#matching-by-beam-parameters).
-4. **Check the criteria.** The window starts with three, each with a 10% threshold:
-   - **Strict 0.1%/0 mm, global,** for photon beams;
+4. **Check the criteria.** A criterion is one test and its limits: how far apart the doses may be, in % and in mm, and a
+   *threshold*, the dose below which points are left out. The percentage is of one dose for the whole grid (*global*) or of
+   the dose at each point (*local*). The window starts with three, each with a 10% threshold:
+   - **Strict 0.1%/0 mm, global,** for photon beams. It's tight on purpose: the same plan calculated twice should agree almost
+     exactly. Loosen it to compare different algorithms;
    - **Strict 3%/2 mm, local,** for electron beams;
    - **Gamma 3%/2 mm, global,** for both. A pair whose reference dose has no plan gets this row only, as its beam type
      isn't known.
 
    *Strict* is a dose difference or a distance, whichever passes. Its distance test looks only along the three axes, so
    it can fail a point that a full search would pass, never the reverse. **Global reference dose,** below the list, is
-   what the percentages are of: the central-axis maximum, or the volume maximum where the jaws aren't on the axis.
+   what the threshold and a global percentage are of: the central-axis maximum, or the volume maximum where that can't be used.
    {doc}`comparison` explains each test.
 
    Choose a line to change it; *Add* and *Remove* change the list, and *↑* and *↓* move the chosen line. The next run uses the criteria in the list's order.
@@ -111,9 +116,9 @@ Check these before relying on a result:
    give. What doesn't pair is listed on the *Unpaired* tab, with the reason: the reference doses with no evaluated partner, and
    with *Also evaluated doses with no reference* ticked, the evaluated set's too.
 6. **Run.** Rows appear as pairs finish. *Cancel* stops a run within a second, and *Clear*
-   empties the results, keeping the folders and criteria. A large run can take hours: the engine it starts with is the
-   original, one thread, and the slowest. *Settings, Engine* has faster ones, with the same counts.
-7. **Read the result.** *Pass %* is the share of tested points that passed: 100 means the doses agree everywhere under
+   empties the results, keeping the folders and criteria. A large run can take hours: DSC starts with its original,
+   hand-written code, which is easy to check and slow. *Settings, Engine* has three faster ways to the same counts.
+7. **Read the result.** *Key* is the plan and beam the pair was matched on. *Pass %* is the share of tested points that passed: 100 means the doses agree everywhere under
    that criterion. This tab gives no verdict; the limit is yours to set.
 8. **Export results** makes a new folder inside the one you choose, named by the two aliases and the time of the run, so
    exports never mix. In it are the rows, any unpaired doses, and plots of each pair in `plots/<plan>/`. It first
@@ -122,8 +127,8 @@ Check these before relying on a result:
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
 
-Every heading has hover text, and so does each flag: it says which value is whose. **Highlighted rows** are flagged by the header checks: here, every pair's grids are
-3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
+Every heading has hover text, and so does each flag: it says which value is whose. **Highlighted rows** are flagged by the header checks, which look for
+differences between the two sides' files and plans (the *Checks* column): here, every pair's grids are 1.5 to 3 times apart in spacing. *Only flagged rows* lists just those. The row above the table also filters by **Plan** and **Criterion** (tick the ones to show), **Show** (all rows, rows with failed points, rows with
 none, or pairs that couldn't be compared), and **Find** (words in the key, files, plans, criterion or failure), and
 counts the rows listed, as every table does: "12 of 78 rows listed". *Columns…* lists the columns: tick
 the ones to show, and drag a row by its ≡ (or use ↑ and ↓) to move it; *Default columns* puts them back. Dragging a
@@ -203,7 +208,7 @@ The maps are computed when the pair opens. Without a graphics card, a 1 mm grid 
 
 1. **Choose the folders:** *Doses*, with the plans the doses came from, and *Scans*. Sub-folders are included. *Skip folders*
    and *Plan label filter* leave some out.
-2. **Check the criterion.** It starts as gamma 1%/1 mm, global, 10% threshold, with the measurement as the reference.
+2. **Check the criterion.** It starts as gamma 1%/1 mm, global, 10% threshold, with the measurement as the *Reference*.
    *Pass rate limit %* is the share of a pair's points that must pass for the pair to pass: 95% to start with.
 3. **Run.** Each scan pairs with the dose of the same field, going by the scan's header and the plan, never by file
    names. It takes the finest grid of each algorithm, so AAA and Acuros give a row each.
@@ -214,8 +219,17 @@ The maps are computed when the pair opens. Without a graphics card, a 1 mm grid 
 6. **Export results** writes the rows, the unpaired scans, and the plots you choose, filed by energy, into a new folder
    inside the one you choose.
 
-**Scans vs scans** works the same way with two folders of scans: a baseline against a later measurement, or one detector
-against another. The first folder is the reference; swap the two to compare the other way round. It draws one pair at a time.
+**Scans vs scans** compares two folders of scans: a baseline against a later measurement, or one detector against another.
+
+1. **Choose the folders:** *Reference* and *Evaluated*. Swap them to compare the other way round.
+2. **Check the criterion.** It's the same as on Doses vs scans, without *Reference* and *Scale by session PDD*.
+3. **Run.** Each reference scan pairs with every evaluated scan of the same beam and curve. A curve measured more than once
+   gives a row for each, marked *Ambiguous*.
+4. **Choose a row** to see its curves, one pair at a time. *Constancy %* is the mean difference over the central 80% of the
+   field, the number to watch from one measurement to the next.
+5. **Look at *Unpaired*,** and at any *Header* that says "check". *Fix reference scan header…* and *Fix evaluated scan header…*
+   each save to their own side's folder.
+6. **Export results** works as on Doses vs scans.
 
 {doc}`preparing-profiles` has advice on the scans themselves. {doc}`scan-comparison` says how scans pair, how a dose is read
 along a scan, and how the curves are normalized.
@@ -250,8 +264,8 @@ in Doses vs doses.
 
 **Scale by session PDD** (Doses vs scans) compares a measuring session's curves on one scale, its PDD's reading at
 dmax against the dose's 3 × 3 central-axis dose there, instead of normalizing each curve on its own. A profile whose
-level is off at its depth then fails, where on its own it would be normalized right. A session is the same file,
-detector and beam; one without a PDD on the axis keeps the usual normalization, and its rows say why. With *Depth
+level is off at its depth then fails, where on its own it would be normalized right. A session is the scans of one
+beam in one file with one detector; one without a PDD on the axis keeps the usual normalization, and its rows say why. With *Depth
 shift* too, the PDD's shift applies to the session's profiles. The results' `session_factor` column gives the scale.
 
 **Changing the criterion after a run** (Doses vs scans) rescores the rows at once, from the doses already read: each
@@ -259,19 +273,28 @@ pair keeps the few voxels it reads, so no dose file is opened again. That holds 
 PDD* and *Depth shift* included, and the rows are the ones a new run would give. *Run* is needed again only for new
 folders, a new plan filter, or new files.
 
-**Profile metrics…**, beside *Export results* on both scans tabs, chooses which of FauxPID's profile metrics the
-figures and exports show, for both curves of a pair, as the Settings tab does: two field widths, CAX offset, four flatness and three symmetry methods, and the wedge angle (hover over each for its formula). The
-default set is field width (FWHM, interpolated, so a sub-millimetre edge shift shows), CAX offset, flatness by variance
-(AAPM [TG-45](references.md)'s equation), symmetry by CAX point difference and, for a wedged profile, its wedge angle at 10 cm deep
-({ref}`how it's found <wedge-angle>`). [CPQR](references.md)'s and [TG-142](references.md)'s routine test is beam profile
-constancy (the *Constancy* column); flatness and symmetry are shown for those who work to them, and no report read
-defines symmetry. A change shows at once, with no run, and is kept with the settings. *IEC region by half-field* bands the two IEC metrics as FauxPID's code does, instead of as its documentation states.
-*Measured metrics about the session's field centre* takes a scan's metrics about its session's field centre instead of
-the nominal axis: one shift per session (file and detector) and axis, the median of its profiles' FWHM
-midpoints, the same for every profile in it. A tank set up off-centre then doesn't read as asymmetry, and a field off
-the others' centre still shows its own CAX offset. A calculated dose stays on its nominal axis.
-*Show the profile figures' legend* hides or shows the legend of file names and colours on the Graphs and scans figures,
-on screen and in saved images; each figure's right-click menu has the same switch. Kept with the settings.
+**Profile metrics…**, beside *Export results* on both scans tabs, chooses which profile metrics the figures and exports show,
+for both curves of a pair. Most come from FauxPID, a program that analyzes beam profiles ({doc}`references`). A change shows at once,
+with no run, and is kept with the settings. The *Settings* tab has the same choice.
+
+- **What there is:** two field widths, CAX offset, four flatness and three symmetry methods, and the wedge angle. Hover over
+  each for its formula.
+- **Ticked to start with:**
+  - field width (FWHM, interpolated, so a sub-millimetre edge shift shows);
+  - CAX offset;
+  - flatness by variance (AAPM [TG-45](references.md)'s equation);
+  - symmetry by CAX point difference;
+  - for a wedged profile, its wedge angle at 10 cm deep ({ref}`how it's found <wedge-angle>`).
+- **Constancy is the routine test** in [CPQR](references.md) and [TG-142](references.md): the *Constancy* column. Flatness and
+  symmetry are shown for those who work to them. No report read defines symmetry.
+- ***IEC region by half-field*** bands the two IEC metrics as FauxPID's code does, instead of as its documentation states.
+- ***Measured metrics about the session's field centre*** takes a scan's metrics about its session's field centre instead of
+  the nominal axis, so a tank set up off-centre doesn't read as asymmetry.
+  - It's one shift per session (file and detector) and axis: the median of its profiles' FWHM midpoints.
+  - A field off the others' centre still shows its own CAX offset.
+  - A calculated dose stays on its nominal axis.
+- ***Show the profile figures' legend*** hides or shows the legend of file names and colours on the Graphs and scans figures, on
+  screen and in saved images. Each figure's right-click menu has the same switch.
 
 ![Scans vs scans: one row per pair of scans, and the chosen pair's curves above its gamma, point by point](images/scansets.png)
 
@@ -289,8 +312,9 @@ diagonal scan saved as crossplane for example, can be corrected with *Fix scan h
 The Settings tab holds what applies to this machine and this user, saved as it changes. Each control has hover text with more.
 The scans tabs' *Table* place, each table's columns and the beam-parameter match are kept too.
 
-**Start where I left off** opens DSC with each tab's folders, names, criteria and filters, its plot choices, and the window's size, as
-they were at the last run or when the window was closed. On by default. What a table lists (*Show*, *Find*) isn't kept. Untick it on a login that
+**Start where I left off** opens DSC with each tab's folders, names and criteria, *Plan label filter* and *Skip folders*, its plot choices,
+and the window's size, as they were at the last run or when the window was closed. On by default. What narrows a table (the filters
+above it, *Show*, *Find*) isn't kept. Untick it on a login that
 several people share: each start is then afresh, and what was kept is forgotten. A window opened with [options](#from-the-command-line)
 always starts afresh, so a script gives the same rows for everyone.
 
@@ -321,7 +345,7 @@ cylindrical chamber's effective point of measurement [TG-51](references.md) uses
 cavity radius: for a Semiflex 31010 (*r* = 2.75 mm), −1.65 and −1.38. Doses vs scans moves depth doses' points and reads
 each profile's dose that much shallower or deeper (the table still lists its nominal depth); Scans vs scans moves depth
 doses only. Plane-parallel chambers and arrays are left as they are. Leave 0 where the tank software already shifted
-the scans, or it is applied twice. Each moved scan says so in its notes, and the settings line names the offsets. The
+the scans, or it is applied twice. The limit is 10 mm either way. Each moved scan says so in its notes, and the settings line names the offsets. The
 same as `--depth-offsets` on the command line.
 
 **Pairing.** **Algorithm names** say which words in a plan label or beam name mark an algorithm, as
@@ -336,7 +360,7 @@ both folders. **Energy names** do the same for energies, written 6X, 6FFF or 9E:
 commit, and *Copy* copies all three for a report or a question. The same line is at the foot of every Help page, and
 `--version` prints it.
 
-**Reset all settings to default** puts every setting back at once, and each tab's names, criteria and filters. The folders stay. Where the settings file is kept is under
+**Reset all settings to default** puts every setting back at once, and each tab's names, criteria, *Plan label filter* and *Skip folders*. The folders stay. Where the settings file is kept is under
 [Where it keeps things](#where-it-keeps-things).
 
 ## From the command line

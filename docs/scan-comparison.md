@@ -63,7 +63,11 @@ A run reads that file by itself, from the folder you chose and not from its sub-
 - **Normalization:** a depth dose to its maximum. A profile to its central axis, or to its maximum when either side's
   central axis is under 80% of its maximum (an off-axis field).
 - **Test:** gamma, or the strict test along the scan ({doc}`comparison`). The reference is the measurement, unless you
-  choose the calculation; in Scans vs scans, the reference folder's scan. The reference's points are the ones tested, and the threshold is a percentage of its maximum.
+  choose the calculation; in Scans vs scans, the reference folder's scan. The reference's points are the ones tested.
+- **Percentages:** the threshold and a global dose difference are percentages of the reference curve's highest value, after
+  normalization. That is what *Global reference dose* means on the scans tabs; the central-axis and volume maxima of
+  {doc}`comparison` are for dose grids only. A profile normalized to its central axis goes above 100% where it rises
+  off the axis (horns, a wedge), so there 1% is a little more than 1% of the central-axis dose.
 - **Verdict:** a pair passes when at least *Pass rate limit %* of its points pass: 95% to start with. DSC.Profiles asks
   for every point.
 - **A scan's values are readings, never an absolute dose.** Scans are often saved in Gy without being absolute, so DSC
