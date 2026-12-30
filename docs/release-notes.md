@@ -127,6 +127,7 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Inplane and crossplane plots with the Doses vs doses export:** *Export results* asks which curves to draw, and at which depths.
 - **Each export makes a folder of its own,** on every tab, named by the two sides and the time, with the plots filed by plan
   or, for scans, by energy.
+- **The *Threads* setting holds everywhere.** The scans tabs, the 3D viewer and saving plots used more threads than chosen.
 - **Plots save faster,** several at once on every tab: 1,356 scan plots take about 6 seconds on a 12-core laptop, where Scans vs scans drew them one at a time. *Cancel* stops an export on
   the scans tabs too, keeping the result files and the plots already drawn.
 - **The difference viewer:** gamma or failures and the signed difference, in 3D, in the beam's frame. Its gamma runs on the

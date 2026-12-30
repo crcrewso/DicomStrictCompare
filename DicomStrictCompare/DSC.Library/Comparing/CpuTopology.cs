@@ -39,6 +39,18 @@ namespace DSC.Library.Comparing
         /// </summary>
         public static int PhysicalCores => Math.Max(1, Math.Min(Cores.Count, MaxThreads));
 
+        /// <summary>
+        /// The user's choice of threads for this process, the window's Threads setting; null for <see cref="PhysicalCores"/>. One
+        /// place, because passing it along missed the scans tabs, the viewer and the exports (crcrewso, 2026-12-30).
+        /// </summary>
+        public static int? ChosenThreads { get; set; }
+
+        /// <summary>What every compute loop uses unless its caller asks for a number: the choice, or one per usable core.</summary>
+        public static int Threads => ChosenThreads is { } n ? Math.Clamp(n, 1, MaxThreads) : PhysicalCores;
+
+        /// <summary>Options for a <see cref="Parallel"/> loop, which otherwise takes every logical processor.</summary>
+        public static ParallelOptions Loop(CancellationToken cancellation = default) => new() { MaxDegreeOfParallelism = Threads, CancellationToken = cancellation };
+
         /// <summary>The most threads a front end offers: every logical processor, SMT siblings included.</summary>
         public static int MaxThreads => Math.Max(1, Environment.ProcessorCount);
 

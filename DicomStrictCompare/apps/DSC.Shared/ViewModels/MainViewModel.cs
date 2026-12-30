@@ -488,6 +488,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Engine = s.Engine;
             Threads = ChoiceFor(s.Threads);
+            UseThreads();
             PairsAtOnce = s.PairsAtOnce ?? 0;
             PartialTargetReads = s.PartialTargetReads;
             Readers = s.Readers;
@@ -565,7 +566,13 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnAlgorithmNamesChanged(string value) => SaveSettings();
     partial void OnMachineNamesChanged(string value) => SaveSettings();
     partial void OnEnergyNamesChanged(string value) => SaveSettings();
-    partial void OnThreadsChanged(ThreadChoice value) => SaveSettings();
+    partial void OnThreadsChanged(ThreadChoice value)
+    {
+        UseThreads();
+        SaveSettings();
+    }
+    /// <summary>Every loop in every tab, the viewer and the exports takes the choice from here (FX66).</summary>
+    private void UseThreads() => CpuTopology.ChosenThreads = Threads.Recommended ? null : Threads.Count;
     partial void OnPairsAtOnceChanged(int value) => SaveSettings();
     partial void OnBeamMatchChanged(string value) => SaveSettings();
     partial void OnPartialTargetReadsChanged(bool value) => SaveSettings();

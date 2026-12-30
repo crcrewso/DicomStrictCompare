@@ -376,7 +376,7 @@ namespace DSC.Library.Profiles
                 throw new InvalidOperationException("These rows can't be rescored at this criterion; run again.");
             var clock = Stopwatch.StartNew();
             var rows = new ProfilePairRow[result.Rows.Count];
-            Parallel.For(0, rows.Length, new ParallelOptions { CancellationToken = cancellationToken }, i =>
+            Parallel.For(0, rows.Length, CpuTopology.Loop(cancellationToken), i =>
             {
                 var r = result.Rows[i];
                 rows[i] = Score(r.Scan, r.Dose, r.Algorithm, r.Plan, r.Frame, r.Inputs!, options);
@@ -592,7 +592,7 @@ namespace DSC.Library.Profiles
         /// <summary>The physical cores, or the caller's count, capped so the largest grid times the count fits half the free memory.</summary>
         private static int Threads(int? requested, IEnumerable<RTDoseResult> doses)
         {
-            int cores = requested is > 0 ? requested.Value : CpuTopology.PhysicalCores;
+            int cores = requested is > 0 ? requested.Value : CpuTopology.Threads;
             long largest = doses.Select(d => (long)(d.DeclaredVoxelCount ?? 0) * sizeof(double)).DefaultIfEmpty(1).Max();   // headers only: the declared count
             long budget = FreeMemory.Bytes() / 2;
             int fits = (int)Math.Max(1, Math.Min(int.MaxValue, budget / Math.Max(1, largest)));

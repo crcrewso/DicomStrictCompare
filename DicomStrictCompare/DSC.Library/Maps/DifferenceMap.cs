@@ -100,7 +100,7 @@ namespace DSC.Library.Maps
             var percent = new float[n];
             int percentEvaluated = 0;
             int nx = source.DimensionX, ny = source.DimensionY;
-            Parallel.For(0, source.DimensionZ, new ParallelOptions { CancellationToken = cancellation }, () => 0, (k, _, count) =>
+            Parallel.For(0, source.DimensionZ, Comparing.CpuTopology.Loop(cancellation), () => 0, (k, _, count) =>
             {
                 double z = source.Z0 + k * source.ZRes;
                 for (int j = 0; j < ny; j++)
@@ -159,7 +159,7 @@ namespace DSC.Library.Maps
             var result = new byte[n.Count];
             double[] sv = source.DoseValues, tv = target.DoseValues;
             int compared = 0, failed = 0;
-            Parallel.For(0, n.Z, new ParallelOptions { CancellationToken = cancellation }, () => (0, 0), (k, _, c) =>
+            Parallel.For(0, n.Z, Comparing.CpuTopology.Loop(cancellation), () => (0, 0), (k, _, c) =>
             {
                 for (int j = 0; j < n.Y; j++)
                     for (int i = 0; i < n.X; i++)

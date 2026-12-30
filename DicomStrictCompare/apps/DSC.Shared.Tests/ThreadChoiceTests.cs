@@ -9,6 +9,7 @@ namespace DSC.Shared.Tests;
 /// defaulting to the recommended count; machine settings kept in their own file.
 /// </summary>
 [TestClass]
+[DoNotParallelize]   // CpuTopology.ChosenThreads is one setting for the whole process
 public class ThreadChoiceTests
 {
     private string _dir = "";
@@ -41,6 +42,51 @@ public class ThreadChoiceTests
         Assert.AreEqual(1, vm.ThreadChoices.Count(c => c.Recommended));
         Assert.AreEqual($"{CpuTopology.PhysicalCores} (recommended)", vm.Threads.ToString());
         Assert.IsNull(vm.ComparerSettings.Threads);   // kept as "recommended", so the file follows the machine
+    }
+
+    /// <summary>Every tab, the viewer and the exports follow the setting (crcrewso, 2026-12-30), from the file as well as the list.</summary>
+    [TestMethod]
+    public void EverythingFollowsTheChosenThreads()
+    {
+        if (Environment.ProcessorCount < 3) Assert.Inconclusive("needs a choice of threads");
+        try
+        {
+            string file = Path.Combine(_dir, "settings.json");
+            var vm = NewMain(file);
+            Assert.AreEqual(CpuTopology.PhysicalCores, CpuTopology.Threads);
+            vm.Threads = vm.ThreadChoices.First(c => c.Count == 2 || !c.Recommended && c.Count > 1);
+            int chosen = vm.Threads.Count;
+            Assert.AreEqual((chosen, chosen, chosen), (CpuTopology.Threads, CpuTopology.Loop().MaxDegreeOfParallelism, DSC.Plots.PlotSaver.Threads()));
+            CpuTopology.ChosenThreads = null;
+            Assert.AreEqual(chosen, NewMain(file).Threads.Count);
+            Assert.AreEqual(chosen, CpuTopology.Threads, "read from the settings file");
+            var (now, most) = (0, 0);
+            Parallel.For(0, 60, CpuTopology.Loop(), _ =>
+            {
+                int n = Interlocked.Increment(ref now);
+                for (int m = most; n > m; m = most) Interlocked.CompareExchange(ref most, n, m);
+                Thread.Sleep(2);
+                Interlocked.Decrement(ref now);
+            });
+            Assert.IsTrue(most <= chosen, $"{most} at once, {chosen} chosen");
+        }
+        finally { CpuTopology.ChosenThreads = null; }
+    }
+
+    /// <summary>A <see cref="Parallel"/> loop given no limit takes every logical processor, whatever is chosen: none may be.</summary>
+    [TestMethod]
+    public void NoLoopRunsWithoutALimit()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "DicomStrictCompare.slnx"))) dir = dir.Parent;
+        if (dir is null) Assert.Inconclusive("the source isn't here");
+        var loops = new[] { "DSC.Library", "DSC.Plots", "apps" }.SelectMany(d => Directory.GetFiles(Path.Combine(dir!.FullName, d), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains(".Tests") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .SelectMany(f => File.ReadLines(f).Select((line, i) => (Where: $"{Path.GetFileName(f)}:{i + 1}", Line: line)))
+            .Where(l => System.Text.RegularExpressions.Regex.IsMatch(l.Line, @"\bParallel\.(For|ForEach|ForAsync|ForEachAsync|Invoke)\(|\.AsParallel\(")).ToArray();
+        Assert.IsTrue(loops.Length > 5, "the loops are found");
+        string[] limits = { "Loop(", "MaxDegreeOfParallelism", " parallel,", " options," };
+        CollectionAssert.AreEqual(Array.Empty<string>(), loops.Where(l => !limits.Any(l.Line.Contains)).Select(l => l.Where).ToArray());
     }
 
     [TestMethod]

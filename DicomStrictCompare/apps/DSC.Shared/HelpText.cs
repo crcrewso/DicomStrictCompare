@@ -240,7 +240,7 @@ public static class HelpText
         "How the comparison is computed. Every engine applies the same rules and gives the hand-written original's counts; they differ "
         + "in speed and in the hardware they use. The line below describes the one chosen.";
     public const string Threads =
-        "CPU threads. Processor, several threads per pair, splits each pair across them. The original and Processor, one thread "
+        "CPU threads, for every tab, the 3D viewer and saving plots. Processor, several threads per pair, splits each pair across them. The original and Processor, one thread "
         + "per pair, compare up to that many pairs at once, the graphics card up to 2. The recommended count is one per full-speed core, leaving out hyper-threads (SMT) and low-power E-cores.";
     public const string PairsAtOnce =
         "Pairs compared at the same time. 0 chooses from free memory: as many as half of it holds, leaving room for one reader "

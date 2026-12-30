@@ -339,7 +339,7 @@ always starts afresh, so a script gives the same rows for everyone.
 | Setting | What it does |
 |---|---|
 | **Engine** | How doses are compared: *Hand-written original (slow, for checking)*, *Processor, one thread per pair*, *Processor, several threads per pair*, or *Graphics card*. Every engine gives the original's counts; they differ in speed and in the hardware they use. |
-| **Threads** | CPU threads. The recommended count is one per full-speed core, leaving out hyper-threads and low-power cores. |
+| **Threads** | CPU threads, for every tab, the 3D viewer and saving plots. The recommended count is one per full-speed core, leaving out hyper-threads and low-power cores. |
 | **Pairs at once** | Pairs compared at the same time; 0 chooses from free memory. |
 | **Evaluated box only** | Reads each evaluated dose only where the comparison looks, saving memory and time. A gamma criterion reads it whole. |
 | **Readers** and **Held** | Dose files read ahead while others are compared, and how many read pairs may wait. 0 readers has each comparison read its own pair. |

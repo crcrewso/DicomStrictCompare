@@ -45,7 +45,7 @@ public static class ProfilePlotExport
     /// <summary>
     /// Writes one image per given row into <paramref name="folder"/>, filed in <paramref name="subfolder"/> when one is given,
     /// and returns each row's file, relative to it. Rows without a
-    /// result are skipped. In parallel, physical cores by default.
+    /// result are skipped. In parallel, on <see cref="CpuTopology.Threads"/> by default.
     /// </summary>
     public static IReadOnlyDictionary<int, string> WriteInto(string folder, string scansFolder, IReadOnlyList<(int Row, ProfilePairRow Pair)> rows,
         string format, int width = ProfilePlot.DefaultWidth, int height = ProfilePlot.DefaultHeight,

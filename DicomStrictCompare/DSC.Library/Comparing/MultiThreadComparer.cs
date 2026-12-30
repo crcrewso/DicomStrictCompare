@@ -7,8 +7,8 @@
     /// </summary>
     public sealed class MultiThreadComparer : DoseComparer
     {
-        /// <summary>Threads within one comparison; defaults to one per physical core (<see cref="CpuTopology"/>).</summary>
-        public int Threads { get; init; } = CpuTopology.PhysicalCores;
+        /// <summary>Threads within one comparison; defaults to <see cref="CpuTopology.Threads"/>.</summary>
+        public int Threads { get; init; } = CpuTopology.Threads;
 
         /// <summary>
         /// Pins each thread to its own physical core, so two never share an SMT pair. Only when there are no more

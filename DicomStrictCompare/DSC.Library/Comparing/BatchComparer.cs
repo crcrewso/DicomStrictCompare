@@ -312,7 +312,7 @@ namespace DSC.Library.Comparing
         /// constraint here is memory and not cores: at 61 MB per grid and two grids per comparison,
         /// a sixteen-core machine would try to hold about two gigabytes of dose.
         /// </summary>
-        public static int DefaultDegreeOfParallelism => Math.Min(4, CpuTopology.PhysicalCores);
+        public static int DefaultDegreeOfParallelism => Math.Min(4, CpuTopology.Threads);
 
         /// <summary>
         /// How many pairs to run at once when none is set: as many as half the free memory holds, the largest pair's
@@ -328,7 +328,7 @@ namespace DSC.Library.Comparing
         public static int PairsAtOnce(IReadOnlyCollection<MatchedDosePair> pairs, DoseComparer comparer, long? availableBytes = null, int? threads = null,
             bool gamma = false, ReadQueue? queue = null)
         {
-            int cores = Math.Max(1, threads ?? CpuTopology.PhysicalCores);
+            int cores = Math.Max(1, threads ?? CpuTopology.Threads);
             if (pairs.Count == 0) return 1;
             int? fit = PairsThatFit(pairs, availableBytes, gamma);
             // A read queue needs at least one reader and its held pairs beside the workers (QueueThatFits).
@@ -436,7 +436,7 @@ namespace DSC.Library.Comparing
             // Pairs that share a reference stand together, so it's read once and kept only while they last (FX36).
             var work = pairs.GroupBy(p => p.Source.Dose.SourcePath, StringComparer.Ordinal).SelectMany(g => g).ToArray();
             bool anyDta = criteria.Any(c => c.Gamma is null), anyGamma = !criteria.All(c => c.Gamma is null);
-            int threadBudget = Math.Max(1, Threads ?? CpuTopology.PhysicalCores);
+            int threadBudget = Math.Max(1, Threads ?? CpuTopology.Threads);
             long free = FreeMemory.Bytes();
             int parallelism = Math.Max(1, degreeOfParallelism
                 ?? PairsAtOnce(work, anyDta ? _mathematics : new HandWrittenComparer(), free, threadBudget, anyGamma, Queue));
@@ -615,7 +615,7 @@ namespace DSC.Library.Comparing
 
         /// <summary>
         /// The CPU thread budget: the most pairs at once for the single-thread engines, and the threads each gamma
-        /// gets. Null for <see cref="CpuTopology.PhysicalCores"/>; front ends pass <see cref="ComparerSettings.Threads"/>.
+        /// gets. Null for <see cref="CpuTopology.Threads"/>; front ends pass <see cref="ComparerSettings.Threads"/>.
         /// </summary>
         public int? Threads { get; init; }
 

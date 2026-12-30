@@ -6,7 +6,7 @@ namespace DSC.Plots;
 
 /// <summary>
 /// How every export draws and saves its plots (crcrewso, 2026-12-30: "why do we have three different plotting pipelines?"):
-/// one loop, on the physical cores, and one way to write an image.
+/// one loop, on the threads the user chose, and one way to write an image.
 /// </summary>
 public static class PlotSaver
 {
@@ -14,12 +14,12 @@ public static class PlotSaver
     public const int SayEvery = 25;
 
     /// <summary>
-    /// The physical cores, or fewer when <paramref name="bytesEach"/>, what one plot keeps in memory, times the cores wouldn't
+    /// The threads the user chose, or one per physical core, and fewer when <paramref name="bytesEach"/>, what one plot keeps in memory, times the cores wouldn't
     /// fit in half the free memory.
     /// </summary>
     public static int Threads(long bytesEach = 0, long? freeBytes = null) =>
-        bytesEach <= 0 ? CpuTopology.PhysicalCores
-            : (int)Math.Clamp((freeBytes ?? FreeMemory.Bytes()) / 2 / bytesEach, 1, CpuTopology.PhysicalCores);
+        bytesEach <= 0 ? CpuTopology.Threads
+            : (int)Math.Clamp((freeBytes ?? FreeMemory.Bytes()) / 2 / bytesEach, 1, CpuTopology.Threads);
 
     /// <summary>
     /// Runs <paramref name="save"/> for each job, several at once, so it must be safe to. A job that throws goes to

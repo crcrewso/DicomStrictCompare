@@ -159,7 +159,7 @@ namespace DSC.Library.Gamma
                     else found[c] = Math.Min(best[c], cap);
                 }
             }
-            var parallel = new ParallelOptions { MaxDegreeOfParallelism = options[0].DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellation };
+            var parallel = new ParallelOptions { MaxDegreeOfParallelism = options[0].DegreeOfParallelism ?? Comparing.CpuTopology.Threads, CancellationToken = cancellation };
             // A row at a time: neighbours in the grid are neighbours in memory.
             if (only is null) Parallel.For(0, n / nx, parallel, row =>
             {

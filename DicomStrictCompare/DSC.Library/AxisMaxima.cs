@@ -31,7 +31,7 @@ namespace DSC.Library
             object gate = new();
             // Each thread starts from its own -infinity arrays. (A shortcut that re-filled them when an entry
             // read 0 wiped the maxima on grids with zero-dose edges; measured 2026-11-15.)
-            Parallel.For(0, dz, () => (NegativeInfinity(dx), NegativeInfinity(dy)), (z, _, acc) =>
+            Parallel.For(0, dz, Comparing.CpuTopology.Loop(), () => (NegativeInfinity(dx), NegativeInfinity(dy)), (z, _, acc) =>
             {
                 var (ax, ay) = acc;
                 double slice = double.NegativeInfinity;

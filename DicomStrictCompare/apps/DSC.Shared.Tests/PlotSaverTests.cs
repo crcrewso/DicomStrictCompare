@@ -66,9 +66,9 @@ public class PlotSaverTests
     public void ThreadsFitInHalfTheFreeMemory()
     {
         const long gb = 1L << 30;
-        Assert.AreEqual(CpuTopology.PhysicalCores, PlotSaver.Threads());
-        Assert.AreEqual(Math.Min(2, CpuTopology.PhysicalCores), PlotSaver.Threads(gb, 4 * gb));
+        Assert.AreEqual(CpuTopology.Threads, PlotSaver.Threads());
+        Assert.AreEqual(Math.Min(2, CpuTopology.Threads), PlotSaver.Threads(gb, 4 * gb));
         Assert.AreEqual(1, PlotSaver.Threads(8 * gb, 4 * gb), "one at a time rather than none");
-        Assert.AreEqual(CpuTopology.PhysicalCores, PlotSaver.Threads(1, 64 * gb));
+        Assert.AreEqual(CpuTopology.Threads, PlotSaver.Threads(1, 64 * gb));
     }
 }

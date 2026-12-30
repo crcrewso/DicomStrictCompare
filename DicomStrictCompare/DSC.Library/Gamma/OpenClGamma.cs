@@ -312,7 +312,7 @@ namespace DSC.Library.Gamma
             // The points any criterion looks at, chosen in double as GammaShell chooses them, a plane at a time.
             int plane = nx * ny;
             var before = new int[nz + 1];
-            Parallel.For(0, nz, z => { int k = 0; foreach (double v in dose.AsSpan(z * plane, plane)) if (v >= lowest) k++; before[z + 1] = k; });
+            Parallel.For(0, nz, Comparing.CpuTopology.Loop(), z => { int k = 0; foreach (double v in dose.AsSpan(z * plane, plane)) if (v >= lowest) k++; before[z + 1] = k; });
             for (int z = 0; z < nz; z++) before[z + 1] += before[z];
             int count = before[nz], analyzed = count;
             var gammas = options.Select(_ => keepValues ? new float[n] : null).ToArray();
@@ -322,7 +322,7 @@ namespace DSC.Library.Gamma
             if ((long)count * many * sizeof(float) > _maxAllocation) return null;
             int[] voxel = AtLeast(ref _voxel, count);
             byte[] open = AtLeast(ref _open, count);
-            Parallel.For(0, nz, z =>
+            Parallel.For(0, nz, Comparing.CpuTopology.Loop(), z =>
             {
                 int k = before[z];
                 for (int i = z * plane; i < (z + 1) * plane; i++)
@@ -455,7 +455,7 @@ namespace DSC.Library.Gamma
                 {
                     int col = c;
                     float[]? gamma = gammas[c];
-                    Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(from, to), range =>
+                    Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(from, to), Comparing.CpuTopology.Loop(), range =>
                     {
                         int f = 0, bad = 0, none = 0;
                         float top = float.NaN;
@@ -540,7 +540,7 @@ namespace DSC.Library.Gamma
                 for (int first = 0; first < from.Length; first += Piece)
                 {
                     int at = first, many = Math.Min(Piece, from.Length - first);
-                    Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, many), range =>
+                    Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, many), Comparing.CpuTopology.Loop(), range =>
                     {
                         double most = 0;
                         for (int i = range.Item1; i < range.Item2; i++)

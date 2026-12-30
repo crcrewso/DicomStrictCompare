@@ -24,7 +24,7 @@ namespace DSC.Library.Comparing
 
     /// <summary>
     /// Which comparer to build. Front ends keep this as a setting and pass it to <see cref="DoseComparers.Create"/>,
-    /// so they hold only a <see cref="DoseComparer"/>. Threads (null: <see cref="CpuTopology.PhysicalCores"/>) is the
+    /// so they hold only a <see cref="DoseComparer"/>. Threads (null: <see cref="CpuTopology.Threads"/>) is the
     /// CPU thread budget: MultiThread's threads, and <see cref="BatchComparer.Threads"/>; Precision and Device to the
     /// GPU kinds (Device: part of the device name, or null for the first GPU); UseThresholdBox to all but HandWritten.
     /// </summary>
@@ -56,7 +56,7 @@ namespace DSC.Library.Comparing
                 ComparerKind.SingleThread => new SingleThreadComparer { UseThresholdBox = settings.UseThresholdBox },
                 ComparerKind.MultiThread => new MultiThreadComparer
                 {
-                    Threads = settings.Threads ?? CpuTopology.PhysicalCores,
+                    Threads = settings.Threads ?? CpuTopology.Threads,
                     UseThresholdBox = settings.UseThresholdBox,
                 },
                 ComparerKind.OpenCl => Gpu.OpenClComparer.Create(settings),

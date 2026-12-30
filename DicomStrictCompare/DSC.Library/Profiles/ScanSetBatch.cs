@@ -103,7 +103,7 @@ namespace DSC.Library.Profiles
             ScanHeaderCheckResult Check(ScanRef s) => checks.GetOrAdd(s, x => ScanHeaderCheck.Check(x.Profile));
             var rows = new ConcurrentBag<ScanSetPairRow>();
             int done = 0;
-            Parallel.ForEach(pairs, new ParallelOptions { CancellationToken = cancellationToken }, pair =>
+            Parallel.ForEach(pairs, Comparing.CpuTopology.Loop(cancellationToken), pair =>
             {
                 ProfileComparisonResult? result = null;
                 string? failure = null;

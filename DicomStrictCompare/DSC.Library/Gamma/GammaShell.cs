@@ -150,7 +150,7 @@ namespace DSC.Library.Gamma
             // An evaluation that is a single point has nothing to search, so each point is compared with it directly.
             // Otherwise only the shells decide, as in pymedphys: a point they can't reach stays unanalyzed.
             if (freeAxes.Length == 0)
-            Parallel.ForEach(analyzed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellationToken }, i =>
+            Parallel.ForEach(analyzed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.Threads, CancellationToken = cancellationToken }, i =>
             {
                 double distance = DistanceOutsideGrid(i);
                 double evaluationDose;
@@ -181,7 +181,7 @@ namespace DSC.Library.Gamma
                 double[][] ShellAt(int k) => shells.GetOrAdd(k,
                     index => ShellCoordinates.Calculate(schedule[index].Distance, freeAxes.Length, schedule[index].Step));
 
-                Parallel.ForEach(analyzed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.PhysicalCores, CancellationToken = cancellationToken }, i =>
+                Parallel.ForEach(analyzed, new ParallelOptions { MaxDegreeOfParallelism = options.DegreeOfParallelism ?? Comparing.CpuTopology.Threads, CancellationToken = cancellationToken }, i =>
                 {
                     double reference_i = refDose[i];
                     double norm = options.LocalGamma ? reference_i : normalization;
