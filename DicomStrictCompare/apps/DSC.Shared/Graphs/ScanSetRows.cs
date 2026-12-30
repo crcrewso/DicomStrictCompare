@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using DSC.Library.Profiles;
@@ -310,17 +311,36 @@ public static class ScanSetRows
     }
 
     /// <summary>
+    /// Saves the figure of each row that has one into <paramref name="folder"/>, filed by energy, several at once. Each is given to
+    /// <paramref name="saved"/>, named from the folder; returned is why any couldn't be written, in the rows' order.
+    /// </summary>
+    public static IReadOnlyList<string> SavePlots(string folder, IEnumerable<ScanSetRow> rows, string aliasA, string aliasB, string format,
+        Action<ScanSetRow, string> saved, Action<string>? say = null, CancellationToken cancellation = default)
+    {
+        var failed = new List<(int Row, string Why)>();
+        PlotSaver.Run(rows.Where(r => r.Pair.Result is not null).ToArray(), row =>
+        {
+            string sub = PlotSubfolder(row), name = Path.Combine(sub, PlotFileName(row, format));
+            Directory.CreateDirectory(Path.Combine(folder, sub));
+            ProfilePlot.Save(row.Pair.Result!, Labels(row, aliasA, aliasB), Path.Combine(folder, name));
+            saved(row, name);
+        }, (row, ex) => failed.Add((row.Row, $"row {row.Row}'s plot couldn't be written: {ex.Message}")), say, cancellation);
+        return failed.OrderBy(f => f.Row).Select(f => f.Why).ToArray();
+    }
+
+    /// <summary>
     /// Writes the run into a new folder named <paramref name="stem"/>: <c>&lt;stem&gt;-results.csv</c> (a row per pair: the
     /// criterion's counts, constancy, depth shift, and each side's metrics with B minus A), <c>&lt;stem&gt;-unpaired.csv</c>, and
     /// the chosen plots in <c>plots/&lt;energy&gt;/</c>. Returns a line saying what was written.
     /// </summary>
     public static string Export(string parent, string stem, IReadOnlyList<ScanSetRow> rows, ScanSetResult result, string folderA, string folderB,
-        string aliasA, string aliasB, ProfileComparisonOptions options, PlotSelection plots, string format, Action<string>? say = null, string? log = null)
+        string aliasA, string aliasB, ProfileComparisonOptions options, PlotSelection plots, string format, Action<string>? say = null, string? log = null,
+        CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(result);
         string folder = ExportFolder.New(parent, stem);
-        var plotFiles = new Dictionary<int, string>();
+        var plotFiles = new ConcurrentDictionary<int, string>();
         string results = Path.Combine(folder, stem + "-results.csv");
         var choice = ProfileMetricChoice.Current;
         string[] metricNames = choice.ShownInfo.Select(m => m.SetName).Concat(new[] { "dmax mm", "PDD(10 cm) %", "PDD(20 cm) %", "R50 mm", "R80 mm" }).ToArray();
@@ -365,22 +385,10 @@ public static class ScanSetRows
         string unpaired = Path.Combine(folder, stem + "-unpaired.csv");
         File.WriteAllLines(unpaired, new[] { "Line" }.Concat(Unpaired(result, folderA, folderB, aliasA, aliasB).Select(Quote)), DSC.Library.CsvFile.Encoding);
         var logs = ExportFolder.WriteLog(folder, stem, log);
-        var undrawn = new List<string>();
-        void Draw()
-        {
-            foreach (var row in rows.Where(r => r.Pair.Result is not null && (plots == PlotSelection.All || r.Outcome == ScanOutcome.Failed)))
-            {
-                string sub = Path.Combine("plots", PlotSubfolder(row)), name = Path.Combine(sub, PlotFileName(row, format));
-                try
-                {
-                    Directory.CreateDirectory(Path.Combine(folder, sub));
-                    ProfilePlot.Save(row.Pair.Result!, Labels(row, aliasA, aliasB), Path.Combine(folder, name));
-                    plotFiles[row.Row] = name;
-                    if (plotFiles.Count % 25 == 0) say?.Invoke($"{plotFiles.Count} plot(s) written");
-                }
-                catch (Exception ex) { undrawn.Add($"row {row.Row}'s plot couldn't be written: {ex.Message}"); }
-            }
-        }
+        IReadOnlyList<string> undrawn = Array.Empty<string>();
+        void Draw() => undrawn = SavePlots(Path.Combine(folder, "plots"),
+            rows.Where(r => plots == PlotSelection.All || r.Outcome == ScanOutcome.Failed), aliasA, aliasB, format,
+            (row, name) => plotFiles[row.Row] = Path.Combine("plots", name), say, cancellation);
         string? problem = plots == PlotSelection.None ? null : PlotsLast.Run(Draw, WriteResults);
         if (undrawn.Count > 0) problem = undrawn[0] + (undrawn.Count > 1 ? $", and {undrawn.Count - 1} more" : "") + (problem is null ? "" : "; " + problem);
         return "Wrote " + string.Join(", ", new[] { results, unpaired }.Concat(logs).Select(Path.GetFileName)) + (plotFiles.Count > 0 ? $" and {plotFiles.Count} plot(s)" : "")

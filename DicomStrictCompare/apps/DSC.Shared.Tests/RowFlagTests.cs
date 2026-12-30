@@ -120,6 +120,29 @@ public class RowFlagTests
         finally { Directory.Delete(root, true); }
     });
 
+    /// <summary>Cancel used to do nothing while plots were being saved on the scans tabs (FX60).</summary>
+    [TestMethod]
+    public void CancelStopsAnExportOfPlots() => OneQueue.Run(async () =>
+    {
+        string root = Directory.CreateTempSubdirectory("dsc-cancel-").FullName, to = Directory.CreateTempSubdirectory("dsc-cancel-to-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "scan.mcc"), Scan());
+            var vm = new ScanSetViewModel((_, _) => Task.FromResult<string?>(to)) { FolderA = root, FolderB = root, ExportPlots = PlotSelection.All };
+            await vm.RunCommand.ExecuteAsync(null);
+            Assert.IsTrue(vm.Rows.Count > 0, vm.Status);
+            vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsRunning) && vm.IsRunning) vm.CancelCommand.Execute(null); };
+            await vm.ExportCommand.ExecuteAsync(null);
+            Assert.AreEqual(ExportFolder.Cancelled, vm.Status);
+            Assert.AreEqual(1, Directory.GetFiles(to, "*-results.csv", SearchOption.AllDirectories).Length);
+            await vm.SaveListedPlotsCommand.ExecuteAsync(null);
+            StringAssert.StartsWith(vm.Status, "Cancelled: ");
+            Assert.AreEqual(0, Directory.GetFiles(to, "*.png", SearchOption.AllDirectories).Length);
+            Assert.IsFalse(vm.IsRunning);
+        }
+        finally { Directory.Delete(root, true); Directory.Delete(to, true); }
+    });
+
     [TestMethod]
     public void PlotsThatStopLeaveTheResultsAndSaySo()
     {

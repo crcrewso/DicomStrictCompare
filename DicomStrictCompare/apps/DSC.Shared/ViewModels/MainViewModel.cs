@@ -973,7 +973,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            done = "Export cancelled: the result files are saved, and the plots drawn before it stopped.";
+            done = ExportFolder.Cancelled;
             _runLog?.Say(done);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)

@@ -42,6 +42,9 @@ public static class ExportFolder
         return new[] { path };
     }
 
+    /// <summary>What a cancelled export says, in every tab.</summary>
+    public const string Cancelled = "Export cancelled: the result files are saved, and the plots drawn before it stopped.";
+
     /// <summary>A name every system accepts: Windows' forbidden characters replaced, also when written on Linux for it.</summary>
     public static string Safe(string name, int longest = 80)
     {

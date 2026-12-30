@@ -39,6 +39,11 @@ public class ScanSetExportTests
                 Assert.IsTrue(lines.Any(l => l.Contains(relative)), relative);
             }
             StringAssert.EndsWith(lines[0], ",DSC version");
+            // Cancelled (FX60): the results are there, and no plot is drawn after it.
+            Assert.ThrowsExactly<OperationCanceledException>(() => ScanSetRows.Export(outDir, "stopped", rows, result, scans, scans, "A", "B", options,
+                PlotSelection.All, "png", cancellation: new CancellationToken(true)));
+            Assert.AreEqual(lines.Length, File.ReadAllLines(Path.Combine(outDir, "stopped", "stopped-results.csv")).Length);
+            Assert.IsFalse(Directory.Exists(Path.Combine(outDir, "stopped", "plots")));
             // D54: the pair by region. A scan against itself differs nowhere, so whatever is judged passes.
             foreach (string column in DSC.Library.Regions.RegionColumns.Words) StringAssert.Contains(lines[0], "," + column + ",");
             Assert.IsTrue(lines.Skip(1).Any(l => l.Contains(",MPPG 5.b,pass,")), lines[1]);

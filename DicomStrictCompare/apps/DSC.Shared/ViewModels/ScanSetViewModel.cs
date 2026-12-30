@@ -475,23 +475,21 @@ public sealed partial class ScanSetViewModel : ObservableObject
         if (folder is null) return;
         var rows = Rows.Where(r => r.Pair.Result is not null).ToArray();
         var (format, aliasA, aliasB, name) = (PlotFormat, _ran.AliasA, _ran.AliasB, _ran.Stem + "-plots");
+        string made = "";
+        var cancel = _cancel = new CancellationTokenSource();
         IsRunning = true;
         try
         {
-            string made = await Task.Run(() =>
-            {
-                string to = ExportFolder.New(folder, name);
-                foreach (var r in rows)
-                {
-                    string sub = Directory.CreateDirectory(Path.Combine(to, ScanSetRows.PlotSubfolder(r))).FullName;
-                    ProfilePlot.Save(r.Pair.Result!, ScanSetRows.Labels(r, aliasA, aliasB), Path.Combine(sub, ScanSetRows.PlotFileName(r, format)));
-                }
-                return to;
-            });
-            Status = $"Saved {rows.Length} plot(s) in {made}" + (Rows.Count > rows.Length ? $"; {Rows.Count - rows.Length} listed row(s) have no comparison to draw" : "");
+            int saved = 0;
+            var progress = new Progress<string>(m => { if (IsRunning) Status = m; });
+            var failed = await Task.Run(() => ScanSetRows.SavePlots(made = ExportFolder.New(folder, name), rows, aliasA, aliasB, format, (_, _) => Interlocked.Increment(ref saved),
+                ((IProgress<string>)progress).Report, cancel.Token));
+            Status = $"Saved {saved} plot(s) in {made}" + (Rows.Count > rows.Length ? $"; {Rows.Count - rows.Length} listed row(s) have no comparison to draw" : "")
+                + (failed.Count > 0 ? $"; {failed[0]}" + (failed.Count > 1 ? $", and {failed.Count - 1} more" : "") : "");
         }
+        catch (OperationCanceledException) { Status = $"Cancelled: the plots drawn before it stopped are in {made}"; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The plots couldn't be saved: {ex.Message}"; _logFile.Failed("Saving the plots", ex); }
-        finally { IsRunning = false; }
+        finally { IsRunning = false; _cancel = null; cancel.Dispose(); }
     }
 
     /// <summary>The results and unpaired CSVs, and the plots <see cref="ExportPlots"/> asks for, into a new folder inside the one the user picks.</summary>
@@ -502,16 +500,18 @@ public sealed partial class ScanSetViewModel : ObservableObject
         var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the results", "ScansVsScans.Export", FolderA);
         if (folder is null) return;
         var (result, ran, rows, plots, format) = (_shown, _ran, _all, ExportPlots, PlotFormat);
+        var cancel = _cancel = new CancellationTokenSource();
         IsRunning = true;
         try
         {
             var progress = new Progress<string>(m => Status = m);
             string? log = _runLog?.Text;
             Status = await Task.Run(() => ScanSetRows.Export(folder, ran.Stem, rows, result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options,
-                plots, format, m => ((IProgress<string>)progress).Report(m), log));
+                plots, format, m => ((IProgress<string>)progress).Report(m), log, cancel.Token));
             _runLog?.Say("Exported");
         }
+        catch (OperationCanceledException) { Status = ExportFolder.Cancelled; _runLog?.Say(Status); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { Status = $"The results couldn't be written: {ex.Message}"; _runLog?.Failed("The export", ex); }
-        finally { IsRunning = false; }
+        finally { IsRunning = false; _cancel = null; cancel.Dispose(); }
     }
 }

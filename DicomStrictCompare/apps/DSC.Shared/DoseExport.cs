@@ -78,16 +78,14 @@ public static class DoseExport
         }
 
         var reasons = new ConcurrentBag<string>();
-        int done = 0;
-        Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4), CancellationToken = cancellation }, job =>
+        // Each plot holds its pair's two grids, whole in size though only the rows it needs are read.
+        long largest = jobs.Select(j => 8L * ((j.Pair.Source.Dose.DeclaredVoxelCount ?? 0) + (long)(j.Pair.Target.Dose.DeclaredVoxelCount ?? 0))).DefaultIfEmpty(0).Max();
+        PlotSaver.Run(jobs, job =>
         {
             var drawn = new List<string>();
             try { foreach (string why in DrawOne(session, job.Pair, job.Rows, folder, job.Name, curves, drawn)) reasons.Add(why); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { reasons.Add(ex.Message); }
-            if (drawn.Count > 0) names[(job.Pair.Source.Dose.SourcePath, job.Pair.Target.Dose.SourcePath)] = drawn.ToArray();
-            int n = Interlocked.Increment(ref done);
-            if (n % 20 == 0 || n == jobs.Count) say?.Invoke($"Drawing plots: {n} of {jobs.Count}");
-        });
+            finally { if (drawn.Count > 0) names[(job.Pair.Source.Dose.SourcePath, job.Pair.Target.Dose.SourcePath)] = drawn.ToArray(); }
+        }, (_, ex) => reasons.Add(ex.Message), say, cancellation, PlotSaver.Threads(largest));
         return reasons.GroupBy(r => r).Select(g => (g.Key, g.Count())).OrderByDescending(g => g.Item2).ToArray();
     }
 

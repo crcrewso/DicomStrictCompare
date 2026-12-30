@@ -66,7 +66,7 @@ public static class CurvePlot
             text.LabelFontSize = 14;
         }
         if (DSC.Plots.ProfilePlot.LegendShown) plot.ShowLegend(Edge.Bottom);
-        plot.SavePng(path, DefaultWidth, DefaultHeight);
+        DSC.Plots.PlotSaver.Save(path, DefaultWidth, DefaultHeight, plot.Render);
         return true;
     }
 }

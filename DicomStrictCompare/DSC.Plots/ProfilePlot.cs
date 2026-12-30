@@ -506,21 +506,7 @@ public static class ProfilePlot
     public static void Save(IMultiplot multiplot, string path, int width = DefaultWidth, int height = DefaultHeight)
     {
         ArgumentNullException.ThrowIfNull(multiplot);
-        if (width < 100 || height < 100) throw new ArgumentOutOfRangeException(nameof(width), "a plot needs at least 100 x 100 pixels");
-        switch (Path.GetExtension(path).ToLowerInvariant())
-        {
-            case ".png":
-                multiplot.SavePng(path, width, height);
-                break;
-            case ".svg":
-                // ScottPlot's multiplot saves only raster images; its renderer draws onto any Skia canvas, an SVG one included.
-                using (var stream = File.Create(path))
-                using (var canvas = SKSvgCanvas.Create(new SKRect(0, 0, width, height), stream))
-                    multiplot.Render(canvas, new PixelRect(0, width, height, 0));
-                break;
-            default:
-                throw new ArgumentException($"'{Path.GetExtension(path)}' isn't a plot format: use .png or .svg", nameof(path));
-        }
+        PlotSaver.Save(path, width, height, multiplot.Render);
     }
 
     /// <summary>The verdict in one line: "Gamma 1%/1 mm, measured reference: 97.31% of 412 points pass (mean 0.34, max 1.83)".</summary>

@@ -671,16 +671,19 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         var jobs = Rows.Select(r => (r.Row, r.Pair)).ToArray();
         string format = PlotFormat, scans = _ran.Scans, name = _ran.Stem + "-plots";
         var sides = _ran.Sides;
+        string made = "";
+        var cancel = _cancel = new CancellationTokenSource();
         IsRunning = true;
         try
         {
-            var progress = new Progress<string>(m => Status = m);
-            string made = "";
+            var progress = new Progress<string>(m => { if (IsRunning) Status = m; });
             var written = await Task.Run(() => ProfilePlotExport.WriteInto(made = ExportFolder.New(folder, name), scans, jobs, format,
-                say: m => ((IProgress<string>)progress).Report(m), subfolder: ScanRows.PlotSubfolder, sides: sides));
-            int skipped = jobs.Length - written.Count;
-            Status = $"Saved {written.Count} plot(s) in {made}" + (skipped > 0 ? $"; {skipped} listed row(s) have no comparison to draw" : "");
+                say: m => ((IProgress<string>)progress).Report(m), cancellationToken: cancel.Token, subfolder: ScanRows.PlotSubfolder, sides: sides));
+            int skipped = jobs.Count(j => j.Pair.Result is null), failed = jobs.Length - skipped - written.Count;
+            Status = $"Saved {written.Count} plot(s) in {made}" + (skipped > 0 ? $"; {skipped} listed row(s) have no comparison to draw" : "")
+                + (failed > 0 ? $"; {failed} plot(s) couldn't be written" : "");
         }
+        catch (OperationCanceledException) { Status = $"Cancelled: the plots drawn before it stopped are in {made}"; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Status = $"The plots couldn't be saved: {ex.Message}";
@@ -689,6 +692,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         finally
         {
             IsRunning = false;
+            _cancel = null;
+            cancel.Dispose();
         }
     }
 
@@ -700,15 +705,17 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         var folder = await _folders.PickToSaveAsync(_pickFolder, "Folder for the results", "DosesVsScans.Export", ScansFolder);
         if (folder is null) return;
         var (result, ran, plots, format) = (_shown, _ran, ExportPlots, PlotFormat);
+        var cancel = _cancel = new CancellationTokenSource();
         IsRunning = true;
         try
         {
             var progress = new Progress<string>(m => { Status = m; if (m.Contains("couldn't", StringComparison.Ordinal)) _runLog?.Say(m); });
             string? log = _runLog?.Text;
             Status = await Task.Run(() => ScanRows.Export(folder, ran.Stem, ran.Scans, ran.Doses, ran.Options, ran.PlanFilter, ran.ExcludeFolders, result, plots, format,
-                m => ((IProgress<string>)progress).Report(m), scansAlias: ran.ScansAlias, dosesAlias: ran.DosesAlias, log: log));
+                m => ((IProgress<string>)progress).Report(m), cancel.Token, scansAlias: ran.ScansAlias, dosesAlias: ran.DosesAlias, log: log));
             _runLog?.Say("Exported");
         }
+        catch (OperationCanceledException) { Status = ExportFolder.Cancelled; _runLog?.Say(Status); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Status = $"The results couldn't be written: {ex.Message}";
@@ -717,6 +724,8 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         finally
         {
             IsRunning = false;
+            _cancel = null;
+            cancel.Dispose();
         }
     }
 }

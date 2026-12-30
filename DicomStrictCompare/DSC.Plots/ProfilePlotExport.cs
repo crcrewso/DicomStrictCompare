@@ -58,33 +58,18 @@ public static class ProfilePlotExport
         say?.Invoke($"drawing {jobs.Length} plot(s) into {folder}");
 
         var written = new ConcurrentDictionary<int, string>();
-        int done = 0;
-        var options = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = threads is > 0 ? threads.Value : CpuTopology.PhysicalCores,
-            CancellationToken = cancellationToken,
-        };
-        Parallel.ForEach(jobs, options, job =>
+        PlotSaver.Run(jobs, job =>
         {
             string name = FileName(job.Row, job.Pair, format);
-            try
+            if (subfolder is not null)
             {
-                if (subfolder is not null)
-                {
-                    string sub = subfolder(job.Pair);
-                    Directory.CreateDirectory(Path.Combine(folder, sub));
-                    name = Path.Combine(sub, name);
-                }
-                ProfilePlot.Save(job.Pair.Result!, LabelsFor(job.Pair, scansFolder).With(sides), Path.Combine(folder, name), width, height);
-                written[job.Row] = name;
+                string sub = subfolder(job.Pair);
+                Directory.CreateDirectory(Path.Combine(folder, sub));
+                name = Path.Combine(sub, name);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                say?.Invoke($"row {job.Row}: the plot couldn't be written: {ex.Message}");
-            }
-            int n = Interlocked.Increment(ref done);
-            if (n % 200 == 0 || n == jobs.Length) say?.Invoke($"{n} of {jobs.Length} plots drawn");
-        });
+            ProfilePlot.Save(job.Pair.Result!, LabelsFor(job.Pair, scansFolder).With(sides), Path.Combine(folder, name), width, height);
+            written[job.Row] = name;
+        }, (job, ex) => say?.Invoke($"row {job.Row}: the plot couldn't be written: {ex.Message}"), say, cancellationToken, threads);
         return written;
     }
 
