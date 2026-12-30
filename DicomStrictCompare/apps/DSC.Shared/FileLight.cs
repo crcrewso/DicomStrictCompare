@@ -70,6 +70,8 @@ public sealed partial class HeaderFixesLight : ObservableObject
         if (fixes is null) return new FileLight(LightState.Problem, $"{name}: can't be read", problem!);
         if (!File.Exists(path))
             return new FileLight(LightState.None, $"{name}: none", $"No header fixes in {folder}, so every scan is read as its header says. Its sub-folders' files aren't used.");
+        if (fixes.Fixes.Count == 0)
+            return new FileLight(LightState.None, $"{name}: no fixes in it", path + Environment.NewLine + "Every scan is read as its header says.");
         string text = $"{name}: {fixes.Fixes.Count} fix{(fixes.Fixes.Count == 1 ? "" : "es")}";
         if (ran is not { } r) return new FileLight(LightState.Loaded, text, path);
         return r.Unused > 0

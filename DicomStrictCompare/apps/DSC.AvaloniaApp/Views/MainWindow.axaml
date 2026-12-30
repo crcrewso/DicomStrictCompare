@@ -797,7 +797,7 @@
                   HorizontalAlignment="Left" ToolTip.Tip="{x:Static shared:HelpText.Theme}"/>
         <TextBlock Grid.Row="8" Text="Compact view" VerticalAlignment="Center" ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
         <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Gap8}">
-          <CheckBox x:Name="CompactViewBox" IsChecked="{Binding CompactView}" ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
+          <CheckBox x:Name="CompactViewBox" AutomationProperties.Name="Compact view" IsChecked="{Binding CompactView}" ToolTip.Tip="{x:Static shared:HelpText.CompactView}"/>
           <TextBlock Text="{x:Static shared:HelpText.CompactForSize}" IsVisible="{Binding CompactForSize}" VerticalAlignment="Center"/>
         </StackPanel>
       </Grid>

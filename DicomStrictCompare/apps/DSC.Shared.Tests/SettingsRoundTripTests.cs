@@ -265,6 +265,10 @@ public class SettingsRoundTripTests
         Assert.AreEqual((LightState.Loaded, "dsc-header-fixes.json: 1 fix, 1 scan(s) fixed"), (light.Light.State, light.Light.Text));
         light.Ran(_dir, 0, 1);
         Assert.AreEqual(LightState.Check, light.Light.State);
+        new ScanHeaderFixes().Save(ScanHeaderFixes.DefaultPath(_dir));   // its only fix removed (UX53)
+        light.Look(_dir);
+        await light.Looking;
+        Assert.AreEqual((LightState.None, "dsc-header-fixes.json: no fixes in it"), (light.Light.State, light.Light.Text));
         File.WriteAllText(ScanHeaderFixes.DefaultPath(_dir), "{ not json");
         light.Look(_dir);
         await light.Looking;
