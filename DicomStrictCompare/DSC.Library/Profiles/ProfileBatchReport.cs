@@ -96,6 +96,9 @@ namespace DSC.Library.Profiles
             "r50_measured_mm", "r50_calculated_mm", "notes", "error", "plot"
         };
 
+        /// <summary>Where the region columns go (D54): after the depth-dose metrics, before the notes.</summary>
+        private const string BeforeRegions = "notes";
+
         /// <summary>The chosen profile metrics' columns, measured then calculated, as <c>field_size_measured_mm</c>.</summary>
         private static IEnumerable<string> MetricColumns(ProfileMetricChoice metrics) =>
             // PM2: when measured metrics are about the session centre, the centre used comes first, so the export says so.
@@ -115,8 +118,9 @@ namespace DSC.Library.Profiles
             ProfileMetricChoice metrics, string scansAlias, string dosesAlias)
         {
             var sb = new StringBuilder();
-            int dmaxAt = Array.IndexOf(ResultColumns, "dmax_measured_mm");
-            sb.AppendLine(string.Join(",", ResultColumns.Take(dmaxAt).Concat(MetricColumns(metrics)).Concat(ResultColumns.Skip(dmaxAt))));
+            int dmaxAt = Array.IndexOf(ResultColumns, "dmax_measured_mm"), notesAt = Array.IndexOf(ResultColumns, BeforeRegions);
+            sb.AppendLine(string.Join(",", ResultColumns.Take(dmaxAt).Concat(MetricColumns(metrics))
+                .Concat(ResultColumns.Skip(dmaxAt).Take(notesAt - dmaxAt)).Concat(Regions.RegionColumns.Snake).Concat(ResultColumns.Skip(notesAt))));
             int row = 0;
             foreach (var r in result.Rows)
             {
@@ -178,6 +182,11 @@ namespace DSC.Library.Profiles
                     N(x?.MeasuredDepthDose?.D100Percent, "0.00"), N(x?.CalculatedDepthDose?.D100Percent, "0.00"),
                     N(x?.MeasuredDepthDose?.D200Percent, "0.00"), N(x?.CalculatedDepthDose?.D200Percent, "0.00"),
                     N(x?.MeasuredDepthDose?.R50Mm, "0.0"), N(x?.CalculatedDepthDose?.R50Mm, "0.0"),
+                });
+                string? notJudged = null;
+                fields.AddRange(Regions.RegionColumns.Cells(x?.Regions(null, out notJudged), notJudged));
+                fields.AddRange(new[]
+                {
                     x is null ? "" : string.Join("; ", x.Notes),
                     r.Failure,
                     plots.TryGetValue(row, out string? plot) ? plot : ""

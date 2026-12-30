@@ -366,6 +366,61 @@ namespace DSC.Library.Tests.Regions
             Assert.IsNotNull(why);
         }
 
+        // ---- through a comparison, and into the export ----
+
+        [TestMethod]
+        public void AComparisonCarriesItsRegionsAndLeavesItsPassRateAlone()
+        {
+            // Two scans of the trapezoid, the second 1 mm on: compared as the Scans vs scans tab compares them.
+            var a = Scan(CurveType.Crossplane, Trapezoid, -150, 150);
+            var b = Scan(CurveType.Crossplane, x => Trapezoid(x - 1), -150, 150);
+            var options = new ProfileComparisonOptions(1, 1);
+            var result = ProfileComparison.Compare(a, b, options);
+            int analyzed = result.Analyzed, passed = result.Passed;
+
+            var report = result.Regions(null, out string? why)!;
+            Assert.IsNull(why);
+            Assert.AreEqual("MPPG 5.b", report.Preset.Name, "the default preset");
+            // The comparison normalizes both curves to the axis, 100 to 1: the regions and the distance are unchanged.
+            Assert.AreEqual(1.0, report[CurveRegion.Penumbra]!.Worst!.Value, 1e-9);
+            Assert.AreEqual(0, report[CurveRegion.HighDose]!.Worst!.Value, 1e-12);
+            Assert.AreEqual(1.0, report.Edges[0].ShiftMm!.Value, 1e-9);
+            Assert.AreEqual((analyzed, passed), (result.Analyzed, result.Passed), "asking for the regions changes no count");
+            Assert.AreEqual(3, result.Regions(RegionPreset.Mppg5a, out _)!.Preset.PenumbraDistanceMm.Recommended);
+        }
+
+        [TestMethod]
+        public void TheExportsColumnsSayTheSameInBothFiles()
+        {
+            Assert.AreEqual(RegionColumns.Snake.Count, RegionColumns.Words.Count);
+            Assert.AreEqual("region_preset", RegionColumns.Snake[0]);
+            Assert.AreEqual("region_notes", RegionColumns.Snake[^1]);
+            Assert.IsTrue(RegionColumns.Snake.All(n => n == n.ToLowerInvariant() && !n.Contains(' ')), "snake case for the Doses vs scans file");
+
+            var report = RegionJudge.Profile(Curve(Trapezoid), Curve(x => Trapezoid(x - 1)), Preset);
+            var cells = RegionColumns.Cells(report, null);
+            Assert.AreEqual(RegionColumns.Snake.Count, cells.Count);
+            string Cell(string name) => cells[RegionColumns.Snake.ToList().IndexOf(name)];
+            Assert.AreEqual("MPPG 5.b", Cell("region_preset"));
+            Assert.AreEqual("fail", Cell("region_verdict"), "the tail's first points, as the test above");
+            Assert.AreEqual("0.00", Cell("high_dose_max_percent"));
+            Assert.AreEqual("pass", Cell("high_dose_verdict"));
+            Assert.AreEqual("1.00", Cell("penumbra_max_mm"));
+            Assert.AreEqual("pass", Cell("penumbra_verdict"));
+            Assert.AreEqual("1.00", Cell("edge_shift_low_side_mm"));
+            Assert.AreEqual("1.00", Cell("edge_shift_high_side_mm"));
+            Assert.AreEqual("10.00", Cell("tail_max_percent_of_max"));
+            Assert.AreEqual("fail", Cell("tail_verdict"));
+            Assert.AreEqual("-11.11", Cell("shoulder_max_percent"));
+            Assert.AreEqual("", Cell("buildup_max_mm"), "a profile has no build-up");
+
+            // A pair the regions leave alone: every cell empty but the reason.
+            var none = RegionColumns.Cells(null, "electron beam: the report gives no regions for it");
+            Assert.AreEqual(RegionColumns.Snake.Count, none.Count);
+            Assert.AreEqual(1, none.Count(c => c.Length > 0));
+            StringAssert.Contains(none[^1], "electron");
+        }
+
         // ---- the distance itself ----
 
         [TestMethod]

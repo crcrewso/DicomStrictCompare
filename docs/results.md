@@ -321,6 +321,35 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
   percentage depth dose (PDD); `Pdd` in the exports is the same curve, and [TG-53](references.md) calls it FDD. R50 is the reports'
   electron beam quality index; on a photon curve R50 and R80 are given for convenience and aren't report quantities.
 
+`region_preset`, `region_verdict`
+: A preview ({ref}`By region <by-region>`). The report the regions are judged by (`MPPG 5.b`), and the pair's verdict by
+  region: `fail` when any judged region fails, `pass` when at least one was judged and none failed, else `not judged`.
+  The pass rate above is not changed by it. Every region column is blank for a pair the regions leave alone (an electron
+  beam, a curve with no field to find), and `region_notes` says why.
+
+`high_dose_max_percent`, `high_dose_mean_percent`, `high_dose_verdict`
+: In the high-dose region: the largest difference, calculated less measured when the measurement is the reference, as a %
+  of the local reference dose, with its sign; the mean of the signed differences; and `pass` or `fail` against 2%.
+
+`penumbra_max_mm`, `penumbra_verdict`
+: The largest distance, in mm, from a reference point in the penumbra to where the other curve has the same dose, on the
+  same side of the field; positive toward higher positions. `pass` or `fail` against 2 mm.
+
+`edge_shift_low_side_mm`, `edge_shift_high_side_mm`
+: The evaluated curve's 50% point less the reference's, at the field edge on the low-position side and on the
+  high-position side.
+
+`tail_max_percent_of_max`, `tail_verdict`
+: In the low-dose tail: the largest difference as a % of the reference curve's maximum, and `pass` or `fail` against 3%.
+
+`shoulder_max_percent`, `buildup_max_mm`
+: Reported and not judged: the largest difference in the shoulder, as a % of the local reference dose, and the largest
+  distance in a depth dose's build-up.
+
+`region_notes`
+: What the regions need a reader to know: a scan that ends inside the penumbra, a field off the axis, a penumbra dose the
+  other curve never reaches.
+
 `notes`
 : Metrics that couldn't be taken, and fallbacks. For a wedged profile, how its angle was found, beside the header's.
 
@@ -425,6 +454,11 @@ For each metric, three columns: the reference's, the evaluated's, and evaluated 
 | dmax mm | The depth of maximum |
 | PDD(10 cm) %, PDD(20 cm) % | The percentage depth dose at 10 and 20 cm, of the maximum |
 | R50 mm, R80 mm | The depth beyond the maximum where the dose falls to 50% and 80% |
+
+`Regions by`, `Region verdict`, `High dose max % of local`, `High dose mean % of local`, `High dose verdict`, `Penumbra max mm`, `Penumbra verdict`, `Edge shift low side mm`, `Edge shift high side mm`, `Tail max % of maximum`, `Tail verdict`, `Shoulder max % of local`, `Build-up max mm`, `Region notes`
+: A preview: the pair by region, the reference set's points judged. As `region_preset` to `region_notes` in the Doses vs
+  scans table above. MPPG 5.b's tolerances are for a calculation against a measurement; between two measurements they are
+  only a yardstick.
 
 `Reference header fix`, `Evaluated header fix`
 : The correction made to each scan's header, as `header_fix` above, with what the file says; empty when there was none.
