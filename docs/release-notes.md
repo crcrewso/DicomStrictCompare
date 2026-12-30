@@ -79,6 +79,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   later version. `--gpu-float` and `--beam-match` no longer change the saved settings, and two open windows no longer
   undo each other's changes.
 - **Remove a header fix from the right-click menu** of a scan's row, in both scans tabs.
+- **Ignore this pair,** on the same menu, leaves a problematic scan's comparison out of the table, the counts and the exports.
+  *Show*, *Ignored* brings it back. See {ref}`Leaving out a problematic pair <ignored-pairs>`.
 - **The build number** (the commit's first 7 characters) shows in the Settings tab's *About*, at the foot of every Help
   page, and from `--version` on the window and both tools.
 - **A settings file saved before a setting existed keeps that setting's default.** It had come up zero or off: the

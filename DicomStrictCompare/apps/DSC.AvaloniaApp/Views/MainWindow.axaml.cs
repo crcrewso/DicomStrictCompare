@@ -219,6 +219,7 @@ public partial class MainWindow : Window
             fixA.Click += (_, _) => { if (_scanSets.FixHeaderACommand.CanExecute(setRow)) _scanSets.FixHeaderACommand.Execute(setRow); };
             var fixB = new MenuItem { Header = new TextBlock { Text = "Fix the evaluated scan's header…" } };
             fixB.Click += (_, _) => { if (_scanSets.FixHeaderBCommand.CanExecute(setRow)) _scanSets.FixHeaderBCommand.Execute(setRow); };
+            yield return IgnoreItem(setRow.Ignored, ScanSetPairsGrid, setRow, _scanSets.ToggleIgnoredCommand);
             yield return fixA;
             yield return fixB;
             // Remove fix from the menu too (crcrewso, 2026-12-21), for a scan that has one.
@@ -236,6 +237,7 @@ public partial class MainWindow : Window
             }
         }
         if (item is not ScanPairRow row || _scans is null) yield break;
+        yield return IgnoreItem(row.Ignored, ScanPairsGrid, row, _scans.ToggleIgnoredCommand);
         var fix = new MenuItem { Header = new TextBlock { Text = "Fix this scan's header…" } };
         fix.Click += (_, _) => { if (_scans.FixHeaderCommand.CanExecute(row)) _scans.FixHeaderCommand.Execute(row); };
         yield return fix;
@@ -244,6 +246,33 @@ public partial class MainWindow : Window
             var remove = new MenuItem { Header = new TextBlock { Text = RemoveFixText(own, "this scan") } };
             remove.Click += (_, _) => { if (_scans.RemoveHeaderFixCommand.CanExecute(row)) _scans.RemoveHeaderFixCommand.Execute(row); };
             yield return remove;
+        }
+    }
+
+    /// <summary>"Ignore this pair" (UX26), or on an ignored one the way back.</summary>
+    private static MenuItem IgnoreItem(bool ignored, DataGrid grid, object row, CommunityToolkit.Mvvm.Input.IAsyncRelayCommand toggle)
+    {
+        var item = new MenuItem { Header = new TextBlock { Text = ignored ? "Stop ignoring this pair" : "Ignore this pair" } };
+        ToolTip.SetTip(item, HelpText.IgnorePair);
+        item.Click += async (_, _) =>
+        {
+            if (!toggle.CanExecute(row)) return;
+            int at = OnScreen().IndexOf(row);
+            await toggle.ExecuteAsync(row);
+            // The table is filled again, which scrolls it to the top: go to the pair that took this one's place, as sorted on screen.
+            var now = OnScreen();
+            if (at < 0 || now.Count == 0) return;
+            grid.SelectedItem = now[Math.Min(at, now.Count - 1)];
+            grid.ScrollIntoView(now[Math.Min(at + 8, now.Count - 1)], null);
+            grid.ScrollIntoView(grid.SelectedItem, null);
+        };
+        return item;
+
+        // Sorted again first: rows added to a sorted table one by one leave ties in any order.
+        List<object> OnScreen()
+        {
+            grid.CollectionView.Refresh();
+            return grid.CollectionView.Cast<object>().ToList();
         }
     }
 

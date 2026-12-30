@@ -50,6 +50,8 @@ public sealed class ScanSetRow
         Which("check", !Pair.HeaderCheckA.Agrees, !Pair.HeaderCheckB.Agrees),
     }.Where(s => s.Length > 0));
     public bool IsHeaderFixed => Pair.A.HeaderFix is not null || Pair.B.HeaderFix is not null;
+    /// <summary>Left out of the table, the counts and the exports; listed only by Show, Ignored (UX26).</summary>
+    public bool Ignored { get; init; }
     public bool HeaderDisagrees => !Pair.HeaderCheckA.Agrees || !Pair.HeaderCheckB.Agrees;
 
     private static string Which(string word, bool a, bool b) => (a, b) switch
@@ -93,18 +95,18 @@ public static class ScanSetRows
     public static string PlotSubfolder(ScanSetRow row) => ExportFolder.Safe(row.Energy);
     private static readonly CultureInfo Ci = CultureInfo.InvariantCulture;
 
-    public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees, ScanRows.HeaderFixed };
+    public static IReadOnlyList<string> Shows { get; } = new[] { ScanRows.AllPairs, ScanRows.FailingPairs, ScanRows.NotComparedPairs, ScanRows.HeaderDisagrees, ScanRows.HeaderFixed, ScanRows.IgnoredOnly };
 
     public const string ConventionNote =
         "How pairs are made: a reference scan pairs with every evaluated scan of the same beam (modality, energy, filter, field, SSD, wedge) "
         + "and the same curve (depth dose or profile, depth, off-axis position); only where the two scans overlap is compared. Depth doses are "
         + "normalized to their maximum, profiles at the central axis. For the other way round, swap the two folders.";
 
-    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them.</summary>
-    public static IReadOnlyList<ScanSetRow> Build(ScanSetResult result, string folderA, string folderB)
+    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them; or its ignored pairs, numbered among themselves.</summary>
+    public static IReadOnlyList<ScanSetRow> Build(ScanSetResult result, string folderA, string folderB, bool ignored = false)
     {
         ArgumentNullException.ThrowIfNull(result);
-        return result.Rows.Select((pair, i) =>
+        return (ignored ? result.Ignored : result.Rows).Select((pair, i) =>
         {
             var profile = pair.A.Profile;
             var beam = profile.Beam;
@@ -117,13 +119,14 @@ public static class ScanSetRows
             {
                 Row = i + 1,
                 Pair = pair,
+                Ignored = ignored,
                 ScanA = Name(folderA, pair.A),
                 ScanB = Name(folderB, pair.B),
                 Energy = ScanCatalog.EnergyLabel(beam),
                 Field = setup is not null ? ScanCatalog.FieldLabel(setup) : cross > 0 ? ScanCatalog.FieldSizeLabel(cross, inplane) : PairCatalog.Unknown,
                 Curve = ScanRows.CurveName(profile.Scan.CurveType),
                 Depth = profile.Scan.CurveType == CurveType.Pdd ? "" : profile.Scan.Depth is { } d ? d.Millimetres.ToString("0.#", Ci) : "",
-                Ambiguous = pair.Candidates > 1 ? $"{1 + result.Rows.Take(i).Count(r => ReferenceEquals(r.A, pair.A))} of {pair.Candidates}" : "",
+                Ambiguous = pair.Candidates > 1 && !ignored ? $"{1 + result.Rows.Take(i).Count(r => ReferenceEquals(r.A, pair.A))} of {pair.Candidates}" : "",
                 PassRate = x is not null && double.IsFinite(x.PassRate) ? x.PassRate.ToString("0.00", Ci) : "",
                 Points = x is null ? "" : $"{x.Passed.ToString(Ci)} / {x.Analyzed.ToString(Ci)}",
                 MaxGamma = x is not null && x.MaxGammaFound is { } g && double.IsFinite(g) ? g.ToString("0.00", Ci) : "",
@@ -194,7 +197,9 @@ public static class ScanSetRows
         IEnumerable<string> Lines(IReadOnlyList<UnmatchedScan> unmatched, string folder, string alias) => unmatched.Select(u =>
             $"{alias}: {Name(folder, u.Scan)}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
             + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : ""));
-        return Lines(result.UnmatchedA, folderA, aliasA).Concat(Lines(result.UnmatchedB, folderB, aliasB))
+        return result.Ignored.Select(r => $"{aliasA}: {Name(folderA, r.A)}, {ProfilePlot.Describe(r.A.Profile.Scan)}, with {aliasB}: {Name(folderB, r.B)}: "
+                + IgnoredPairs.Said(r.Result))
+            .Concat(Lines(result.UnmatchedA, folderA, aliasA)).Concat(Lines(result.UnmatchedB, folderB, aliasB))
             .Concat(result.UnusedFixesA.Select(u => $"{aliasA}: {ScanRows.UnusedFix(u)}"))
             .Concat(result.UnusedFixesB.Select(u => $"{aliasB}: {ScanRows.UnusedFix(u)}"))
             .Concat(result.UnreadableA.Select(u => $"{aliasA}: {u.Path}: unreadable: {u.Reason}"))
@@ -221,6 +226,7 @@ public static class ScanSetRows
              + $"{sides.CalculatedSide} scan(s); {ScanRows.Outcomes(passed, failed, options)}, {none} not compared; "
              + $"{result.UnmatchedA.Count} {sides.MeasuredSide} and {result.UnmatchedB.Count} {sides.CalculatedSide} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) with a scan that disagrees with its header; " : "")
+             + ScanRows.IgnoredSaid(result.Ignored.Count)
              + ScanRows.FixesSaid(result.FixedScansA + result.FixedScansB, result.UnusedFixesA.Count + result.UnusedFixesB.Count)
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", Ci)} s";
     }

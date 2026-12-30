@@ -56,6 +56,7 @@ namespace DSC.Library.Profiles
                 $"profile metrics: {metrics}",
                 $"plan label filter: {plans ?? "(none)"}; scan folders excluded: {exclude ?? "(none)"}",
                 $"header fixes: {HeaderFixesLine(result)}",
+                $"ignored pairs: {(result.Ignored.Count == 0 ? "none" : $"{result.Ignored.Count}, listed in {Path.GetFileName(unpaired)}")}",
                 $"{result.Scans} scans in {result.ScanFiles} files; {result.Doses} doses; {result.Rows.Count} pairs; {result.Unmatched.Count} scans unpaired"
                     + (result.SkippedDoses.Count > 0 ? $"; {result.SkippedDoses.Count} electron doses with a custom cutout skipped" : "")
                     + (result.PassedOver.Count > 0 ? $"; {result.PassedOver.Count} matching doses not used (a finer grid of the same algorithm was)" : ""),
@@ -206,6 +207,13 @@ namespace DSC.Library.Profiles
                     Path.GetRelativePath(scans, u.Scan.File), u.Scan.ScanNumber.ToString(Ci), u.Scan.Profile.Scan.CurveType.ToString(),
                     N(u.Scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(u.Scan.Profile).Setup?.ToString(), u.Reason,
                     u.HeaderCheck.Summary
+                }.Select(Csv)));
+            foreach (var r in result.Ignored)
+                sb.AppendLine(string.Join(",", new[]
+                {
+                    Path.GetRelativePath(scans, r.Scan.File), r.Scan.ScanNumber.ToString(Ci), r.Scan.Profile.Scan.CurveType.ToString(),
+                    N(r.Scan.Profile.Scan.Depth?.Millimetres), ScanDoseMatching.FromScan(r.Scan.Profile).Setup?.ToString(),
+                    $"pair with {Path.GetFileName(r.Dose.Dose.SourcePath)} {IgnoredPairs.Said(r.Result)}", r.HeaderCheck.Summary
                 }.Select(Csv)));
             foreach (var (fix, reason) in result.UnusedFixes)
                 sb.AppendLine(string.Join(",", new[] { fix, "", "", "", "", "header fix not used: " + reason, "" }.Select(Csv)));

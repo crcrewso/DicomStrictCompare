@@ -129,6 +129,8 @@ namespace DSC.Library.Profiles
     public sealed class ProfileBatchResult
     {
         public required IReadOnlyList<ProfilePairRow> Rows { get; init; }
+        /// <summary>Pairs compared but left out of <see cref="Rows"/> (<see cref="IgnoredPairs.Split(ProfileBatchResult, string)"/>).</summary>
+        public IReadOnlyList<ProfilePairRow> Ignored { get; init; } = Array.Empty<ProfilePairRow>();
         public required IReadOnlyList<UnmatchedScan> Unmatched { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableScans { get; init; }
         public required IReadOnlyList<(string Path, string Reason)> UnreadableDoses { get; init; }
@@ -146,7 +148,7 @@ namespace DSC.Library.Profiles
         /// <summary>The header fixes that named no scan, and why (<see cref="ScanHeaderFixes.Unused"/>).</summary>
         public IReadOnlyList<(string Fix, string Reason)> UnusedFixes { get; init; } = Array.Empty<(string, string)>();
         /// <summary>How many scans, paired or not, had a header fix applied.</summary>
-        public int FixedScans => ProfileBatch.CountFixed(Rows.Select(r => r.Scan).Concat(Unmatched.Select(u => u.Scan)));
+        public int FixedScans => ProfileBatch.CountFixed(Rows.Concat(Ignored).Select(r => r.Scan).Concat(Unmatched.Select(u => u.Scan)));
     }
 
     /// <summary>

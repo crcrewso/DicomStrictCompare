@@ -392,7 +392,11 @@ public static class HelpText
     public const string ScanFieldFilter = "List only the pairs with the ticked field sizes; it offers only the sizes measured at the ticked energies.";
     public const string ScanCurveFilter = "List only one kind of curve: depth dose, inplane or crossplane profile.";
     public const string ScanShow =
-        "List all pairs, only the failing ones, those not compared, those whose scan disagrees with its header, or those with a header fix.";
+        "List all pairs, only the failing ones, those not compared, those whose scan disagrees with its header, those with a header fix, or those you ignored.";
+    public const string IgnorePair =
+        "For a problematic scan: leaves this comparison out of the table, the counts and the exports, which list it under Unpaired. "
+        + "Kept for later runs in dsc-ignored-pairs.json in the scans folder (the reference's, for two sets of scans). "
+        + "To bring it back, choose Show, Ignored and right-click it.";
     public const string ScanRow = "The pair's row number: the same in the results CSV and in its plot's file name.";
     public const string ScanName = "The scan file, relative to the scans folder, and the scan's number within it.";
     public const string ScanCurve = "Depth dose, inplane or crossplane profile, or diagonal.";

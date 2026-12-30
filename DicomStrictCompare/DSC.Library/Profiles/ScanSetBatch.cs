@@ -36,6 +36,8 @@ namespace DSC.Library.Profiles
     public sealed class ScanSetResult
     {
         public required IReadOnlyList<ScanSetPairRow> Rows { get; init; }
+        /// <summary>Pairs compared but left out of <see cref="Rows"/> (<see cref="IgnoredPairs.Split(ScanSetResult, string, string)"/>).</summary>
+        public IReadOnlyList<ScanSetPairRow> Ignored { get; init; } = Array.Empty<ScanSetPairRow>();
         /// <summary>A scans no B scan pairs with, and B scans no A scan pairs with.</summary>
         public required IReadOnlyList<UnmatchedScan> UnmatchedA { get; init; }
         public required IReadOnlyList<UnmatchedScan> UnmatchedB { get; init; }
@@ -50,8 +52,8 @@ namespace DSC.Library.Profiles
         public IReadOnlyList<(string Fix, string Reason)> UnusedFixesA { get; init; } = Array.Empty<(string, string)>();
         public IReadOnlyList<(string Fix, string Reason)> UnusedFixesB { get; init; } = Array.Empty<(string, string)>();
         /// <summary>How many of each set's scans, paired or not, had a header fix applied.</summary>
-        public int FixedScansA => ProfileBatch.CountFixed(Rows.Select(r => r.A).Concat(UnmatchedA.Select(u => u.Scan)));
-        public int FixedScansB => ProfileBatch.CountFixed(Rows.Select(r => r.B).Concat(UnmatchedB.Select(u => u.Scan)));
+        public int FixedScansA => ProfileBatch.CountFixed(Rows.Concat(Ignored).Select(r => r.A).Concat(UnmatchedA.Select(u => u.Scan)));
+        public int FixedScansB => ProfileBatch.CountFixed(Rows.Concat(Ignored).Select(r => r.B).Concat(UnmatchedB.Select(u => u.Scan)));
     }
 
     /// <summary>

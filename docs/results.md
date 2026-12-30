@@ -369,7 +369,8 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
 `reason`
 : Why no dose paired with it; or `unreadable:` or `unreadable dose:` and why, for a file, or a folder you may not open, that couldn't be read;
   or `header fix not used:` and why, for a header fix that named no scan. Doses are listed too: `dose not used:` for a coarser grid
-  of the same algorithm, and `skipped dose:` for an electron field with a custom cutout ({doc}`scan-comparison`).
+  of the same algorithm, and `skipped dose:` for an electron field with a custom cutout ({doc}`scan-comparison`). A pair you ignored
+  says `ignored;` and whether it had passed or failed ({ref}`Leaving out a problematic pair <ignored-pairs>`).
 
 `header_check`
 : As in the results.
@@ -473,4 +474,4 @@ For each metric, three columns: the reference's, the evaluated's, and evaluated 
 : As above.
 
 `…-unpaired.csv` has one column, `Line`: each scan nothing paired with, and the first thing that differs from
-the nearest beam the other set measured; then header fixes that named no scan.
+the nearest beam the other set measured; then header fixes that named no scan. Ignored pairs come first.

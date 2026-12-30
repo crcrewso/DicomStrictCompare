@@ -48,6 +48,19 @@ A run reads that file by itself, from the folder you chose and not from its sub-
 - *Show*, *Header fixed* lists those rows.
 - The status line counts the scans corrected, and any fix that named no scan. *Unpaired* lists those fixes, with why.
 
+(ignored-pairs)=
+
+## Leaving out a problematic pair
+
+When a scan is problematic, right-click its pair and choose **Ignore this pair**, on either scans tab. The pair leaves the
+table, the counts, the results file and the plots. The pairs below it move up a number.
+
+- The status line counts the ignored pairs. *Unpaired* and `…-unpaired.csv` list each one, and whether it had passed or failed.
+- To bring one back, choose *Show*, *Ignored*, then right-click it and choose **Stop ignoring this pair**.
+- Later runs leave it out too, DSC.Profiles' included. The choice is kept in `dsc-ignored-pairs.json` in the scans folder,
+  or the reference folder on Scans vs scans. The scan files aren't changed.
+- A scan measured again, or a dose calculated again, is a new pair and is listed.
+
 ## Where a scan lies in the dose
 
 - **Only head first supine, at gantry and couch 0.**

@@ -76,6 +76,9 @@ A light and a name show each file DSC reads by itself: `settings.json` at the to
 | Red | Couldn't be read, or saved |
 | Grey | There is no such file |
 
+Pairs you chose to leave out are read from `dsc-ignored-pairs.json` in the same folder. It has no light; the status line counts
+them (see {ref}`Leaving out a problematic pair <ignored-pairs>`).
+
 ## Limits
 
 DSC compares doses point by point: two calculated doses, a dose and water-tank scans, or two sets of scans. Check these before
@@ -216,7 +219,8 @@ The maps are computed when the pair opens. Without a graphics card, a 1 mm grid 
 4. **Choose a row** to see its curves, and its gamma point by point. Ctrl or Shift click several, for example one field's
    profiles at every depth, to draw them together.
 5. **Look at *Unpaired*,** which says why each scan there has no dose, and at any row whose *Header* says "check": the
-   scan disagrees with its own header, so it may have the wrong dose. *Fix scan header…* corrects it.
+   scan disagrees with its own header, so it may have the wrong dose. *Fix scan header…* corrects it. For a scan that can't
+   be used, right-click its pair and choose *Ignore this pair* (see {ref}`Leaving out a problematic pair <ignored-pairs>`).
 6. **Export results** writes the rows, the unpaired scans, and the plots you choose, filed by energy, into a new folder
    inside the one you choose.
 

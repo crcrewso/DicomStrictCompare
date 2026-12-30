@@ -46,6 +46,8 @@ public sealed class ScanPairRow
     };
     public string? HeaderHover => CheckHover.ForScan(Pair.HeaderCheck, Pair.Scan.HeaderFixNote);
     public bool IsHeaderFixed => Pair.Scan.HeaderFix is not null;
+    /// <summary>Left out of the table, the counts and the exports; listed only by Show, Ignored (UX26).</summary>
+    public bool Ignored { get; init; }
     /// <summary>The pair by region (D54, a preview): "pass", "fail: penumbra +2.60 mm", "not judged", or blank where the
     /// regions leave the pair alone. Beside the outcome, which it doesn't change.</summary>
     public string Regions => _regions ??= DSC.Library.Regions.RegionColumns.Summary(Pair.Result?.Regions(null, out _));
@@ -95,6 +97,8 @@ public static class ScanRows
     public const string NotComparedPairs = "Not compared";
     public const string HeaderDisagrees = "Header disagrees";
     public const string HeaderFixed = "Header fixed";
+    /// <summary>The pairs left out with Ignore, listed so one can be brought back.</summary>
+    public const string IgnoredOnly = "Ignored";
     /// <summary>The energy a pair's plot is filed under: "6 MV FFF".</summary>
     public static string PlotSubfolder(ProfilePairRow pair) => ExportFolder.Safe(ScanCatalog.EnergyLabel(pair.Scan.Profile.Beam));
 
@@ -102,7 +106,7 @@ public static class ScanRows
     public static IReadOnlyList<ProfileReference> References { get; } = new[] { ProfileReference.Measured, ProfileReference.Calculated };
     public static IReadOnlyList<string> PlotFormats { get; } = new[] { "png", "svg" };
     public static IReadOnlyList<PlotSelection> PlotSelections { get; } = new[] { PlotSelection.Failing, PlotSelection.All, PlotSelection.None };
-    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees, HeaderFixed };
+    public static IReadOnlyList<string> Shows { get; } = new[] { AllPairs, FailingPairs, NotComparedPairs, HeaderDisagrees, HeaderFixed, IgnoredOnly };
 
     public const string ConventionNote =
         "How pairs are made: a scan pairs with a dose of the same field (energy, filter, field size and centre, EDW with its "
@@ -176,6 +180,36 @@ public static class ScanRows
         catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
         { return (null, $"The header fixes in {path} can't be read: {ex.Message}"); }
     }
+
+    /// <summary>The scans folder's ignored pairs (none when the file isn't there), or null with a sentence saying why the file can't be used.</summary>
+    public static (IgnoredPairs? Ignored, string? Problem) LoadIgnored(string scansFolder)
+    {
+        string path = IgnoredPairs.DefaultPath(scansFolder);
+        try { return (IgnoredPairs.Load(path), null); }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        { return (null, $"The ignored pairs in {path} can't be read: {ex.Message}"); }
+    }
+
+    /// <summary>Adds a pair to the scans folder's ignored pairs, or takes it off, starting from the file as it is now: the other
+    /// scans tab, or another window, may have changed it. Null with the reason when it couldn't be saved.</summary>
+    public static (IgnoredPairs? Ignored, string? Problem) ChangeIgnored(string scansFolder, IgnoredPair pair, bool ignore)
+    {
+        var (ignored, problem) = LoadIgnored(scansFolder);
+        if (ignored is null) return (null, problem);
+        string path = IgnoredPairs.DefaultPath(scansFolder);
+        try
+        {
+            if (ignore) ignored.Add(pair);
+            else ignored.Remove(pair);
+            ignored.Save(path);
+            return (ignored, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { return (null, $"Nothing changed: the ignored pairs couldn't be saved in {path}: {ex.Message}"); }
+    }
+
+    /// <summary>The summary's words for ignored pairs: "2 pair(s) ignored, see Unpaired; ".</summary>
+    internal static string IgnoredSaid(int ignored) => ignored > 0 ? $"{ignored} pair(s) ignored, see Unpaired; " : "";
 
     /// <summary>How many scans a run read from one file, paired or not: what "every scan in this file" covers.</summary>
     public static int ScansInFile(ProfileBatchResult result, string file)
@@ -264,12 +298,12 @@ public static class ScanRows
         return ProfileBatch.Merge(whole, part, affected);
     }
 
-    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them.</summary>
-    public static IReadOnlyList<ScanPairRow> Build(ProfileBatchResult result, string scansFolder)
+    /// <summary>The batch's rows, numbered from 1 as the results CSV numbers them; or its ignored pairs, numbered among themselves.</summary>
+    public static IReadOnlyList<ScanPairRow> Build(ProfileBatchResult result, string scansFolder, bool ignored = false)
     {
         ArgumentNullException.ThrowIfNull(result);
         var ci = CultureInfo.InvariantCulture;
-        return ProfilePlotExport.Numbered(result).Select(n =>
+        return (ignored ? result.Ignored.Select((pair, i) => (Row: i + 1, Pair: pair)) : ProfilePlotExport.Numbered(result)).Select(n =>
         {
             var (row, pair) = n;
             var profile = pair.Scan.Profile;
@@ -283,6 +317,7 @@ public static class ScanRows
             {
                 Row = row,
                 Pair = pair,
+                Ignored = ignored,
                 Scan = $"{Path.GetRelativePath(scansFolder, pair.Scan.File)} scan {pair.Scan.ScanNumber}",
                 Energy = ScanCatalog.EnergyLabel(beam),
                 Field = setup is not null ? ScanCatalog.FieldLabel(setup) : cross > 0 ? ScanCatalog.FieldSizeLabel(cross, inplane) : PairCatalog.Unknown,
@@ -323,10 +358,12 @@ public static class ScanRows
     public static IReadOnlyList<string> Unpaired(ProfileBatchResult result, string scansFolder)
     {
         ArgumentNullException.ThrowIfNull(result);
-        var lines = result.Unmatched
+        var lines = result.Ignored
+            .Select(r => $"{Path.GetRelativePath(scansFolder, r.Scan.File)} scan {r.Scan.ScanNumber}, {ProfilePlot.Describe(r.Scan.Profile.Scan)}, "
+                + $"with {Path.GetFileName(r.Dose.Dose.SourcePath)}: {IgnoredPairs.Said(r.Result)}").ToList();
+        lines.AddRange(result.Unmatched
             .Select(u => $"{Path.GetRelativePath(scansFolder, u.Scan.File)} scan {u.Scan.ScanNumber}, {ProfilePlot.Describe(u.Scan.Profile.Scan)}: {u.Reason}"
-                + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : ""))
-            .ToList();
+                + (u.HeaderCheck.Summary is { } check ? "; check the header: " + check : "")));
         lines.AddRange(result.UnusedFixes.Select(u => UnusedFix(u)));
         lines.AddRange(result.UnreadableScans.Select(u => $"{u.Path}: unreadable scan: {u.Reason}"));
         lines.AddRange(result.UnreadableDoses.Select(u => $"{u.Path}: unreadable dose: {u.Reason}"));
@@ -510,6 +547,7 @@ public static class ScanRows
         return $"{ProfilePlot.Criterion(options, sides)}: {rows.Count} pair(s) of {result.Scans} scan(s) in {result.ScanFiles} file(s) with {result.Doses} dose(s); "
              + $"{Outcomes(passed, failed, options)}, {none} not compared; {result.Unmatched.Count} scan(s) unpaired; "
              + (flagged > 0 ? $"{flagged} pair(s) whose scan disagrees with its header; " : "")
+             + IgnoredSaid(result.Ignored.Count)
              + FixesSaid(result.FixedScans, result.UnusedFixes.Count)
              + $"{result.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s";
     }

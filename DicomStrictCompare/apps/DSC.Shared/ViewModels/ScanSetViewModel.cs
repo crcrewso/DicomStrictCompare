@@ -18,7 +18,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
 {
     private readonly Func<string, string?, Task<string?>> _pickFolder;
     private IReadOnlyList<ScanSetRow> _all = Array.Empty<ScanSetRow>();
+    /// <summary>Every pair compared, the ignored among them; <see cref="_shown"/> is the same with those set apart.</summary>
     private ScanSetResult? _result;
+    private ScanSetResult? _shown;
+    private IReadOnlyList<ScanSetRow> _ignoredRows = Array.Empty<ScanSetRow>();
+    private IgnoredPairs _ignored = IgnoredPairs.Empty;
     private RunInputs? _ran;
     private readonly AppLog _logFile;
     /// <summary>The lines of the run whose rows are shown, for its export.</summary>
@@ -115,7 +119,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     partial void OnPassRatePercentChanged(double value) => NoteCriterionChanged();
 
     // ---- run state ----
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand), nameof(ClearCommand))]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(CancelCommand), nameof(ExportCommand), nameof(SaveListedPlotsCommand), nameof(FixHeaderACommand), nameof(FixHeaderBCommand), nameof(ClearCommand), nameof(ToggleIgnoredCommand))]
     private bool _isRunning;
     private const string StartStatus = "Choose two folders of PTW mcc scans, the reference (a baseline, say) and the one to evaluate, then run.";
     [ObservableProperty] private string _status = StartStatus;
@@ -190,6 +194,28 @@ public sealed partial class ScanSetViewModel : ObservableObject
         await AnswerAsync(fixes, form, HeaderFixOutcome.Remove);
     }
 
+    private bool CanIgnore(ScanSetRow? row) => (row ?? SelectedRow) is not null && !IsRunning && _ran is not null;
+
+    /// <summary>
+    /// Leaves a problematic pair out of the table, the counts and the exports (UX26, crcrewso 2026-12-21), or brings an ignored
+    /// one back, and keeps that in the reference scans' folder for the next run. Nothing is compared again.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanIgnore))]
+    private async Task ToggleIgnoredAsync(ScanSetRow? row)
+    {
+        row ??= SelectedRow;
+        if (row is null || _ran is not { } ran || _result is not { } result) return;
+        var pair = IgnoredPair.Of(row.Pair, ran.FolderA, ran.FolderB);
+        var (ignored, problem) = await Task.Run(() => ScanRows.ChangeIgnored(ran.FolderA, pair, !row.Ignored));
+        if (ignored is null) { Status = problem!; return; }
+        if (!ReferenceEquals(result, _result) || IsRunning) return;   // a run started meanwhile reads the file itself
+        int at = Rows.IndexOf(row);
+        _ignored = ignored;
+        SetResult(result, ran.FolderA, ran.FolderB, ran.AliasA, ran.AliasB, ran.Options);
+        if (at >= 0 && Rows.Count > 0) SelectedRow = Rows[Math.Min(at, Rows.Count - 1)];   // the next pair, not the top of the table
+        Status = (row.Ignored ? "Back in the table: " : "Ignored (Show, Ignored brings it back): ") + $"{row.ScanA} with {row.ScanB}" + ". " + Status;
+    }
+
     /// <summary>Saves or removes the form's fix and runs the comparison again: Save, Remove, and Apply (form left open).</summary>
     private async Task AnswerAsync(ScanHeaderFixes fixes, HeaderFixViewModel form, HeaderFixOutcome outcome)
     {
@@ -239,16 +265,17 @@ public sealed partial class ScanSetViewModel : ObservableObject
         var options = Options;
         string a = FolderA.Trim(), b = FolderB.Trim(), exclude = ExcludeFolders.Trim();
         string aliasA = Alias(AliasA, ScanSetRows.DefaultAliasA), aliasB = Alias(AliasB, ScanSetRows.DefaultAliasB);
-        var (done, found) = await FolderLook.Async<(ScanHeaderFixes? A, ScanHeaderFixes? B, string? Problem)>(() =>
+        var (done, found) = await FolderLook.Async<(ScanHeaderFixes? A, ScanHeaderFixes? B, IgnoredPairs? Ignored, string? Problem)>(() =>
         {
-            if (!Directory.Exists(a)) return (null, null, "Choose the reference: a folder of PTW mcc scans.");
-            if (!Directory.Exists(b)) return (null, null, "Choose the evaluated set: a folder of PTW mcc scans.");
-            if (aliasA == aliasB) return (null, null, "Give the two sets different names.");
+            if (!Directory.Exists(a)) return (null, null, null, "Choose the reference: a folder of PTW mcc scans.");
+            if (!Directory.Exists(b)) return (null, null, null, "Choose the evaluated set: a folder of PTW mcc scans.");
+            if (aliasA == aliasB) return (null, null, null, "Give the two sets different names.");
             // The folders are checked above, so this is the pattern and the criterion.
-            if (ScanRows.Refusal(a, b, null, ScanRows.NullIfBlank(exclude), options) is { } refusal) return (null, null, refusal);
+            if (ScanRows.Refusal(a, b, null, ScanRows.NullIfBlank(exclude), options) is { } refusal) return (null, null, null, refusal);
             var (inA, problemA) = ScanRows.LoadFixes(a);
             var (inB, problemB) = ScanRows.LoadFixes(b);
-            return (inA, inB, problemA ?? problemB);
+            var (left, problemIgnored) = ScanRows.LoadIgnored(a);
+            return (inA, inB, left, problemA ?? problemB ?? problemIgnored);
         }, Looking);
         if (!done) { Status = "Cancelled."; return; }
         if (found.Problem is not null)
@@ -272,11 +299,12 @@ public sealed partial class ScanSetViewModel : ObservableObject
         {
             var result = await Task.Run(() => ScanSetBatch.Run(a, b, new ScanSetOptions(options, ScanRows.NullIfBlank(exclude), fixesA, fixesB),
                 m => ((IProgress<string>)progress).Report(m), token), token);
+            _ignored = found.Ignored!;
             SetResult(result, a, b, aliasA, aliasB, options);
             _runLog = log;
             log.Errors("file(s) or folder(s) not read", result.UnreadableA.Concat(result.UnreadableB).Select(u => ((string?)u.Reason, (string?)u.Path, (string?)null)));
             log.Errors("pair(s) not compared", result.Rows.Select(r => (r.Failure, (string?)r.A.File, (string?)r.B.File)));
-            log.Say(ScanSetRows.Summary(result, _all, options, ScanSetRows.Sides(ScanSetRows.DefaultAliasA, ScanSetRows.DefaultAliasB)));
+            log.Say(ScanSetRows.Summary(_shown!, _all, options, ScanSetRows.Sides(ScanSetRows.DefaultAliasA, ScanSetRows.DefaultAliasB)));
         }
         catch (OperationCanceledException) { Status = "Cancelled; the rows shown are from the run before."; log.Say("Cancelled"); }
         catch (Exception ex)
@@ -302,9 +330,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(result);
         _result = result;
         _ran = new RunInputs(folderA, folderB, aliasA, aliasB, options);
-        _all = ScanSetRows.Build(result, folderA, folderB);
+        var shown = _shown = _ignored.Split(result, folderA, folderB);
+        _all = ScanSetRows.Build(shown, folderA, folderB);
+        _ignoredRows = ScanSetRows.Build(shown, folderA, folderB, ignored: true);
         Unpaired.Clear();
-        foreach (var line in ScanSetRows.Unpaired(result, folderA, folderB, aliasA, aliasB)) Unpaired.Add(line);
+        foreach (var line in ScanSetRows.Unpaired(shown, folderA, folderB, aliasA, aliasB)) Unpaired.Add(line);
         string? curve = SelectedCurve;
         _refilling = true;
         EnergyFilter.SetChoices(ScanSetRows.Energies(_all));
@@ -315,9 +345,9 @@ public sealed partial class ScanSetViewModel : ObservableObject
         _refilling = false;
         RefillFields();
         HasResult = true;
-        HasRows = _all.Count > 0;
+        HasRows = _all.Count + _ignoredRows.Count > 0;
         Refilter();
-        Status = ScanSetRows.Summary(result, _all, options, ScanSetRows.Sides(aliasA, aliasB));
+        Status = ScanSetRows.Summary(shown, _all, options, ScanSetRows.Sides(aliasA, aliasB));
         FixesLightA.Ran(folderA, result.FixedScansA, result.UnusedFixesA.Count);
         FixesLightB.Ran(folderB, result.FixedScansB, result.UnusedFixesB.Count);
     }
@@ -333,7 +363,9 @@ public sealed partial class ScanSetViewModel : ObservableObject
     {
         _result = null;
         _ran = null;
-        _all = Array.Empty<ScanSetRow>();
+        _all = _ignoredRows = Array.Empty<ScanSetRow>();
+        _ignored = IgnoredPairs.Empty;
+        _shown = null;
         Unpaired.Clear();
         _refilling = true;
         EnergyFilter.SetChoices(Array.Empty<string>());
@@ -361,11 +393,12 @@ public sealed partial class ScanSetViewModel : ObservableObject
 
     private void Refilter()
     {
-        var keep = ScanSetRows.Filter(_all, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, ChamberFilter.Checked);
+        var from = Show == ScanRows.IgnoredOnly ? _ignoredRows : _all;
+        var keep = ScanSetRows.Filter(from, EnergyFilter.Checked, FieldFilter.Checked, SelectedCurve, Show, Find, ChamberFilter.Checked);
         var previous = SelectedRow;
         Rows.Clear();
         foreach (var r in keep) Rows.Add(r);
-        Listed = !HasResult ? "" : HelpText.Listed(keep.Count, _all.Count, "pair");
+        Listed = !HasResult ? "" : HelpText.Listed(keep.Count, from.Count, "pair");
         SelectedRow = keep.FirstOrDefault(r => ReferenceEquals(r, previous)) ?? keep.FirstOrDefault();
     }
 
@@ -418,6 +451,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private async Task SaveListedPlotsAsync()
     {
         if (_ran is null || Rows.Count == 0) return;
+        if (Show == ScanRows.IgnoredOnly) { Status = "Ignored pairs aren't exported: choose another Show."; return; }
         var folder = await _pickFolder("Folder for the plots", _plotFolder ?? await FolderLook.NearAsync(FolderA));
         if (folder is null) return;
         _plotFolder = folder;
@@ -446,11 +480,11 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanUseResult))]
     private async Task ExportAsync()
     {
-        if (_result is null || _ran is null) return;
+        if (_shown is null || _ran is null) return;
         var folder = await _pickFolder("Folder for the results", _plotFolder ?? await FolderLook.NearAsync(FolderA));
         if (folder is null) return;
         _plotFolder = folder;
-        var (result, ran, rows, plots, format) = (_result, _ran, _all, ExportPlots, PlotFormat);
+        var (result, ran, rows, plots, format) = (_shown, _ran, _all, ExportPlots, PlotFormat);
         IsRunning = true;
         try
         {
