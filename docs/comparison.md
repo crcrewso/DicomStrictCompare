@@ -43,6 +43,9 @@ The two doses are compared point by point where their grids overlap:
   are aligned, those are the coarser grid's voxels. Where a point doesn't fall on a voxel, the dose there is read
   between voxels (trilinear interpolation).
 - **Gamma** takes the reference grid's own points.
+- **Grids less than 0.1% of a voxel apart count as aligned,** on each axis: 0.0025 mm for a 2.5 mm grid, 0.1% of the finer
+  spacing when they differ. A shift that small is rounding in a file, not a difference in dose, so the evaluated grid is
+  taken to lie on the reference's voxels, and the row doesn't mention it. A larger shift is compared as it is.
 
 A point counts when the **reference** dose there is at least *Threshold %* of the global
 reference dose. The evaluated dose has no say in this, so one that falls far below the reference fails instead of being left out.
@@ -127,7 +130,7 @@ The points that passed, as a percentage of the points tested. **100% means the d
 criterion.** Doses vs doses gives the rate alone, with no verdict: what is good enough is yours to decide. The scans tabs
 do give one, against *Pass rate limit %*.
 
-**Byte-identical pairs skip the test.** When two grids have the same geometry and every dose the same bits, every
+**Byte-identical pairs skip the test.** When two grids have the same geometry (to 0.1% of a voxel, as above) and every dose the same bits, every
 voxel counts as compared and passing, and *Checks* begins "identical, byte for byte".
 
 ## Checks made before any dose is compared

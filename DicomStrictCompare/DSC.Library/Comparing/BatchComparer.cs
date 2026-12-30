@@ -247,7 +247,7 @@ namespace DSC.Library.Comparing
         /// </summary>
         public bool SkipIdenticalPairs { get; init; } = true;
 
-        /// <summary>Same geometry and the same doses, bit for bit: what <see cref="SkipIdenticalPairs"/> tests.</summary>
+        /// <summary>Same geometry (<see cref="GridAlignment"/> comes first) and the same doses, bit for bit: what <see cref="SkipIdenticalPairs"/> tests.</summary>
         public static bool AreIdentical(DoseMatrixOptimal source, DoseMatrixOptimal target) =>
             source.CompareDimensions(target)
             && MemoryMarshal.AsBytes(source.DoseValues.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(target.DoseValues.AsSpan()));
@@ -285,6 +285,7 @@ namespace DSC.Library.Comparing
             var partial = Results.DICOM.DoseGridReader.Open(path, rent);
             try
             {
+                partial.AlignTo(source);
                 var g = partial.Grid;
                 int z0 = int.MaxValue, z1 = int.MinValue, y0 = int.MaxValue, y1 = int.MinValue;
                 bool whole = false;
@@ -661,7 +662,7 @@ namespace DSC.Library.Comparing
                     if (SkipIdenticalPairs && pair.DoseScale == 1 && ReadRowsMatch(source, target)) partial.ReadAll();
                     fractionRead = partial.FractionRead;
                 }
-                else target = load(pair.Target.Dose.SourcePath);
+                else target = GridAlignment.Align(source, load(pair.Target.Dose.SourcePath));
                 // DM3: the evaluated dose times reference MU / evaluated MU, before the threshold and every criterion.
                 if (pair.DoseScale != 1) target = target.ScaledInPlace(pair.DoseScale);
                 // On the reader thread, before the pair is queued: a few ms against seconds of comparison.

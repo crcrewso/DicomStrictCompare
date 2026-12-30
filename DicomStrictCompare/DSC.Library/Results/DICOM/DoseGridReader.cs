@@ -145,7 +145,7 @@ namespace DSC.Library.Results.DICOM
             /// </summary>
             public const double Unread = 1e300;
 
-            public DoseMatrixOptimal Grid { get; }
+            public DoseMatrixOptimal Grid { get; private set; }
             public long VoxelsRead { get; private set; }
             public double FractionRead => (double)VoxelsRead / _l.Count;
 
@@ -159,6 +159,9 @@ namespace DSC.Library.Results.DICOM
                 Grid = new DoseMatrixOptimal(l.DimX, l.DimY, l.DimZ, l.X0, l.Y0, l.Z0, l.XRes, l.YRes, l.ZRes, l.Scaling, values,
                     new DoseValue(double.NaN, double.NaN, double.NaN, double.NaN));
             }
+
+            /// <summary>Takes the grid as lying on the reference's voxels when it nearly does, before its rows are chosen (FX48).</summary>
+            internal void AlignTo(DoseMatrixOptimal reference) => Grid = Comparing.GridAlignment.Align(reference, Grid);
 
             /// <summary>Rows y0..y1 of planes z0..z1, inclusive and clamped to the grid; rows already read are skipped.</summary>
             public void ReadRows(int z0, int z1, int y0, int y1)

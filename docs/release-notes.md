@@ -18,6 +18,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Byte-identical pairs aren't run through an engine.** Every voxel counts as compared and passing, and the `Checks`
   column begins `identical, byte for byte`.
 - **Gamma leaves out a point the search can't reach,** as pymedphys does, instead of failing it.
+- **Grids less than 0.1% of a voxel apart count as aligned.** Eclipse can write the same grid's start 0.0000001 mm apart in two
+  versions, which stopped the strict test on some engines. A point within rounding of a limit could now go the other way.
 - **An unstated patient position is taken as head first supine,** and the frame's note says so. Other positions are
   refused.
 - **The scans tabs pass a pair at *Pass rate limit %* of its points,** 95% by default. DSC.Profiles still asks for every
@@ -51,8 +53,6 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **One unreadable scan no longer stops a folder.** A file that isn't a scan, a scan whose positions repeat, or one that a
   check can't use, is listed as unreadable or as a failed pair, and the rest of the folder is read and compared. Nor does
   a sub-folder you may not open: it's named on Doses vs doses' *Log* tab, and among the unpaired scans on the scans tabs.
-- **Grids that start a rounding apart** no longer stop the strict test on the processor engines. Eclipse can write the same
-  grid's start 0.0000001 mm apart in two versions.
 - **A compact view,** on by default: slightly smaller text and less white space, so more rows fit on a smaller monitor.
   Untick *Compact view* on the Settings tab for the standard one.
   The standard view needs a window of at least 1200 × 780; a smaller one uses the compact view until it is larger again.

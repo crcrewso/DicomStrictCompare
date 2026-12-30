@@ -125,6 +125,14 @@ namespace DSC.Library
             return new DoseMatrixOptimal(DimensionX, DimensionY, DimensionZ, X0, Y0, Z0, XRes, YRes, ZRes, Scaling * factor, DoseValues, max);
         }
 
+        /// <summary>These doses with the voxels at another place, sharing the same array (<see cref="Comparing.GridAlignment"/>).</summary>
+        internal DoseMatrixOptimal At(double x0, double y0, double z0, double xRes, double yRes, double zRes)
+        {
+            var max = new DoseValue(x0 + Math.Round((MaxPointDose.X - X0) / XRes) * xRes, y0 + Math.Round((MaxPointDose.Y - Y0) / YRes) * yRes,
+                z0 + Math.Round((MaxPointDose.Z - Z0) / ZRes) * zRes, MaxPointDose.Dose);
+            return new DoseMatrixOptimal(DimensionX, DimensionY, DimensionZ, x0, y0, z0, xRes, yRes, zRes, Scaling, DoseValues, max, _axisMaxima);
+        }
+
         /// <summary>
         /// The per-axis maxima the threshold box is read from: filled while reading by
         /// <see cref="Results.DICOM.DoseGridReader"/>, otherwise computed once on first use. A grid's values must

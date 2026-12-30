@@ -59,6 +59,7 @@ public static class DifferenceViewer
             if (memory is null) target = target.ScaledInPlace(targetScale);
             progress?.Report(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Evaluated dose scaled × {targetScale:0.0000} by MU, as its row was"));
         }
+        target = GridAlignment.Align(source, target);   // as the row's comparison did
         cancellation.ThrowIfCancellationRequested();
         string inputs = memory is null ? "" : ViewerMemory.Inputs(sourceKey, targetKey, withPlan?.Plan?.SourcePath, criterion, maximum);
         if (memory?.Finished(inputs) is { } finished) return finished;

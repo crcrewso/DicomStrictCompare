@@ -77,8 +77,9 @@ namespace DSC.Library.Checks
                 double spacing = s.Spacing[a]!.Value;
                 double d = t.Origin[a] - s.Origin[a];
                 double off = spacing > 0 ? d - Math.Round(d / spacing) * spacing : d;
-                if (Math.Abs(off) > ToleranceMm) offsets.Add($"{Axis[a]} {Num(off, "0.###")} mm");
-                if (Math.Abs(d) > ToleranceMm || s.Count[a] != t.Count[a])
+                double tolerance = Math.Max(ToleranceMm, Comparing.GridAlignment.Limit * spacing);   // less than this, the comparison ignores
+                if (Math.Abs(off) > tolerance) offsets.Add($"{Axis[a]} {Num(off, "0.###")} mm");
+                if (Math.Abs(d) > tolerance || s.Count[a] != t.Count[a])
                 {
                     string from = $"{Num(s.Origin[a], "0.##")} to {Num(s.End(a), "0.##")}", to = $"{Num(t.Origin[a], "0.##")} to {Num(t.End(a), "0.##")}";
                     extents.Add($"{Axis[a]} {from} vs {to} mm");
