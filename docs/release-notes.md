@@ -131,6 +131,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Profile metrics** for scans and dose lines: FauxPID's nine, the interpolated field width, and *Symmetry by area,
   integrated*, which unlike FauxPID's sum doesn't depend on the sample spacing. They can be taken about each measuring
   session's field centre instead of the nominal axis, so tank alignment isn't read as the machine's.
+- **Results by region (preview),** in the two scans exports: each pair's high-dose region, penumbra and low-dose tail
+  judged apart, against MPPG 5.b's 2%, 2 mm and 3% of maximum, beside the pass rate and without changing it. The tables
+  and figures don't show it yet. See {ref}`By region <by-region>`.
 - **Wedge angle** of a wedged photon profile, as if scanned at 10 cm deep, whatever depth it was scanned at. Dynamic
   wedges at 6, 10 and 15 MV, 10 × 10 to 20 × 20 cm, are corrected from simulated wedges.
 

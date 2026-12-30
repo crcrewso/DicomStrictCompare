@@ -96,7 +96,41 @@ row whose PDD is from another day says so. If such a profile's level looks off, 
 detector gain, reference and processing can differ between days. Or untick *Scale by session PDD*, so each curve is normalized
 on its own.
 
+(by-region)=
+## By region (preview)
+
+A preview: the exports carry it, and the tables and figures don't yet. It has been tested on curves made by hand and
+on one measured scan against itself, not against calculated doses. **It adds to the pass rate above and changes none of
+it.**
+
+A commissioning report doesn't judge a whole curve by one number. It sorts the points into regions and gives each its own
+kind of limit: a percentage inside the field, a distance at its edge. DSC sorts the **reference** curve's points, and
+judges each region against [MPPG 5.b](references.md)'s Table 6:
+
+| Region | Where | Judged by | MPPG 5.b |
+|---|---|---|---|
+| **High dose** | the central 80% of the width between the reference's 50% points; on a depth dose, from the depth of maximum on | the difference as a % of the local reference dose | 2%; 5% is shown as the hard limit |
+| **Shoulder** | from there out to where the reference falls to 80% of its central-axis value | the same | reported, not judged |
+| **Penumbra** | from 80% down to 20% | the distance, along the scan, to where the other curve has the same dose | 2 mm |
+| **Low-dose tail** | from the 20% point to 5 cm beyond the 50% edge | the difference as a % of the reference's maximum | 3% |
+| **Beyond the tail** | farther out | the same | reported, not judged |
+| **Build-up** | a depth dose from the surface to the depth of maximum | the distance, as the penumbra | reported, not judged: MPPG gives it no tolerance |
+
+- **The boundaries are DSC's, not MPPG's.** MPPG names the three regions and their tolerances without saying where one
+  ends and the next begins. The central 80% and the 80% to 20% penumbra are [TG-53](references.md)'s.
+- **The 2% and 5%:** MPPG's 2% is for a field with one parameter changed from reference conditions, and its 5% for several
+  (off axis under a wedge, say). DSC judges against 2% and counts the points over 5%.
+- **The detector is in the penumbra's number.** A scanning chamber widens a measured penumbra by an amount comparable with
+  the 2 mm tolerance. Read a penumbra result with the *Detector* column beside it.
+- **At depth the penumbra is wide.** Scatter lifts the dose outside a large field, so the 20% point moves outward: on a
+  30 × 30 cm field at 6 MV the 80% to 20% width is about 6 mm at 1.6 cm deep and about 32 mm at 30 cm.
+- **A field with no flat part** (FFF, wedged) is sorted by the same rule. "High dose" is MPPG's name for the region, not a
+  claim that it is flat.
+- **Left on the pass rate alone:** electron beams, for which MPPG gives one 3%/3 mm line and no regions.
+- The two edges are also compared directly: how far the evaluated curve's 50% point is from the reference's, each side.
+
 ## What else each row gives
 
 - **Constancy:** the mean difference over the central 80% of the reference field.
 - **Profile metrics** and **depth-dose metrics** for both curves: {doc}`results` defines each one.
+- **The pair by region,** in the exports ({ref}`above <by-region>`).

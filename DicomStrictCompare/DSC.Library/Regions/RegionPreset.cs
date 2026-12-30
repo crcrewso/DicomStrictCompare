@@ -65,6 +65,9 @@ namespace DSC.Library.Regions
         RegionLimit TailPercentOfMaximum,
         RegionLimit? BuildupDistanceMm)
     {
+        /// <summary>The preset used where none is chosen: MPPG 5.b (crcrewso, 2026-12-30).</summary>
+        public static RegionPreset Default => Mppg5b;
+
         /// <summary>MPPG 5.b (2022), the current edition: penumbra 2 mm.</summary>
         public static RegionPreset Mppg5b => Load("mppg-5b");
 

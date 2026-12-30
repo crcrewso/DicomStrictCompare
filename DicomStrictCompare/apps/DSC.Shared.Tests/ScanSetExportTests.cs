@@ -36,6 +36,10 @@ public class ScanSetExportTests
                 Assert.IsTrue(lines.Any(l => l.Contains(relative)), relative);
             }
             StringAssert.EndsWith(lines[0], ",DSC version");
+            // D54: the pair by region. A scan against itself differs nowhere, so whatever is judged passes.
+            foreach (string column in DSC.Library.Regions.RegionColumns.Words) StringAssert.Contains(lines[0], "," + column + ",");
+            Assert.IsTrue(lines.Skip(1).Any(l => l.Contains(",MPPG 5.b,pass,")), lines[1]);
+            Assert.IsFalse(lines.Skip(1).Any(l => l.Contains(",MPPG 5.b,fail,")), "nothing fails against itself");
             CsvEncodingTests.AssertMarked(made, 2);
             Assert.IsTrue(lines.Skip(1).All(l => l.EndsWith("," + DSC.Library.BuildInfo.Full)), lines[1]);
         }

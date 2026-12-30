@@ -305,6 +305,7 @@ public static class ScanSetRows
         // PM2: each side's session centre, when the metrics are about it.
         if (choice.AboutSessionCentre) header.AddRange(new[] { $"{aliasA} metrics centre mm", $"{aliasB} metrics centre mm" });
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
+        header.AddRange(DSC.Library.Regions.RegionColumns.Words);   // D54: the pair by region, the reference set's points judged
         header.AddRange(new[] { $"{aliasA} header fix", $"{aliasB} header fix", $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
         var sides = Sides(aliasA, aliasB);
@@ -323,6 +324,8 @@ public static class ScanSetRows
             if (choice.AboutSessionCentre) cells.AddRange(new[] { N(x?.MeasuredCentreMm, "0.00"), N(x?.CalculatedCentreMm, "0.00") });
             foreach (var (a, b) in Metrics(x, choice))
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
+            string? notJudged = null;
+            cells.AddRange(DSC.Library.Regions.RegionColumns.Cells(x?.Regions(null, out notJudged), notJudged));
             cells.AddRange(new[] { p.A.HeaderFixNote ?? "", p.B.HeaderFixNote ?? "", p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
                 x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
             csv.AppendLine(string.Join(",", cells.Select(Quote)));

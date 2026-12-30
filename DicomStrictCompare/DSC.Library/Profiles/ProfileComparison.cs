@@ -203,6 +203,14 @@ namespace DSC.Library.Profiles
         /// <summary>Anything a reader of the number should know: metrics that couldn't be taken, fallbacks.</summary>
         public required IReadOnlyList<string> Notes { get; init; }
 
+        /// <summary>
+        /// This pair by region (D54): the two curves as compared, the reference side's points judged, under
+        /// <paramref name="preset"/> (<see cref="Regions.RegionPreset.Default"/> when null). Null, with the reason, for
+        /// what the regions leave alone. It adds to the pass rate above and changes none of it.
+        /// </summary>
+        public Regions.RegionReport? Regions(Regions.RegionPreset? preset, out string? notJudged) =>
+            DSC.Library.Regions.RegionJudge.Of(Measured, Calculated, Options.Reference, preset ?? DSC.Library.Regions.RegionPreset.Default, out notJudged);
+
         public override string ToString() => FormattableString.Invariant(
             $"{Measured.Scan}: {PassRate:0.00}% of {Analyzed} passed ({Options})");
     }
