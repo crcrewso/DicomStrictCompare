@@ -92,8 +92,8 @@ dotnet test DicomStrictCompare/DicomStrictCompare.slnx
 dotnet build DicomStrictCompare/DicomStrictCompare.slnx
 dotnet run --project DicomStrictCompare/apps/DSC.AvaloniaApp
 
-# The same and more as named tasks: build, test, coverage, docs, publish (CONTRIBUTING.md, "Tasks")
-dotnet run build.cs
+# The same and more as named tasks: build, run, test, coverage, docs, publish (CONTRIBUTING.md, "Tasks")
+dotnet build.cs
 ```
 
 **Both suites are green.** The GPU tests report *inconclusive*, not failed,

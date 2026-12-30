@@ -4,9 +4,11 @@
 #:property PublishAot=false
 
 // The project's tasks (crcrewso, 2026-12-04 and 2026-12-29). From the repository root, on any OS:
-//   dotnet run build.cs                      lists them
-//   dotnet run build.cs -- build test        runs some, in order
-//   dotnet run build.cs -- publish --version-suffix beta.1
+//   dotnet build.cs                      lists them
+//   dotnet build.cs build test           runs some, in order
+//   dotnet build.cs run                  builds DSC and opens it
+//   dotnet build.cs publish -o <folder> --version-suffix beta.1
+// (or dotnet run build.cs -- <the same>)
 // Needs only the .NET SDK. The user guide also needs uv, or Python with docs/requirements.txt installed; without a
 // working one it's skipped with a warning and everything else still runs.
 
@@ -18,20 +20,28 @@ using static SimpleExec.Command;
 
 string root = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
 string code = Path.Combine(root, "DicomStrictCompare");
-string docs = Path.Combine(root, "docs"), guide = Path.Combine(docs, "_build", "html");
+string window = Path.Combine("apps", "DSC.AvaloniaApp"), docs = Path.Combine(root, "docs"), guide = Path.Combine(docs, "_build", "html");
 
 var asked = args.ToList();
-string? versionSuffix = null;
-if (asked.IndexOf("--version-suffix") is var at and >= 0)
+string? versionSuffix, output;
+try
 {
-    if (at + 1 >= asked.Count) { Console.Error.WriteLine("--version-suffix needs a value, for example beta.1"); return 2; }
-    versionSuffix = asked[at + 1];
-    asked.RemoveRange(at, 2);
+    versionSuffix = Value("--version-suffix", "a value, for example beta.1");
+    output = (Value("-o", "a folder") ?? Value("--output", "a folder")) is { } folder ? Path.GetFullPath(folder) : null;
+    if (output is not null && !asked.Contains("build") && !asked.Contains("publish")) throw new ArgumentException("-o goes with build or publish");
 }
+catch (ArgumentException ex) { Console.Error.WriteLine(ex.Message); return 2; }
 if (asked.Count == 0) asked.Add("--list-targets");
 string? guideProblem = null;
 
-Target("build", "Build every project (Release)", () => RunAsync("dotnet", "build DicomStrictCompare.slnx -c Release", code));
+Target("build", "Build every project (Release); with -o <folder>, DSC goes there too", async () =>
+{
+    await RunAsync("dotnet", "build DicomStrictCompare.slnx -c Release", code);
+    // dotnet refuses -o for a whole solution, so it gets the window's program (crcrewso, 2026-12-30).
+    if (output is not null && asked.Contains("build")) await RunAsync("dotnet", ["build", window, "-c", "Release", "-o", output], code);
+});
+
+Target("run", "Build DSC and open its window", () => RunAsync("dotnet", ["run", "--project", window, "-c", "Release"], code));
 
 Target("test", "Run both test suites (several minutes)", dependsOn: ["build"],
     () => RunAsync("dotnet", "test DicomStrictCompare.slnx -c Release --no-build", code));
@@ -49,7 +59,7 @@ Target("coverage", "Test coverage, into DicomStrictCompare/coverage/report (slow
 
 Target("docs", "Build the user guide, which the window's Help then carries (needs uv, or Python with Sphinx)", BuildGuideAsync);
 
-Target("publish", "Make one self-contained program, with the guide, at the repository root", dependsOn: ["docs"], async () =>
+Target("publish", "Make one self-contained program, with the guide, at the repository root or in -o <folder>", dependsOn: ["docs"], async () =>
 {
     // crcrewso, 2026-12-29. Not named DicomStrictCompare: on Linux that is the source folder.
     string system = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsLinux() ? "linux"
@@ -57,11 +67,12 @@ Target("publish", "Make one self-contained program, with the guide, at the repos
     string rid = $"{system}-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}";
     string made = Path.Combine(code, "artifacts", "publish"), extension = OperatingSystem.IsWindows() ? ".exe" : "";
     if (Directory.Exists(made)) Directory.Delete(made, recursive: true);
-    string[] options = ["publish", Path.Combine("apps", "DSC.AvaloniaApp"), "-c", "Release", "-r", rid, "--self-contained",
+    string[] options = ["publish", window, "-c", "Release", "-r", rid, "--self-contained",
         "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-o", made];
     await RunAsync("dotnet", versionSuffix is null ? options : [.. options, $"-p:VersionSuffix={versionSuffix}"], code);
 
-    string program = Path.Combine(made, "DicomStrictCompare" + extension), target = Path.Combine(root, "DSC-v2-Beta" + extension);
+    string program = Path.Combine(made, "DicomStrictCompare" + extension), target = Path.Combine(output ?? root, "DSC-v2-Beta" + extension);
+    Directory.CreateDirectory(output ?? root);
     var beside = Directory.GetFiles(made, "*", SearchOption.AllDirectories).Where(f => f != program).Select(Path.GetFileName).ToList();
     if (beside.Count > 0) throw new InvalidOperationException("the program isn't one file: also " + string.Join(", ", beside));
     try { File.Move(program, target, overwrite: true); }
@@ -82,6 +93,17 @@ catch (Exception ex) when (ex is Bullseye.TargetFailedException or Bullseye.Inva
 if (guideProblem is null) return 0;
 Warn("finished without a new user guide; the reason is above.");
 return asked.Contains("docs") ? 1 : 0;   // asked for by name, so a script (the release workflow) can tell
+
+// Takes an option and its value out of what was asked for; null when it isn't there.
+string? Value(string option, string needs)
+{
+    int at = asked.IndexOf(option);
+    if (at < 0) return null;
+    if (at + 1 >= asked.Count || asked[at + 1].StartsWith('-')) throw new ArgumentException($"{option} needs {needs}");
+    string value = asked[at + 1];
+    asked.RemoveRange(at, 2);
+    return value;
+}
 
 // Tries uv, then Python's own Sphinx. Never fails: the guide is an extra. It's built aside and swapped in only when whole, so a
 // failed build leaves the last good guide.

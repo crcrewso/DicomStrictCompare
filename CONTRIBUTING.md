@@ -82,25 +82,31 @@ fail in the penumbra" leads somewhere better than "add a penumbra checkbox".
 
 ### Tasks
 
-`build.cs`, at the repository root, runs the project's tasks. It needs only the .NET SDK:
+`build.cs`, at the repository root, runs the project's tasks. It needs only the .NET SDK. Run it from there, or give its
+path from anywhere else:
 
 ```bash
-dotnet run build.cs                  # lists them
-dotnet run build.cs -- build test    # runs some, in order
+dotnet build.cs                      # lists them
+dotnet build.cs build test           # runs some, in order
+dotnet build.cs run                  # builds DSC and opens it
+dotnet build.cs publish -o ~/dsc     # makes the program and puts it in ~/dsc
 ```
+
+`dotnet run build.cs -- build test` is the long form of the same.
 
 | Task | What it does |
 |---|---|
-| `build` | Builds every project |
+| `build` | Builds every project. With `-o <folder>`, DSC goes there too |
+| `run` | Builds DSC and opens its window |
 | `test` | Builds, then runs both test suites: several minutes |
 | `coverage` | Runs the tests with coverage and writes the report: slow, see below |
 | `docs` | Builds the user guide |
-| `publish` | Builds the guide, then one self-contained program at the repository root: `DSC-v2-Beta.exe`, or `DSC-v2-Beta` on Linux |
+| `publish` | Builds the guide, then one self-contained program at the repository root: `DSC-v2-Beta.exe`, or `DSC-v2-Beta` on Linux. With `-o <folder>`, it goes there instead. `--version-suffix beta.1` sets the end of its version |
 
 ### Test coverage
 
 Coverage is measured with coverlet and reported with ReportGenerator, a local tool pinned in
-`DicomStrictCompare/dotnet-tools.json`. `dotnet run build.cs -- coverage` does this, from `DicomStrictCompare/`:
+`DicomStrictCompare/dotnet-tools.json`. `dotnet build.cs coverage` does this, from `DicomStrictCompare/`:
 
 ```bash
 dotnet tool restore
@@ -158,7 +164,7 @@ hand calculation, the Python a method was ported from), as `FauxPidProfileTests`
 The guide is in `docs/`: Sphinx with MyST Markdown, published on Read the Docs. Build it from the repository root:
 
 ```bash
-dotnet run build.cs -- docs
+dotnet build.cs docs
 ```
 
 This uses [uv](https://docs.astral.sh/uv/) if it's installed, else a Python with `docs/requirements.txt` installed. If neither
@@ -172,12 +178,12 @@ to add it. The project page is `site/`; the *Pages* workflow publishes it when a
 ### Release files
 
 ```bash
-dotnet run build.cs -- docs
+dotnet build.cs docs
 pwsh DicomStrictCompare/packaging/Publish-Release.ps1 -VersionSuffix beta.1
 ```
 
 This writes one exe on Windows, or an AppImage on Linux, with the licence files and `SHA256SUMS.txt` beside it, in
-`DicomStrictCompare/artifacts/`. For a program to use yourself, `dotnet run build.cs -- publish` is enough; to give one to
+`DicomStrictCompare/artifacts/`. For a program to use yourself, `dotnet build.cs publish` is enough; to give one to
 others, use these files, since the licences must go with it.
 
 - **The name** is `DSC-v2-Beta`, set by `-ReleaseName`. The version is inside the program.

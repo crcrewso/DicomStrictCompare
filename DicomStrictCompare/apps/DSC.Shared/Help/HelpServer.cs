@@ -145,7 +145,7 @@ public sealed class HelpServer : IDisposable
         <h1>The user guide isn't in this build</h1>
         <p>Release files carry it. To add it to your own build, build the guide first (this needs uv, or Python with Sphinx),
         then the program:</p>
-        <pre>dotnet run build.cs -- docs build</pre>
+        <pre>dotnet build.cs docs run</pre>
         <p>Its pages are also in the repository's <code>docs/</code> folder.</p>
         </body></html>
         """;
