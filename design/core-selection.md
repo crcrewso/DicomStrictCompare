@@ -17,7 +17,7 @@ Never pick substandard cores automatically. crcrewso, 2026-11-15:
 - **Threads aren't pinned**: the OS schedules them on every platform (crcrewso, 2026-11-15: *"let windows figure out
   the scheduling"*, then *"defaulting to linux be the scheduling agent should be the goal, so let's try it that way for
   now"*). `CpuTopology.PinByDefault` is false; pinning stays for measuring, in DSC.Gpu `cores`.
-- **The Threads list** (the Settings tab, Avalonia and Eto) runs from 1 to every logical processor, SMT included, in
+- **The Threads list** (the Settings tab) runs from 1 to every logical processor, SMT included, in
   steps of 1 to 4, then 2 to 12, then 4, and defaults to the recommended count, marked "(recommended)". The machine
   settings file keeps the recommended choice as no number, so it follows the machine. A user's chosen count always
   wins.
