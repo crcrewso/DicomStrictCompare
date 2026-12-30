@@ -55,7 +55,7 @@ namespace DSC.Library.Results.PTW
                 throw new MCCFormatException("File is empty or truncated: fewer than two lines.");
             if (Marker(lines[0]) != BeginScanData)
                 throw new MCCFormatException(
-                    $"Not an mcc file: line 1 is '{lines[0].Trim()}', expected '{BeginScanData}'.");
+                    $"Not an mcc file: line 1 should be {BeginScanData}, not {Quoted(lines[0])}.");
 
             var fileHeaders = new Dictionary<string, string>(StringComparer.Ordinal);
             var scans = new List<MCCScan>();
@@ -171,7 +171,7 @@ namespace DSC.Library.Results.PTW
         {
             string rest = trimmed[marker.Length..].Trim();
             if (!int.TryParse(rest, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number))
-                throw new MCCFormatException($"Line {lineNumber}: cannot read a scan number from '{trimmed}'.");
+                throw new MCCFormatException($"Line {lineNumber}: cannot read a scan number from {Quoted(trimmed)}.");
             return number;
         }
 
@@ -189,10 +189,17 @@ namespace DSC.Library.Results.PTW
             return new MCCDataPoint(position, value, reference);
         }
 
+        /// <summary>What a file holds, short and on one line, in quotes: DSC's log leaves out whatever is quoted.</summary>
+        private static string Quoted(string text)
+        {
+            string line = string.Concat(text.Trim().Select(c => char.IsControl(c) ? ' ' : c));
+            return $"'{(line.Length > 40 ? line[..40] + "…" : line)}'";
+        }
+
         private static double ParseNumber(string text, int lineNumber, string what)
         {
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
-                throw new MCCFormatException($"Line {lineNumber}: cannot read a {what} from '{text}'.");
+                throw new MCCFormatException($"Line {lineNumber}: cannot read a {what} from {Quoted(text)}.");
             return parsed;
         }
     }

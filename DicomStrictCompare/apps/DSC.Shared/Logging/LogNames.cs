@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace DSC.Shared.Logging;
 
 /// <summary>
-/// Takes file and folder names out of a line before it's logged: an export's names often hold a patient's name or number,
-/// and a log is made to be sent to someone. When in doubt it takes out too much, not too little.
+/// Takes file and folder names, and anything quoted from inside a file, out of a line before it's logged: either can hold a
+/// patient's name or number, and a log is made to be sent to someone. When in doubt it takes out too much, not too little.
 /// </summary>
 public static partial class LogNames
 {
@@ -25,7 +25,8 @@ public static partial class LogNames
         line = BarePath().Replace(line, m => "<path>" + Extension(m.Value));
         foreach (string name in names.OfType<string>().Select(n => Path.GetFileName(n.TrimEnd('/', '\\'))).Where(n => n.Length > 1).OrderByDescending(n => n.Length))
             line = Whole(name).Replace(line, "<name>" + Extension(name));
-        return FileName().Replace(line, m => "<file>." + m.Groups[1].Value.ToLowerInvariant());
+        line = FileName().Replace(line, m => "<file>." + m.Groups[1].Value.ToLowerInvariant());
+        return Quote().Replace(line, m => Placeholder().IsMatch(m.Value) ? m.Value : "<text>");
     }
 
     private static Regex Whole(string name) => new($@"(?<![\w]){Regex.Escape(name)}(?![\w\\/])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -38,6 +39,9 @@ public static partial class LogNames
     [GeneratedRegex(@"^(\s+at .*) in .*?([^\\/]+\.cs:line \d+)\s*$")] private static partial Regex StackFrame();
     /// <summary>To the last such quote on the line, since a name can hold an apostrophe.</summary>
     [GeneratedRegex(@"(['""])(" + Start + @".*)\1")] private static partial Regex QuotedPath();
+    /// <summary>To the last closing quote on the line, or to its end: a name can hold an apostrophe, and a cut line lacks the end.</summary>
+    [GeneratedRegex(@"(?<!\w)(['""])(?:.*\1(?!\w)|.*$)")] private static partial Regex Quote();
+    [GeneratedRegex(@"^(['""])<(path|file|name)>(\.\w+)?\1$")] private static partial Regex Placeholder();
     /// <summary>Without quotes nothing marks a path's end but ": ", so the rest of the line goes with it.</summary>
     [GeneratedRegex(@"(?<![\w<>%.:/\\])" + Start + @"(?:(?!: ).)*")] private static partial Regex BarePath();
     /// <summary>A bare file name can hold spaces, so everything back to the last ": ", quote or start goes with it.</summary>

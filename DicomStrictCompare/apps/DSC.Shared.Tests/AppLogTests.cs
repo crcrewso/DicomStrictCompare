@@ -12,6 +12,13 @@ public class AppLogTests
     [TestInitialize] public void MakeFolder() => _folder = Directory.CreateTempSubdirectory("dsc-log-").FullName;
     [TestCleanup] public void RemoveFolder() => Directory.Delete(_folder, recursive: true);
 
+    /// <summary>A log DSC still has open. File.ReadAllText refuses one on Windows, since it doesn't allow for another writer.</summary>
+    private static string ReadOpen(string path)
+    {
+        using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        return reader.ReadToEnd();
+    }
+
     [TestMethod]
     [DataRow("Not read: /data/SMITH, JOHN/RD 1.dcm: PixelData is absent", "Not read: <path>.dcm: PixelData is absent")]
     [DataRow(@"Not read: D:\Export\SMITH, JOHN (12345)\RD.dcm: denied", "Not read: <path>.dcm: denied")]
@@ -21,6 +28,10 @@ public class AppLogTests
     [DataRow("DicomFormatException: SMITH JOHN 12345.dcm: BitsAllocated is absent.", "DicomFormatException: <file>.dcm: BitsAllocated is absent.")]
     [DataRow("SMITH JOHN.DCM has no PixelData.", "<file>.dcm has no PixelData.")]
     [DataRow("No position lies inside the dose grid of /data/SMITH/RD.1.2.840.", "No position lies inside the dose grid of <path>")]
+    [DataRow("Line 41: cannot read a position from 'Fennimore, Cy'.", "Line 41: cannot read a position from <text>.")]
+    [DataRow("line 1 should be BEGIN_SCAN_DATA, not 'O'SMITH, JOHN DOB 1950-01-01'.", "line 1 should be BEGIN_SCAN_DATA, not <text>.")]
+    [DataRow("The input string 'SMITH /12345' was not in a correct format.", "The input string <text>")]
+    [DataRow("The scans' overlap isn't enough, and couldn't be compared.", "The scans' overlap isn't enough, and couldn't be compared.")]
     [DataRow("   at DSC.Library.Reader.Read(String path) in /home/builder/src/Reader.cs:line 41", "   at DSC.Library.Reader.Read(String path) in Reader.cs:line 41")]
     [DataRow("Comparing 3 pair(s) at 2 criteria: Strict 3%/2 mm/10%, global; Gamma 1%/1 mm/10%, local", "Comparing 3 pair(s) at 2 criteria: Strict 3%/2 mm/10%, global; Gamma 1%/1 mm/10%, local")]
     [DataRow("E15 06X / 10x10, grid 2.5/2.5/3 mm", "E15 06X / 10x10, grid 2.5/2.5/3 mm")]
@@ -47,7 +58,7 @@ public class AppLogTests
             try { throw new InvalidOperationException("no beam for /data/SMITH/x"); } catch (InvalidOperationException ex) { run.Failed("The run", ex); }
             StringAssert.Contains(run.Text, "Gamma 3%/2 mm/10%, global");
             StringAssert.Contains(run.Text, DSC.Library.BuildInfo.Line());
-            Assert.IsFalse(File.ReadAllText(path).Contains("Closed."), "still open, and readable while it is");
+            Assert.IsFalse(ReadOpen(path).Contains("Closed."), "still open, and readable while it is");
         }
         string text = File.ReadAllText(path);
         foreach (string wanted in new[] { DSC.Library.BuildInfo.Line(), "Doses vs doses: started", "<name>: 3 plan(s)", "2 pair(s) not compared: <name>: broken", "InvalidOperationException", "AppLogTests.cs:line", "Closed." })
@@ -87,6 +98,29 @@ public class AppLogTests
         log.Write("nothing");
         var run = log.Start("Scans vs scans", Array.Empty<string>());
         StringAssert.Contains(run.Text, "Scans vs scans: started", "the export's copy doesn't need the file");
+    }
+
+    /// <summary>What a scan file holds stays in the window (crane, 2026-12-30): the log and the export's copy leave it out.</summary>
+    [TestMethod]
+    [DataRow("Fennimore, Cy  DOB 1950-01-01  MRN 0012345\nmore", "'Fennimore, Cy  DOB 1950-01-01  MRN 00123…'")]
+    [DataRow("Fennimore,\u0085Cy 0012345\nmore", "'Fennimore, Cy 0012345'")]
+    [DataRow("BEGIN_SCAN_DATA\nBEGIN_SCAN Fennimore 0012345\n", "'BEGIN_SCAN Fennimore 0012345'")]
+    [DataRow("BEGIN_SCAN_DATA\nBEGIN_SCAN 1\nBEGIN_DATA\n\tFennimore\t0012345\n", "'Fennimore'")]
+    public void AnUnreadableScanFilesContentsAreLeftOut(string holds, string quoted)
+    {
+        string scan = Path.Combine(_folder, "x.mcc");
+        File.WriteAllText(scan, holds, System.Text.Encoding.Latin1);
+        var ex = Assert.ThrowsExactly<DSC.Library.Results.PTW.MCCFormatException>(() => DSC.Library.Results.PTW.MCCParser.ParseFile(scan));
+        StringAssert.Contains(ex.Message, quoted);
+        using var log = AppLog.Open(_folder);
+        var run = log.Start("Scans vs scans", Array.Empty<string>(), _folder);
+        run.Errors("file(s) or folder(s) not read", new[] { ((string?)ex.Message, (string?)scan, (string?)null) });
+        run.Failed("The run", ex);
+        foreach (string text in new[] { run.Text, ReadOpen(log.FilePath!) })
+        {
+            StringAssert.Contains(text, "<text>");
+            foreach (string left in new[] { "Fennimore", "Cy", "1950", "00123" }) Assert.IsFalse(text.Contains(left), $"\"{left}\" in:\n{text}");
+        }
     }
 
     [TestMethod]
@@ -130,8 +164,8 @@ public class AppLogTests
         Assert.IsTrue(vm.Rows.Count > 0 && vm.Rows.All(r => !r.Succeeded), vm.Status);
         await vm.ExportCommand.ExecuteAsync(null);
 
-        Console.WriteLine(File.ReadAllText(log.FilePath!));
-        string file = File.ReadAllText(log.FilePath!), copy = File.ReadAllText(Directory.GetFiles(export, "*-log.txt", SearchOption.AllDirectories).Single());
+        Console.WriteLine(ReadOpen(log.FilePath!));
+        string file = ReadOpen(log.FilePath!), copy = File.ReadAllText(Directory.GetFiles(export, "*-log.txt", SearchOption.AllDirectories).Single());
         foreach (string text in new[] { file, copy })
         {
             foreach (string wanted in new[] { "Doses vs doses: started", "Engine: Hand-written original", "Not read: <path>.dcm: ", "row(s) not compared: ", "0 of 2 compared in " })
@@ -159,7 +193,7 @@ public class AppLogTests
         string copy = File.ReadAllText(Directory.GetFiles(export, "*-log.txt", SearchOption.AllDirectories).Single());
         StringAssert.Contains(copy, "Scans vs scans: started");
         StringAssert.Contains(copy, "file(s) or folder(s) not read: ");
-        Assert.IsFalse(File.ReadAllText(log.FilePath!).Contains("SMITH", StringComparison.OrdinalIgnoreCase), File.ReadAllText(log.FilePath!));
+        Assert.IsFalse(ReadOpen(log.FilePath!).Contains("SMITH", StringComparison.OrdinalIgnoreCase), ReadOpen(log.FilePath!));
         Console.WriteLine(copy);
     });
 }

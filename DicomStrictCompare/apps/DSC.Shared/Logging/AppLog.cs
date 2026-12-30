@@ -9,7 +9,7 @@ namespace DSC.Shared.Logging;
 /// <summary>
 /// The log file (crcrewso, 2026-12-29: "Add the log file"): one per launch in the user's own folder, the last 20 kept, so a
 /// run that failed or a window that closed by itself leaves something to send. Each line is written at once, so a crash
-/// keeps it. File and folder names are left out (<see cref="LogNames"/>). Logging never stops DSC: a log that can't be
+/// keeps it. File and folder names, and text quoted from a file, are left out (<see cref="LogNames"/>). Logging never stops DSC: a log that can't be
 /// written says why in <see cref="Problem"/>, and the rest goes on.
 /// </summary>
 public sealed class AppLog : IDisposable
@@ -47,7 +47,7 @@ public sealed class AppLog : IDisposable
             var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             var log = new AppLog(path, new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true }, null);
             foreach (string line in About()) log.Raw(line);
-            log.Raw("File and folder names are left out.");
+            log.Raw("File and folder names, and text quoted from a file, are left out.");
             RemoveOld(folder, keep, path);
             return log;
         }
@@ -72,7 +72,7 @@ public sealed class AppLog : IDisposable
             try { old.Delete(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>A line with the time, its file and folder names taken out.</summary>
+    /// <summary>A line with the time, its names and quoted text taken out.</summary>
     /// <param name="names">Files or folders it may name bare (<see cref="LogNames.Without"/>).</param>
     public void Write(string text, params string?[] names) => Raw(Stamp(LogNames.Without(text, names)));
 

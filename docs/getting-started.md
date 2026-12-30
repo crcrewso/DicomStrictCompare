@@ -59,7 +59,8 @@ build, the computer, every run's settings and steps, and the details of anything
 newest with a [problem report](https://github.com/crcrewso/DicomStrictCompare/issues). An export takes a copy of its own run's log.
 
 - **File and folder names are left out,** since they often hold a patient's name or number. The *Log* tab on Doses vs doses
-  has them, so look there for which file it was.
+  has them, so look there for which file it was. Text quoted from a scan file that can't be read is left out too: the
+  window's *Unpaired* list shows it.
 - **A log that doesn't end with *Closed*** is from a DSC that crashed or was stopped.
 - DSC sends nothing by itself.
 
