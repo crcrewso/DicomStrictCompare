@@ -126,7 +126,7 @@ relying on a result:
    that criterion. This tab gives no verdict; the limit is yours to set.
 8. **Export results** makes a new folder inside the one you choose, named by the two aliases and the time of the run, so
    exports never mix. The result files are written before the plots, so a plot that fails costs only itself. In the folder are the rows, any unpaired doses, and plots of each pair in `plots/<plan>/`. It first
-   asks which curves to draw: the depth dose, and inplane and crossplane at the Graphs tab's depths or others. *Plots*
+   asks which plots to draw: the depth dose, inplane and crossplane at the Graphs tab's depths or others, and the arcs'. *Plots*
    chooses which pairs are drawn: *All*, *Failing* (a point failed under any criterion), or *None*, which skips the question. See [Results](results.md#doses-vs-doses).
 
 ![Doses vs doses after a run: the criteria on the left, one row per pair and criterion, highlighted where the header checks flag something](images/doses.png)
@@ -156,6 +156,8 @@ The {doc}`results` page describes every column.
 electron beams alike. Depth is from the water surface, placed as on the scans tabs; the line under the plot says where
 it came from. It opens at the same view as the scans figures: a depth dose from 1 cm above the surface to 2 cm past
 5%, a profile symmetric to 2 cm past its 5% points, every edge on 5 mm.
+
+For an arc, choose *Unwrapped cylinder* or *Planes* under *Curve*: {ref}`both doses and their difference <arc-plots>` about the isocentre.
 
 ![The Graphs tab: a pair's depth dose, both sides, against depth below the water surface](images/graphs.png)
 

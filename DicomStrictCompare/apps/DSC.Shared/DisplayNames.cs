@@ -26,6 +26,8 @@ public static class DisplayNames
         CurveKind.DepthDose => "Depth dose",
         CurveKind.Crossplane => "Crossplane",
         CurveKind.Inplane => "Inplane",
+        CurveKind.Cylinder => "Unwrapped cylinder",
+        CurveKind.Planes => "Planes",
         _ => kind.ToString(),
     };
 

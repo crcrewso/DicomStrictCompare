@@ -78,7 +78,7 @@ names its criterion, global reference dose and build, so a script can check that
 `--show-graphs`
 : With `--run`, opens the Graphs tab once the run finishes.
 
-`--curve DepthDose|Crossplane|Inplane`, `--depth "dmax"|"50 mm"|"100 mm"|"200 mm"|"All depths"`
+`--curve DepthDose|Crossplane|Inplane|Cylinder|Planes`, `--depth "dmax"|"50 mm"|"100 mm"|"200 mm"|"All depths"`
 : The curve and depth the Graphs tab draws.
 
 ### Doses vs scans

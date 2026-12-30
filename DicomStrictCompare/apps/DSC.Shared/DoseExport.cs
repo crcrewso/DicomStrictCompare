@@ -22,8 +22,9 @@ public sealed record DoseExportResult(string Folder, IReadOnlyList<string> Files
 /// <summary>
 /// The curves an export draws for each pair: its depth dose, and inplane and crossplane profiles at these depths, one image
 /// per direction with every depth on it, as the Graphs tab's "All depths" (crcrewso, 2026-12-29). No depths for no profiles.
+/// An arc has none of these: it gets an unwrapped cylinder and planes (<see cref="SectionFigure"/>), unless <paramref name="Arcs"/> is off.
 /// </summary>
-public sealed record DosePlots(bool DepthDose, DepthSettings? Profiles)
+public sealed record DosePlots(bool DepthDose, DepthSettings? Profiles, bool Arcs = true)
 {
     public static DosePlots DepthDoseOnly { get; } = new(true, null);
 }
@@ -36,10 +37,11 @@ public sealed record DosePlots(bool DepthDose, DepthSettings? Profiles)
 ///   E15V15-vs-E18V18-20261229-154700Z.csv
 ///   E15V15-vs-E18V18-20261229-154700Z-unpaired.csv
 ///   E15V15-vs-E18V18-20261229-154700Z-log.txt
-///   plots/{plan}/{beam}.png, and {beam} crossplane.png and {beam} inplane.png when asked for
+///   plots/{plan}/{beam}.png, and {beam} crossplane.png and {beam} inplane.png when asked for;
+///   for an arc, {beam} cylinder.png and {beam} planes.png
 /// </code>
 /// The plots are the Graphs tab's figures, with the pass rates, and each side's metrics on the depth dose, as 0.x saved.
-/// Only the parts of each dose the curves cross are read, so the plots are quick over a network too.
+/// Only the parts of each dose the curves cross are read, so the plots are quick over a network too; an arc's doses are read whole.
 /// </summary>
 public static class DoseExport
 {
@@ -93,11 +95,15 @@ public static class DoseExport
     private static IEnumerable<string> DrawOne(ComparisonSession session, MatchedDosePair pair, IReadOnlyList<ResultRow> rows,
         string folder, string name, DosePlots curves, List<string> drawn)
     {
-        if (pair.Source.Beam is { IsArc: true }) return new[] { "an arc has no single depth dose" + (curves.Profiles is null ? "" : " or profile depth") };
+        bool arc = pair.Source.Beam is { IsArc: true };
+        if (arc && !curves.Arcs) return new[] { "an arc, whose plots weren't chosen" };
+        if (!arc && !curves.DepthDose && curves.Profiles is null) return new[] { "not an arc, and only arcs' plots were chosen" };
         var rented = new List<double[]>();
+        double[] Rent(int n) { var a = ArrayPool<double>.Shared.Rent(n); rented.Add(a); return a; }
         try
         {
-            var loaded = LoadFor(pair, curves.Profiles, n => { var a = ArrayPool<double>.Shared.Rent(n); rented.Add(a); return a; });
+            if (arc) return DrawArc(session, pair, rows, folder, name, Rent, drawn);
+            var loaded = LoadFor(pair, curves.Profiles, Rent);
             if (loaded.Frame is null) return new[] { loaded.Refusal ?? "the beam axis can't be placed" };
             var (request, row, missing) = (session.Request, rows[0], new List<string>());
             string beam = $"{row.ReferencePlan ?? "no plan"} / {pair.Source.Beam?.BeamName}";
@@ -128,6 +134,24 @@ public static class DoseExport
             return missing;
         }
         finally { foreach (var a in rented) ArrayPool<double>.Shared.Return(a); }
+    }
+
+    /// <summary>An arc's two images: the unwrapped cylinder, and the planes through the isocentre.</summary>
+    private static IEnumerable<string> DrawArc(ComparisonSession session, MatchedDosePair pair, IReadOnlyList<ResultRow> rows,
+        string folder, string name, Func<int, double[]> rent, List<string> drawn)
+    {
+        var (reference, evaluated) = (DoseGridReader.ReadRented(pair.Source.Dose.SourcePath, rent), DoseGridReader.ReadRented(pair.Target.Dose.SourcePath, rent));
+        string beam = $"{rows[0].ReferencePlan ?? "no plan"} / {pair.Source.Beam?.BeamName}";
+        foreach (bool cylinder in new[] { true, false })
+        {
+            var (figure, refusal) = SectionFigure.For(pair, reference, evaluated, SectionScale.From(rows), cylinder, beam);
+            if (figure is null) return new[] { refusal! };
+            string file = $"{name} {(cylinder ? "cylinder" : "planes")}.png";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, file))!);
+            figure.SavePng(Path.Combine(folder, file), session.Request.ReferenceAlias, session.Request.EvaluatedAlias);
+            drawn.Add(file);
+        }
+        return Array.Empty<string>();
     }
 
     /// <summary>

@@ -763,7 +763,7 @@ public partial class MainWindow : Window
 
     private void OnGraphChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(GraphViewModel.Curves)) Draw(_graph?.Curves);
+        if (e.PropertyName is nameof(GraphViewModel.Curves) or nameof(GraphViewModel.Sections)) Draw(_graph?.Curves);
     }
 
     private void OnScansChanged(object? sender, PropertyChangedEventArgs e)
@@ -812,8 +812,13 @@ public partial class MainWindow : Window
     private void Draw(IReadOnlyList<ProfileCurve>? curves)
     {
         var main = DataContext as MainViewModel;
-        var plot = GraphPlot.Plot;
-        plot.Clear();
+        if (_graph?.Sections is { } sections)
+        {
+            sections.Fill(GraphPlot.Multiplot, main?.ReferenceAlias, main?.EvaluatedAlias, small: true);
+            GraphPlot.Refresh();
+            return;
+        }
+        var plot = SectionFigure.One(GraphPlot.Multiplot);
         if (curves is null || curves.Count == 0)
         {
             plot.Title("No curve: run a comparison and choose a beam");

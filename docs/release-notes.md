@@ -125,6 +125,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **The pictures in that PDF are sharper,** at twice the window's resolution or more, for use in other reports. They look as they do in the window: the slices used to let the white
   page through, so no dose looked grey.
 - **Inplane and crossplane plots with the Doses vs doses export:** *Export results* asks which curves to draw, and at which depths.
+- **Arcs have plots:** the dose on an unwrapped cylinder the size of an ArcCHECK's diode layer, and on five planes through the isocentre, each with
+  the difference. In the Doses vs doses export and on the Graphs tab. See {ref}`An arc's plots <arc-plots>`.
 - **Each export makes a folder of its own,** on every tab, named by the two sides and the time, with the plots filed by plan
   or, for scans, by energy.
 - **The *Threads* setting holds everywhere.** The scans tabs, the 3D viewer and saving plots used more threads than chosen.

@@ -15,6 +15,7 @@ public sealed partial class ExportPlotsViewModel : ObservableObject
     [ObservableProperty] private string _graphDepthsLabel = "";
     [ObservableProperty] private bool _otherDepths;
     [ObservableProperty] private string _otherText = "";
+    [ObservableProperty] private bool _arcs = true;
     /// <summary>Why the choice can't be used yet, or empty.</summary>
     [ObservableProperty] private string _problem = "";
 
@@ -40,8 +41,8 @@ public sealed partial class ExportPlotsViewModel : ObservableObject
         if (OtherDepths)
             try { other = DepthSettings.Parse(OtherText); }
             catch (Exception ex) when (ex is FormatException or ArgumentException) { Problem = "Other depths: " + ex.Message; return null; }
-        if (!DepthDose && !GraphDepths && other is null) { Problem = "Choose at least one. For no plots, set Plots to None beside Export results."; return null; }
+        if (!DepthDose && !GraphDepths && !Arcs && other is null) { Problem = "Choose at least one. For no plots, set Plots to None beside Export results."; return null; }
         var sets = new[] { GraphDepths ? _graphs : null, other }.OfType<DepthSettings>().ToArray();
-        return new DosePlots(DepthDose, sets.Length == 0 ? null : new DepthSettings(sets.SelectMany(s => s.DepthsMm), sets.Any(s => s.IncludeDmax)));
+        return new DosePlots(DepthDose, sets.Length == 0 ? null : new DepthSettings(sets.SelectMany(s => s.DepthsMm), sets.Any(s => s.IncludeDmax)), Arcs);
     }
 }

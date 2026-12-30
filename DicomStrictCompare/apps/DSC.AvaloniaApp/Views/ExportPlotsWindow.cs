@@ -37,6 +37,10 @@ internal sealed class ExportPlotsWindow : Window
         others.Children.Add(other);
         others.Children.Add(text);
 
+        var arcs = Box(nameof(vm.Arcs));
+        arcs.Content = "Arcs: unwrapped cylinder, and planes through the isocentre";
+        arcs[ToolTip.TipProperty] = HelpText.ExportArcs;
+
         var problem = new TextBlock
         {
             Foreground = new SolidColorBrush(Color.Parse("#C0392B")), TextWrapping = TextWrapping.Wrap,
@@ -58,6 +62,7 @@ internal sealed class ExportPlotsWindow : Window
         body.Children.Add(graphs);
         body.Children.Add(others);
         body.Children.Add(new TextBlock { Text = HelpText.ExportProfilesNote, FontSize = 11, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(arcs);
         body.Children.Add(problem);
         body.Children.Add(buttons);
         Content = body;

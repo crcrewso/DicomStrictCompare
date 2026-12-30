@@ -14,7 +14,11 @@ public enum CurveKind
     /// <summary>Across the beam along patient x, at a depth.</summary>
     Crossplane,
     /// <summary>Across the beam along patient z, at a depth.</summary>
-    Inplane
+    Inplane,
+    /// <summary>A cylinder about the patient's long axis, unwrapped: a picture, not a curve (<see cref="SectionFigure"/>).</summary>
+    Cylinder,
+    /// <summary>The three planes through the isocentre and two at 45°: pictures too.</summary>
+    Planes
 }
 
 /// <summary>One curve of a matched pair, both sides sampled at the same positions. NaN where a grid has no value.</summary>

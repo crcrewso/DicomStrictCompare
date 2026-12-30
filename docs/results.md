@@ -22,6 +22,7 @@ AAA15-vs-AAA18-20261229-154700Z/
       <beam>.png                                 the depth dose
       <beam> crossplane.png                      when chosen
       <beam> inplane.png                         when chosen
+      <beam> cylinder.png, <beam> planes.png     for an arc
 ```
 
 The date and time are the run's start, in UTC. Exporting the same run again makes a second folder, ending in `-2`. When
@@ -35,6 +36,7 @@ meaning.
 - **Depth dose,** along the beam axis.
 - **Inplane and crossplane at the Graphs tab's depths,** which that tab's depths box sets.
 - **Inplane and crossplane at other depths,** in mm; *dmax* is the reference dose's own.
+- **For arcs,** an unwrapped cylinder and planes through the isocentre ({ref}`below <arc-plots>`).
 
 They look as on the Graphs tab, the reference solid and the evaluated dashed. Inplane and crossplane are one image each, with
 every depth on it, and a line in the box for any depth outside a dose grid. Every box gives the pass rate of each criterion,
@@ -44,8 +46,29 @@ The depth dose's box also gives each side's depth of maximum, its R80 and R50 (t
 and 50% of it). The curves are sampled at the coarser grid's points, so dmax is only as fine as
 that grid. Paired without MU, the evaluated dose is drawn scaled to the reference's MU, as it was compared.
 
-A pair whose beam axis can't be placed (no plan, an arc, or a gantry or couch angle other than 0) has no plot; the status
-line says how many and why.
+A pair whose beam axis can't be placed (no plan, or a static beam with a gantry or couch angle other than 0) has no plot; the
+status line says how many and why.
+
+(arc-plots)=
+### An arc's plots
+
+An arc has no single axis for a depth dose, so it gets two images instead. Each shows the reference, the evaluated, and the
+evaluated less the reference:
+
+- **Unwrapped cylinder:** the dose on a cylinder about the patient's long axis, centred on the isocentre, cut at the posterior and laid
+  flat. It has the size of the diode layer in a Sun Nuclear ArcCHECK, 104 mm in radius and 210 mm long. The angle across is the gantry angle at
+  couch 0, head first supine: 0 is anterior, 90 the patient's left.
+- **Planes:** the transverse, coronal and sagittal planes through the isocentre, and the two along the patient at 45° between the
+  coronal and the sagittal. *45° oblique* runs toward the left anterior, *135° oblique* toward the left posterior.
+
+The difference is a percentage of the global reference dose, or of each point when every criterion is local. Its colours
+reach full strength at the widest tolerance among the criteria. Grey is below the lowest threshold, or outside a dose grid.
+
+```{note}
+**The cylinder isn't an ArcCHECK measurement.** It is the calculated dose where it stands, in the patient or phantom of that plan, at every
+millimetre rather than at the diodes. To compare with a measurement, calculate the plan on the ArcCHECK phantom.
+**A failing point may be on neither image:** they show six surfaces out of the whole dose. The 3D viewer shows them all.
+```
 
 ### The pair
 

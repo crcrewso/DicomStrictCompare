@@ -25,6 +25,7 @@ public sealed partial class GraphViewModel : ObservableObject
     private readonly Func<string, DoseMatrixOptimal> _loader;
     private IReadOnlyList<BeamDescriptor> _all = Array.Empty<BeamDescriptor>();
     private LoadedPair? _loaded;
+    private BeamDescriptor? _loadedBeam;
     private int _loadSequence;
 
     public GraphViewModel(Func<string, DoseMatrixOptimal> loader)
@@ -33,10 +34,11 @@ public sealed partial class GraphViewModel : ObservableObject
         RebuildDepthChoices();
     }
 
-    /// <summary>How the curves are read out of the grids (<see cref="BeamLines"/>).</summary>
-    public string ConventionNote => BeamLines.ConventionNote;
+    /// <summary>How the curves are read out of the grids (<see cref="BeamLines"/>), or the pictures.</summary>
+    public string ConventionNote => IsPicture(Kind) ? SectionFigure.ConventionNote : BeamLines.ConventionNote;
+    private static bool IsPicture(CurveKind kind) => kind is CurveKind.Cylinder or CurveKind.Planes;
 
-    public IReadOnlyList<CurveKind> Kinds { get; } = new[] { CurveKind.DepthDose, CurveKind.Crossplane, CurveKind.Inplane };
+    public IReadOnlyList<CurveKind> Kinds { get; } = new[] { CurveKind.DepthDose, CurveKind.Crossplane, CurveKind.Inplane, CurveKind.Cylinder, CurveKind.Planes };
     /// <summary>
     /// Dmax first when it is on, so it is the default (crcrewso, 2026-11-09), then each depth, then all of
     /// them on one plot. Built from <see cref="DepthsText"/>, because depths are a setting (F7, 2026-11-14).
@@ -73,6 +75,11 @@ public sealed partial class GraphViewModel : ObservableObject
     /// <summary>The curves to draw: one, or one per depth for "All depths". Null for nothing.</summary>
     [ObservableProperty] private IReadOnlyList<ProfileCurve>? _curves;
 
+    /// <summary>The pictures to draw instead of curves, for <see cref="CurveKind.Cylinder"/> and <see cref="CurveKind.Planes"/>. Null for none.</summary>
+    [ObservableProperty] private SectionFigure? _sections;
+    private ComparisonSession? _session;
+    private static bool HasDepth(CurveKind kind) => kind is CurveKind.Crossplane or CurveKind.Inplane;
+
     /// <summary>The first curve, for callers that want a single one.</summary>
     public ProfileCurve? Curve => Curves is { Count: > 0 } c ? c[0] : null;
 
@@ -108,8 +115,10 @@ public sealed partial class GraphViewModel : ObservableObject
         (_all, hiddenElectrons) = session is null
             ? (Array.Empty<BeamDescriptor>(), 0)
             : PairCatalog.ForGraphs(session.Match.Pairs);
+        _session = session;
         _loaded = null;
         Curves = null;
+        Sections = null;
 
         Energies.Clear();
         FieldSizes.Clear();
@@ -145,7 +154,8 @@ public sealed partial class GraphViewModel : ObservableObject
 
     partial void OnKindChanged(CurveKind value)
     {
-        DepthEnabled = value != CurveKind.DepthDose && _loaded is not null;
+        DepthEnabled = HasDepth(value) && _loaded is not null;
+        OnPropertyChanged(nameof(ConventionNote));
         Redraw();
     }
 
@@ -161,6 +171,7 @@ public sealed partial class GraphViewModel : ObservableObject
         {
             _loaded = null;
             Curves = null;
+            Sections = null;
             return;
         }
 
@@ -171,12 +182,8 @@ public sealed partial class GraphViewModel : ObservableObject
             var loaded = await Task.Run(() => BeamLines.Load(beam.Pair, _loader));
             if (sequence != _loadSequence) return;   // the user moved on while this pair was loading
 
-            _loaded = loaded;
-            DepthEnabled = Kind != CurveKind.DepthDose;
-            string iso = loaded.FrameNote;
-            Status = $"{beam.Energy}, {beam.FieldSize}; {loaded.Source.DimensionX}x{loaded.Source.DimensionY}x{loaded.Source.DimensionZ} "
-                   + $"@ {loaded.Source.XRes:0.##} mm vs {loaded.Target.DimensionX}x{loaded.Target.DimensionY}x{loaded.Target.DimensionZ} "
-                   + $"@ {loaded.Target.XRes:0.##} mm; {iso}; dmax on the reference axis {BeamLines.DepthOfMaximum(loaded):0.#} mm";
+            (_loaded, _loadedBeam) = (loaded, beam);
+            DepthEnabled = HasDepth(Kind);
             Redraw();
         }
         catch (Exception ex)
@@ -185,6 +192,7 @@ public sealed partial class GraphViewModel : ObservableObject
             {
                 _loaded = null;
                 Curves = null;
+                Sections = null;
                 Status = $"Could not load the pair: {ex.GetType().Name}: {ex.Message}";
                 LogFile.Failed("Graphs: loading a pair", ex, beam.Pair.Source.Dose.SourcePath, beam.Pair.Target.Dose.SourcePath);
             }
@@ -195,9 +203,31 @@ public sealed partial class GraphViewModel : ObservableObject
         }
     }
 
+    /// <summary>The pair drawn, for the line under the plot; where depth is from, only for a curve.</summary>
+    private string LoadedStatus(LoadedPair loaded)
+    {
+        string status = $"{_loadedBeam?.Energy}, {_loadedBeam?.FieldSize}; {loaded.Source.DimensionX}x{loaded.Source.DimensionY}x{loaded.Source.DimensionZ} "
+            + $"@ {loaded.Source.XRes:0.##} mm vs {loaded.Target.DimensionX}x{loaded.Target.DimensionY}x{loaded.Target.DimensionZ} @ {loaded.Target.XRes:0.##} mm";
+        return IsPicture(Kind) ? status : $"{status}; {loaded.FrameNote}; dmax on the reference axis {BeamLines.DepthOfMaximum(loaded):0.#} mm";
+    }
+
     private void Redraw()
     {
-        if (_loaded is null) { Curves = null; return; }
+        if (_loaded is null) { (Curves, Sections) = (null, null); return; }
+        Status = LoadedStatus(_loaded);
+        if (IsPicture(Kind))
+        {
+            var pair = _loaded.Pair;
+            var rows = _session?.Rows.Where(r => r.SourcePath == pair.Source.Dose.SourcePath && r.TargetPath == pair.Target.Dose.SourcePath).ToArray() ?? Array.Empty<ResultRow>();
+            (var figure, string? refusal) = SectionFigure.For(pair, _loaded.Source, _loaded.Target, SectionScale.From(rows), Kind == CurveKind.Cylinder,
+                $"{pair.Source.Plan?.RTPlanLabel ?? "no plan"} / {pair.Source.Beam?.BeamName}");
+            DepthText = "";
+            Curves = null;
+            Sections = figure;
+            if (refusal is not null) Status = $"No {DisplayNames.Of(Kind).ToLowerInvariant()}: {refusal}";
+            return;
+        }
+        Sections = null;
         double depth = Depth?.Mm ?? BeamLines.DepthOfMaximum(_loaded);
         DepthText = Kind == CurveKind.DepthDose ? "" : Depth is { All: true } ? DepthsText : (Depth?.Mm is null ? $"dmax = {depth:0.#} mm" : $"{depth:0.#} mm");
         Curves = Depth is { All: true } && Kind != CurveKind.DepthDose ? BeamLines.ProfilesAtAllDepths(_loaded, Kind, _depthList) : new[] { BeamLines.ProfileAt(_loaded, Kind, depth) };

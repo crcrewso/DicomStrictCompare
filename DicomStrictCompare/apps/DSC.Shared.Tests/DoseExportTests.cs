@@ -120,6 +120,72 @@ public class DoseExportTests
         finally { Directory.Delete(root, true); }
     }
 
+    /// <summary>The reference phantom's doses with their static beams called arcs in the plan, which is all that makes one.</summary>
+    private static string ArcFolder()
+    {
+        string folder = Directory.CreateTempSubdirectory("dsc-arcs-").FullName;
+        int patched = 0;
+        foreach (string file in Directory.GetFiles(ComparisonRunnerTests.Resources(), "R*.dcm"))
+        {
+            byte[] bytes = File.ReadAllBytes(file);
+            if (Path.GetFileName(file).StartsWith("RP", StringComparison.Ordinal))
+                // GantryRotationDirection (300A,011F), CS, 4 bytes: NONE becomes CW and two spaces, in explicit or implicit VR.
+                foreach (byte[] tag in new[] { new byte[] { 0x0A, 0x30, 0x1F, 0x01, 0x43, 0x53, 4, 0 }, new byte[] { 0x0A, 0x30, 0x1F, 0x01, 4, 0, 0, 0 } })
+                    for (int at = 0; (at = bytes.AsSpan(at).IndexOf(tag) is var i and >= 0 ? at + i + tag.Length : -1) > 0;)
+                    {
+                        "CW  "u8.CopyTo(bytes.AsSpan(at));
+                        patched++;
+                    }
+            File.WriteAllBytes(Path.Combine(folder, Path.GetFileName(file)), bytes);
+        }
+        Assert.IsTrue(patched > 0, "no gantry direction found to change");
+        return folder;
+    }
+
+    /// <summary>An arc gets its cylinder and planes (crcrewso, 2026-12-30), in the export and on the Graphs tab, and no curves.</summary>
+    [TestMethod]
+    public async Task AnArcIsDrawnOnACylinderAndPlanes()
+    {
+        string arcs = ArcFolder(), root = Directory.CreateTempSubdirectory("dsc-export-").FullName;
+        try
+        {
+            var session = ComparisonRunner.Run(new ComparisonRequest(arcs, arcs, "Ref", "Tgt",
+                new[] { new DtaSpec(2, 2, 95, true), new DtaSpec(1, 1, 10, true) }, DoseMatchStrategy.PlanUidAndBeamNumber));
+            Assert.IsTrue(session.Match.Pairs.Count > 0 && session.Match.Pairs.All(p => p.Source.Beam!.IsArc));
+            var drawn = DoseExport.Write(session, root);
+            Assert.IsTrue(drawn.Plots > 0, drawn.ToString());
+            var images = Directory.GetFiles(Path.Combine(drawn.Folder, "plots"), "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order().ToArray();
+            Assert.AreEqual(2 * session.Match.Pairs.Count, images.Length, drawn.ToString());
+            Assert.AreEqual(session.Match.Pairs.Count, images.Count(i => i!.EndsWith(" cylinder.png", StringComparison.Ordinal)));
+            Assert.AreEqual(session.Match.Pairs.Count, images.Count(i => i!.EndsWith(" planes.png", StringComparison.Ordinal)));
+            var none = DoseExport.Write(session, root, curves: DosePlots.DepthDoseOnly with { Arcs = false });
+            Assert.AreEqual(0, none.Plots);
+            StringAssert.Contains(none.ToString(), "an arc, whose plots weren't chosen");
+
+            var vm = new GraphViewModel(DoseGridReader.Read) { Kind = CurveKind.Cylinder };
+            vm.SetSession(session);
+            for (int i = 0; i < 200 && vm.Sections is null; i++) await Task.Delay(50);
+            Assert.IsNotNull(vm.Sections, vm.Status);
+            Assert.IsNull(vm.Curves);
+            Assert.IsFalse(vm.DepthEnabled);
+            Assert.AreEqual((2.0, 10.0, false), (vm.Sections!.Scale.TolerancePercent, vm.Sections.Scale.ThresholdPercent, vm.Sections.Scale.Local));
+            // The same dose twice: no difference wherever there is one, and the figure goes back to one plot for a curve.
+            Assert.IsTrue(vm.Sections.Panels[0].Difference.Cast<double>().All(d => double.IsNaN(d) || d == 0));
+            ScottPlot.IMultiplot multiplot = new ScottPlot.Multiplot();
+            vm.Sections.Fill(multiplot, "Ref", "Tgt");
+            Assert.AreEqual(3, multiplot.Subplots.Count);
+            vm.Kind = CurveKind.Planes;
+            vm.Sections!.Fill(multiplot, "Ref", "Tgt");
+            Assert.AreEqual(15, multiplot.Subplots.Count);
+            SectionFigure.One(multiplot);
+            Assert.AreEqual(1, multiplot.Subplots.Count);
+            vm.Kind = CurveKind.DepthDose;
+            Assert.IsNull(vm.Sections);
+            Assert.IsNotNull(vm.Curves);
+        }
+        finally { Directory.Delete(arcs, true); Directory.Delete(root, true); }
+    }
+
     /// <summary>The export's question: depth doses alone at first, and any mix of the Graphs tab's depths and others, once each.</summary>
     [TestMethod]
     public void TheExportsQuestionGivesTheDepthsChosen()
@@ -137,6 +203,8 @@ public class DoseExportTests
         Assert.IsNull(form.Choice());
         StringAssert.Contains(form.Problem, "deep");
         (form.OtherText, form.GraphDepths, form.DepthDose) = ("", false, false);
+        Assert.AreEqual(new DosePlots(false, null), form.Choice(), "the arcs' plots alone");
+        form.Arcs = false;
         Assert.IsNull(form.Choice());
         StringAssert.Contains(form.Problem, "at least one");
         form.Open(PlotSelection.Failing, DepthSettings.Default);

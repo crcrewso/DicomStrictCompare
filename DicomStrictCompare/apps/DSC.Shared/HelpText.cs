@@ -361,6 +361,7 @@ public static class HelpText
     public const string ExportResults = "Write the results, the unpaired doses if any, and the plots into a new folder, named by the two aliases and the time, inside a folder you choose.";
     public const string DosePlots = "Which pairs the export also draws, as PNG files in plots/<plan>: every pair, those with a failed point, or none. Export results then asks which curves.";
     public const string ExportOtherDepths = "Depths in mm below the surface, separated by commas; dmax is the reference dose's own depth of maximum. A number followed by cm is read as cm.";
+    public const string ExportArcs = "Two images for each arc: a cylinder of 104 mm radius about the isocentre, unwrapped, and five planes through the isocentre. Each shows both doses and the difference.";
     public const string ExportProfilesNote = "Inplane and crossplane are one image each, with every depth on it.";
     public const string CriteriaList = "One line per criterion. Choose a line to see and change its settings below.";
     public const string MoveCriterionUp = "Moves the chosen criterion up the list. The next run uses the criteria in this order.";
@@ -370,7 +371,7 @@ public static class HelpText
     public const string GraphEnergy = "List only the pairs at this energy.";
     public const string GraphFieldSize = "List only the pairs with this field size.";
     public const string GraphBeam = "The pair whose curves are drawn.";
-    public const string GraphCurve = "The curve read out of both doses: the depth dose along the central axis, or a profile across it.";
+    public const string GraphCurve = "The curve read out of both doses: the depth dose along the central axis, or a profile across it. For an arc: the dose on a cylinder about the isocentre, unwrapped, or on planes through it.";
     public const string GraphDepth = "The depth a profile is read at; All depths draws one curve per depth.";
 
     // Doses vs scans and Scans vs scans
