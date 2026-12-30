@@ -567,7 +567,7 @@ namespace DSC.Library.Profiles
         /// </summary>
         internal static bool IsScanProblem(Exception ex) =>
             ex is ArgumentException or InvalidOperationException or NotSupportedException or IndexOutOfRangeException
-                or ArithmeticException or FormatException;
+                or ArithmeticException or FormatException or MCCFormatException;
 
         /// <summary>The physical cores, or the caller's count, capped so the largest grid times the count fits half the free memory.</summary>
         private static int Threads(int? requested, IEnumerable<RTDoseResult> doses)

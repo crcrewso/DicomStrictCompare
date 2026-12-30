@@ -72,6 +72,23 @@ namespace DSC.Library.Tests
             finally { Directory.Delete(folder, recursive: true); }
         }
 
+        /// <summary>FX44: an empty file and one that isn't a scan stopped the run, in an error the window didn't catch.</summary>
+        [TestMethod]
+        public void AFileThatIsntAScanIsListedAndTheRestRead()
+        {
+            string folder = FolderWithOneBadFile();
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "c empty.mcc"), "");
+                File.WriteAllText(Path.Combine(folder, "d text.mcc"), "not a scan\nnor is this\n");
+                var (scans, files, unreadable) = ProfileBatch.ReadScans(folder);
+                Assert.AreEqual(2, files);
+                Assert.AreEqual(22, scans.Count);
+                CollectionAssert.AreEquivalent(new[] { "c empty.mcc", "d text.mcc" }, unreadable.Select(u => Path.GetFileName(u.Path)).ToArray());
+            }
+            finally { Directory.Delete(folder, recursive: true); }
+        }
+
         [TestMethod]
         public void OneBadScanDoesNotStopAScansAgainstScansRun()
         {
