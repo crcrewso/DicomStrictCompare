@@ -552,6 +552,44 @@ public partial class MainWindow : Window
             ? last.Within(screen.WorkingArea.Width / screen.Scaling, screen.WorkingArea.Height / screen.Scaling) : (last.Width, last.Height);
         (Width, Height) = (Math.Max(MinWidth, width), Math.Max(MinHeight, height));
         if (last.Maximized) WindowState = WindowState.Maximized;
+        Opened += async (_, _) =>
+        {
+            KeepOnScreen();
+            await Task.Delay(300);   // some systems place the window, and give it its frame, after it opens
+            KeepOnScreen();
+        };
+    }
+
+    private bool _awaitsRestore;
+
+    /// <summary>
+    /// Once open, when the frame's size and the place the system chose are known: moves and shrinks the window until all
+    /// of it is on its screen (FX46). One opened maximized is seen to when it's first restored.
+    /// </summary>
+    private void KeepOnScreen()
+    {
+        if (WindowState != WindowState.Normal)
+        {
+            if (_awaitsRestore) return;
+            _awaitsRestore = true;
+            void Restored(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
+            {
+                if (e.Property != WindowStateProperty || WindowState != WindowState.Normal) return;
+                PropertyChanged -= Restored;
+                Avalonia.Threading.Dispatcher.UIThread.Post(KeepOnScreen, Avalonia.Threading.DispatcherPriority.Background);
+            }
+            PropertyChanged += Restored;
+            return;
+        }
+        if ((Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
+        var frame = FrameSize ?? ClientSize;
+        var (area, scale) = (screen.WorkingArea, screen.Scaling);
+        var (x, width) = LastWindow.Inside(Position.X, (int)Math.Ceiling(frame.Width * scale), area.X, area.Width);
+        var (y, height) = LastWindow.Inside(Position.Y, (int)Math.Ceiling(frame.Height * scale), area.Y, area.Height);
+        double cutWidth = frame.Width - width / scale, cutHeight = frame.Height - height / scale;
+        if (cutWidth > 0) Width = Math.Max(MinWidth, ClientSize.Width - cutWidth);
+        if (cutHeight > 0) Height = Math.Max(MinHeight, ClientSize.Height - cutHeight);
+        if (Position != new Avalonia.PixelPoint(x, y)) Position = new Avalonia.PixelPoint(x, y);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

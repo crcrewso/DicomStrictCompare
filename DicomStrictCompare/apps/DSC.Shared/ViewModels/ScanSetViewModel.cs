@@ -212,18 +212,26 @@ public sealed partial class ScanSetViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseAAsync()
     {
-        var picked = await _pickFolder("Reference: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderA) ?? MainViewModel.ParentOf(FolderB));
+        var picked = await _pickFolder("Reference: a folder of PTW mcc scans", await FolderLook.NearAsync(FolderA, FolderB));
         if (picked is not null) FolderA = picked;
     }
 
     [RelayCommand]
     private async Task BrowseBAsync()
     {
-        var picked = await _pickFolder("Evaluated: a folder of PTW mcc scans", MainViewModel.ParentOf(FolderB) ?? MainViewModel.ParentOf(FolderA));
+        var picked = await _pickFolder("Evaluated: a folder of PTW mcc scans", await FolderLook.NearAsync(FolderB, FolderA));
         if (picked is not null) FolderB = picked;
     }
 
     private bool CanRun() => !IsRunning;
+
+    /// <summary>The folders are looked for as part of the run: busy, and Cancel stops the wait.</summary>
+    private void Looking(CancellationTokenSource? cancel)
+    {
+        _cancel = cancel;
+        IsRunning = cancel is not null;
+        if (cancel is not null) Status = FolderLook.Said;
+    }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
@@ -231,15 +239,20 @@ public sealed partial class ScanSetViewModel : ObservableObject
         var options = Options;
         string a = FolderA.Trim(), b = FolderB.Trim(), exclude = ExcludeFolders.Trim();
         string aliasA = Alias(AliasA, ScanSetRows.DefaultAliasA), aliasB = Alias(AliasB, ScanSetRows.DefaultAliasB);
-        if (!Directory.Exists(a)) { Status = "Choose the reference: a folder of PTW mcc scans."; return; }
-        if (!Directory.Exists(b)) { Status = "Choose the evaluated set: a folder of PTW mcc scans."; return; }
-        if (aliasA == aliasB) { Status = "Give the two sets different names."; return; }
-        // The folders are checked above, so this is the pattern and the criterion.
-        if (ScanRows.Refusal(a, b, null, ScanRows.NullIfBlank(exclude), options) is { } refusal) { Status = refusal; return; }
-        var (fixesA, problemA) = ScanRows.LoadFixes(a);
-        if (fixesA is null) { Status = problemA!; return; }
-        var (fixesB, problemB) = ScanRows.LoadFixes(b);
-        if (fixesB is null) { Status = problemB!; return; }
+        var (done, found) = await FolderLook.Async<(ScanHeaderFixes? A, ScanHeaderFixes? B, string? Problem)>(() =>
+        {
+            if (!Directory.Exists(a)) return (null, null, "Choose the reference: a folder of PTW mcc scans.");
+            if (!Directory.Exists(b)) return (null, null, "Choose the evaluated set: a folder of PTW mcc scans.");
+            if (aliasA == aliasB) return (null, null, "Give the two sets different names.");
+            // The folders are checked above, so this is the pattern and the criterion.
+            if (ScanRows.Refusal(a, b, null, ScanRows.NullIfBlank(exclude), options) is { } refusal) return (null, null, refusal);
+            var (inA, problemA) = ScanRows.LoadFixes(a);
+            var (inB, problemB) = ScanRows.LoadFixes(b);
+            return (inA, inB, problemA ?? problemB);
+        }, Looking);
+        if (!done) { Status = "Cancelled."; return; }
+        if (found.Problem is not null) { Status = found.Problem; return; }
+        var (fixesA, fixesB) = (found.A!, found.B!);
 
         IsRunning = true;
         _cancel = new CancellationTokenSource();
@@ -378,7 +391,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private async Task SavePlotAsync()
     {
         if (SelectedRow is not { } row || SelectedResult is not { } result || SelectedLabels is not { } labels) return;
-        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? MainViewModel.ParentOf(FolderA));
+        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? await FolderLook.NearAsync(FolderA));
         if (folder is null) return;
         _plotFolder = folder;
         string path = Path.Combine(folder, ScanSetRows.PlotFileName(row, PlotFormat));
@@ -400,7 +413,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private async Task SaveListedPlotsAsync()
     {
         if (_ran is null || Rows.Count == 0) return;
-        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? MainViewModel.ParentOf(FolderA));
+        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? await FolderLook.NearAsync(FolderA));
         if (folder is null) return;
         _plotFolder = folder;
         var rows = Rows.Where(r => r.Pair.Result is not null).ToArray();
@@ -429,7 +442,7 @@ public sealed partial class ScanSetViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (_result is null || _ran is null) return;
-        var folder = await _pickFolder("Folder for the results", _plotFolder ?? MainViewModel.ParentOf(FolderA));
+        var folder = await _pickFolder("Folder for the results", _plotFolder ?? await FolderLook.NearAsync(FolderA));
         if (folder is null) return;
         _plotFolder = folder;
         var (result, ran, rows, plots, format) = (_result, _ran, _all, ExportPlots, PlotFormat);

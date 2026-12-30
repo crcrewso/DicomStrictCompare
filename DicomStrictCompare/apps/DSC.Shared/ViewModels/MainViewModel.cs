@@ -150,7 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private string? StartFor(string? own, string? other) => ParentOf(own) ?? ParentOf(other) ?? _lastPicked;
+    private async Task<string?> StartForAsync(string? own, string? other) => await FolderLook.NearAsync(own, other) ?? _lastPicked;
 
     private async Task<string?> PickAsync(string title, string? start)
     {
@@ -728,14 +728,14 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowseSourceAsync()
     {
-        var picked = await PickAsync("Reference folder", StartFor(ReferenceFolder, EvaluatedFolder));
+        var picked = await PickAsync("Reference folder", await StartForAsync(ReferenceFolder, EvaluatedFolder));
         if (picked is not null) ReferenceFolder = picked;
     }
 
     [RelayCommand]
     private async Task BrowseTargetAsync()
     {
-        var picked = await PickAsync("Evaluated folder", StartFor(EvaluatedFolder, ReferenceFolder));
+        var picked = await PickAsync("Evaluated folder", await StartForAsync(EvaluatedFolder, ReferenceFolder));
         if (picked is not null) EvaluatedFolder = picked;
     }
 
@@ -775,6 +775,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool CanRun() => !IsRunning;
 
+    /// <summary>The folders are looked for as part of the run: busy, and Cancel stops the wait.</summary>
+    private void Looking(CancellationTokenSource? cancel)
+    {
+        _cancel = cancel;
+        IsRunning = cancel is not null;
+        if (cancel is not null) Status = FolderLook.Said;
+    }
+
+    /// <summary>False, with the reason in <see cref="Status"/>, when a folder isn't there or the look was cancelled.</summary>
+    private async Task<bool> FoldersFoundAsync(string reference, string evaluated)
+    {
+        var (done, found) = await FolderLook.Async(() => Directory.Exists(reference) && Directory.Exists(evaluated), Looking);
+        if (!done) Status = "Cancelled.";
+        else if (!found) Status = "Both folders must exist.";
+        return done && found;
+    }
+
     /// <summary>The run as the controls describe it, for a run or a preview.</summary>
     private ComparisonRequest BuildRequest() => new(
         ReferenceFolder, EvaluatedFolder, ReferenceAlias, EvaluatedAlias,
@@ -802,11 +819,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task MatchAsync()
     {
-        if (!Directory.Exists(ReferenceFolder) || !Directory.Exists(EvaluatedFolder)) { Status = "Both folders must exist."; return; }
-        if (Criteria.Count == 0) { Status = "Add at least one criterion."; return; }
+        var request = BuildRequest();
+        if (!await FoldersFoundAsync(request.ReferenceFolder, request.EvaluatedFolder)) return;
+        if (request.Dtas.Count == 0) { Status = "Add at least one criterion."; return; }
         IsRunning = true;
         _cancel = new CancellationTokenSource();
-        var request = BuildRequest();
         var log = LogFile.Start("Doses vs doses, match only", RunSettingsSaid(request), request.ReferenceFolder, request.EvaluatedFolder);
         try
         {
@@ -829,12 +846,9 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
-        if (!Directory.Exists(ReferenceFolder) || !Directory.Exists(EvaluatedFolder))
-        {
-            Status = "Both folders must exist.";
-            return;
-        }
-        if (Criteria.Count == 0)
+        var request = BuildRequest();
+        if (!await FoldersFoundAsync(request.ReferenceFolder, request.EvaluatedFolder)) return;
+        if (request.Dtas.Count == 0)
         {
             Status = "Add at least one criterion.";
             return;
@@ -848,8 +862,6 @@ public sealed partial class MainViewModel : ObservableObject
         Session = null;
         Graph.SetSession(null);
         _cancel = new CancellationTokenSource();
-
-        var request = BuildRequest();
         _sides = (request.ReferenceAlias, request.EvaluatedAlias);
 
         // IProgress<T> marshals back to the thread that created it, so the runner can report from its worker.
@@ -927,7 +939,7 @@ public sealed partial class MainViewModel : ObservableObject
             curves = await ask(_plotChoice);
             if (curves is null) return;
         }
-        var folder = await PickAsync("Folder for the export's own folder", StartFor(_lastExportFolder, ReferenceFolder));
+        var folder = await PickAsync("Folder for the export's own folder", await StartForAsync(_lastExportFolder, ReferenceFolder));
         if (folder is null) return;
         _lastExportFolder = folder;
         await ExportToAsync(folder, curves);

@@ -58,6 +58,8 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
   The standard view needs a window of at least 1200 × 780; a smaller one uses the compact view until it is larger again.
 - **Small windows:** a scan figure keeps room for its points, and its lower title gives the result alone. The 3D viewer puts its
   views side by side, with the comparison's details in its title's hover text.
+- **The window opens wholly on the screen,** even when it was left larger or on another one.
+- **A network folder that has gone** no longer freezes the window. *Cancel* stops a run that is waiting for one.
 - **The mouse wheel no longer changes a list box** that was just used; the page scrolls instead.
 - **The profile figures' legend can be hidden** (Settings tab, or a figure's right-click menu), on screen and in saved
   images.

@@ -293,24 +293,32 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         if (options.ExcludeFolders is { } exclude) ExcludeFolders = exclude;
         if (options.DosesAlias is { } dosesAlias) DosesAlias = dosesAlias;
         if (options.ScansAlias is { } scansAlias) ScansAlias = scansAlias;
-        if (options.ScanFolder is not null && Directory.Exists(DosesFolder)) await RunCommand.ExecuteAsync(null);
+        if (options.ScanFolder is not null && await Task.Run(() => Directory.Exists(DosesFolder))) await RunCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
     private async Task BrowseDosesAsync()
     {
-        var picked = await _pickFolder("Doses: a folder of RT Dose and RT Plan files", MainViewModel.ParentOf(DosesFolder) ?? MainViewModel.ParentOf(ScansFolder));
+        var picked = await _pickFolder("Doses: a folder of RT Dose and RT Plan files", await FolderLook.NearAsync(DosesFolder, ScansFolder));
         if (picked is not null) DosesFolder = picked;
     }
 
     [RelayCommand]
     private async Task BrowseScansAsync()
     {
-        var picked = await _pickFolder("Scans: a folder of PTW mcc files", MainViewModel.ParentOf(ScansFolder) ?? MainViewModel.ParentOf(DosesFolder));
+        var picked = await _pickFolder("Scans: a folder of PTW mcc files", await FolderLook.NearAsync(ScansFolder, DosesFolder));
         if (picked is not null) ScansFolder = picked;
     }
 
     private bool CanRun() => !IsRunning;
+
+    /// <summary>The folders are looked for as part of the run: busy, and Cancel stops the wait.</summary>
+    private void Looking(CancellationTokenSource? cancel)
+    {
+        _cancel = cancel;
+        IsRunning = cancel is not null;
+        if (cancel is not null) Status = FolderLook.Said;
+    }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
@@ -320,17 +328,10 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         string? plan = ScanRows.NullIfBlank(PlanFilter), exclude = ScanRows.NullIfBlank(ExcludeFolders);
         string dosesAlias = ScanRows.NullIfBlank(DosesAlias) ?? ProfileBatchReport.DefaultDosesAlias, scansAlias = ScanRows.NullIfBlank(ScansAlias) ?? ProfileBatchReport.DefaultScansAlias;
         if (dosesAlias == scansAlias) { Status = "Give the doses and the scans different names."; return; }
-        if (ScanRows.Refusal(doses, scans, plan, exclude, options) is { } refusal)
-        {
-            Status = refusal;
-            return;
-        }
-        var (fixes, fixesProblem) = ScanRows.LoadFixes(scans);
-        if (fixes is null)
-        {
-            Status = fixesProblem!;
-            return;
-        }
+        var (done, found) = await FolderLook.Async<(ScanHeaderFixes? Fixes, string? Problem)>(() =>
+            ScanRows.Refusal(doses, scans, plan, exclude, options) is { } refusal ? (null, refusal) : ScanRows.LoadFixes(scans), Looking);
+        if (!done) { Status = "Cancelled."; return; }
+        if (found.Fixes is not { } fixes) { Status = found.Problem!; return; }
 
         _rescore?.Cancel();
         IsRunning = true;
@@ -573,7 +574,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     {
         var rows = _chosenRows.Where(r => r.Pair.Result is not null).ToArray();
         if (rows.Length == 0 || ChosenPairs.Count == 0) return;
-        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? MainViewModel.ParentOf(ScansFolder));
+        var folder = await _pickFolder("Folder for the plot", _plotFolder ?? await FolderLook.NearAsync(ScansFolder));
         if (folder is null) return;
         _plotFolder = folder;
         string path = Path.Combine(folder, ScanRows.PlotFileName(rows, PlotFormat));
@@ -603,7 +604,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private async Task SaveListedPlotsAsync()
     {
         if (_ran is null || Rows.Count == 0) return;
-        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? MainViewModel.ParentOf(ScansFolder));
+        var folder = await _pickFolder("Folder for the plots", _plotFolder ?? await FolderLook.NearAsync(ScansFolder));
         if (folder is null) return;
         _plotFolder = folder;
         var jobs = Rows.Select(r => (r.Row, r.Pair)).ToArray();
@@ -635,7 +636,7 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
     private async Task ExportAsync()
     {
         if (_result is null || _ran is null) return;
-        var folder = await _pickFolder("Folder for the results", _plotFolder ?? MainViewModel.ParentOf(ScansFolder));
+        var folder = await _pickFolder("Folder for the results", _plotFolder ?? await FolderLook.NearAsync(ScansFolder));
         if (folder is null) return;
         _plotFolder = folder;
         var (result, ran, plots, format) = (_result, _ran, ExportPlots, PlotFormat);

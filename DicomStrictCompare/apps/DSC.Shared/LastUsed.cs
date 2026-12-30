@@ -74,6 +74,16 @@ public sealed record LastWindow(double Width = LastWindow.StartWidth, double Hei
 
     /// <summary>The size to open at on a screen with this much room, which may be another one than last time.</summary>
     public (double Width, double Height) Within(double roomWidth, double roomHeight) => (Math.Min(Width, roomWidth), Math.Min(Height, roomHeight));
+
+    /// <summary>
+    /// Along one direction, where a window goes so all of it, its frame and title bar too, is on the screen (FX46). One
+    /// that is too long is cut to fit, and one that can't be cut that far keeps its top left corner in sight.
+    /// </summary>
+    public static (int At, int Length) Inside(int at, int length, int screenAt, int screenLength)
+    {
+        length = Math.Min(length, screenLength);
+        return (Math.Clamp(at, screenAt, screenAt + screenLength - length), length);
+    }
 }
 
 internal static class Last
