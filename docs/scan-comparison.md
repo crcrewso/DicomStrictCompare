@@ -96,7 +96,52 @@ row whose PDD is from another day says so. If such a profile's level looks off, 
 detector gain, reference and processing can differ between days. Or untick *Scale by session PDD*, so each curve is normalized
 on its own.
 
+(by-region)=
+## By region (preview)
+
+A preview. Its boundaries were set on about 2,000 measured photon scans against calculated doses, and may still change.
+
+- **In the table:** *Regions* says "pass", "fail" with each failing region and its worst value ("fail: penumbra +2.60 mm"),
+  or "not judged".
+- **In the figure:** each penumbra is a shaded band, the low-dose tail a fainter one, and a dotted line marks each end of
+  the central part; on a depth dose, a dotted line marks the depth of maximum. The box lists each region's worst value.
+- **In the export:** a column for each number ({doc}`results`). **It adds to the pass rate above and changes none of
+it.**
+
+A commissioning report doesn't judge a whole curve by one number. It sorts the points into regions and gives each its own
+kind of limit: a percentage inside the field, a distance at its edge. DSC sorts the **reference** curve's points, and
+judges each region against [MPPG 5.b](references.md)'s Table 6:
+
+| Region | Where | Judged by | MPPG 5.b |
+|---|---|---|---|
+| **High dose** | the central 80% of the width between the reference's 50% points, and at least 5 mm inside them; on a depth dose, from the depth of maximum on | the difference as a % of the local reference dose | 2%; 5% is shown as the hard limit |
+| **Shoulder** | between the central part and the penumbra | the same | reported, not judged |
+| **Penumbra** | from 80% of the central-axis value, at most 5 mm inside the 50% edge, to 8 mm past it | the distance, along the scan, to where the other curve has the same dose | 2 mm |
+| **Low-dose tail** | from 8 mm to 5 cm beyond the 50% edge | the difference as a % of the reference's maximum | 3% |
+| **Beyond the tail** | farther out | the same | reported, not judged |
+| **Build-up** | a depth dose from the surface to the depth of maximum | the distance, as the penumbra | reported, not judged: MPPG gives it no tolerance |
+
+- **The boundaries are DSC's, not MPPG's.** MPPG names the three regions and their tolerances without saying where one
+  ends and the next begins. The central 80%, the 80% point and the 5 mm inside the edge are [TG-53](references.md)'s. The
+  8 mm, the 5 mm that a high-dose region keeps from the edge, and the end of a depth dose are DSC's own.
+- **The 2% and 5%:** MPPG's 2% is for a field with one parameter changed from reference conditions, and its 5% for several
+  (off axis under a wedge, say). DSC judges against 2% and counts the points over 5%.
+- **The detector is in the penumbra's number.** A scanning chamber widens a measured penumbra by an amount comparable with
+  the 2 mm tolerance. Read a penumbra result with the *Detector* column beside it.
+- **Why 8 mm.** Nearer the edge the dose still falls by about 5% of the maximum per mm, so a shift of 0.6 mm, well inside
+  the penumbra's 2 mm, would fail the tail's 3%. A distance suits that slope. Farther out, where the curve is nearly level,
+  a small dose difference is a long distance, and a percentage suits it better.
+- **Small fields.** Below about 5 cm, 80% of the width comes nearer the edge than 5 mm, so the high-dose region is
+  narrower. A field of about 1 cm has none, and the notes say so.
+- **The end of a depth dose.** The last 5 mm of the calculated dose isn't judged, because the dose drops off where the
+  phantom ends.
+- **A field with no flat part** (FFF, wedged) is sorted by the same rule. "High dose" is MPPG's name for the region, not a
+  claim that it is flat.
+- **Left on the pass rate alone:** electron beams, for which MPPG gives one 3%/3 mm line and no regions.
+- The two edges are also compared directly: how far the evaluated curve's 50% point is from the reference's, each side.
+
 ## What else each row gives
 
 - **Constancy:** the mean difference over the central 80% of the reference field.
 - **Profile metrics** and **depth-dose metrics** for both curves: {doc}`results` defines each one.
+- **The pair by region,** in the exports ({ref}`above <by-region>`).

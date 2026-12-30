@@ -66,6 +66,9 @@ public sealed class ScanSetRow
     public double? MaxGammaValue => Pair.Result?.MaxGammaFound is { } g && double.IsFinite(g) ? g : null;
     public double? DepthValue => double.TryParse(Depth, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : null;
     public double? ConstancyValue => Pair.Result?.ConstancyPercent;
+    /// <summary>The pair by region (D54, a preview), as on Doses vs scans: the reference set's points judged.</summary>
+    public string Regions => _regions ??= DSC.Library.Regions.RegionColumns.Summary(Pair.Result?.Regions(null, out _));
+    private string? _regions;
     // Energy and field as the filter lists order them (ScanRows.EnergyKey), a 3 x 3 field before a 10 x 10.
     public double EnergyOrder => ScanRows.EnergyKey(EnergyValue, IsElectron, IsFff);
     public string FieldOrder => ScanRows.NaturalKey(Field);   // as if zero-padded (crcrewso, 2026-12-02)
@@ -305,6 +308,7 @@ public static class ScanSetRows
         // PM2: each side's session centre, when the metrics are about it.
         if (choice.AboutSessionCentre) header.AddRange(new[] { $"{aliasA} metrics centre mm", $"{aliasB} metrics centre mm" });
         foreach (string m in metricNames) header.AddRange(new[] { $"{aliasA} {m}", $"{aliasB} {m}", $"{aliasB} - {aliasA} {m}" });
+        header.AddRange(DSC.Library.Regions.RegionColumns.Words);   // D54: the pair by region, the reference set's points judged
         header.AddRange(new[] { $"{aliasA} header fix", $"{aliasB} header fix", $"{aliasA} header check", $"{aliasB} header check", "Error", "Notes", "Plot", "DSC version" });
         csv.AppendLine(string.Join(",", header.Select(Quote)));
         var sides = Sides(aliasA, aliasB);
@@ -323,6 +327,8 @@ public static class ScanSetRows
             if (choice.AboutSessionCentre) cells.AddRange(new[] { N(x?.MeasuredCentreMm, "0.00"), N(x?.CalculatedCentreMm, "0.00") });
             foreach (var (a, b) in Metrics(x, choice))
                 cells.AddRange(new[] { N(a, "0.000"), N(b, "0.000"), N(a is { } va && b is { } vb ? vb - va : null, "0.000") });
+            string? notJudged = null;
+            cells.AddRange(DSC.Library.Regions.RegionColumns.Cells(x?.Regions(null, out notJudged), notJudged));
             cells.AddRange(new[] { p.A.HeaderFixNote ?? "", p.B.HeaderFixNote ?? "", p.HeaderCheckA.Summary ?? "agrees", p.HeaderCheckB.Summary ?? "agrees", p.Failure ?? "",
                 x is null ? "" : string.Join("; ", x.Notes), plotFiles.GetValueOrDefault(row.Row, ""), DSC.Library.BuildInfo.Full });
             csv.AppendLine(string.Join(",", cells.Select(Quote)));

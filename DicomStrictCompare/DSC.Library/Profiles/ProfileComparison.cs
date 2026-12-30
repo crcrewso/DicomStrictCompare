@@ -150,6 +150,9 @@ namespace DSC.Library.Profiles
         /// <summary>Scan positions with no dose (outside the grid), left out.</summary>
         public required int PointsOutsideGrid { get; init; }
 
+        /// <summary>A depth dose: the deepest position the dose grid reaches, in the scan's positions. Null for a profile, and between two scans.</summary>
+        public double? DoseEndMm { get; init; }
+
         /// <summary>The tested reference positions and each one's value: gamma, or for the strict rule 0 for a pass and 1
         /// for a failure. NaN where the point wasn't tested (below the cutoff, or out of reach).</summary>
         public required double[] PointPositionsMm { get; init; }
@@ -202,6 +205,14 @@ namespace DSC.Library.Profiles
 
         /// <summary>Anything a reader of the number should know: metrics that couldn't be taken, fallbacks.</summary>
         public required IReadOnlyList<string> Notes { get; init; }
+
+        /// <summary>
+        /// This pair by region (D54): the two curves as compared, the reference side's points judged, under
+        /// <paramref name="preset"/> (<see cref="Regions.RegionPreset.Default"/> when null). Null, with the reason, for
+        /// what the regions leave alone. It adds to the pass rate above and changes none of it.
+        /// </summary>
+        public Regions.RegionReport? Regions(Regions.RegionPreset? preset, out string? notJudged) =>
+            DSC.Library.Regions.RegionJudge.Of(Measured, Calculated, Options.Reference, preset ?? DSC.Library.Regions.RegionPreset.Default, out notJudged, DoseEndMm);
 
         public override string ToString() => FormattableString.Invariant(
             $"{Measured.Scan}: {PassRate:0.00}% of {Analyzed} passed ({Options})");
@@ -369,6 +380,7 @@ namespace DSC.Library.Profiles
                 SessionDmaxMm = normalization == NormalizationType.SessionDepthDose ? session!.DmaxDepthMm : null,
                 SessionFactor = normalization == NormalizationType.SessionDepthDose ? calcDivisor / session!.ScanReading : null,
                 PointsOutsideGrid = sampled.PointsOutsideGrid,
+                DoseEndMm = pdd && DoseLineSampler.AtNodes(grid, frame, measured.Scan, 0, double.MaxValue).Positions is { Length: > 0 } nodes ? nodes[^1] - shift : null,
                 PointPositionsMm = refPos,
                 PointValues = pointValues,
                 Analyzed = analyzed,

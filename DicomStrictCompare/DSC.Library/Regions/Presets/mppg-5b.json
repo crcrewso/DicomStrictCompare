@@ -1,0 +1,16 @@
+{
+  "name": "MPPG 5.b",
+  "version": 2,
+  "source": "AAPM MPPG 5.b (Geurts et al., J. Appl. Clin. Med. Phys. 23(9), e13641, 2022), Table 6: basic TPS photon beam evaluation methods and tolerances.",
+  "boundaries": "The report names its regions without saying where each begins and ends. The boundaries here are DSC's choice. From AAPM TG-53 (Fraass et al. 1998): the central 80% of the beam width, and a penumbra from the 80% point, at most 0.5 cm inside the 50% edge. From measured scans (crcrewso, 2026-12-30): the high-dose region stays 0.5 cm inside the edge, the penumbra ends and the tail begins 0.8 cm past it, and a depth dose isn't judged in the last 0.5 cm of the calculated dose. The shoulder between the high-dose region and the penumbra is reported and not judged.",
+  "innerFieldFraction": 0.8,
+  "highDoseInsideEdgeMm": 5,
+  "penumbraInsideMm": 5,
+  "penumbraOutsideMm": 8,
+  "tailBeyondEdgeMm": 50,
+  "depthDoseEndMm": 5,
+  "highDoseLocalPercent": { "recommended": 2, "hard": 5 },
+  "penumbraDistanceMm": { "recommended": 2 },
+  "tailPercentOfMaximum": { "recommended": 3 },
+  "buildupDistanceMm": null
+}

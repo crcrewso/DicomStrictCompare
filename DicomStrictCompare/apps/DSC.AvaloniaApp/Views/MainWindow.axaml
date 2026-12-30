@@ -489,6 +489,9 @@
                 <DataGridTextColumn Binding="{Binding OutcomeText}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Outcome" ToolTip.Tip="{x:Static shared:HelpText.ScanOutcome}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Regions}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Regions" ToolTip.Tip="{x:Static shared:HelpText.ScanRegions}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding HeaderFlag}" Width="Auto" CellStyleClasses="header">
                   <DataGridTextColumn.Header><TextBlock Text="Header" ToolTip.Tip="{x:Static shared:HelpText.ScanHeader}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
@@ -688,6 +691,9 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding OutcomeText}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Outcome" ToolTip.Tip="{x:Static shared:HelpText.ScanOutcome}"/></DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Binding="{Binding Regions}" Width="Auto">
+                  <DataGridTextColumn.Header><TextBlock Text="Regions" ToolTip.Tip="{x:Static shared:HelpText.ScanRegions}"/></DataGridTextColumn.Header>
                 </DataGridTextColumn>
                 <DataGridTextColumn Binding="{Binding Ambiguous}" Width="Auto">
                   <DataGridTextColumn.Header><TextBlock Text="Ambiguous" ToolTip.Tip="{x:Static shared:HelpText.ScanSetAmbiguous}"/></DataGridTextColumn.Header>

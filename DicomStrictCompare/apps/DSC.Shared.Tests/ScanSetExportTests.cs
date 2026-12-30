@@ -19,6 +19,9 @@ public class ScanSetExportTests
         var result = ScanSetBatch.Run(scans, scans, new ScanSetOptions(options));
         var rows = ScanSetRows.Build(result, scans, scans);
         Assert.IsTrue(rows.Count > 0, "the scan pairs with itself");
+        Assert.IsTrue(rows.All(r => r.Regions == "pass"), "D54: against itself every judged region passes, and the table says so");
+        CollectionAssert.Contains(ColumnLayout.ScanSetPairs.Default.ToList(), "Regions");
+        CollectionAssert.Contains(ColumnLayout.ScanPairs.Default.ToList(), "Regions");
 
         string outDir = Path.Combine(Path.GetTempPath(), "dsc-scanset-" + Guid.NewGuid().ToString("N"));
         try
@@ -36,6 +39,10 @@ public class ScanSetExportTests
                 Assert.IsTrue(lines.Any(l => l.Contains(relative)), relative);
             }
             StringAssert.EndsWith(lines[0], ",DSC version");
+            // D54: the pair by region. A scan against itself differs nowhere, so whatever is judged passes.
+            foreach (string column in DSC.Library.Regions.RegionColumns.Words) StringAssert.Contains(lines[0], "," + column + ",");
+            Assert.IsTrue(lines.Skip(1).Any(l => l.Contains(",MPPG 5.b,pass,")), lines[1]);
+            Assert.IsFalse(lines.Skip(1).Any(l => l.Contains(",MPPG 5.b,fail,")), "nothing fails against itself");
             CsvEncodingTests.AssertMarked(made, 2);
             Assert.IsTrue(lines.Skip(1).All(l => l.EndsWith("," + DSC.Library.BuildInfo.Full)), lines[1]);
         }
