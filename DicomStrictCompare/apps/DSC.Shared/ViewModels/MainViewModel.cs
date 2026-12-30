@@ -807,7 +807,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         static string Own(string typed) => string.IsNullOrWhiteSpace(typed) ? "none" : "the user's own";
         yield return $"Criteria: {string.Join("; ", r.Dtas.Select(d => d.Label))}";
-        yield return $"Global reference dose: {r.Maximum}; doses matched by {r.Strategy}; machine names: {Own(MachineNames)}; energy names: {Own(EnergyNames)}";
+        yield return $"Global reference dose: {DisplayNames.Of(r.Maximum)}; doses matched by {MatchModes.Label(r.Strategy)}; machine names: {Own(MachineNames)}; energy names: {Own(EnergyNames)}";
         yield return $"Engine: {EngineChoice.For(Engine).Label}; threads {Threads}; pairs at once {PairsAtOnce}; readers {Readers}, held {PairsHeld}; "
             + $"evaluated box only: {(PartialTargetReads ? "yes" : "no")}; float on the graphics card: {(GpuFloat ? "yes" : "no")}";
     }

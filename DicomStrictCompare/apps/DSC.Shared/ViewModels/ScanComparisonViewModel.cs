@@ -331,7 +331,12 @@ public sealed partial class ScanComparisonViewModel : ObservableObject
         var (done, found) = await FolderLook.Async<(ScanHeaderFixes? Fixes, string? Problem)>(() =>
             ScanRows.Refusal(doses, scans, plan, exclude, options) is { } refusal ? (null, refusal) : ScanRows.LoadFixes(scans), Looking);
         if (!done) { Status = "Cancelled."; return; }
-        if (found.Fixes is not { } fixes) { Status = found.Problem!; return; }
+        if (found.Fixes is not { } fixes)
+        {
+            Status = found.Problem!;
+            _logFile.Write("Doses vs scans, not started: " + Status, doses, scans);
+            return;
+        }
 
         _rescore?.Cancel();
         IsRunning = true;

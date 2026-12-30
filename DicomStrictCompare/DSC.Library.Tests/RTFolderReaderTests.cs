@@ -104,6 +104,31 @@ namespace DSC.Library.Tests
                 "the dose itself is unaffected by the plan being absent");
         }
 
+        /// <summary>An empty or random .dcm was mentioned nowhere (FX51); a DICOM file of another kind still isn't.</summary>
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void AFileThatIsntDicomIsListed(bool headersOnly)
+        {
+            string folder = Directory.CreateTempSubdirectory("dsc-notdicom-").FullName;
+            try
+            {
+                File.WriteAllBytes(Path.Combine(folder, "empty.dcm"), Array.Empty<byte>());
+                File.WriteAllBytes(Path.Combine(folder, "zeros.dcm"), new byte[4096]);
+                var noise = new byte[4096];
+                new Random(1).NextBytes(noise);
+                File.WriteAllBytes(Path.Combine(folder, "noise.dcm"), noise);
+                File.WriteAllText(Path.Combine(folder, "words.dcm"), "This was never a DICOM file.");
+                // SOP Class UID, CT Image Storage: a file that's fine, and not ours.
+                byte[] uid = System.Text.Encoding.ASCII.GetBytes("1.2.840.10008.5.1.4.1.1.2\0");
+                File.WriteAllBytes(Path.Combine(folder, "ct.dcm"), new byte[] { 8, 0, 0x16, 0, (byte)uid.Length, 0, 0, 0 }.Concat(uid).ToArray());
+                var contents = RTFolderReader.Read(folder, headersOnly: headersOnly);
+                CollectionAssert.AreEqual(new[] { "empty.dcm", "noise.dcm", "words.dcm", "zeros.dcm" }, contents.Unreadable.Select(u => Path.GetFileName(u.Path)).ToArray());
+                Assert.AreEqual("The file is empty", contents.Unreadable[0].Reason);
+            }
+            finally { Directory.Delete(folder, recursive: true); }
+        }
+
         [TestMethod]
         public void AFolderWithNoRtFilesIsEmptyRatherThanAnError()
         {

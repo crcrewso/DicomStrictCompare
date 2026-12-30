@@ -373,7 +373,7 @@ public static class ComparisonRunner
             if (leftOut.Total > 0) progress?.Report(leftOut.ToString());
         }
         var match = DoseMatcher.Match(sourceDoses, targetDoses, rules, request.ReferenceAlgorithm, request.EvaluatedAlgorithm);
-        progress?.Report(match.ToString());
+        progress?.Report(match.ToString().Replace($"{request.Strategy}:", $"Matched by {ViewModels.MatchModes.Label(request.Strategy)}:", StringComparison.Ordinal));
         return (source, target, match, leftOut);
     }
 

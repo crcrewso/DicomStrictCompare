@@ -251,7 +251,12 @@ public sealed partial class ScanSetViewModel : ObservableObject
             return (inA, inB, problemA ?? problemB);
         }, Looking);
         if (!done) { Status = "Cancelled."; return; }
-        if (found.Problem is not null) { Status = found.Problem; return; }
+        if (found.Problem is not null)
+        {
+            Status = found.Problem;
+            _logFile.Write("Scans vs scans, not started: " + Status, a, b);
+            return;
+        }
         var (fixesA, fixesB) = (found.A!, found.B!);
 
         IsRunning = true;

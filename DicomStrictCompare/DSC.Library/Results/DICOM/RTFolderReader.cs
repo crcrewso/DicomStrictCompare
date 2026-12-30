@@ -105,8 +105,8 @@ namespace DSC.Library.Results.DICOM
     public static class RTFolderReader
     {
         /// <summary>
-        /// Reads every DICOM file in a folder. Files that are neither RT Dose nor RT Plan are skipped
-        /// without complaint; files that look like they should parse and do not are reported in
+        /// Reads every DICOM file in a folder. DICOM files that are neither RT Dose nor RT Plan are
+        /// skipped without complaint; files that look like they should parse and do not are reported in
         /// <see cref="RTFolderContents.Unreadable"/> rather than throwing, so one bad file in a folder
         /// of twenty-six does not lose the other twenty-five. A sub-folder that may not be opened is listed there too.
         /// </summary>
@@ -154,6 +154,10 @@ namespace DSC.Library.Results.DICOM
                 else if (file.IsRTDose)
                 {
                     doseFiles.Add(file);
+                }
+                else if (file.SOPClassUID is null)
+                {
+                    unreadable.Add((path, new FileInfo(path).Length == 0 ? "The file is empty" : "Not a DICOM file, or one that doesn't say what it holds"));
                 }
                 // Anything else in the folder is not ours and is left alone.
             }

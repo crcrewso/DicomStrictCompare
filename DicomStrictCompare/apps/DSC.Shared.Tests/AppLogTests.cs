@@ -44,6 +44,34 @@ public class AppLogTests
         Assert.AreEqual("<name>: PixelSpacing needs two values.", LogNames.Without("RD.1.2.840.12345: PixelSpacing needs two values.", "/data/RD.1.2.840.12345"));
     }
 
+    /// <summary>A folder called "reference" or "scans" took the word out of DSC's own lines (FX51).</summary>
+    [TestMethod]
+    public void AFolderCalledOneOfOurWordsLeavesTheLinesReadable()
+    {
+        Assert.AreEqual("Global reference dose: Volume maximum; 12 scans", LogNames.Without("Global reference dose: Volume maximum; 12 scans", "/data/reference", @"D:\Scans"));
+        Assert.AreEqual("Reading reference folder <path>", LogNames.Without("Reading reference folder /data/SMITH/reference and its subfolders", "/data/SMITH/reference"));
+    }
+
+    [TestMethod]
+    [DataRow("Unable to load DLL 'OpenCL.dll' or one of its dependencies: The specified module could not be found.")]
+    [DataRow("Unable to load shared library 'OpenCL' or one of its dependencies.")]
+    public void AMissingDriverKeepsItsName(string said) => Assert.AreEqual(said, LogNames.Without(said));
+
+    /// <summary>A run refused over its header fixes left nothing in the log (FX51).</summary>
+    [TestMethod]
+    public async Task ARunRefusedOverItsHeaderFixesIsLogged()
+    {
+        string scans = Directory.CreateDirectory(Path.Combine(_folder, "SMITH")).FullName;
+        File.WriteAllText(DSC.Library.Profiles.ScanHeaderFixes.DefaultPath(scans), "{ not json");
+        using var log = AppLog.Open(Path.Combine(_folder, "logs"));
+        await new ViewModels.ScanComparisonViewModel((_, _) => Task.FromResult<string?>(null), log) { DosesFolder = scans, ScansFolder = scans }.RunCommand.ExecuteAsync(null);
+        await new ViewModels.ScanSetViewModel((_, _) => Task.FromResult<string?>(null), log) { FolderA = scans, FolderB = scans }.RunCommand.ExecuteAsync(null);
+        string text = ReadOpen(log.FilePath!);
+        StringAssert.Contains(text, "Doses vs scans, not started: The header fixes in <path>.json: ");
+        StringAssert.Contains(text, "Scans vs scans, not started: The header fixes in <path>.json: ");
+        Assert.IsFalse(text.Contains("SMITH"), text);
+    }
+
     [TestMethod]
     public void ALogHasTheBuildTheComputerEachRunAndItsEnd()
     {
