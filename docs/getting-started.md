@@ -158,6 +158,7 @@ it came from. It opens at the same view as the scans figures: a depth dose from 
 5%, a profile symmetric to 2 cm past its 5% points, every edge on 5 mm.
 
 For an arc, choose *Unwrapped cylinder* or *Planes* under *Curve*: {ref}`both doses and their difference <arc-plots>` about the isocentre.
+In a small window the pictures scroll; drag the bar left of the tabs to give them more room.
 
 ![The Graphs tab: a pair's depth dose, both sides, against depth below the water surface](images/graphs.png)
 

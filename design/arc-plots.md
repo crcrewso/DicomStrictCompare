@@ -22,5 +22,6 @@ Graphs tab and the Doses vs doses export alike.
   long axis, as a phantom lying on the couch would.
 - **The difference is against the run's own reference dose,** tolerance and threshold, so colour and results agree. It's interpolated at each
   point; the strict test isn't rerun, and no pass or fail is drawn.
+- **On screen the pictures scroll below a readable size,** and a new window size shows each whole section again.
 - **It isn't a measurement.** The dose is where the plan calculated it, in a patient or phantom.
 - **Failing points may be on neither picture.** They are six surfaces out of the whole dose.

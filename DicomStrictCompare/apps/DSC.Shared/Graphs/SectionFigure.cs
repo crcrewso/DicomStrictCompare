@@ -40,6 +40,9 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
     public const int CylinderWidth = 1600, CylinderHeight = 1300, PlanesWidth = 2800, PlanesHeight = 1500;
     public bool IsCylinder => Panels.Count == 1;
 
+    /// <summary>The smallest size, in the window's units, at which every picture can still be read; the Graphs tab scrolls below it.</summary>
+    public (double Width, double Height) Smallest => IsCylinder ? (640, 480) : (1080, 490);
+
     /// <summary>One hue, light to dark, for dose; two about a neutral middle for the difference.</summary>
     private static readonly Color[] DoseColours = Hex("#f4f8fd", "#b7d3f6", "#6da7ec", "#2a78d6", "#184f95", "#0d2a52"),
         DifferenceColours = Hex("#1c5cab", "#86b6ef", "#f0efec", "#f0a08f", "#b3261e");
@@ -79,14 +82,12 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
         int columns = Panels.Count;
         while (multiplot.Count() < 3 * columns) multiplot.AddPlot();
         while (multiplot.Count() > 3 * columns) multiplot.RemovePlot(multiplot.GetPlot(multiplot.Count() - 1));
-        var layout = new ScottPlot.MultiplotLayouts.CustomGrid();
+        float room = small ? 78 : 84;
         double top = Panels.SelectMany(p => p.Reference.Cast<double>().Concat(p.Evaluated.Cast<double>())).Where(double.IsFinite).DefaultIfEmpty(0).Max();
         if (!(top > 0)) top = 1;
         string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
         string percent = Scale.Local ? "% of each point" : $"% of {N(Scale.ReferenceDose)} Gy";
-        // A row's scale stands beside its last picture that has values.
-        int[] scaleAt = new[] { Panels.Select(p => p.Reference), Panels.Select(p => p.Evaluated), Panels.Select(p => p.Difference) }
-            .Select(row => row.ToList().FindLastIndex(HasValues)).ToArray();
+        var scales = new (ScottPlot.Plottables.Heatmap Map, string Label)?[3];
         for (int c = 0; c < columns; c++)
         {
             var (section, a, b, d) = Panels[c];
@@ -98,7 +99,6 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
             {
                 var plot = multiplot.GetPlot(3 * c + row);
                 Reset(plot);
-                layout.Set(plot, new GridCell(row, c, 3, columns));
                 double hu = Half(section.U), hv = Half(section.V);
                 var place = new CoordinateRect(section.U[0] - hu, section.U[^1] + hu, section.V[0] - hv, section.V[^1] + hv);
                 if (HasValues(values))
@@ -108,7 +108,7 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
                     map.ManualRange = row == 2 ? new ScottPlot.Range(-Scale.TolerancePercent, Scale.TolerancePercent) : new ScottPlot.Range(0, top);
                     map.NaNCellColor = Blank;
                     map.Position = place;
-                    if (c == scaleAt[row]) plot.Add.ColorBar(map).Label = label;
+                    scales[row] = (map, label);
                 }
                 else
                 {
@@ -117,8 +117,10 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
                     (blank.FillColor, blank.LineWidth) = (Blank, 0);
                 }
                 string what = columns == 1 ? $"{section.Name}: {name}" : row == 0 ? $"{section.Name}\n{name}" : name;
-                plot.Title(row == 0 && c == 0 ? $"{Title}\n{what}" : what, small ? 11 : 15);
-                plot.XLabel(row == 2 || columns > 1 ? section.ULabel : "", small ? 10 : 13);
+                // The same number of lines over each picture, so they are the same size. The window names the beam above the planes.
+                if (row == 0 && (columns == 1 || !small)) what = $"{(c == 0 ? Title : " ")}\n{what}";
+                plot.Title(what, small ? 11 : 15);
+                plot.XLabel(row == 2 ? section.ULabel : "", small ? 10 : 13);
                 plot.YLabel(section.VLabel, small ? 10 : 13);
                 if (IsCylinder)
                 {
@@ -128,12 +130,56 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
                 else
                 {
                     plot.Axes.SetLimits(section.U[0], section.U[^1], section.V[0], section.V[^1]);
-                    plot.Axes.SquareUnits();
+                    plot.Axes.Rules.Add(new WholeAtOneScale(plot.Axes.Bottom, plot.Axes.Left, new AxisLimits(section.U[0], section.U[^1], section.V[0], section.V[^1])));
                 }
             }
         }
-        multiplot.Layout = layout;
+        // A row's scale stands right of its last picture, in room of its own, even when that picture is blank.
+        for (int row = 0; row < 3; row++)
+        {
+            var last = multiplot.GetPlot(3 * (columns - 1) + row);
+            if (scales[row] is not { } scale) { last.Axes.Right.MinimumSize = room + 15; continue; }   // 15: ScottPlot's own gap before a scale
+            var bar = last.Add.ColorBar(scale.Map);
+            (bar.Label, bar.LabelStyle.FontSize, bar.MinimumSize, bar.MaximumSize) = (scale.Label, small ? 11 : 15, room, room);
+        }
+        multiplot.Layout = new Grid(columns, room);
         static double Half(double[] at) => at.Length > 1 ? (at[1] - at[0]) / 2 : 0.5;
+    }
+
+    /// <summary>
+    /// A millimetre is as long across as up, and a new size shows the whole section again. ScottPlot's own rule only ever zooms out, so
+    /// each resize left the picture smaller: axes to 5,000 mm in a small window (crane, 2026-12-31). Zooming and panning by hand still work.
+    /// </summary>
+    private sealed class WholeAtOneScale(IXAxis x, IYAxis y, AxisLimits whole) : IAxisRule
+    {
+        private readonly ScottPlot.AxisRules.SquareZoomOut _oneScale = new(x, y);
+        private PixelSize _size;
+
+        public void Apply(RenderPack rp, bool beforeLayout)
+        {
+            if (!beforeLayout && rp.FigureRect.Size != _size)
+            {
+                _size = rp.FigureRect.Size;
+                x.Range.Set(whole.Left, whole.Right);
+                y.Range.Set(whole.Bottom, whole.Top);
+            }
+            _oneScale.Apply(rp, beforeLayout);
+        }
+    }
+
+    /// <summary>Three rows of equally wide pictures, filled a column at a time, with <paramref name="Room"/> more at the right for the scales.</summary>
+    private sealed record Grid(int Columns, float Room) : IMultiplotLayout
+    {
+        public PixelRect[] GetSubplotRectangles(SubplotCollection subplots, PixelRect figure)
+        {
+            float room = Room * (float)subplots.GetPlot(0).ScaleFactor, wide = Math.Max(1, (figure.Width - room) / Columns), high = figure.Height / 3;
+            return Enumerable.Range(0, subplots.Count).Select(i =>
+            {
+                var (column, row) = (i / 3, i % 3);
+                float left = figure.Left + column * wide, top = figure.Top + row * high;
+                return new PixelRect(left, left + wide + (column == Columns - 1 ? room : 0), top + high, top);
+            }).ToArray();
+        }
     }
 
     /// <summary>Back to one empty plot, as the curves are drawn on.</summary>
@@ -154,6 +200,7 @@ public sealed record SectionFigure(string Title, IReadOnlyList<SectionFigure.Pan
         plot.Clear();
         plot.Axes.Rules.Clear();
         foreach (var bar in plot.Axes.GetPanels().OfType<ScottPlot.Panels.ColorBar>().ToArray()) plot.Axes.Remove(bar);
+        plot.Axes.Right.MinimumSize = new ScottPlot.AxisPanels.RightAxis().MinimumSize;
         plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic();
         plot.Legend.IsVisible = false;
     }

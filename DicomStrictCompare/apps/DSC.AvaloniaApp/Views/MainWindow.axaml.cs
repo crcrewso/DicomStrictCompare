@@ -812,6 +812,7 @@ public partial class MainWindow : Window
     private void Draw(IReadOnlyList<ProfileCurve>? curves)
     {
         var main = DataContext as MainViewModel;
+        (GraphPlot.MinWidth, GraphPlot.MinHeight) = _graph?.Sections?.Smallest ?? (0, 0);
         if (_graph?.Sections is { } sections)
         {
             sections.Fill(GraphPlot.Multiplot, main?.ReferenceAlias, main?.EvaluatedAlias, small: true);

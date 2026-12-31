@@ -260,7 +260,10 @@
                 <TextBox Text="{Binding DepthsText}" Width="220" ToolTip.Tip="{x:Static shared:HelpText.GraphDepths}"/>
               </StackPanel>
             </WrapPanel>
-            <sp:AvaPlot Grid.Row="2" x:Name="GraphPlot"/>
+            <!-- An arc's pictures can't be read below a size, so they scroll instead (UX64). -->
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
+              <sp:AvaPlot x:Name="GraphPlot"/>
+            </ScrollViewer>
             <TextBlock Grid.Row="3" x:Name="GraphStatus" Text="{Binding Status}" ToolTip.Tip="{Binding Status}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
             <TextBlock Grid.Row="4" x:Name="GraphNote" Text="{Binding ConventionNote}" ToolTip.Tip="{Binding ConventionNote}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" FontSize="11" Opacity="0.7"/>
           </Grid>

@@ -177,6 +177,23 @@ public class DoseExportTests
             vm.Kind = CurveKind.Planes;
             vm.Sections!.Fill(multiplot, "Ref", "Tgt");
             Assert.AreEqual(15, multiplot.Subplots.Count);
+            // Equal pictures at every size, each with its whole section, however often the window was resized (UX64).
+            foreach (var (width, height) in new[] { (1300, 700), (300, 200), (1080, 490), (1300, 700) })
+            {
+                using var surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(width, height));
+                multiplot.Render(surface.Canvas, new ScottPlot.PixelRect(0, width, height, 0));
+                if (width < 1000) continue;
+                var areas = multiplot.Subplots.GetPlots().Select(p => p.LastRender.DataRect).ToArray();
+                Assert.IsTrue(areas.Max(a => a.Width) - areas.Min(a => a.Width) < 12, string.Join(", ", areas.Select(a => a.Width)));
+                for (int i = 0; i < 15; i++)
+                {
+                    var (section, limits, area) = (vm.Sections.Panels[i / 3].Section, multiplot.Subplots.GetPlot(i).Axes.GetLimits(), areas[i]);
+                    double across = limits.HorizontalSpan / area.Width, up = limits.VerticalSpan / area.Height;
+                    Assert.AreEqual(1, across / up, 0.02, $"picture {i} at {width}: one scale both ways");
+                    Assert.IsTrue(limits.Left <= section.U[0] + 0.01 && limits.Right >= section.U[^1] - 0.01 && limits.Bottom <= section.V[0] + 0.01 && limits.Top >= section.V[^1] - 0.01, $"picture {i} at {width} is cut off: {limits}");
+                    Assert.IsTrue(Math.Min(limits.HorizontalSpan / (section.U[^1] - section.U[0]), limits.VerticalSpan / (section.V[^1] - section.V[0])) < 1.1, $"picture {i} at {width} is too small: {limits}");
+                }
+            }
             SectionFigure.One(multiplot);
             Assert.AreEqual(1, multiplot.Subplots.Count);
             vm.Kind = CurveKind.DepthDose;
