@@ -38,6 +38,27 @@ public class PlotSaverTests
         finally { Directory.Delete(root, true); }
     }
 
+    /// <summary>On Windows two plots are drawn at once, however many threads: more is slower there (FX71).</summary>
+    [TestMethod]
+    public void WindowsDrawsTwoAtATime()
+    {
+        string root = Directory.CreateTempSubdirectory("dsc-png-").FullName;
+        try
+        {
+            int now = 0, most = 0;
+            var turn = new object();
+            PlotSaver.Run(Enumerable.Range(0, 40).ToArray(), i => PlotSaver.Save(Path.Combine(root, $"{i}.png"), 200, 200, (_, _) =>
+            {
+                lock (turn) most = Math.Max(most, ++now);
+                Thread.Sleep(5);
+                lock (turn) now--;
+            }), (i, ex) => Assert.Fail($"{i}: {ex.Message}"), threads: 8);
+            Assert.AreEqual(40, Directory.GetFiles(root).Length);
+            if (OperatingSystem.IsWindows()) Assert.AreEqual(2, most);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     /// <summary>Every job runs once, a failure costs only itself, and the progress counts up to the end.</summary>
     [TestMethod]
     public void AFailedPlotCostsOnlyItself()

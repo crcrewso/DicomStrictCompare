@@ -50,6 +50,12 @@ public static class PlotSaver
     }
 
     /// <summary>
+    /// How many plots are drawn at once. On Windows SkiaSharp lets one thread at a time through for text, and more only get in each other's way:
+    /// 1,050 plots took 25 s with 16 and 9 s with two (crane, 2026-12-31). Linux has no such limit. Compressing and writing always use every thread.
+    /// </summary>
+    private static readonly SemaphoreSlim Drawing = new(OperatingSystem.IsWindows() ? 2 : int.MaxValue);
+
+    /// <summary>
     /// Draws an image and saves it; the format is the extension's, .png or .svg. ScottPlot's own PNGs try every filter at
     /// level 6: 27 ms for a 1200 x 900 figure, where one filter at level 3 takes 6 ms for the same pixels, 6% larger (2026-12-30).
     /// </summary>
@@ -63,7 +69,7 @@ public static class PlotSaver
             case ".png":
                 using (var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul)))
                 {
-                    render(surface.Canvas, all);
+                    Draw(surface.Canvas);
                     using var pixels = surface.PeekPixels();
                     using var png = pixels.Encode(new SKPngEncoderOptions(SKPngEncoderFilterFlags.Up, 3))
                         ?? throw new IOException("the image couldn't be encoded");
@@ -74,10 +80,17 @@ public static class PlotSaver
             case ".svg":
                 using (var stream = File.Create(path))
                 using (var canvas = SKSvgCanvas.Create(new SKRect(0, 0, width, height), stream))
-                    render(canvas, all);
+                    Draw(canvas);
                 break;
             default:
                 throw new ArgumentException($"'{Path.GetExtension(path)}' isn't a plot format: use .png or .svg", nameof(path));
+        }
+
+        void Draw(SKCanvas canvas)
+        {
+            Drawing.Wait();
+            try { render(canvas, all); }
+            finally { Drawing.Release(); }
         }
     }
 }
