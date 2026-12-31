@@ -72,14 +72,15 @@ namespace DSC.Library.Comparing
         }
 
         /// <summary>
-        /// Null when both jaw pairs are on axis, otherwise why not. A pair is [jaw 1, jaw 2] in millimetres at the
+        /// Null when both jaw pairs are on axis, otherwise why not, naming each pair that is off. A pair is [jaw 1, jaw 2] in millimetres at the
         /// isocentre, jaw 1 normally negative. Off axis: the two edges' distances from the CAX differ by more than
         /// <see cref="OffAxisToleranceMm"/>, or the CAX lies outside the jaws.
         /// </summary>
         public static string? JawsOffAxis(IReadOnlyList<double>? x, IReadOnlyList<double>? y)
         {
             if (x is null || y is null) return "no X or Y jaws in the plan";
-            return Check("X", x) ?? Check("Y", y);
+            string?[] why = { Check("X", x), Check("Y", y) };
+            return why.Any(w => w is not null) ? string.Join("; ", why.Where(w => w is not null)) : null;
 
             static string? Check(string axis, IReadOnlyList<double> p)
             {

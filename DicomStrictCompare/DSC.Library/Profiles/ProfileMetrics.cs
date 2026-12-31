@@ -226,6 +226,16 @@ namespace DSC.Library.Profiles
             return (left, right);
         }
 
+        /// <summary>
+        /// Whether the curve goes on past the field edge on each side. Where it doesn't, <see cref="FieldEdgeIndices"/>
+        /// gives the curve's end, as FauxPID does, which is no edge (FX72).
+        /// </summary>
+        public static (bool Low, bool High) EdgesReached(ProfileLine line, double caxPosition = 0)
+        {
+            var (l, r) = FieldEdgeIndices(line, caxPosition);
+            return (l > 0, r < line.Count - 1);
+        }
+
         /// <summary>The positions of the field edge samples, in mm.</summary>
         public static (double Left, double Right) FieldEdges(ProfileLine line, double caxPosition = 0, double fraction = 0.5)
         {

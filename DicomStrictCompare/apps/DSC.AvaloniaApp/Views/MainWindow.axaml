@@ -55,6 +55,10 @@
     <Style Selector="DataGridCell.checks" x:DataType="shared:ResultRow">
       <Setter Property="ToolTip.Tip" Value="{Binding ChecksHover}"/>
     </Style>
+    <!-- The whole reason, where the column cuts it off (FX72). -->
+    <Style Selector="DataGridCell.refdose" x:DataType="shared:ResultRow">
+      <Setter Property="ToolTip.Tip" Value="{Binding MaximumUsed}"/>
+    </Style>
     <Style Selector="DataGridCell.edgecheck" x:DataType="shared:ResultRow">
       <Setter Property="ToolTip.Tip" Value="{Binding EdgeCheckHover}"/>
     </Style>
@@ -155,7 +159,7 @@
               <DataGridTextColumn Binding="{Binding WorstOf}" Width="Auto">
                 <DataGridTextColumn.Header><TextBlock Text="Ambiguous" ToolTip.Tip="{x:Static shared:HelpText.Ambiguous}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
-              <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="180">
+              <DataGridTextColumn Binding="{Binding MaximumUsed}" Width="180" CellStyleClasses="refdose">
                 <DataGridTextColumn.Header><TextBlock Text="Global ref. dose" ToolTip.Tip="{x:Static shared:HelpText.MaximumUsed}"/></DataGridTextColumn.Header>
               </DataGridTextColumn>
               <DataGridTextColumn Binding="{Binding EdgeCheck}" Width="160" CellStyleClasses="edgecheck">

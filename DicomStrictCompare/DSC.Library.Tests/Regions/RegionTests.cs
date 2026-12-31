@@ -221,7 +221,7 @@ namespace DSC.Library.Tests.Regions
             Assert.IsFalse(map.Right.EdgeReached);
             Assert.IsTrue(map.Left.EdgeReached);
             Assert.AreEqual(CurveRegion.Shoulder, map.Regions[^1]);
-            Assert.AreEqual(1, map.Notes.Count(n => n.Contains("before the field edge on the high-position side")));
+            Assert.AreEqual(1, map.Notes.Count(n => n.Contains("the reference curve ends before the field edge on the high-position side")));
 
             foreach (var report in new[] { RegionJudge.Profile(cut, cut, Preset), RegionJudge.Profile(cut, Curve(Trapezoid), Preset), RegionJudge.Profile(Curve(Trapezoid), cut, Preset) })
             {
@@ -236,6 +236,29 @@ namespace DSC.Library.Tests.Regions
             Assert.AreEqual("pass, neither edge judged", RegionColumns.Summary(RegionJudge.Profile(both, both, Preset)));
             Assert.AreEqual("pass", RegionColumns.Summary(RegionJudge.Profile(Curve(Trapezoid), Curve(Trapezoid), Preset)));
             Assert.AreEqual(12, RegionJudge.Profile(cut, cut, Preset)[CurveRegion.Penumbra]!.Points, "-47 to -58 mm, the other side only");
+        }
+
+        [TestMethod]
+        public void TheNoteNamesTheScanThatEnded()
+        {
+            // FX72 (crane, RW8): both curves are cut to their overlap before the regions see them, so the note has to go by the
+            // scans as they were. The field's edge is at 50 mm and its penumbra ends at 58.
+            static string Notes(double referenceEnd, double evaluatedEnd, ProfileReference side = ProfileReference.Measured)
+            {
+                Profile r = Scan(CurveType.Crossplane, Trapezoid, -150, referenceEnd), e = Scan(CurveType.Crossplane, Trapezoid, -150, evaluatedEnd);
+                var (a, b) = side == ProfileReference.Measured ? (r, e) : (e, r);
+                var result = ProfileComparison.Compare(a, b, new ProfileComparisonOptions(2, 2, Reference: side));
+                return RegionColumns.Notes(result.Regions(Preset, out _)) ?? "";
+            }
+            foreach (var side in new[] { ProfileReference.Measured, ProfileReference.Calculated })
+            {
+                StringAssert.Contains(Notes(47, 150, side), "the reference curve ends before the field edge on the high-position side");
+                StringAssert.Contains(Notes(150, 47, side), "the evaluated curve ends before the field edge on the high-position side");
+                StringAssert.Contains(Notes(47, 45, side), "both curves end before the field edge on the high-position side");
+                StringAssert.Contains(Notes(52, 150, side), "the reference curve ends before the penumbra does on the high-position side");
+                StringAssert.Contains(Notes(150, 52, side), "the evaluated curve ends before the penumbra does on the high-position side");
+                Assert.IsFalse(Notes(150, 150, side).Contains("before"));
+            }
         }
 
         // ---- judging a profile ----

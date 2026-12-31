@@ -20,14 +20,14 @@ namespace DSC.Library.Tests
         private static double Field(double p, double centre) =>
             Math.Clamp((52.5 - Math.Abs(p - centre)) / 5, 0, 1) * (1 + 2e-5 * (p - centre) * (p - centre)) * 0.98 + 0.02;
 
-        private static ScanRef Scan(int n, CurveType curve, double centre, string file = "/scans/6x/set.mcc")
+        private static ScanRef Scan(int n, CurveType curve, double centre, string file = "/scans/6x/set.mcc", double to = 70)
         {
             var conditions = MeasurementConditions.Empty with
             {
                 MeasuredAt = new DateTime(2026, 12, 7, 9, 0, 0),
                 Detector = new DetectorConditions(Name: "Semiflex"),
             };
-            var points = Enumerable.Range(0, 141).Select(i => -70.0 + i)
+            var points = Enumerable.Range(0, 141).Select(i => -70.0 + i).Where(p => p <= to)
                 .Select(p => new ProfilePoint(Distance.FromMillimetres(p), Field(p, centre), null));
             var profile = new Profile(Beam, new ScanKey(curve, curve == CurveType.Pdd ? null : Distance.FromMillimetres(100)), points, conditions);
             return new ScanRef(file, "6x", n, profile);
@@ -50,6 +50,17 @@ namespace DSC.Library.Tests
             Assert.AreEqual(0, c[scans[3]].CentreMm!.Value, 0.01, "inplane on its own");
             Assert.AreEqual(-4, c[scans[5]].CentreMm!.Value, 0.01, "another file, another setup");
             Assert.IsNull(c[scans[6]].CentreMm, "a depth dose has none");
+        }
+
+        [TestMethod]
+        public void AScanThatEndsInsideItsFieldHasNoCentreToGive()
+        {
+            // FX72: half scans, whose end was taken for an edge, would have set the session's centre 25 mm off.
+            var scans = new[] { Scan(1, CurveType.Crossplane, 2), Scan(2, CurveType.Crossplane, 2, to: 0), Scan(3, CurveType.Crossplane, 2, to: 0) };
+            Assert.AreEqual(2, ProfileBatch.SessionCentres(scans)[scans[1]].CentreMm!.Value, 0.01);
+            var (centre, why) = ProfileBatch.SessionCentres(scans[1..])[scans[1]];
+            Assert.IsNull(centre);
+            StringAssert.Contains(why, "no profile of the session has a field edge on each side");
         }
 
         [TestMethod]

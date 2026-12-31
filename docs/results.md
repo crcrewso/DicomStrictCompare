@@ -61,6 +61,8 @@ evaluated less the reference:
 - **Planes:** the transverse, coronal and sagittal planes through the isocentre, and the two along the patient at 45° between the
   coronal and the sagittal. *45° oblique* runs toward the left anterior, *135° oblique* toward the left posterior.
 
+On the *Graphs* tab a static beam can be drawn both ways too; its exported plots are the curves.
+
 The difference is a percentage of the global reference dose, or of each point when every criterion is local. Its colours
 reach full strength at the widest tolerance among the criteria. Grey is below the lowest threshold, or outside a dose grid.
 
@@ -330,6 +332,9 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
   In a large FFF field that level is reached inside the real edge, so its width and penumbra are misplaced; the
   [edge check](comparison.md) of calculated doses finds FFF edges another way.
 
+A curve that ends before its field edge has no width or centre, so these are blank on both sides: both field widths, CAX offset, flatness by ratio and
+by CAX variance, and symmetry by point ratio and by area. The others cover their share of the part compared. `region_notes` says which curve ended.
+
 | Metric | Column stem | Meaning |
 |---|---|---|
 | Field width, to the sample (FauxPID) | `field_width_to_sample` | Between the outermost samples above 50%, plus one sample spacing |
@@ -377,7 +382,7 @@ Profile metrics, `<stem>_measured` and `<stem>_calculated` (`_mm` added for size
   distance in a depth dose's build-up.
 
 `region_notes`
-: What the regions need a reader to know: a curve that ends before the field edge or inside the penumbra, a field off the axis, a field too small for a
+: What the regions need a reader to know: which curve ends before the field edge or inside the penumbra, a field off the axis, a field too small for a
   high-dose region, a penumbra dose the other curve never reaches, points at the end of the calculated dose.
 
 `notes`

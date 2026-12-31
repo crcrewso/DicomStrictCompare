@@ -212,7 +212,15 @@ namespace DSC.Library.Profiles
         /// what the regions leave alone. It adds to the pass rate above and changes none of it.
         /// </summary>
         public Regions.RegionReport? Regions(Regions.RegionPreset? preset, out string? notJudged) =>
-            DSC.Library.Regions.RegionJudge.Of(Measured, Calculated, Options.Reference, preset ?? DSC.Library.Regions.RegionPreset.Default, out notJudged, DoseEndMm);
+            DSC.Library.Regions.RegionJudge.Of(Measured, Calculated, Options.Reference, preset ?? DSC.Library.Regions.RegionPreset.Default, out notJudged, DoseEndMm,
+                MeasuredReach, CalculatedReach);
+
+        /// <summary>
+        /// How far each side goes before the two are cut to where both have points, so a note can say which one ended.
+        /// Null for a depth dose.
+        /// </summary>
+        public Regions.CurveReach? MeasuredReach { get; init; }
+        public Regions.CurveReach? CalculatedReach { get; init; }
 
         public override string ToString() => FormattableString.Invariant(
             $"{Measured.Scan}: {PassRate:0.00}% of {Analyzed} passed ({Options})");
@@ -394,6 +402,8 @@ namespace DSC.Library.Profiles
                 CalculatedMetrics = cm,
                 MeasuredDepthDose = md,
                 CalculatedDepthDose = cd,
+                MeasuredReach = pdd ? null : DSC.Library.Regions.CurveReach.Of(measured),
+                CalculatedReach = pdd ? null : DSC.Library.Regions.CurveReach.OfDose(measured, m),
                 Notes = notes
             };
         }
@@ -516,6 +526,8 @@ namespace DSC.Library.Profiles
                 CalculatedMetrics = mb,
                 MeasuredDepthDose = da,
                 CalculatedDepthDose = db,
+                MeasuredReach = pdd ? null : DSC.Library.Regions.CurveReach.Of(a),
+                CalculatedReach = pdd ? null : DSC.Library.Regions.CurveReach.Of(b),
                 Notes = notes
             };
         }
@@ -779,6 +791,8 @@ namespace DSC.Library.Profiles
         /// FauxPID's nine metrics as <see cref="ProfileMetrics.All(Profile, double, IecBanding)"/> takes them (in the nominal
         /// plane, axis at 0), but each on its own: a metric the curve can't support is NaN and named in the notes, rather than
         /// losing the rest. A half-beam field, for example, has a field size and offset but no flatness about its axis.
+        /// Where the curve ends inside the field, whatever needs both edges is left out too (FX72); flatness by variance and
+        /// CAX ratio and the CAX point symmetry, taken about the axis, then cover their share of what there is.
         /// </summary>
         /// <param name="centreMm">The axis the metrics are taken about, in the scan's own (measured) millimetres: 0, the
         /// nominal CAX, or a session's field centre (PM2); divided by the magnification with the positions.</param>
@@ -804,23 +818,34 @@ namespace DSC.Library.Profiles
                 catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { failed.Add(name); return double.NaN; }
             }
             double cax = centreMm / magnification;
+            bool whole = true;
+            try { whole = ProfileMetrics.EdgesReached(line, cax) is (true, true); }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { }   // no edges at all: each metric says so below
+            var cut = new List<string>();
+            double E(string name, Func<double> f)
+            {
+                if (whole) return M(name, f);
+                cut.Add(name);
+                return double.NaN;
+            }
             var report = new ProfileMetricsReport(
-                M("field size", () => ProfileMetrics.FieldSize(line, cax)),
-                M("CAX offset", () => ProfileMetrics.CaxOffset(line, cax)),
+                E("field size", () => ProfileMetrics.FieldSize(line, cax)),
+                E("CAX offset", () => ProfileMetrics.CaxOffset(line, cax)),
                 M("flatness by variance", () => ProfileMetrics.FlatnessByVariance(line, cax)),
-                M("IEC flatness", () => ProfileMetrics.FlatnessByRatioIec(line, cax)),
-                M("CAX variance", () => ProfileMetrics.FlatnessByCaxVariance(line, cax)),
+                E("IEC flatness", () => ProfileMetrics.FlatnessByRatioIec(line, cax)),
+                E("CAX variance", () => ProfileMetrics.FlatnessByCaxVariance(line, cax)),
                 M("CAX ratio", () => ProfileMetrics.FlatnessByCaxRatio(line, cax)),
                 M("CAX point symmetry", () => ProfileMetrics.SymmetryByCaxPointDifference(line, cax)),
-                M("IEC point symmetry", () => ProfileMetrics.SymmetryByPointRatioIec(line, cax)),
-                M("area symmetry", () => ProfileMetrics.SymmetryByArea(line, cax)),
+                E("IEC point symmetry", () => ProfileMetrics.SymmetryByPointRatioIec(line, cax)),
+                E("area symmetry", () => ProfileMetrics.SymmetryByArea(line, cax)),
                 magnification,
-                FieldWidthMm: M("field width", () => ProfileMetrics.FieldWidth(line, cax)),
+                FieldWidthMm: E("field width", () => ProfileMetrics.FieldWidth(line, cax)),
                 // The half-field banding is the other reading of the same two IEC metrics: no note of its own when it fails.
-                FlatnessByRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.FlatnessByRatioIec(line, cax, IecBanding.HalfField)),
-                SymmetryByPointRatioIecHalfFieldPercent: Quiet(() => ProfileMetrics.SymmetryByPointRatioIec(line, cax, IecBanding.HalfField)),
-                SymmetryByAreaIntegratedPercent: M("integrated area symmetry", () => ProfileMetrics.SymmetryByAreaIntegrated(line, cax)));
+                FlatnessByRatioIecHalfFieldPercent: whole ? Quiet(() => ProfileMetrics.FlatnessByRatioIec(line, cax, IecBanding.HalfField)) : double.NaN,
+                SymmetryByPointRatioIecHalfFieldPercent: whole ? Quiet(() => ProfileMetrics.SymmetryByPointRatioIec(line, cax, IecBanding.HalfField)) : double.NaN,
+                SymmetryByAreaIntegratedPercent: E("integrated area symmetry", () => ProfileMetrics.SymmetryByAreaIntegrated(line, cax)));
             if (failed.Count > 0) notes.Add($"{side} profile metrics not taken: {string.Join(", ", failed)}");
+            if (cut.Count > 0) notes.Add($"{side} profile metrics not taken, as the compared part ends before a field edge: {string.Join(", ", cut)}");
             return report;
         }
 

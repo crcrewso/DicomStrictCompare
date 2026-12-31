@@ -66,7 +66,9 @@ namespace DSC.Library.Regions
         /// electron beams (MPPG gives them one 3%/3 mm line and no regions) and curves of unknown kind.
         /// </summary>
         /// <param name="doseEndMm">A depth dose: the deepest position the calculated dose reaches; null when neither side is one.</param>
-        public static RegionReport? Of(Profile measured, Profile calculated, ProfileReference referenceSide, RegionPreset preset, out string? notJudged, double? doseEndMm = null)
+        /// <param name="measuredReach">How far each side went before both were cut to their overlap, so the notes can name the one that ended.</param>
+        public static RegionReport? Of(Profile measured, Profile calculated, ProfileReference referenceSide, RegionPreset preset, out string? notJudged, double? doseEndMm = null,
+            CurveReach? measuredReach = null, CurveReach? calculatedReach = null)
         {
             if (measured is null) throw new ArgumentNullException(nameof(measured));
             if (calculated is null) throw new ArgumentNullException(nameof(calculated));
@@ -79,7 +81,9 @@ namespace DSC.Library.Regions
             try
             {
                 var (r, e) = (ProfileLine.From(reference), ProfileLine.From(evaluated));
-                return measured.Scan.CurveType == CurveType.Pdd ? DepthDose(r, e, preset, doseEndMm) : Profile(r, e, preset);
+                (CurveReach, CurveReach)? reach = measuredReach is null || calculatedReach is null ? null
+                    : referenceSide == ProfileReference.Measured ? (measuredReach, calculatedReach) : (calculatedReach, measuredReach);
+                return measured.Scan.CurveType == CurveType.Pdd ? DepthDose(r, e, preset, doseEndMm) : Profile(r, e, preset, reach: reach);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
@@ -90,10 +94,11 @@ namespace DSC.Library.Regions
         }
 
         /// <summary>A profile across the beam. Both curves must be on one scale already (as a comparison normalizes them).</summary>
-        public static RegionReport Profile(ProfileLine reference, ProfileLine evaluated, RegionPreset preset, double caxPosition = 0)
+        public static RegionReport Profile(ProfileLine reference, ProfileLine evaluated, RegionPreset preset, double caxPosition = 0,
+            (CurveReach Reference, CurveReach Evaluated)? reach = null)
         {
             if (evaluated is null) throw new ArgumentNullException(nameof(evaluated));
-            var map = CurveRegions.OfProfile(reference, preset, caxPosition);
+            var map = CurveRegions.OfProfile(reference, preset, caxPosition, reach);
             var notes = new List<string>(map.Notes);
             double max = reference.Values.Max();
 

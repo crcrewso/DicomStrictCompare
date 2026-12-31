@@ -48,6 +48,8 @@ to use now.
 | Doses vs scans `<stem>-results.csv` | (none) | `doses_alias`, `scans_alias`, after `row` |
 | The scans tabs' unpaired CSVs | Field sizes in cm (`6 MV 30 x 30 cm`) | mm (`6 MV 300 x 300 mm`), in the figures' titles too |
 | Doses vs scans `<stem>-results.csv` | `grid_mm` cells, `5/5/5`, which Excel read as a date | `5 x 5 x 5` |
+| Doses vs doses results CSV | `GlobalReferenceDoseUsed` cells named only the X jaws when both pairs were off centre | `Volume maximum: X jaws -30, 70 mm off centre; Y jaws -20, 80 mm off centre` |
+| Both scans results CSVs | `region_notes` (`Region notes`) cells, `the curve ends before ...` | `the reference curve ends before ...`, `the evaluated curve ends before ...` or `both curves end before ...` |
 
 ## Command line
 

@@ -26,6 +26,8 @@ namespace DSC.Library.Tests
         {
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { -30.0, 70.0 }, new[] { -50.0, 50.0 }), "X jaws");
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { -50.0, 50.0 }, new[] { -20.0, 80.0 }), "Y jaws");
+            Assert.AreEqual("X jaws -30, 70 mm off centre; Y jaws -20, 80 mm off centre",
+                ReferenceMaximum.JawsOffAxis(new[] { -30.0, 70.0 }, new[] { -20.0, 80.0 }), "both, when both are (FX72)");
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(new[] { 10.0, 60.0 }, new[] { -50.0, 50.0 }), "miss the CAX");
             StringAssert.Contains(ReferenceMaximum.JawsOffAxis(null, new[] { -50.0, 50.0 }), "no X or Y jaw");
         }

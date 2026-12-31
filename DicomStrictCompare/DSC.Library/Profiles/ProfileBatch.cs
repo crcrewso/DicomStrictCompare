@@ -432,7 +432,12 @@ namespace DSC.Library.Profiles
                 var centres = new List<double>();
                 foreach (var sc in group)
                 {
-                    try { centres.Add(ProfileMetrics.CaxOffset(ProfileLine.From(sc.Profile))); }
+                    try
+                    {
+                        // A scan that ends inside its field has no centre: its end isn't an edge (FX72).
+                        var line = ProfileLine.From(sc.Profile);
+                        if (ProfileMetrics.EdgesReached(line) is (true, true)) centres.Add(ProfileMetrics.CaxOffset(line));
+                    }
                     catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { }
                 }
                 (double?, string?) value = centres.Count == 0

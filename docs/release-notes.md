@@ -148,6 +148,9 @@ Rerun a comparison made with 0.3 and some numbers will differ. These are the rea
 - **Every export names the build** that wrote it.
 - **CSV files open correctly in Excel,** with "°" and accented names. A script may have to skip the byte-order mark they
   now start with; see {doc}`results`.
+- **A scan that ends inside its field** no longer gets a field width or CAX offset, which took the scan's end for the edge, and doesn't count toward its
+  session's centre. The notes say which curve ended. Earlier results taken
+  with *Measured metrics about the session's field centre* may change.
 - **Profile metrics** for scans and dose lines: FauxPID's nine, the interpolated field width, and *Symmetry by area,
   integrated*, which unlike FauxPID's sum doesn't depend on the sample spacing. They can be taken about each measuring
   session's field centre instead of the nominal axis, so tank alignment isn't read as the machine's.

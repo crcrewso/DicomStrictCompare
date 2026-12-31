@@ -371,7 +371,7 @@ public static class HelpText
     public const string GraphEnergy = "List only the pairs at this energy.";
     public const string GraphFieldSize = "List only the pairs with this field size.";
     public const string GraphBeam = "The pair whose curves are drawn.";
-    public const string GraphCurve = "The curve read out of both doses: the depth dose along the central axis, or a profile across it. For an arc: the dose on a cylinder about the isocentre, unwrapped, or on planes through it.";
+    public const string GraphCurve = "The curve read out of both doses: the depth dose along the central axis, or a profile across it. For an arc: the dose on a cylinder about the isocentre, unwrapped, or on planes through it; both work for a static beam too.";
     public const string GraphDepth = "The depth a profile is read at; All depths draws one curve per depth.";
 
     // Doses vs scans and Scans vs scans

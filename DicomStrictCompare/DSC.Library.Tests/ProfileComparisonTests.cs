@@ -400,6 +400,43 @@ namespace DSC.Library.Tests
         }
 
         [TestMethod]
+        public void AScanThatEndsInsideItsFieldGetsNoWidthOrCentre()
+        {
+            // FX72 (crane, RW7): a scan cut inside its edge read as a narrower field, off centre. The 50% edges are at 50 mm.
+            var grid = Grid((x, y, z) => Field(x));
+            var whole = Scan(CurveType.Crossplane, 0, Range(-90, 90, 1).Select(p => (p, Field(p))));
+            var cut = Scan(CurveType.Crossplane, 0, Range(-90, 40, 1).Select(p => (p, Field(p))));
+            var options = new ProfileComparisonOptions(2, 2);
+
+            var full = ProfileComparison.Compare(whole, grid, Frame, options);
+            Assert.AreEqual(100, full.MeasuredMetrics!.FieldWidthMm, 0.2);
+            Assert.IsFalse(full.Notes.Any(n => n.Contains("ends before")));
+
+            foreach (var (result, ended) in new[]
+            {
+                (ProfileComparison.Compare(cut, grid, Frame, options), "the reference curve ends"),
+                (ProfileComparison.Compare(whole, cut, options), "the evaluated curve ends"),
+            })
+            {
+                foreach (var m in new[] { result.MeasuredMetrics!, result.CalculatedMetrics! })
+                {
+                    foreach (double v in new[] { m.FieldWidthMm, m.FieldSizeMm, m.CaxOffsetMm, m.FlatnessByRatioIecPercent, m.FlatnessByRatioIecHalfFieldPercent,
+                        m.FlatnessByCaxVariance, m.SymmetryByPointRatioIecPercent, m.SymmetryByAreaPercent, m.SymmetryByAreaIntegratedPercent })
+                        Assert.IsTrue(double.IsNaN(v), "needs both edges");
+                    Assert.AreEqual(0, m.FlatnessByVariancePercent, 0.01, "about the axis, so still taken");
+                    Assert.AreEqual(0, m.SymmetryByCaxPointDifferencePercent, 0.01);
+                }
+                Assert.AreEqual(2, result.Notes.Count(n => n.Contains("the compared part ends before a field edge: field size, CAX offset")), "one a side");
+                Assert.IsTrue(result.Regions(null, out _)!.Notes.Any(n => n.StartsWith(ended + " before the field edge on the high-position side")));
+            }
+
+            // The dose grid can be the one that ends: at x = 100, inside a 240 mm field.
+            static double Wide(double p) => Math.Clamp((122.5 - Math.Abs(p)) / 5, 0, 1);
+            var tooWide = ProfileComparison.Compare(Scan(CurveType.Crossplane, 0, Range(-140, 140, 1).Select(p => (p, Wide(p)))), Grid((x, y, z) => Wide(x)), Frame, options);
+            Assert.AreEqual(2, tooWide.Regions(null, out _)!.Notes.Count(n => n.StartsWith("the evaluated curve ends before the field edge")));
+        }
+
+        [TestMethod]
         public void TheCommittedScanDoesNotPairWithAnotherBeamAndSaysWhy()
         {
             // The committed scan is 6 MV 30 x 30 cm; P1Ref's beam is another energy and 10 x 10 cm. The reason names the

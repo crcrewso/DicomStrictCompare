@@ -42,6 +42,38 @@ namespace DSC.Library.Regions
         public double? Width8020 => High is { } h && Low is { } l ? Math.Abs(l - h) : null;
     }
 
+    /// <summary>
+    /// How far a curve goes, before a comparison cuts both to where they overlap, and whether it reaches its own field edge
+    /// on each side. It is how a note says which curve ended (FX72). Positions in mm.
+    /// </summary>
+    public sealed record CurveReach(double Low, double High, bool LowEdge, bool HighEdge)
+    {
+        /// <summary>Of a scan, whole. A curve too short or flat to have a field counts as reaching no edge.</summary>
+        public static CurveReach Of(Profile scan)
+        {
+            ArgumentNullException.ThrowIfNull(scan);
+            var (low, high) = (false, false);
+            try { (low, high) = ProfileMetrics.EdgesReached(ProfileLine.From(scan)); }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { }
+            return new CurveReach(scan.PositionRange.Min.Millimetres, scan.PositionRange.Max.Millimetres, low, high);
+        }
+
+        /// <summary>Of the dose along a scan: its end where the scan goes on past <paramref name="compared"/>, else farther than the scan.</summary>
+        public static CurveReach OfDose(Profile scan, Profile compared)
+        {
+            ArgumentNullException.ThrowIfNull(scan);
+            ArgumentNullException.ThrowIfNull(compared);
+            double low = compared.PositionRange.Min.Millimetres, high = compared.PositionRange.Max.Millimetres;
+            return new CurveReach(scan.PositionRange.Min.Millimetres < low ? low : double.NegativeInfinity,
+                scan.PositionRange.Max.Millimetres > high ? high : double.PositiveInfinity, true, true);
+        }
+
+        internal bool Edge(int direction) => direction > 0 ? HighEdge : LowEdge;
+
+        /// <summary>How far it goes on a side, counted outward.</summary>
+        internal double Outward(int direction) => direction > 0 ? High : -Low;
+    }
+
     /// <summary>A profile's points sorted into regions, and where the lines were drawn.</summary>
     /// <param name="Level">What the 50%, 80% and 20% are percentages of: the central-axis value when the axis is inside the
     /// field, else the curve's maximum (an off-axis field), as <see cref="ProfileMetrics.FieldEdgeIndices"/> has it.</param>
@@ -74,7 +106,9 @@ namespace DSC.Library.Regions
         /// <summary>The note of a profile none of whose points are high dose.</summary>
         internal const string TooSmall = "the field is too small to have a high-dose region";
 
-        public static ProfileRegionMap OfProfile(ProfileLine reference, RegionPreset preset, double caxPosition = 0)
+        /// <param name="reach">How far the reference and the evaluated curve went before they were cut to their overlap, for the
+        /// notes; null when <paramref name="reference"/> is the whole curve.</param>
+        public static ProfileRegionMap OfProfile(ProfileLine reference, RegionPreset preset, double caxPosition = 0, (CurveReach Reference, CurveReach Evaluated)? reach = null)
         {
             if (reference is null) throw new ArgumentNullException(nameof(reference));
             if (preset is null) throw new ArgumentNullException(nameof(preset));
@@ -99,14 +133,14 @@ namespace DSC.Library.Regions
                 if (!reached)
                 {
                     // Nothing outside the high-dose region can be placed without an edge: all of it is shoulder.
-                    notes.Add($"the curve ends before the field edge on the {(direction > 0 ? "high" : "low")}-position side: that edge and its penumbra aren't judged");
+                    notes.Add($"{Ended(reach, direction, null)} before the field edge on the {(direction > 0 ? "high" : "low")}-position side: that edge and its penumbra aren't judged");
                     return new FieldSide(edge, inner, null, null, edge + direction, edge + direction, edge + direction, false);
                 }
                 double cap = edge - direction * preset.PenumbraInsideMm, end = edge + direction * preset.PenumbraOutsideMm;
                 double start = high is { } p && Math.Abs(p - edge) < Math.Abs(cap - edge) ? p : cap;
                 double last = direction > 0 ? reference.Positions[^1] : reference.Positions[0];
                 if (direction > 0 ? last < end : last > end)
-                    notes.Add($"the curve ends before the penumbra does on the {(direction > 0 ? "high" : "low")}-position side");
+                    notes.Add($"{Ended(reach, direction, end)} before the penumbra does on the {(direction > 0 ? "high" : "low")}-position side");
                 return new FieldSide(edge, inner, high, low, start, end, edge + direction * preset.TailBeyondEdgeMm);
             }
             var left = Side(l, -1, leftEdge, leftFound is not null);
@@ -125,6 +159,19 @@ namespace DSC.Library.Regions
             }
             if (!regions.Contains(CurveRegion.HighDose)) notes.Add(TooSmall);
             return new ProfileRegionMap(regions, centre, level, left, right, notes);
+        }
+
+        /// <summary>
+        /// "the reference curve ends", "the evaluated curve ends" or "both curves end": the one that ends first on this side,
+        /// and the other too when it also ends before <paramref name="needed"/>, or its own field edge when that is null.
+        /// </summary>
+        private static string Ended((CurveReach Reference, CurveReach Evaluated)? reach, int direction, double? needed)
+        {
+            if (reach is not { } both) return "the reference curve ends";
+            double r = both.Reference.Outward(direction), e = both.Evaluated.Outward(direction);
+            bool Short(CurveReach curve) => needed is { } n ? curve.Outward(direction) < direction * n - Slack : !curve.Edge(direction);
+            bool reference = r <= e + Slack || Short(both.Reference), evaluated = e <= r + Slack || Short(both.Evaluated);
+            return reference && evaluated ? "both curves end" : reference ? "the reference curve ends" : "the evaluated curve ends";
         }
 
         /// <summary>
